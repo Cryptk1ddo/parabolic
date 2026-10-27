@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { formatDuration, formatHM, toWall, WEEKDAY_SHORT } from '@parabolic/shared';
 import type { RankedTask, Ranking } from '@parabolic/scheduler';
 import { ActionCard } from '@/components/action-card';
-import { enter } from '@/design/transitions';
 import { GlowBackground } from '@/components/home/glow-background';
 import { Button, Icon, IconButton, Ring, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
@@ -16,6 +15,7 @@ import { useRanking } from '@/state/engine';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '@/state/store';
 import { BackHeader } from '@/components/back-header';
+import { PAGE } from '@/components/pages';
 
 /** After this many cards the feed asks the user to choose instead of scrolling on. */
 const BROWSE_LIMIT = 5;
@@ -27,6 +27,7 @@ export default function FeedScreen() {
   const ranking = useRanking();
   const { now, settings, projects } = useStore(useShallow(s => ({ now: s.now, settings: s.settings, projects: s.projects })));
   const complete = useStore(s => s.complete);
+  const requestPage = useStore(s => s.requestPage);
   const skip = useStore(s => s.skip);
   const snooze = useStore(s => s.snooze);
   const tz = settings.timeZone;
@@ -63,8 +64,7 @@ export default function FeedScreen() {
   const cardHeight = Math.max(0, height - 34);
 
   const renderItem = ({ item }: { item: Item }) => (
-    <Animated.View entering={item.kind === 'task' && item.index < 3 ? enter.surface(item.index) : undefined}
-      style={{ height, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 30 }}>
+    <View style={{ height, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 30 }}>
       {item.kind === 'task' && (
         <ActionCard
           item={item.r}
@@ -92,7 +92,7 @@ export default function FeedScreen() {
           <T v="caption" c={color.textTertiary} style={{ fontSize: 11 }}>Swipe up for the next action · right to complete</T>
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 
   const w = toWall(now, tz);
@@ -115,7 +115,7 @@ export default function FeedScreen() {
         <View style={styles.headRight}>
         <IconButton icon="plus" label="Capture a task" tint={color.text} onPress={() => router.push('/capture')} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
-          onPress={() => router.push('/insights')} style={styles.ready}>
+          onPress={() => { requestPage(PAGE.insights); router.back(); }} style={styles.ready}>
           <View style={{ alignItems: 'flex-end' }}>
             <T v="callout" style={{ fontWeight: '700' }}>{ranking.capacity.label}</T>
             <T v="caption" c={color.textSecondary} style={{ fontSize: 11 }}>

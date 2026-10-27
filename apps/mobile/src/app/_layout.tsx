@@ -21,11 +21,10 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
-          <Stack.Screen name="feed" options={{ animation: stackAnimation.feed }} />
+          <Stack.Screen name="feed" />
           <Stack.Screen name="search" options={{ animation: stackAnimation.search }} />
-          <Stack.Screen name="insights" options={{ animation: stackAnimation.insights }} />
-          <Stack.Screen name="insights-today" />
-          <Stack.Screen name="you" options={{ animation: stackAnimation.you }} />
+                    <Stack.Screen name="insights-today" />
+          <Stack.Screen name="you" />
           <Stack.Screen name="health" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="objectives" />

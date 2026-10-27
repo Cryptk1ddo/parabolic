@@ -8,6 +8,8 @@ import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared'
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground, type Tone } from './glow-background';
+import { PAGE } from '../pages';
+import { useDayLoads } from '@/state/load';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
@@ -17,11 +19,12 @@ import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /** Screen 1 of 2: the day's brief. */
-export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<number>; pager: SharedValue<number>; onPage(n: number): void }) {
+export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; onPage(n: number): void }) {
   const insets = useSafeAreaInsets();
   const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
   })));
+  const loads = useDayLoads(selected, tz);
   const pending = usePendingAdjustments();
   const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending }), [now, tz, tasks, sessions, recs, pending]);
   const ranking = useRanking();
@@ -36,7 +39,7 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
       <GlowBackground tone={tone} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
-          <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); router.push('/insights'); }} />
+          <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); onPage(PAGE.insights); }} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
             onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }} style={styles.date}>
             <Text style={[home.type.date, { color: home.color.textDate, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
@@ -48,12 +51,12 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
         </View>
 
         <View style={{ marginTop: home.layout.headerToCard }}>
-          <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} pager={pager} onPage={onPage} />
+          <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} />
         </View>
 
         <View style={styles.greeting}>
           <Greeting day={selected} now={now} timeZone={tz} summary={summary}
-            onEvents={() => { haptic.tap(); onPage(1); }}
+            onEvents={() => { haptic.tap(); onPage(PAGE.timeline); }}
             onTasks={() => { haptic.tap(); router.push('/feed'); }} />
         </View>
 

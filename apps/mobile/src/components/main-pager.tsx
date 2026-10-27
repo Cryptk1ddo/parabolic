@@ -8,11 +8,14 @@ import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
 import { HomePage } from './home/home-page';
+import { InsightsPage } from './insights-page';
+import { PAGE } from './pages';
 import { PagerIndicator } from './pager-indicator';
 import { Icon } from '@/design/primitives';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
+import { pageStyle } from '@/design/transitions';
 import { useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
@@ -23,9 +26,9 @@ import { useStore } from '@/state/store';
  */
 export function MainPager() {
   const { width: W } = useWindowDimensions();
-  const pos = useSharedValue(0); // 0 = Home, 1 = Day; fractional while dragging
+  const pos = useSharedValue<number>(PAGE.home); // 0 Insights, 1 Home, 2 Timeline; fractional while dragging
   const start = useSharedValue(0);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState<number>(PAGE.home);
   const collapse = useSharedValue(0);
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
@@ -47,14 +50,15 @@ export function MainPager() {
       'worklet';
       let v = start.value - e.translationX / W;
       if (v < 0) v *= 0.3;
-      if (v > 1) v = 1 + (v - 1) * 0.3;
+      if (v > 2) v = 2 + (v - 2) * 0.3;
       pos.value = v;
     },
     onDeactivate: e => {
       'worklet';
-      let n = Math.round(pos.value);
-      if (e.velocityX < -450) n = 1;
-      if (e.velocityX > 450) n = 0;
+      let n = Math.max(0, Math.min(2, Math.round(pos.value)));
+      // A flick moves one page from where the drag began, never two.
+      if (e.velocityX < -450) n = Math.min(2, Math.floor(start.value) + 1);
+      if (e.velocityX > 450) n = Math.max(0, Math.ceil(start.value) - 1);
       pos.value = withSpring(n, spring.settle);
       scheduleOnRN(setPage, n);
     },
@@ -71,16 +75,19 @@ export function MainPager() {
   }), []);
 
   useEffect(() => {
-    if (page === 0 || Platform.OS === 'web') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { goTo(0); return true; });
+    if (page === PAGE.home || Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { goTo(PAGE.home); return true; });
     return () => sub.remove();
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
+  const insightsPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.insights, W));
+  const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
+  const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
   // FAB glow: blooms with the week view on Home, a steady soft glow on Day.
   const glow = useDerivedValue(() => {
-    const p = Math.max(0, Math.min(1, pos.value));
-    return Math.max(0, Math.min(1, collapse.value)) * (1 - p) + 0.55 * p;
+    const away = Math.min(1, Math.abs(pos.value - 1));
+    return Math.max(0, Math.min(1, collapse.value)) * (1 - away) + 0.55 * away;
   });
 
   const actions: FabAction[] = [
@@ -96,13 +103,14 @@ export function MainPager() {
     <View style={styles.root}>
       <BlurTargetView ref={blurTarget} style={styles.root}>
         <GestureDetector gesture={pan}>
-          <Animated.View style={[styles.track, { width: W * 2 }, track]}>
-            <View style={{ width: W }}><HomePage collapse={collapse} pager={pos} onPage={goTo} /></View>
-            <View style={{ width: W }}><DayPage active={page === 1} /></View>
+          <Animated.View style={[styles.track, { width: W * 3 }, track]}>
+            <Animated.View style={[{ width: W }, insightsPage]}><InsightsPage pos={pos} /></Animated.View>
+            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} onPage={goTo} /></Animated.View>
+            <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} /></Animated.View>
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
-      <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onHome={() => goTo(0)} />
+      <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />
       <FabMenu actions={actions} glow={glow} blurTarget={blurTarget} />
     </View>
   );

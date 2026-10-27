@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react';
-import Animated from 'react-native-reanimated';
 import { Pressable, ScrollView, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -7,22 +6,21 @@ import { GlowBackground } from '@/components/home/glow-background';
 import { Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { enter } from '@/design/transitions';
 
 /** Shared frame for the Profile screens: glow, round back control, large title, scrolling body. */
-export function ProfileScreen({ title, children }: { title: string; children: ReactNode }) {
+export function ProfileScreen({ title, children, embedded = false }: { title: string; children: ReactNode; embedded?: boolean }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <GlowBackground />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={4}
-          onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }}
-          style={({ pressed }) => [styles.back, pressed && { opacity: paper.opacity.pressed }]}>
-          <Icon n="left" s={20} c={paper.color.icon} w={2} />
-        </Pressable>
-        <Animated.View entering={enter.surface()}>
-          <T v="display" c={paper.color.textPrimary} style={styles.title} accessibilityRole="header">{title}</T>
-        </Animated.View>
+      <ScrollView contentContainerStyle={[styles.body, embedded && styles.embedded]} showsVerticalScrollIndicator={false}>
+        {!embedded && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={4}
+            onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }}
+            style={({ pressed }) => [styles.back, pressed && { opacity: paper.opacity.pressed }]}>
+            <Icon n="left" s={20} c={paper.color.icon} w={2} />
+          </Pressable>
+        )}
+        <T v="display" c={paper.color.textPrimary} style={styles.title} accessibilityRole="header">{title}</T>
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -94,6 +92,7 @@ export function Stepper({ label, display, onStep }: { label: string; display: st
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.color.bg },
   body: { paddingHorizontal: paper.space.lg, paddingBottom: 48, gap: paper.space.md },
+  embedded: { paddingTop: 12, paddingBottom: 170 },
   back: { width: 44, height: 44, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   title: { ...paper.type.headline, marginTop: 6, marginBottom: 6 },
   card: { backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip, borderRadius: paper.radius.xl, padding: 20, gap: 14 },

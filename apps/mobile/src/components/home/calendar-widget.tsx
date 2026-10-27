@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { WEEKDAY_LETTERS_MON, monthGrid, rowOf, startOfDay, type DayCell, type Instant } from '@parabolic/shared';
+import { WEEKDAY_SHORT, monthGrid, rowOf, startOfDay, type DayCell, type Instant } from '@parabolic/shared';
 import { home } from '@/design/home-tokens';
 import { haptic, spring } from '@/design/motion';
 
@@ -16,9 +16,8 @@ export interface CalendarWidgetProps {
   onSelect(day: Instant): void;
   /** 0 = month (expanded), 1 = week (collapsed). Owned by the screen so other elements can react. */
   collapse: SharedValue<number>;
-  /** Pager position across the two main screens (0 = Home, 1 = Day), for the dots. */
-  pager: SharedValue<number>;
-  onPage(page: number): void;
+  /** Planned work against each day's budget (ratio; above 1 is over capacity), drawn as the bar under each date. */
+  loads: Map<Instant, number>;
 }
 
 /**
@@ -63,8 +62,6 @@ export function CalendarWidget(p: CalendarWidgetProps) {
 
   const cardStyle = useAnimatedStyle(() => ({ height: interpolate(p.collapse.value, [0, 1], [full, compact]) }), [full, compact]);
   const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -selRow * L.row * Math.max(0, Math.min(1, p.collapse.value)) }] }), [selRow]);
-  const dot0 = useAnimatedStyle(() => ({ backgroundColor: p.pager.value < 0.5 ? C.dotOn : C.dotOff }));
-  const dot1 = useAnimatedStyle(() => ({ backgroundColor: p.pager.value >= 0.5 ? C.dotOn : C.dotOff }));
 
   const today0 = startOfDay(p.today, p.timeZone);
   const sel0 = startOfDay(p.selected, p.timeZone);
@@ -80,7 +77,7 @@ export function CalendarWidget(p: CalendarWidgetProps) {
         <Animated.View style={[styles.card, cardStyle]} accessibilityLabel="Calendar">
           <Animated.View style={gridStyle}>
             {grid.weeks.map((week, r) => (
-              <WeekRow key={week[0]!.day} week={week} index={r} selRow={selRow} collapse={p.collapse} sel0={sel0} today0={today0} onSelect={select} />
+              <WeekRow key={week[0]!.day} week={week} index={r} selRow={selRow} collapse={p.collapse} sel0={sel0} today0={today0} loads={p.loads} onSelect={select} />
             ))}
           </Animated.View>
         </Animated.View>
@@ -90,19 +87,12 @@ export function CalendarWidget(p: CalendarWidgetProps) {
         onPress={() => { haptic.tap(); p.collapse.set(withSpring(p.collapse.get() < 0.5 ? 1 : 0, spring.settle)); }} style={styles.handleHit}>
         <View style={styles.handle} />
       </Pressable>
-      <View style={styles.dots} accessibilityRole="tablist">
-        {[dot0, dot1].map((style, i) => (
-          <Pressable key={i} accessibilityRole="tab" accessibilityLabel={i === 0 ? 'Brief' : 'Day timeline'} hitSlop={8} onPress={() => p.onPage(i)}>
-            <Animated.View style={[styles.dot, style]} />
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 }
 
-const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, today0, onSelect }: {
-  week: DayCell[]; index: number; selRow: number; collapse: SharedValue<number>; sel0: number; today0: number; onSelect(d: Instant): void;
+const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, today0, loads, onSelect }: {
+  week: DayCell[]; index: number; selRow: number; collapse: SharedValue<number>; sel0: number; today0: number; loads: Map<Instant, number>; onSelect(d: Instant): void;
 }) {
   const style = useAnimatedStyle(() => ({
     opacity: index === selRow ? 1 : 1 - Math.max(0, Math.min(1, collapse.value)) * 1.2,
@@ -113,14 +103,15 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
         const selected = c.day === sel0;
         const isToday = c.day === today0;
         const tint = c.inMonth ? C.text : C.dayMuted;
+        const ratio = loads.get(c.day);
+        const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? C.gaugeMid : C.gaugeOn;
         return (
           <Pressable key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={`${c.date}${isToday ? ', today' : ''}`} onPress={() => onSelect(c.day)} style={styles.cellHit}>
             <View style={[styles.cell, selected && { backgroundColor: C.cellSelected }]}>
-              <Text style={[home.type.weekday, { color: tint }]}>{WEEKDAY_LETTERS_MON[c.column]}</Text>
-              <Text style={[home.type.dayNumber, { color: isToday && !selected ? C.gaugeOn : tint, fontWeight: isToday ? '700' : '400', fontVariant: ['tabular-nums'] }]}>
-                {c.date}
-              </Text>
+              <Text style={[home.type.weekday, { color: selected || isToday ? C.gaugeOn : C.textLocation }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
+              <Text style={[home.type.dayNumber, { color: tint, fontWeight: '800', fontVariant: ['tabular-nums'] }]}>{c.date}</Text>
+              <View style={[styles.bar, { backgroundColor: barColor ?? 'transparent', opacity: ratio == null ? 0 : Math.max(0.35, Math.min(1, ratio)) }]} />
             </View>
           </Pressable>
         );
@@ -130,12 +121,11 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
 });
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: L.sideInset, backgroundColor: C.card, borderRadius: L.cardRadius, overflow: 'hidden', paddingVertical: L.cardPadV },
+  card: { marginHorizontal: L.sideInset, backgroundColor: C.card, borderRadius: L.cardRadius, overflow: 'hidden', paddingVertical: L.cardPadV, borderWidth: 1, borderColor: C.hairline },
   row: { height: L.row, flexDirection: 'row' },
   cellHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cell: { width: L.cellW, height: L.cellH, borderRadius: L.cellRadius, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  cell: { width: L.cellW, height: L.cellH, borderRadius: L.cellRadius, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  bar: { width: 16, height: 3, borderRadius: 2 },
   handleHit: { alignSelf: 'center', paddingTop: L.cardToHandle, width: L.handleW + 20, alignItems: 'center' },
   handle: { width: L.handleW, height: L.handleH, borderRadius: L.handleH / 2, backgroundColor: C.handle },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: L.dotGap, marginTop: L.handleToDots },
-  dot: { width: L.dot, height: L.dot, borderRadius: L.dot / 2 },
 });

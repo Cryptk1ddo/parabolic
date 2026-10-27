@@ -11,7 +11,7 @@ export const GROUP_LABEL: Record<Group, string> = { tasks: 'Tasks', events: 'Cal
 
 export type Target =
   | { kind: 'route'; href: string }
-  | { kind: 'page'; page: 0 | 1 }
+  | { kind: 'page'; page: 0 | 1 | 2 }
   | { kind: 'day'; day: Instant };
 
 export interface Hit {
@@ -26,9 +26,9 @@ export interface Hit {
 }
 
 export const SCREENS: { title: string; subtitle: string; keywords: string; target: Target }[] = [
-  { title: 'Home', subtitle: 'Your day at a glance', keywords: 'brief today', target: { kind: 'page', page: 0 } },
-  { title: 'Timeline', subtitle: 'Your day, hour by hour', keywords: 'day schedule calendar energy', target: { kind: 'page', page: 1 } },
-  { title: 'Insights', subtitle: 'Performance and recovery', keywords: 'stats capacity readiness', target: { kind: 'route', href: '/insights' } },
+  { title: 'Home', subtitle: 'Your day at a glance', keywords: 'brief today', target: { kind: 'page', page: 1 } },
+  { title: 'Timeline', subtitle: 'Your day, hour by hour', keywords: 'day schedule calendar energy', target: { kind: 'page', page: 2 } },
+  { title: 'Insights', subtitle: 'Performance and recovery', keywords: 'stats capacity readiness', target: { kind: 'page', page: 0 } },
   { title: 'Next actions', subtitle: 'Ranked for your energy and calendar', keywords: 'feed activity suggestions', target: { kind: 'route', href: '/feed' } },
   { title: 'Profile', subtitle: 'You, objectives, health, settings', keywords: 'you account', target: { kind: 'route', href: '/you' } },
   { title: 'Objectives', subtitle: 'Projects and goals', keywords: 'projects goals', target: { kind: 'route', href: '/objectives' } },

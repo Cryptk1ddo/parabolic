@@ -31,7 +31,7 @@ export default function SearchScreen() {
     addRecent(q);
     const t = h.target;
     if (t.kind === 'page') { requestPage(t.page); router.back(); return; }
-    if (t.kind === 'day') { selectDay(t.day); setView('day'); requestPage(1); router.back(); return; }
+    if (t.kind === 'day') { selectDay(t.day); setView('day'); requestPage(2); router.back(); return; }
     router.replace(t.href as Href);
   };
 

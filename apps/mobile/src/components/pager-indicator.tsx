@@ -3,29 +3,36 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValu
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
+import { PAGE } from './pages';
 
 /**
- * One control, two forms. On Home it is a "Search" pill; as you swipe to the Timeline the label
- * fades, the magnifier shrinks into the first dot and the pill settles into two page dots.
- * Every value comes from the pager position `pos` (0 Home, 1 Timeline), so it follows the finger
- * and reverses exactly. Reanimated's Reduce Motion setting applies to the release spring in the pager.
+ * One control, two forms. On Home it is a "Search" pill. Swiping to Insights or Timeline, the label
+ * fades, the magnifier shrinks into a dot and the pill settles into three page dots. Every value is
+ * a function of the pager position `pos` (0 Insights, 1 Home, 2 Timeline), so it follows the finger and
+ * reverses exactly. Tapping a dot goes to that page; tapping the current dot opens search.
  */
-export function PagerIndicator({ pos, page, bottom, onSearch, onHome }: { pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onHome(): void }) {
-  const box = useAnimatedStyle(() => ({
-    width: interpolate(pos.value, [0, 0.5, 1], [100, 64, 72], Extrapolation.CLAMP),
-    height: interpolate(pos.value, [0, 0.5, 1], [34, 30, 28], Extrapolation.CLAMP),
-    borderRadius: 17,
+export function PagerIndicator({ pos, page, bottom, onSearch, onPage }: { pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onPage(n: number): void }) {
+  // away = 0 on Home, 1 on either neighbour
+  const box = useAnimatedStyle(() => {
+    const away = Math.min(1, Math.abs(pos.value - 1));
+    return {
+      width: interpolate(away, [0, 0.5, 1], [100, 66, 80], Extrapolation.CLAMP),
+      height: interpolate(away, [0, 0.5, 1], [34, 30, 28], Extrapolation.CLAMP),
+    };
+  });
+  const label = useAnimatedStyle(() => {
+    const away = Math.min(1, Math.abs(pos.value - 1));
+    return { opacity: interpolate(away, [0, 0.35], [1, 0], Extrapolation.CLAMP), transform: [{ scale: interpolate(away, [0, 0.35], [1, 0.7], Extrapolation.CLAMP) }] };
+  });
+  const dots = useAnimatedStyle(() => ({ opacity: interpolate(Math.min(1, Math.abs(pos.value - 1)), [0.25, 0.8], [0, 1], Extrapolation.CLAMP) }));
+  const useDot = (i: number) => useAnimatedStyle(() => ({
+    width: interpolate(Math.abs(pos.value - i), [0, 1], [14, 7], Extrapolation.CLAMP),
+    opacity: interpolate(Math.abs(pos.value - i), [0, 1], [0.95, 0.3], Extrapolation.CLAMP),
   }));
-  const label = useAnimatedStyle(() => ({
-    opacity: interpolate(pos.value, [0, 0.35], [1, 0], Extrapolation.CLAMP),
-    transform: [{ scale: interpolate(pos.value, [0, 0.35], [1, 0.7], Extrapolation.CLAMP) }],
-  }));
-  const dots = useAnimatedStyle(() => ({ opacity: interpolate(pos.value, [0.25, 0.8], [0, 1], Extrapolation.CLAMP) }));
-  const first = useAnimatedStyle(() => ({ opacity: interpolate(pos.value, [0.5, 1], [0.9, 0.25], Extrapolation.CLAMP) }));
-  const second = useAnimatedStyle(() => ({
-    width: interpolate(pos.value, [0.4, 0.75, 1], [8, 14, 8], Extrapolation.CLAMP),
-    opacity: interpolate(pos.value, [0.4, 1], [0.5, 0.9], Extrapolation.CLAMP),
-  }));
+  const d0 = useDot(PAGE.insights);
+  const d1 = useDot(PAGE.home);
+  const d2 = useDot(PAGE.timeline);
+  const names = ['Insights', 'Home', 'Timeline'];
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
@@ -35,16 +42,20 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onHome }: { pos: S
           <Text style={styles.labelText}>Search</Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.dots, dots]}>
-          <Animated.View style={[styles.dot, first]} />
-          <Animated.View style={[styles.dot, second]} />
+          <Animated.View style={[styles.dot, d0]} />
+          <Animated.View style={[styles.dot, d1]} />
+          <Animated.View style={[styles.dot, d2]} />
         </Animated.View>
-        {page === 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Search" style={StyleSheet.absoluteFill} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        {page === PAGE.home ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Search" style={StyleSheet.absoluteFill} hitSlop={6}
             onPress={() => { haptic.tap(); onSearch(); }} />
         ) : (
-          <View style={[StyleSheet.absoluteFill, styles.halves]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Page 1 of 2, Home" style={styles.half} hitSlop={{ top: 8, bottom: 8, left: 8, right: 0 }} onPress={() => { haptic.tick(); onHome(); }} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Page 2 of 2, Timeline. Search" style={styles.half} hitSlop={{ top: 8, bottom: 8, left: 0, right: 8 }} onPress={() => { haptic.tap(); onSearch(); }} />
+          <View style={[StyleSheet.absoluteFill, styles.thirds]}>
+            {names.map((n, i) => (
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={i === page ? `Page ${i + 1} of 3, ${n}. Search` : `Go to ${n}`} style={styles.third}
+                hitSlop={{ top: 8, bottom: 8, left: i === 0 ? 8 : 0, right: i === 2 ? 8 : 0 }}
+                onPress={() => { if (i === page) { haptic.tap(); onSearch(); } else { haptic.tick(); onPage(i); } }} />
+            ))}
           </View>
         )}
       </Animated.View>
@@ -54,11 +65,11 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onHome }: { pos: S
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  pill: { backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  pill: { backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 17 },
   label: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 7 },
   labelText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '700' },
-  dots: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: paper.color.textPrimary },
-  halves: { flexDirection: 'row' },
-  half: { flex: 1 },
+  dots: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { height: 7, borderRadius: 4, backgroundColor: paper.color.textPrimary },
+  thirds: { flexDirection: 'row' },
+  third: { flex: 1 },
 });

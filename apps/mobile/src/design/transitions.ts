@@ -1,29 +1,32 @@
 /**
- * Screen transitions (PAR-030). Shared elements keep their identity as the surface changes; each
- * transition names one spring from motion.ts and is listed in the Paper "Home v2 / Transitions" board.
- * React Navigation cannot share a view between two routes, so the incoming screen's element
- * grows or sweeps into place with the same spring while the stack cross-fades underneath.
+ * Transitions (PAR-030, redone). One rule: motion follows the finger, then settles with a named spring.
+ *  - The three main pages (Insights, Home, Timeline) share one track. Every page's look is a pure
+ *    function of the pager position, so it tracks the drag and reverses exactly (`pageStyle`).
+ *  - Pushed screens (Activity feed, Profile, Settings, task detail) use the platform's own push and
+ *    swipe-back. Nothing is layered on top of it: no zoom-ins, no staggered rises.
+ *  - Search and Focus cross-fade; sheets are native sheets.
  */
-import { FadeIn, FadeInDown, ReduceMotion, ZoomIn, type WithSpringConfig } from 'react-native-reanimated';
-import { MORPH_STAGGER_MS, spring } from './motion';
+import { Extrapolation, interpolate } from 'react-native-reanimated';
 
-const damping = (s: WithSpringConfig) => s.damping ?? 30;
-const stiffness = (s: WithSpringConfig) => s.stiffness ?? 210;
+/**
+ * Style for page `index` while the pager sits at `pos` (page units, 0…2). The page being left drifts
+ * back and dims; the page arriving slides in from a slightly deeper layer. Worklet: call inside useAnimatedStyle.
+ */
+export function pageStyle(pos: number, index: number, width: number) {
+  'worklet';
+  const d = pos - index; // -1 right of the viewport … 0 centred … 1 left of it
+  const a = Math.min(1, Math.abs(d));
+  return {
+    opacity: interpolate(a, [0, 1], [1, 0.35], Extrapolation.CLAMP),
+    transform: [
+      { translateX: d * width * 0.18 }, // parallax: the page moves at 82% of the track speed
+      { scale: interpolate(a, [0, 1], [1, 0.94], Extrapolation.CLAMP) },
+    ],
+  };
+}
 
-export const enter = {
-  /** Large surfaces rising into place: Activity feed cards, profile headers. */
-  surface: (index = 0) => FadeInDown.delay(index * MORPH_STAGGER_MS).springify().damping(damping(spring.surface)).stiffness(stiffness(spring.surface)).reduceMotion(ReduceMotion.System),
-  /** A control growing into the next screen: avatar → Profile, ring → Insights. */
-  morph: () => ZoomIn.springify().damping(damping(spring.morph)).stiffness(stiffness(spring.morph)).reduceMotion(ReduceMotion.System),
-  /** Plain cross-fade for content that must not move. */
-  fade: () => FadeIn.reduceMotion(ReduceMotion.System),
-};
-
-/** Native-stack animation per route. */
+/** Native-stack animation per route; the default push everywhere except these. */
 export const stackAnimation = {
-  feed: 'fade_from_bottom',
-  insights: 'fade',
-  you: 'fade_from_bottom',
   search: 'fade',
   focus: 'fade',
 } as const;

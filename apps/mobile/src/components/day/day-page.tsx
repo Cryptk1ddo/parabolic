@@ -16,6 +16,7 @@ import { haptic } from '@/design/motion';
 import { useDayBudget, useDayPlan, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
 import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
+import { PAGE } from '@/components/pages';
 import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
 import { EnergyGutter } from './energy-gutter';
 import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
@@ -163,7 +164,7 @@ export function DayPage({ active }: { active: boolean }) {
       <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
         menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
         onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
-        onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+        onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} />
       {menuOpen && <ViewMenu top={insets.top + HEADER_HEIGHT - 12} value={view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
     </View>
   );

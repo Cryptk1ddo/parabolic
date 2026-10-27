@@ -21,6 +21,7 @@ export const home = {
     handle: 'rgba(214,247,255,0.6)', // #9B9EA0
     dotOn: '#F4FCFF',
     dotOff: 'rgba(214,247,255,0.28)', // #383C3F
+    hairline: 'rgba(214,247,255,0.12)',
     avatar: '#0F2A31',
     avatarText: '#F4FCFF',
     gaugeOn: '#35E6F5', // sampled #00FF04 / #01FF1E
@@ -49,12 +50,12 @@ export const home = {
     gaugeToDate: 8, // gauge right edge 59 → "20" at 68 (minus glyph bearing)
     avatar: 40, // x 345 → 385, y 66 → 106
     headerToCard: 7, // header bottom 107 → card top 114
-    cardRadius: 14,
+    cardRadius: 26,
     cardPadV: 2,
     row: 60, // week row pitch; 5 rows + 4 = 304 (y 114 → 417)
-    cellW: 43,
+    cellW: 46,
     cellH: 56,
-    cellRadius: 9,
+    cellRadius: 16,
     cardToHandle: 3, // 417 → 422 (render-calibrated)
     handleW: 79,
     handleH: 4,
@@ -71,8 +72,8 @@ export const home = {
   type: {
     date: { fontSize: 46, fontWeight: '800' as const, letterSpacing: -1.84 }, // cap height 28
     month: { fontSize: 22, fontWeight: '400' as const, letterSpacing: -0.22 }, // cap height 17
-    weekday: { fontSize: 14, lineHeight: 17 },
-    dayNumber: { fontSize: 15, lineHeight: 18 },
+    weekday: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const, letterSpacing: 0.88 },
+    dayNumber: { fontSize: 17, lineHeight: 20, letterSpacing: -0.17 },
     temperature: { fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.5 },
     location: { fontSize: 15, fontWeight: '400' as const },
     greeting: { fontSize: 30, lineHeight: 36, fontWeight: '400' as const, letterSpacing: -0.9 }, // cap 21, pitch 39

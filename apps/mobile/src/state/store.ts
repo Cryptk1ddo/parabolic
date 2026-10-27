@@ -81,8 +81,8 @@ interface Actions {
   setShowEnergy(on: boolean): void;
   addRecentSearch(q: string): void;
   clearRecentSearches(): void;
-  /** Asks the main pager to show Home (0) or Day (1); the pager clears it once it has moved. */
-  requestPage(page: 0 | 1 | null): void;
+  /** Asks the main pager to show Insights (0), Home (1) or Timeline (2); the pager clears it once it has moved. */
+  requestPage(page: 0 | 1 | 2 | null): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -95,7 +95,7 @@ interface Actions {
 }
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. In memory until PAR-009. */
-export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | null };
+export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
