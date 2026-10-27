@@ -55,6 +55,25 @@ export function useEnergyCurve(day: Instant) {
   return useMemo(() => energyCurve(input.capacity, day, input.settings.timeZone), [input, day]);
 }
 
+/** One plan per day for a run of days (null outside the 8-day planning horizon). Plans once, not once per day. */
+export function useRangePlans(days: Instant[]) {
+  const input = useEngineInput();
+  const key = days.join(',');
+  return useMemo(() => {
+    const budgetMin = dailyBudget(input.capacity.at(input.now).readiness);
+    const plans = planDays(input, 8, { budgetMin });
+    return days.map(d => {
+      const n = dayDiff(input.now, d, input.settings.timeZone);
+      return n >= 0 && n < 8 ? plans[n] ?? [] : null;
+    });
+  }, [input, key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function useDayBudget() {
+  const input = useEngineInput();
+  return useMemo(() => dailyBudget(input.capacity.at(input.now).readiness), [input]);
+}
+
 /** Planned blocks for any day from today up to a week ahead; past days return fixed events only. */
 export function useDayPlan(day: Instant) {
   const input = useEngineInput();

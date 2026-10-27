@@ -48,6 +48,16 @@ export function monthGrid(t: Instant, timeZone: string): MonthGrid {
   return { year: w.year, month: w.month, weeks };
 }
 
+/** Local midnight of the same day of the month, n months away. Clamps to the month's last day (31 Jan + 1 month = 28 Feb). */
+export function addMonths(t: Instant, n: number, timeZone: string): Instant {
+  const w = toWall(t, timeZone);
+  const idx = w.year * 12 + (w.month - 1) + n;
+  const year = Math.floor(idx / 12);
+  const month = (idx % 12 + 12) % 12 + 1;
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return fromWall(year, month, Math.min(w.day, daysInMonth), 0, 0, timeZone);
+}
+
 /** Row of the grid that contains t, or 0 when t is outside the grid. */
 export function rowOf(grid: MonthGrid, t: Instant, timeZone: string): number {
   const d = startOfDay(t, timeZone);

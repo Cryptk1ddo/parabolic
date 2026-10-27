@@ -1,0 +1,104 @@
+/**
+ * Timeline views: which days each view shows, how the arrows move, and the per-day
+ * items and load the views draw. Pure, so the rules are testable and the views stay thin.
+ */
+import {
+  MINUTE, MONTH_NAMES, addDays, addMonths, mondayColumn, startOfDay, toWall,
+  type FixedEvent, type FocusSession, type Instant, type Task,
+} from '@parabolic/shared';
+import type { PlanBlock } from '@parabolic/scheduler';
+
+export type TimelineView = 'day' | 'three' | 'week' | 'month';
+
+export const VIEW_OPTIONS: { value: TimelineView; label: string }[] = [
+  { value: 'day', label: 'Today' },
+  { value: 'three', label: '3 days' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+];
+
+/** The days a view shows, as local midnights. Month is drawn from `monthGrid`, so it returns just the day. */
+export function viewDays(mode: TimelineView, selected: Instant, tz: string): Instant[] {
+  const d = startOfDay(selected, tz);
+  if (mode === 'three') return [0, 1, 2].map(i => addDays(d, i, tz));
+  if (mode === 'week') {
+    const monday = addDays(d, -mondayColumn(d, tz), tz);
+    return Array.from({ length: 7 }, (_, i) => addDays(monday, i, tz));
+  }
+  return [d];
+}
+
+/** Where the arrows go: one day, three days, a week or a month at a time. */
+export function shiftSelected(mode: TimelineView, selected: Instant, dir: -1 | 1, tz: string): Instant {
+  if (mode === 'month') return addMonths(selected, dir, tz);
+  const step = mode === 'day' ? 1 : mode === 'three' ? 3 : 7;
+  return addDays(startOfDay(selected, tz), dir * step, tz);
+}
+
+const MON = (m: number) => MONTH_NAMES[m - 1]!;
+
+/** Big and small header text: "20 October", "20–22 October", "Oct 2026". */
+export function viewTitle(mode: TimelineView, selected: Instant, tz: string): { big: string; small: string } {
+  const days = viewDays(mode, selected, tz);
+  const first = toWall(days[0]!, tz);
+  if (mode === 'month') return { big: MON(first.month).slice(0, 3), small: String(first.year) };
+  if (days.length === 1) return { big: String(first.day), small: MON(first.month) };
+  const last = toWall(days[days.length - 1]!, tz);
+  if (last.month === first.month) return { big: `${first.day}–${last.day}`, small: MON(first.month) };
+  return { big: `${first.day}–${last.day}`, small: `${MON(first.month).slice(0, 3)}–${MON(last.month).slice(0, 3)}` };
+}
+
+export type Tone = 'high' | 'medium' | 'low' | 'physical' | 'done';
+export interface DayItem {
+  id: string; start: Instant; end: Instant; title: string; tone: Tone;
+  icon: 'bolt' | 'ring' | 'walk' | 'check'; taskId?: string; fixed: boolean; past: boolean;
+}
+
+const toneForTask = (t: Task): Tone => (t.kind === 'physical' ? 'physical' : t.demand === 'high' ? 'high' : t.demand === 'medium' ? 'medium' : 'low');
+const toneForEvent = (e: FixedEvent): Tone => (e.kind === 'meeting' ? 'high' : e.kind === 'training' ? 'physical' : 'low');
+const iconFor = (tone: Tone): DayItem['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
+
+/** Everything drawn for one day: planned blocks, fixed events, and finished focus sessions. */
+export function buildDayItems(a: {
+  plan: PlanBlock[] | null; tasks: Task[]; events: FixedEvent[]; sessions: FocusSession[]; now: Instant; d0: Instant; d1: Instant;
+}): DayItem[] {
+  const { plan, tasks, events, sessions, now, d0, d1 } = a;
+  const out: DayItem[] = [];
+  const byId = new Map(tasks.map(t => [t.id, t]));
+  if (plan) {
+    for (const b of plan) {
+      if (b.type === 'open' || b.type === 'break') continue;
+      if (b.type === 'event') {
+        const e = events.find(x => x.id === b.eventId);
+        const tone = e ? toneForEvent(e) : 'low';
+        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now });
+      } else {
+        const t = byId.get(b.taskId ?? '');
+        const tone = t ? toneForTask(t) : 'medium';
+        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), taskId: b.taskId, fixed: false, past: false });
+      }
+    }
+  } else {
+    for (const e of events.filter(x => x.start >= d0 && x.start < d1)) {
+      const tone = toneForEvent(e);
+      out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true });
+    }
+  }
+  for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
+    out.push({ id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check', taskId: s.taskId, fixed: true, past: true });
+  }
+  return out.sort((x, y) => x.start - y.start);
+}
+
+/** Minutes of open time in a day's plan. */
+export function openMinutes(plan: PlanBlock[] | null): number {
+  return (plan ?? []).filter(b => b.type === 'open').reduce((sum, b) => sum + (b.end - b.start) / MINUTE, 0);
+}
+
+/** Flexible work planned in a day against the day's budget. ratio > 1 means over capacity. */
+export function dayLoad(items: DayItem[], budgetMin: number): { taskMin: number; ratio: number } {
+  const taskMin = items.filter(i => !i.fixed).reduce((sum, i) => sum + (i.end - i.start) / MINUTE, 0);
+  return { taskMin: Math.round(taskMin), ratio: budgetMin > 0 ? taskMin / budgetMin : 0 };
+}
+
+export const BUSY_RATIO = 0.85;

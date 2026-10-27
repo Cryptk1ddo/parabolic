@@ -65,3 +65,27 @@ describe('shortest opening', () => {
     expect(settings().minWindowMin).toBe(10);
   });
 });
+
+describe('timeline view', () => {
+  beforeEach(() => { useStore.setState({ timelineView: 'day', showEnergy: true }); });
+
+  it('starts on the day view with the energy curve on', () => {
+    expect(useStore.getState().timelineView).toBe('day');
+    expect(useStore.getState().showEnergy).toBe(true);
+  });
+
+  it('switches view and toggles the energy curve independently', () => {
+    useStore.getState().setTimelineView('week');
+    useStore.getState().setShowEnergy(false);
+    expect(useStore.getState().timelineView).toBe('week');
+    expect(useStore.getState().showEnergy).toBe(false);
+  });
+
+  it('keeps the selected day when the view changes and when demo data resets', () => {
+    const day = useStore.getState().selectedDay;
+    useStore.getState().setTimelineView('month');
+    expect(useStore.getState().selectedDay).toBe(day);
+    useStore.getState().reset();
+    expect(useStore.getState().timelineView).toBe('month');
+  });
+});

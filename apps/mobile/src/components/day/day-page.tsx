@@ -1,21 +1,26 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  MINUTE, addDays, atMinuteOfDay, formatDuration, startOfDay, toWall, type FixedEvent, type Instant, type Task,
+  MINUTE, WEEKDAY_SHORT, addDays, atMinuteOfDay, formatDuration, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
 import type { EnergyMarker, PlanBlock } from '@parabolic/scheduler';
+import { GlowBackground } from '@/components/home/glow-background';
 import { SunGlyph } from '@/components/home/glyphs';
 import { day } from '@/design/day-tokens';
+import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { useDayPlan, useEnergyCurve, useRanking } from '@/state/engine';
+import { useDayBudget, useDayPlan, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
+import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
-import { DayHeader } from './day-header';
 import { EnergyGutter } from './energy-gutter';
+import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
+import { MonthView, ThreeDayView, WeekView, type DayData } from './timeline-views';
+import { ViewMenu } from './view-menu';
 
 const L = day.layout;
 const C = day.color;
@@ -26,67 +31,29 @@ const clock12 = (t: Instant, tz: string) => {
   return `${w.hour % 12 || 12}:${String(w.minute).padStart(2, '0')}`;
 };
 
-type Tone = keyof typeof day.block;
-interface Item {
-  id: string; start: Instant; end: Instant; title: string; tone: Tone;
-  icon: 'bolt' | 'ring' | 'walk' | 'check'; taskId?: string; fixed: boolean; past: boolean;
-}
-
-function toneForTask(t: Task): Tone {
-  return t.kind === 'physical' ? 'physical' : t.demand === 'high' ? 'high' : t.demand === 'medium' ? 'medium' : 'low';
-}
-function toneForEvent(e: FixedEvent): Tone {
-  return e.kind === 'meeting' ? 'high' : e.kind === 'training' ? 'physical' : 'low';
-}
-const iconFor = (tone: Tone): Item['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
+type Item = DayItem;
 
 /** Screen 2 of 2: the selected day as a timeline beside the energy curve. */
 export function DayPage({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, tasks, events, sessions, selected, selectDay } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions, selected: s.selectedDay, selectDay: s.selectDay,
+  const { now, tz, workdayStart, workdayEnd, tasks, events, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, workdayStart: s.settings.workdayStart, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, events: s.events,
+    sessions: s.sessions, selected: s.selectedDay, selectDay: s.selectDay, view: s.timelineView, setView: s.setTimelineView,
+    showEnergy: s.showEnergy, setShowEnergy: s.setShowEnergy,
   })));
+  const [menuOpen, setMenuOpen] = useState(false);
   const ranking = useRanking();
   const curve = useEnergyCurve(selected);
   const plan = useDayPlan(selected);
 
   const d0 = startOfDay(selected, tz);
   const d1 = addDays(selected, 1, tz);
-  const headerSpace = insets.top + L.pillTop + L.pillHeight + 14;
+  const headerSpace = insets.top + HEADER_HEIGHT;
   const contentH = ((d1 - d0) / MINUTE) * L.perMinute;
   const yOf = useCallback((t: Instant) => ((t - d0) / MINUTE) * L.perMinute, [d0]);
   const isToday = startOfDay(now, tz) === d0;
 
-  const items: Item[] = useMemo(() => {
-    const out: Item[] = [];
-    const byId = new Map(tasks.map(t => [t.id, t]));
-    if (plan) {
-      for (const b of plan) {
-        if (b.type === 'open' || b.type === 'break') continue;
-        if (b.type === 'event') {
-          const e = events.find(x => x.id === b.eventId);
-          const tone = e ? toneForEvent(e) : 'low';
-          out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now });
-        } else {
-          const t = byId.get(b.taskId ?? '');
-          const tone = t ? toneForTask(t) : 'medium';
-          out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), taskId: b.taskId, fixed: false, past: false });
-        }
-      }
-    } else {
-      for (const e of events.filter(x => x.start >= d0 && x.start < d1)) {
-        const tone = toneForEvent(e);
-        out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true });
-      }
-    }
-    for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
-      out.push({
-        id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check',
-        taskId: s.taskId, fixed: true, past: true,
-      });
-    }
-    return out.sort((a, b) => a.start - b.start);
-  }, [plan, tasks, events, sessions, now, d0, d1]);
+  const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
 
   const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
 
@@ -100,14 +67,41 @@ export function DayPage({ active }: { active: boolean }) {
   const hours = useMemo(() => Array.from({ length: 24 }, (_, h) => atMinuteOfDay(d0, h * 60, tz)), [d0, tz]);
   const wake = curve.wakeAt;
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
-        <View style={{ height: contentH }}>
-          {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
-          <EnergyGutter curve={curve} yOf={yOf} height={contentH} />
+  // Multi-day views: every day's items and load, planned once for the whole range.
+  const budgetMin = useDayBudget();
+  const grid = useMemo(() => (view === 'month' ? monthGrid(selected, tz) : null), [view, selected, tz]);
+  const rangeDays = useMemo(() => (grid ? grid.weeks.flat().map(c => c.day) : viewDays(view, selected, tz)), [grid, view, selected, tz]);
+  const plans = useRangePlans(rangeDays);
+  const perDay: DayData[] = useMemo(() => (view === 'day' ? [] : rangeDays.map((d, i) => {
+    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
+    return { day: d, items: its, ...dayLoad(its, budgetMin) };
+  })), [view, rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
+  const byDay = useMemo(() => new Map(perDay.map(d => [d.day, d])), [perDay]);
+  const hoursFrom = Math.floor(workdayStart / 60);
+  const hoursTo = Math.min(24, Math.ceil(workdayEnd / 60));
 
-          {wake != null && (
+  const titleParts = viewTitle(view, selected, tz);
+  const selWall = toWall(selected, tz);
+  const viewLabel = view === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === view)!.label;
+  const busyDays = grid ? perDay.filter((d, i) => grid.weeks.flat()[i]!.inMonth && d.ratio >= BUSY_RATIO).length : 0;
+  const summary = view === 'month'
+    ? `${busyDays} busy day${busyDays === 1 ? '' : 's'}`
+    : `${formatDuration(Math.round(view === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
+  const hints = useMemo(() => ({
+    day: `${WEEKDAY_SHORT[selWall.weekday]} ${selWall.day}`,
+    three: `${viewTitle('three', selected, tz).big} ${viewTitle('three', selected, tz).small}`,
+    week: `${viewTitle('week', selected, tz).big} ${viewTitle('week', selected, tz).small}`,
+    month: `${viewTitle('month', selected, tz).big} ${viewTitle('month', selected, tz).small}`,
+  } satisfies Record<TimelineView, string>), [selected, tz, selWall.weekday, selWall.day]);
+  const openDay = (d: Instant) => { selectDay(d); setView('day'); };
+
+  const dayScroll = (
+    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
+      <View style={{ height: contentH }}>
+        {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
+        {showEnergy && <EnergyGutter curve={curve} yOf={yOf} height={contentH} />}
+
+          {showEnergy && wake != null && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
               onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}
               style={[styles.sun, { top: yOf(wake) - 70 * L.perMinute, height: 85 * L.perMinute }]}>
@@ -127,13 +121,29 @@ export function DayPage({ active }: { active: boolean }) {
 
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * L.perMinute)} />)}
           {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} />)}
-          {curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
+          {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
           {isToday && <NowLine y={yOf(now)} />}
-        </View>
-      </ScrollView>
+      </View>
+    </ScrollView>
+  );
+  const views = (
+    <ScrollView showsVerticalScrollIndicator={false}>
+      {view === 'three' && <ThreeDayView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} onOpenDay={openDay} />}
+      {view === 'week' && <WeekView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} budgetMin={budgetMin} onOpenDay={openDay} />}
+      {view === 'month' && <MonthView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onSelect={selectDay} onOpenDay={openDay} />}
+    </ScrollView>
+  );
 
-      <DayHeader top={insets.top} selected={selected} today={now} timeZone={tz} readiness={ranking.capacity.value}
-        onSelect={selectDay} onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+  return (
+    <View style={styles.screen}>
+      <GlowBackground />
+      {view === 'day' ? dayScroll : views}
+
+      <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
+        menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
+        onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
+        onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+      {menuOpen && <ViewMenu top={insets.top + HEADER_HEIGHT - 12} value={view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
     </View>
   );
 }
@@ -234,7 +244,7 @@ function NowLine({ y }: { y: number }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+  screen: { flex: 1, backgroundColor: paper.color.bg },
   hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
   hourText: { position: 'absolute', left: L.hourLabelLeft, top: -8, color: C.hourText, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hourSuffix: { fontSize: 9.5, fontWeight: '700' },

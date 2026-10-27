@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
 import { buildOnboarding } from './onboarding';
+import type { TimelineView } from './timeline';
 import {
   MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
@@ -71,6 +72,8 @@ interface Actions {
   /** Adds the chosen areas as projects and the first task, then marks onboarding done. */
   completeOnboarding(input: { areas: string[]; firstTask?: string }): void;
   restartOnboarding(): void;
+  setTimelineView(view: TimelineView): void;
+  setShowEnergy(on: boolean): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -83,7 +86,7 @@ interface Actions {
 }
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. In memory until PAR-009. */
-export type AppStore = Data & Actions & { onboarded: boolean };
+export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean };
 
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
@@ -117,6 +120,8 @@ let toastSeq = 0;
 export const useStore = create<AppStore>()((set, get) => ({
   ...initial(),
   onboarded: false,
+  timelineView: 'day',
+  showEnergy: true,
 
   complete(id) {
     const prev = get().tasks;
@@ -207,6 +212,14 @@ export const useStore = create<AppStore>()((set, get) => ({
         skipped: [],
       };
     });
+  },
+
+  setTimelineView(view) {
+    set({ timelineView: view });
+  },
+
+  setShowEnergy(on) {
+    set({ showEnergy: on });
   },
 
   restartOnboarding() {
