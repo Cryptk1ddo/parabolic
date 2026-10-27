@@ -9,18 +9,19 @@
 import { Extrapolation, interpolate } from 'react-native-reanimated';
 
 /**
- * Style for page `index` while the pager sits at `pos` (page units, 0…2). The page being left drifts
- * back and dims; the page arriving slides in from a slightly deeper layer. Worklet: call inside useAnimatedStyle.
+ * Style for page `index` while the pager sits at `pos` (page units, 0…2). The page being left dims and
+ * recedes; the page arriving fades up. Pages never move toward each other, so they cannot overlap. Worklet: call inside useAnimatedStyle.
  */
 export function pageStyle(pos: number, index: number, width: number) {
   'worklet';
   const d = pos - index; // -1 right of the viewport … 0 centred … 1 left of it
   const a = Math.min(1, Math.abs(d));
   return {
-    opacity: interpolate(a, [0, 1], [1, 0.35], Extrapolation.CLAMP),
+    opacity: interpolate(a, [0, 0.8, 1], [1, 0.3, 0], Extrapolation.CLAMP),
     transform: [
-      { translateX: d * width * 0.18 }, // parallax: the page moves at 82% of the track speed
-      { scale: interpolate(a, [0, 1], [1, 0.94], Extrapolation.CLAMP) },
+      // Push the page slightly away from the centre. Never toward it: that is what made neighbours overlap.
+      { translateX: -d * width * 0.06 },
+      { scale: interpolate(a, [0, 1], [1, 0.96], Extrapolation.CLAMP) },
     ],
   };
 }

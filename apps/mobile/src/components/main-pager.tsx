@@ -117,6 +117,6 @@ export function MainPager() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: paper.color.bg },
+  root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   track: { flex: 1, flexDirection: 'row' },
 });
