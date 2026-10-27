@@ -1,125 +1,126 @@
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
-import { HOUR, formatDuration, minuteOfDay, startOfDay } from '@parabolic/shared';
-import { Card, DemoBadge, T } from '@/design/primitives';
-import { color } from '@/design/tokens';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useShallow } from 'zustand/react/shallow';
+import { MIN_BASELINE_DAYS, computeBaseline, signalsForDay } from '@parabolic/scheduler';
+import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
+import { Note, ProfileScreen } from '@/components/profile/kit';
+import { Icon } from '@/design/primitives';
+import { paper } from '@/design/paper-tokens';
+import { haptic } from '@/design/motion';
+import { against, dayStats } from '@/state/insights';
+import { viewDays } from '@/state/timeline';
 import { useEngineInput } from '@/state/engine';
 import { useStore } from '@/state/store';
-import { BackHeader } from '@/components/back-header';
 
 /**
- * Insights V0: only what the app has actually recorded today, plus the capacity
- * curve. Historical charts arrive with persistence (PAR-004) and Stage B.
+ * Insights: what you did (performance) and how your body is doing against your own baseline (recovery).
+ * Only what the app recorded; missing readings say "no data" and never lower your capacity.
  */
 export default function InsightsScreen() {
-  const sessions = useStore(s => s.sessions);
-  const tasks = useStore(s => s.tasks);
-  const recs = useStore(s => s.recommendations);
+  const { tasks, sessions, recs, samples, reports } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports })));
   const input = useEngineInput();
   const tz = input.settings.timeZone;
-  const d0 = startOfDay(input.now, tz);
+  const today = startOfDay(input.now, tz);
+  const [day, setDay] = useState<Instant>(today);
+  const week = viewDays('week', day, tz);
+  const st = useMemo(() => dayStats({ day, tz, tasks, sessions, recs }), [day, tz, tasks, sessions, recs]);
+  const isToday = day === today;
+  const sig = useMemo(() => signalsForDay(samples, reports, input.now, tz), [samples, reports, input.now, tz]);
+  const base = useMemo(() => computeBaseline(samples, input.now, tz), [samples, input.now, tz]);
+  const adapt = input.settings.adaptToHealth;
 
-  const today = sessions.filter(s => startOfDay(s.startedAt, tz) === d0);
-  const focusMin = today.reduce((a, s) => a + s.activeMin, 0);
-  const plannedMin = today.reduce((a, s) => a + s.plannedMin, 0);
-  const done = tasks.filter(t => t.status === 'done' && t.completedAt != null && startOfDay(t.completedAt, tz) === d0);
-  const highValue = done.filter(t => t.importance >= 70).length;
-  const decided = recs.filter(r => r.decision === 'approved' || r.decision === 'dismissed' || r.decision === 'undone');
-  const accepted = recs.filter(r => r.decision === 'approved').length;
-
-  const curve = useMemo(() => {
-    const pts: [number, number][] = [];
-    for (let h = 6; h <= 23; h += 0.25) pts.push([h, input.capacity.at(d0 + h * HOUR).value]);
-    return pts;
-  }, [input, d0]);
+  const sleep = isToday && adapt ? sig.sleepMin : undefined;
+  const hrv = isToday && adapt ? sig.hrvMs : undefined;
+  const rhr = isToday && adapt ? sig.restingHr : undefined;
+  const reading = (value: number | undefined, baseline: number | undefined, days: number | undefined, fmt: (v: number) => string, unit: string) => {
+    if (value == null) return { value: '—', unit: '', bar: null, caption: adapt ? 'No data yet. It doesn’t lower your capacity.' : 'Health signals are off.' };
+    const a = against(value, baseline);
+    const n = days ?? 0;
+    return {
+      value: fmt(value), unit, bar: a?.pos ?? null,
+      caption: a ? `${a.word === 'within' ? 'Within your range' : a.word === 'above' ? 'Above your usual' : 'Below your usual'} · ${n} days` : `Needs ${MIN_BASELINE_DAYS} days of your own data · have ${n}`,
+    };
+  };
+  const rs = reading(sleep, base.sleepMin, base.days.sleep_duration, v => formatDuration(Math.round(v)), '');
+  const rh = reading(hrv, base.hrvMs, base.days.hrv_rmssd, v => String(Math.round(v)), 'ms');
+  const rr = reading(rhr, base.restingHr, base.days.resting_hr, v => String(Math.round(v)), 'bpm');
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <BackHeader />
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.head}>
-          <View><T v="display">Insights</T><T v="callout" c={color.textSecondary}>Today, from what you logged. For learning, not scoring.</T></View>
-          <DemoBadge />
-        </View>
-        <View style={styles.hero}>
-          <Hero value={String(done.length)} label={done.length === 1 ? 'task completed' : 'tasks completed'} sub={`${highValue} high-value`} />
-          <Hero value={formatDuration(focusMin)} label="focused" sub={`${formatDuration(plannedMin)} planned`} divider />
-          <Hero value={decided.length ? `${Math.round((accepted / decided.length) * 100)}%` : '—'} label="suggestions accepted" sub={`${decided.length} decided`} divider />
-        </View>
-        <Card>
-          <T v="heading">Estimated capacity across the day</T>
-          <CapacityChart pts={curve} nowH={minuteOfDay(input.now, tz) / 60} />
-          <T v="caption" c={color.textSecondary}>A probabilistic estimate from demo signals, time of day and remaining meetings. It shapes suggestions; it does not measure what you can do.</T>
-        </Card>
-        <Card>
-          <T v="heading">Sessions today</T>
-          {today.length === 0 && <T v="callout" c={color.textSecondary}>No sessions yet. Start one from the feed.</T>}
-          {today.map(s => {
-            const t = tasks.find(x => x.id === s.taskId);
-            const diff = s.activeMin - s.plannedMin;
-            return (
-              <View key={s.id} style={styles.session}>
-                <View style={{ flex: 1 }}>
-                  <T v="callout" style={{ fontWeight: '500' }} numberOfLines={1}>{t?.title ?? 'Task'}</T>
-                  <T v="caption" c={color.textSecondary}>{s.activeMin} of {s.plannedMin} min · focus {s.focusRating ?? '–'}/5 · {s.outcome === 'done' ? 'done' : s.outcome === 'partial' ? 'partly done' : 'not finished'}</T>
-                </View>
-                <T v="mono" c={diff > 0 ? color.ember : color.sage}>{diff >= 0 ? '+' : ''}{diff}m</T>
-              </View>
-            );
-          })}
-        </Card>
-        <T v="caption" c={color.textTertiary} style={{ paddingHorizontal: 4 }}>
-          Weekly trends, estimate accuracy by kind of work and time-to-start appear once sessions are stored on the device (Sprint 1).
-        </T>
-      </ScrollView>
-    </SafeAreaView>
+    <ProfileScreen title="Insights">
+      <View style={styles.strip} accessibilityRole="tablist">
+        {week.map((d, i) => {
+          const on = d === day;
+          return (
+            <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${toWall(d, tz).day}${d === today ? ', today' : ''}`}
+              onPress={() => { haptic.tick(); setDay(d); }} style={[styles.dayHit, on && styles.dayOn]}>
+              <Text style={[styles.dayLetter, on && { color: paper.color.textPrimary }]}>{WEEKDAY_LETTERS_MON[i]}</Text>
+              <Text style={styles.dayNum}>{toWall(d, tz).day}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.h2}>Performance</Text>
+      <View style={styles.grid}>
+        <Tile label="Completed" value={String(st.completed)} unit={st.completed === 1 ? 'task' : 'tasks'} caption={`${st.highValue} high-value`} />
+        <Tile label="Focused" value={formatDuration(st.focusMin)} bar={st.plannedMin ? st.focusMin / st.plannedMin : 0} caption={`of ${formatDuration(st.plannedMin)} planned`} />
+        <Tile label="Suggestions accepted" value={st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—'} bar={st.decided ? st.accepted / st.decided : 0} caption={`${st.accepted} of ${st.decided} decided`} />
+        <Tile label="Estimate accuracy" value={st.avgOverPlan == null ? '—' : `${st.avgOverPlan > 0 ? '+' : ''}${st.avgOverPlan}`} unit={st.avgOverPlan == null ? '' : 'min'} caption={st.avgOverPlan == null ? 'No sessions yet' : 'avg over plan'} />
+      </View>
+
+      <Text style={styles.h2}>Recovery</Text>
+      <View style={styles.grid}>
+        <Tile label="Sleep" value={rs.value} range={rs.bar} caption={rs.caption} />
+        <Tile label="HRV" value={rh.value} unit={rh.unit} range={rh.bar} caption={rh.caption} />
+        <Tile label="Resting heart rate" value={rr.value} unit={rr.unit} range={rr.bar} caption={rr.caption} />
+        <Tile label="Steps" value={isToday && adapt && sig.steps != null ? sig.steps.toLocaleString() : '—'} caption={sig.steps == null ? 'No data yet. Doesn’t lower your capacity.' : 'today'} />
+      </View>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
+        <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCyan} w={2.4} />
+      </Pressable>
+      <Note>Health data stays on this device. All readings here are simulated until a wearable is connected.</Note>
+    </ProfileScreen>
   );
 }
 
-function Hero({ value, label, sub, divider }: { value: string; label: string; sub: string; divider?: boolean }) {
+function Tile({ label, value, unit, bar, range, caption }: { label: string; value: string; unit?: string; bar?: number; range?: number | null; caption: string }) {
   return (
-    <View style={[styles.heroCell, divider && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.hairlineStrong }]}>
-      <T v="mono" style={{ fontSize: 22 }}>{value}</T>
-      <T v="caption" c={color.textSecondary}>{label}</T>
-      <T v="caption" c={color.textTertiary} style={{ fontSize: 11 }}>{sub}</T>
+    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value} ${unit ?? ''}. ${caption}`}>
+      <Text style={styles.tileLabel}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+        {unit ? <Text style={styles.tileUnit}>{unit}</Text> : null}
+      </View>
+      {bar != null && <View style={styles.track}><View style={[styles.fill, { width: `${Math.max(0, Math.min(1, bar)) * 100}%` }]} /></View>}
+      {range !== undefined && (
+        <View style={styles.track}>
+          {range != null && <><View style={styles.band} /><View style={[styles.marker, { left: `${range * 100}%` }]} /></>}
+        </View>
+      )}
+      <Text style={styles.tileCaption} numberOfLines={2}>{caption}</Text>
     </View>
   );
 }
 
-function CapacityChart({ pts, nowH }: { pts: [number, number][]; nowH: number }) {
-  const W = 320, H = 120, x0 = 24, y0 = 6;
-  const sx = (h: number) => x0 + ((h - 6) / 17) * (W - x0 - 4);
-  const sy = (v: number) => y0 + (1 - v / 100) * (H - y0 - 18);
-  const d = pts.map(([h, v], i) => `${i ? 'L' : 'M'}${sx(h).toFixed(1)} ${sy(v).toFixed(1)}`).join(' ');
-  const nowV = pts.reduce((best, p) => (Math.abs(p[0] - nowH) < Math.abs(best[0] - nowH) ? p : best), pts[0]!)[1];
-  return (
-    <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} accessibilityLabel="Estimated capacity by hour">
-      {[25, 50, 75].map(v => (
-        <G key={v}>
-          <Line x1={x0} x2={W} y1={sy(v)} y2={sy(v)} stroke={color.hairline} />
-          <SvgText x={0} y={sy(v) + 3} fill={color.textTertiary} fontSize={9}>{v}</SvgText>
-        </G>
-      ))}
-      {[6, 9, 12, 15, 18, 21].map(h => <SvgText key={h} x={sx(h)} y={H - 2} fill={color.textTertiary} fontSize={9} textAnchor="middle">{h}</SvgText>)}
-      <Path d={`${d} L ${sx(23)} ${sy(0)} L ${sx(6)} ${sy(0)} Z`} fill={color.sageDim} />
-      <Path d={d} stroke={color.sage} strokeWidth={1.8} fill="none" />
-      {nowH >= 6 && nowH <= 23 && (
-        <>
-          <Line x1={sx(nowH)} x2={sx(nowH)} y1={y0} y2={sy(0)} stroke={color.ember} strokeDasharray="3 3" />
-          <Circle cx={sx(nowH)} cy={sy(nowV)} r={4.5} fill={color.text} stroke={color.bg} strokeWidth={2} />
-        </>
-      )}
-    </Svg>
-  );
-}
-
 const styles = StyleSheet.create({
-  body: { padding: 16, gap: 12, paddingBottom: 40 },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6, gap: 12 },
-  hero: { flexDirection: 'row', borderRadius: 20, borderWidth: 1, borderColor: color.hairline, backgroundColor: color.surface, overflow: 'hidden' },
-  heroCell: { flex: 1, padding: 14, gap: 3 },
-  session: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hairline },
+  strip: { flexDirection: 'row', backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, padding: 6, borderWidth: 1, borderColor: paper.color.surfaceChip },
+  dayHit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: paper.radius.md, gap: 2 },
+  dayOn: { backgroundColor: paper.color.surfaceSelected },
+  dayLetter: { color: paper.color.textTertiary, fontSize: 12, fontWeight: '600' },
+  dayNum: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  h2: { color: paper.color.textPrimary, fontSize: 32, fontWeight: '700', letterSpacing: -0.96, marginTop: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { width: '48.6%', minHeight: 124, backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 14, gap: 6 },
+  tileLabel: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '500' },
+  tileValue: { color: paper.color.textPrimary, fontSize: 30, fontWeight: '700', letterSpacing: -0.9, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  tileUnit: { color: paper.color.textSecondary, fontSize: 15, fontWeight: '500' },
+  tileCaption: { color: paper.color.textTertiary, fontSize: 12.5, fontWeight: '500', lineHeight: 16 },
+  track: { height: 5, borderRadius: 3, backgroundColor: paper.color.surfaceChip, justifyContent: 'center' },
+  fill: { height: 5, borderRadius: 3, backgroundColor: paper.color.accentCyan },
+  band: { position: 'absolute', left: '33%', width: '34%', height: 5, borderRadius: 3, backgroundColor: paper.color.intelLine },
+  marker: { position: 'absolute', width: 11, height: 11, borderRadius: 6, backgroundColor: paper.color.textPrimary, marginLeft: -5, top: -3 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  linkText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '600' },
 });
-

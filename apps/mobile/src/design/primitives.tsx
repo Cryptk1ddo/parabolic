@@ -2,22 +2,23 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { HIT, color, font, radius, space } from './tokens';
+import { HIT, color, radius, space } from './tokens';
+import { paper } from './paper-tokens';
 import { haptic, spring } from './motion';
 
 /* ---------- Text ---------- */
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'callout' | 'caption' | 'eyebrow' | 'mono' | 'numeral';
 const variants: Record<Variant, TextStyle> = {
-  display: { fontSize: 30, fontWeight: '600', letterSpacing: -0.8, lineHeight: 34 },
-  title: { fontSize: 27, fontWeight: '600', letterSpacing: -0.6, lineHeight: 30 },
-  heading: { fontSize: 17, fontWeight: '600', letterSpacing: -0.2, lineHeight: 22 },
+  display: { fontSize: 32, fontWeight: '700', letterSpacing: -0.96, lineHeight: 38 },
+  title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.52, lineHeight: 32 },
+  heading: { fontSize: 17, fontWeight: '700', letterSpacing: -0.34, lineHeight: 22 },
   body: { fontSize: 15, lineHeight: 21 },
   callout: { fontSize: 13.5, lineHeight: 19 },
   caption: { fontSize: 12, lineHeight: 16 },
-  eyebrow: { fontSize: 10.5, letterSpacing: 1.3, textTransform: 'uppercase', fontFamily: font.mono, fontWeight: '500' },
-  mono: { fontSize: 13, fontFamily: font.mono, fontVariant: ['tabular-nums'] },
-  numeral: { fontSize: 44, fontFamily: font.mono, fontWeight: '300', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  eyebrow: { fontSize: 11.5, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '600' },
+  mono: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  numeral: { fontSize: 48, fontWeight: '700', letterSpacing: -1.9, fontVariant: ['tabular-nums'] },
 };
 
 export function T({ v = 'body', c = color.text, style, ...rest }: TextProps & { v?: Variant; c?: string }) {
@@ -42,6 +43,7 @@ const PATHS: Record<string, string> = {
   left: 'M14.5 6l-6 6 6 6',
   up: 'M6 14.5l6-6 6 6',
   down: 'M6 9.5l6 6 6-6',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
   target: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0z',
   calendar: 'M4 10h16M8.5 3.5v4M15.5 3.5v4M6.5 5.5h11A2.5 2.5 0 0 1 20 8v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5V8a2.5 2.5 0 0 1 2.5-2.5z',
   flag: 'M6 21V4.5M6 5h10.5l-2 3.8 2 3.7H6',
@@ -116,7 +118,7 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
         return (
           <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
             style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
-            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 12 }, { color: on ? color.text : color.textSecondary }]}>{o.label}</Text>
+            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 12 }, { color: on ? color.bg : color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -129,7 +131,7 @@ export function Chip({ label, on, onPress, dot }: { label: string; on: boolean; 
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); onPress(); }}
       style={[styles.chip, on && styles.chipOn]}>
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
-      <Text style={[styles.chipLabel, { color: on ? color.bg : color.textSecondary }, on && { fontWeight: '600' }]}>{label}</Text>
+      <Text style={[styles.chipLabel, { color: color.text }, on && { fontWeight: '700' }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -165,7 +167,7 @@ export function DemandBars({ level }: { level: 1 | 2 | 3 }) {
 export function DemoBadge({ label = 'Demo data' }: { label?: string }) {
   return (
     <View style={styles.demo}>
-      <T v="eyebrow" c={color.amber} style={{ fontSize: 9.5 }}>{label}</T>
+      <T v="eyebrow" c={color.amber} style={{ fontSize: 11 }}>{label}</T>
     </View>
   );
 }
@@ -179,22 +181,22 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 50, borderRadius: radius.lg, paddingHorizontal: space.lg },
-  btnCompact: { minHeight: 40, borderRadius: radius.md, paddingHorizontal: 14 },
-  btnPrimary: { backgroundColor: color.ember },
-  btnSecondary: { borderWidth: 1, borderColor: color.hairlineStrong },
-  btnDanger: { borderWidth: 1, borderColor: 'rgba(226,113,95,0.3)' },
-  btnLabel: { fontSize: 14.5, fontWeight: '500' },
-  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase', fontSize: 13.5 },
-  iconBtn: { width: HIT, height: HIT, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', padding: 3, backgroundColor: color.surface, borderRadius: radius.md, borderWidth: 1, borderColor: color.hairline, gap: 2 },
-  segItem: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: color.control },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 56, borderRadius: 999, paddingHorizontal: space.xl },
+  btnCompact: { minHeight: 44, paddingHorizontal: 16 },
+  btnPrimary: { backgroundColor: '#FFFFFF' },
+  btnSecondary: { backgroundColor: color.hairline },
+  btnDanger: { backgroundColor: color.hairline },
+  btnLabel: { fontSize: 14.5, fontWeight: '600' },
+  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 14 },
+  iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', padding: 3, backgroundColor: color.hairline, borderRadius: 999, gap: 2 },
+  segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segOn: { backgroundColor: '#FFFFFF' },
   segLabel: { fontSize: 13 },
-  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: color.hairlineStrong, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  chipOn: { backgroundColor: color.text, borderColor: color.text },
-  chipLabel: { fontSize: 13, fontVariant: ['tabular-nums'] },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: color.hairline, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  chipOn: { backgroundColor: color.hairlineFocus, borderColor: color.ember },
+  chipLabel: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  demo: { borderWidth: 1, borderColor: 'rgba(217,179,108,0.35)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 4 },
-  panel: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.hairline, padding: space.lg, gap: space.md },
+  demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  panel: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.hairline, padding: 20, gap: 14 },
 });

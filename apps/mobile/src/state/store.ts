@@ -79,6 +79,10 @@ interface Actions {
   restartOnboarding(): void;
   setTimelineView(view: TimelineView): void;
   setShowEnergy(on: boolean): void;
+  addRecentSearch(q: string): void;
+  clearRecentSearches(): void;
+  /** Asks the main pager to show Home (0) or Day (1); the pager clears it once it has moved. */
+  requestPage(page: 0 | 1 | null): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -91,7 +95,7 @@ interface Actions {
 }
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. In memory until PAR-009. */
-export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean };
+export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | null };
 
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
@@ -127,6 +131,8 @@ export const useStore = create<AppStore>()((set, get) => ({
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
+  recentSearches: [],
+  requestedPage: null,
 
   complete(id) {
     const prev = get().tasks;
@@ -232,6 +238,18 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   setTimelineView(view) {
     set({ timelineView: view });
+  },
+
+  addRecentSearch(q) {
+    const t = q.trim();
+    if (t.length < 2) return;
+    set(s => ({ recentSearches: [t, ...s.recentSearches.filter(x => x.toLowerCase() !== t.toLowerCase())].slice(0, 5) }));
+  },
+  clearRecentSearches() {
+    set({ recentSearches: [] });
+  },
+  requestPage(page) {
+    set({ requestedPage: page });
   },
 
   setShowEnergy(on) {

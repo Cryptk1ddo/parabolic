@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -9,10 +9,12 @@ import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground } from './glow-background';
 import { LocationGlyph, SunGlyph } from './glyphs';
+import { ActivityStack, OpenActivity, StateChips } from './activity';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { haptic } from '@/design/motion';
-import { useRanking } from '@/state/engine';
+import { buildActivity } from '@/state/activity';
+import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /** Placeholder until a WeatherProvider exists (Sprint 2). Not live data. */
@@ -21,9 +23,11 @@ const WEATHER = { temperature: 12, place: 'Rome' };
 /** Screen 1 of 2: the day's brief. */
 export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<number>; pager: SharedValue<number>; onPage(n: number): void }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, events, tasks, selected, selectDay } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, selected: s.selectedDay, selectDay: s.selectDay,
+  const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
   })));
+  const pending = usePendingAdjustments();
+  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending }), [now, tz, tasks, sessions, recs, pending]);
   const ranking = useRanking();
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
@@ -31,7 +35,7 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
   return (
     <View style={styles.screen}>
       <GlowBackground />
-      <View style={{ paddingTop: insets.top }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 150 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); router.push('/insights'); }} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
@@ -62,7 +66,13 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
             onEvents={() => { haptic.tap(); onPage(1); }}
             onTasks={() => { haptic.tap(); router.push('/feed'); }} />
         </View>
-      </View>
+
+        <View style={styles.below}>
+          <StateChips recovery={ranking.capacity.recovery} subjective={ranking.capacity.subjective} readiness={ranking.capacity.readiness} />
+          <ActivityStack items={activity} />
+          <OpenActivity />
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -77,5 +87,6 @@ const styles = StyleSheet.create({
   },
   weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: home.layout.dotsToWeather },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
+  below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: home.layout.weatherToGreeting - 6 },
 });

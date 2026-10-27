@@ -111,4 +111,14 @@ describe('time blocks and tasks added by hand', () => {
     useStore.getState().removeTask('tmp1');
     expect(useStore.getState().tasks).toEqual(tasks);
   });
+
+  it('keeps recent searches unique, newest first, capped at five', () => {
+    const s = useStore.getState();
+    ['aa', 'bb', 'cc', 'dd', 'ee', 'ff', 'AA'].forEach(q => s.addRecentSearch(q));
+    expect(useStore.getState().recentSearches).toEqual(['AA', 'ff', 'ee', 'dd', 'cc']);
+    s.addRecentSearch('x');
+    expect(useStore.getState().recentSearches[0]).toBe('AA');
+    s.clearRecentSearches();
+    expect(useStore.getState().recentSearches).toEqual([]);
+  });
 });

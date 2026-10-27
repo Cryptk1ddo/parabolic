@@ -8,9 +8,13 @@ import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
 import { HomePage } from './home/home-page';
+import { PagerIndicator } from './pager-indicator';
 import { Icon } from '@/design/primitives';
+import { home } from '@/design/home-tokens';
 import { haptic, spring } from '@/design/motion';
 import { useRanking } from '@/state/engine';
+import { useStore } from '@/state/store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * The two main screens side by side: Home (the brief) and Day (timeline + energy).
@@ -25,6 +29,7 @@ export function MainPager() {
   const collapse = useSharedValue(0);
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
+  const insets = useSafeAreaInsets();
 
   const goTo = (n: number) => {
     pos.set(withSpring(n, spring.settle));
@@ -55,6 +60,16 @@ export function MainPager() {
       scheduleOnRN(setPage, n);
     },
   });
+
+  // Search (and anything else) can ask for a page; the pager moves once and clears the request.
+  const goRef = useRef(goTo);
+  useEffect(() => { goRef.current = goTo; });
+  useEffect(() => useStore.subscribe((state, prev) => {
+    if (state.requestedPage != null && state.requestedPage !== prev.requestedPage) {
+      goRef.current(state.requestedPage);
+      state.requestPage(null);
+    }
+  }), []);
 
   useEffect(() => {
     if (page === 0 || Platform.OS === 'web') return;
@@ -88,12 +103,13 @@ export function MainPager() {
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
+      <PagerIndicator pos={pos} page={page} bottom={insets.bottom + home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onHome={() => goTo(0)} />
       <FabMenu actions={actions} glow={glow} blurTarget={blurTarget} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#070707' },
+  root: { flex: 1, backgroundColor: '#000000' },
   track: { flex: 1, flexDirection: 'row' },
 });

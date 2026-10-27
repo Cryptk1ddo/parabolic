@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/components/toast';
+import { paper } from '@/design/paper-tokens';
 import { color } from '@/design/tokens';
 import { useDeviceClock } from '@/state/clock';
 
@@ -20,14 +21,16 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="feed" />
+          <Stack.Screen name="search" options={{ animation: 'fade' }} />
           <Stack.Screen name="insights" />
+          <Stack.Screen name="insights-today" />
           <Stack.Screen name="you" />
           <Stack.Screen name="health" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="objectives" />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-          <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 26, contentStyle: { backgroundColor: color.surface } }} />
-          <Stack.Screen name="capture" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 26, contentStyle: { backgroundColor: color.surface } }} />
+          <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
+          <Stack.Screen name="capture" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
         </Stack>
         <ToastHost />
       </ThemeProvider>

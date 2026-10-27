@@ -1,0 +1,72 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Icon } from '@/design/primitives';
+import { paper } from '@/design/paper-tokens';
+import { haptic } from '@/design/motion';
+import type { ActivityItem } from '@/state/activity';
+
+const label = (v: number | null) => (v == null ? 'No data' : v >= 75 ? 'Great' : v >= 55 ? 'Good' : v >= 40 ? 'Typical' : 'Low');
+const ICON: Record<ActivityItem['kind'], string> = { done: 'check', focus: 'target', moved: 'right', added: 'plus', suggest: 'info' };
+
+/** Three small readings of how you are doing: recovery, how you feel, overall readiness. Missing data says so; it never reads as poor. */
+export function StateChips({ recovery, subjective, readiness }: { recovery: number | null; subjective: number | null; readiness: number }) {
+  const chips: { icon: string; name: string; value: number | null }[] = [
+    { icon: 'pulse', name: 'Recovery', value: recovery },
+    { icon: 'sliders', name: 'How you feel', value: subjective },
+    { icon: 'target', name: 'Readiness', value: readiness },
+  ];
+  return (
+    <View style={styles.chips}>
+      {chips.map(c => (
+        <View key={c.name} style={styles.chip} accessible accessibilityLabel={`${c.name}: ${label(c.value)}`}>
+          <Icon n={c.icon} s={16} c={paper.color.textSecondary} w={2} />
+          <Text style={styles.chipText}>{label(c.value)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** What happened today, in the app's own words. Empty is a calm sentence, not a blank. */
+export function ActivityStack({ items }: { items: ActivityItem[] }) {
+  if (!items.length) return <Text style={styles.empty}>Nothing yet today. Your first finished task will show up here.</Text>;
+  return (
+    <View style={styles.stack}>
+      {items.map(it => (
+        <View key={it.id} style={styles.row} accessible accessibilityLabel={`${it.title} ${it.detail}`}>
+          <View style={[styles.tile, it.kind === 'suggest' && { backgroundColor: paper.color.intelFill }]}>
+            <Icon n={ICON[it.kind]} s={20} c={it.kind === 'suggest' ? paper.color.accentCyan : paper.color.path} w={2} />
+          </View>
+          <Text style={styles.text} numberOfLines={2}>
+            <Text style={styles.strong}>{it.title} </Text>
+            <Text style={styles.muted}>{it.detail}</Text>
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function OpenActivity() {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Open Activity: your next actions" hitSlop={6}
+      onPress={() => { haptic.tap(); router.push('/feed'); }} style={({ pressed }) => [styles.open, pressed && { opacity: paper.opacity.pressed }]}>
+      <Text style={styles.openText}>Open Activity</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: paper.color.surfaceChip },
+  chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '600' },
+  stack: { gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  tile: { width: 44, height: 44, borderRadius: 14, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, fontSize: 17, lineHeight: 23 },
+  strong: { color: paper.color.textPrimary, fontWeight: '700' },
+  muted: { color: paper.color.textSecondary, fontWeight: '500' },
+  empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '600' },
+});

@@ -9,6 +9,7 @@ import { GlowBackground } from '@/components/home/glow-background';
 import { Button, Icon, IconButton, Segmented, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
+import { LOW_CAPACITY_THRESHOLD } from '@parabolic/scheduler';
 import { useEngineInput, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
@@ -27,16 +28,30 @@ export default function FocusScreen() {
   const input = useEngineInput();
   const capacityAtStart = useMemo(() => input.capacity.at(input.now).value, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [planned, setPlanned] = useState(() => Math.max(10, Math.min(task?.estimateMin ?? 25, 90)));
+  const low = capacityAtStart < LOW_CAPACITY_THRESHOLD;
+  // A low-energy day starts with a shorter block. You can still change it.
+  const [planned, setPlanned] = useState(() => Math.max(10, Math.min(task?.estimateMin ?? 25, low ? 25 : 90)));
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [running, setRunning] = useState(true);
+  const [running, setRunning] = useState(false);
+  const [count, setCount] = useState(3);
   const [fast, setFast] = useState(false);
-  const [phase, setPhase] = useState<'run' | 'review'>('run');
+  const [phase, setPhase] = useState<'start' | 'run' | 'review'>('start');
   const [confirmExit, setConfirmExit] = useState(false);
   const [lengthOpen, setLengthOpen] = useState(false);
   const [interruptions, setInterruptions] = useState(0);
   const last = useRef(0);
   const elapsed = useRef(0);
+
+  // A short breath before the clock starts: 3, 2, 1, or tap Start now.
+  const begin = () => { haptic.firm(); setPhase('run'); setRunning(true); };
+  useEffect(() => {
+    if (phase !== 'start') return;
+    const id = setTimeout(() => {
+      if (count <= 1) begin();
+      else { haptic.tick(); setCount(c => c - 1); }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [phase, count]);
 
   // The ticking clock is an external system: state is only set from its callback.
   useEffect(() => {
@@ -96,9 +111,9 @@ export default function FocusScreen() {
       <Animated.View entering={ZoomIn.springify().damping(spring.surface.damping).stiffness(spring.surface.stiffness)} style={styles.run}>
         <View style={styles.top}>
           <IconButton icon="x" label="Exit session" onPress={() => (elapsedSec < 20 ? router.back() : setConfirmExit(true))} />
-          <View style={styles.statePill} accessibilityLabel={running ? 'Focusing' : 'Paused'}>
-            <View style={[styles.stateDot, { backgroundColor: running ? paper.color.accentCyan : paper.color.accentYellow }]} />
-            <T v="caption" c={paper.color.textPrimary} style={paper.type.caption}>{running ? 'Focus' : 'Paused'}</T>
+          <View style={styles.statePill} accessibilityLabel={phase === 'start' ? 'Starting' : running ? 'Focusing' : 'Paused'}>
+            <View style={[styles.stateDot, { backgroundColor: running || phase === 'start' ? paper.color.accentCyan : paper.color.accentYellow }]} />
+            <T v="caption" c={paper.color.textPrimary} style={paper.type.caption}>{phase === 'start' ? 'Starting focus' : running ? (low ? 'Focus · Low energy' : 'Focus') : 'Paused'}</T>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
@@ -133,10 +148,10 @@ export default function FocusScreen() {
         )}
 
         <View style={styles.dialWrap}>
-          <Dial progress={progress} tone={running ? paper.color.accentCyan : paper.color.accentYellow} />
+          <Dial progress={progress} tone={running || phase === 'start' ? paper.color.accentCyan : paper.color.accentYellow} />
           <View style={styles.dialCenter} pointerEvents="none">
             <T v="numeral" style={styles.numeral} accessibilityLabel={`${mm} minutes ${ss} seconds remaining`}>{mm}:{ss}</T>
-            <T v="caption" c={paper.color.textSecondary}>of {planned} min · {Math.floor(elapsedSec / 60)} elapsed</T>
+            <T v="caption" c={paper.color.textSecondary}>{phase === 'start' ? `Starting in ${Math.max(count, 1)}…` : `of ${planned} min · ${Math.floor(elapsedSec / 60)} elapsed`}</T>
           </View>
         </View>
 
@@ -150,6 +165,19 @@ export default function FocusScreen() {
           </View>
         </View>
 
+        {phase === 'start' ? (
+          <View style={styles.controls}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel and go back" onPress={() => { haptic.tap(); router.back(); }}
+              style={({ pressed }) => [styles.primary, pressed && { opacity: paper.opacity.pressed }]}>
+              <T v="body" c={paper.color.bg} style={paper.type.button}>CANCEL</T>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Start now" onPress={begin}
+              style={({ pressed }) => [styles.secondary, pressed && { opacity: paper.opacity.pressed }]}>
+              <Icon n="play" s={14} c={paper.color.textPrimary} w={2} />
+              <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Start now</T>
+            </Pressable>
+          </View>
+        ) : (
         <View style={styles.controls}>
           <Pressable accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
             onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); setRunning(r => !r); }}
@@ -164,6 +192,8 @@ export default function FocusScreen() {
             <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Done</T>
           </Pressable>
         </View>
+        )}
+        {low && <T v="caption" c={paper.color.textSecondary} style={{ textAlign: 'center', marginTop: 10 }}>Shorter block today. Easy does it.</T>}
 
         {task.steps.length > 0 && (
           <View style={styles.steps}>
