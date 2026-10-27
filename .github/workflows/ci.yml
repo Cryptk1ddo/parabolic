@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Type-check all packages and the app
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (scheduler, time, contracts)
+        run: npm test
+      - name: Bundle Android and iOS JavaScript
+        run: npm run bundle:check
+        env:
+          EXPO_OFFLINE: '1'
+          CI: '1'

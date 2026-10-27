@@ -1,0 +1,22 @@
+# Data model (MVP)
+
+Source of truth for names: `packages/shared/src/types.ts`. All instants are epoch milliseconds (UTC); wall-clock values are derived with an explicit IANA zone from `EngineSettings.timeZone`.
+
+| Entity | Key fields | Stored where | Synced |
+| --- | --- | --- | --- |
+| `Task` | importance, urgency, estimateMin, baseEstimateMin, demand, kind, deadline, dependsOn, status, scheduledAt, snoozedUntil, skipCount | SQLCipher | yes (ADR 0002) |
+| `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back | no |
+| `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart | SQLCipher | yes |
+| `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
+| `HealthSample` | metric, value, unit, source, start, end, quality | SQLCipher; idempotent on (source, metric, start, end) | **never** |
+| `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |
+| `Consent` | permission, purpose, version, grantedAt, revokedAt | SQLCipher | no |
+
+## Invariants (enforced by tests)
+- `estimateMin` is always derived from `baseEstimateMin` × a bounded per-kind bias in [0.7, 1.6]; learning never compounds.
+- `scheduledAt` changes only through an approved `Recommendation` or a direct user edit.
+- `Recommendation.previousStart` makes every approved move exactly undoable.
+- A task with open `dependsOn` is never ranked or planned before its blockers.
+
+## Not in the MVP
+`substances`, `intervention_events` (ADR 0005), recurrence rules for tasks (Sprint 2), collaborative calendars.

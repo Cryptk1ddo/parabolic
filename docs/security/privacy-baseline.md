@@ -1,0 +1,23 @@
+# Privacy and security baseline
+
+This is an engineering baseline, not legal advice. A qualified EU privacy/regulatory reviewer must examine intended-purpose claims and processing before any external launch (roadmap release gate).
+
+## Data classes
+| Class | Examples | Rule |
+| --- | --- | --- |
+| Health (GDPR Art. 9) | sleep, HRV, resting HR, steps, energy/fatigue check-ins | on-device only, encrypted at rest, never synced, never sent to an LLM |
+| Planning | tasks, sessions, recommendations | on-device, encrypted; synced only after ADR 0002, end-to-end encrypted |
+| Calendar | external events | read live, cached only for the current planning window, never written |
+
+## Controls (Sprint 1 unless noted)
+- SQLCipher via `expo-sqlite`; key generated on first launch and held in `expo-secure-store` (Keychain / Android Keystore).
+- No analytics SDK. Crash reporting, if added, must strip all domain payloads.
+- Health permissions requested per metric, with a purpose string, only from the health settings screen and never during onboarding's first minute.
+- The app works fully without health or calendar permission (no-device mode is a first-class path).
+- Export (JSON) and delete-everything available from Settings before the closed beta.
+- Consent records versioned (`Consent` entity); revoking deletes the related samples.
+
+## Open
+- DPIA: likely required (systematic processing of health data). Owner: Daniel, before Week 11 beta.
+- Google Play health-apps declaration and Health Connect permissions rationale screen.
+- Medical-device qualification: wording must stay "planning support", never diagnostic or performance claims.

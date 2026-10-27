@@ -1,0 +1,28 @@
+{
+  "name": "parabolic",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "npm start -w @parabolic/mobile",
+    "android": "npm run android -w @parabolic/mobile",
+    "ios": "npm run ios -w @parabolic/mobile",
+    "web": "npm run web -w @parabolic/mobile",
+    "typecheck": "tsc -b packages/shared packages/scheduler packages/fixtures && npm run typecheck -w @parabolic/mobile",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "npm run lint -w @parabolic/mobile",
+    "bundle:check": "npm run bundle:check -w @parabolic/mobile",
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run bundle:check"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

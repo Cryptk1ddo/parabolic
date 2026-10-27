@@ -1,0 +1,40 @@
+/**
+ * Motion system (PAR-003). Every animation uses one of these springs so the app
+ * moves with one physical character. All of them respect the system Reduce Motion setting.
+ */
+import { ReduceMotion, type WithSpringConfig } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
+
+export const spring = {
+  /** Cards settling into place, sheet snaps. */
+  settle: { damping: 40, stiffness: 380, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** Small controls: toggles, pills, press feedback. */
+  snappy: { damping: 34, stiffness: 600, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** Large surfaces: the card-to-focus transition. */
+  surface: { damping: 30, stiffness: 210, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** Shape morphs (FAB → sub-modal): quick, a touch of overshoot, no wobble. */
+  morph: { damping: 24, stiffness: 300, mass: 0.85, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** Progress values: rings and bars. */
+  gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+} as const;
+
+/** Horizontal distance (pt) a card must travel to commit a swipe. */
+export const SWIPE_COMMIT = 110;
+export const SWIPE_VELOCITY = 700;
+
+/** Delay between sub-modals as they leave or return to the FAB. */
+export const MORPH_STAGGER_MS = 45;
+
+const safe = (f: () => Promise<void>) => {
+  if (Platform.OS === 'web') return;
+  f().catch(() => undefined);
+};
+
+export const haptic = {
+  tick: () => safe(() => Haptics.selectionAsync()),
+  tap: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
+  firm: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
+  success: () => safe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+  warn: () => safe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
+};

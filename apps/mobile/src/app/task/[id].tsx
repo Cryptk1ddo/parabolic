@@ -1,0 +1,162 @@
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { router, useLocalSearchParams } from 'expo-router';
+import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
+import { blockersOf, proposeMove, rankNow, slotsFor } from '@parabolic/scheduler';
+import { Button, Icon, T } from '@/design/primitives';
+import { color, projectHue, radius } from '@/design/tokens';
+import { haptic } from '@/design/motion';
+import { useEngineInput } from '@/state/engine';
+import { useStore } from '@/state/store';
+
+export default function TaskSheet() {
+  const { id, later } = useLocalSearchParams<{ id: string; later?: string }>();
+  const input = useEngineInput();
+  const task = input.tasks.find(t => t.id === id);
+  const project = useStore(s => s.projects.find(p => p.id === task?.projectId));
+  const decideRec = useStore(s => s.decideRecommendation);
+  const toast = useStore(s => s.showToast);
+  const toggleStep = useStore(s => s.toggleStep);
+  const [preview, setPreview] = useState<Recommendation | null>(null);
+  const tz = input.settings.timeZone;
+
+  const ranked = useMemo(() => rankNow(input).ranked.find(r => r.task.id === id), [input, id]);
+  const slots = useMemo(() => (task ? slotsFor(task.id, input) : []), [input, task]);
+
+  if (!task) {
+    return <View style={styles.body}><T v="heading">This task no longer exists.</T></View>;
+  }
+  const blockers = blockersOf(task, input.tasks);
+  const unblocks = input.tasks.filter(t => t.status !== 'done' && t.dependsOn.includes(task.id));
+
+  const approve = (rec: Recommendation) => {
+    try {
+      decideRec(rec, 'approved');
+      haptic.success();
+      toast(`Moved to ${dayDiff(input.now, rec.proposedStart!, tz) ? 'tomorrow' : 'today'} ${formatHM(rec.proposedStart!, tz)}. Fixed events untouched.`, () => decideRec({ ...rec, decision: 'approved' }, 'undone'));
+      router.back();
+    } catch (e) {
+      haptic.warn();
+      toast(e instanceof Error ? e.message : 'That time is no longer free.');
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <View style={styles.row}>
+        <View style={[styles.dot, { backgroundColor: projectHue[task.projectId] ?? color.text }]} />
+        <T v="eyebrow" c={projectHue[task.projectId] ?? color.text}>{project?.name}</T>
+      </View>
+      <T v="title">{task.title}</T>
+      {task.description ? <T v="callout" c={color.textSecondary}>{task.description}</T> : null}
+
+      {later ? (
+        <Animated.View entering={FadeIn} style={{ gap: 10 }}>
+          <T v="eyebrow" c={color.textSecondary}>Not now · pick a time</T>
+          <T v="callout" c={color.textSecondary}>It needs {formatDuration(task.estimateMin)}. These openings fit it without touching a fixed commitment. Nothing changes until you approve.</T>
+          {slots.map(s => {
+            const rec = proposeMove(task.id, s, input)!;
+            const on = preview?.id === rec.id;
+            return (
+              <Pressable key={s.start} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); setPreview(rec); }}
+                style={[styles.slot, on && { borderColor: color.sageLine, backgroundColor: color.sageDim }]}>
+                <Icon n="calendar" s={16} c={color.sage} />
+                <View style={{ flex: 1 }}>
+                  <T v="body" style={{ fontWeight: '500' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
+                  <T v="caption" c={color.textSecondary}>{formatDuration(s.freeMin)} free · capacity {rec.inputs.capacity} then</T>
+                </View>
+                <Icon n={on ? 'check' : 'right'} s={16} c={on ? color.sage : color.textTertiary} />
+              </Pressable>
+            );
+          })}
+          {!slots.length && <T v="callout" c={color.textSecondary}>No opening fits it before tomorrow evening. Break it into steps or shorten the estimate.</T>}
+          {preview && (
+            <Animated.View entering={FadeIn} style={styles.preview}>
+              <T v="eyebrow" c={color.sage}>Preview</T>
+              <T v="callout">{preview.reason}</T>
+              <Button label="Approve move" onPress={() => approve(preview)} />
+            </Animated.View>
+          )}
+          <Button kind="secondary" label="Snooze for 1 hour instead" onPress={() => { useStore.getState().snooze(task.id, 60); router.back(); }} />
+        </Animated.View>
+      ) : (
+        <>
+          <View style={styles.grid}>
+            <Cell label="Estimate" value={`${formatDuration(task.estimateMin)}${task.estimateMin !== task.baseEstimateMin ? ` (was ${task.baseEstimateMin})` : ''}`} />
+            <Cell label="Due" value={task.deadline != null ? formatDeadline(task.deadline, input.now, tz) : '—'} />
+            <Cell label="Demand" value={{ low: 'Light', medium: 'Moderate', high: 'Deep focus' }[task.demand]} />
+            <Cell label="Status" value={{ todo: 'To do', in_progress: 'In progress', done: 'Done', archived: 'Archived' }[task.status]} />
+          </View>
+          <View style={styles.row}>
+            <Icon n="target" s={15} c={color.textSecondary} />
+            <T v="callout" c={color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '600' }}>{project?.goal}. </T>{task.contribution}</T>
+          </View>
+          {blockers.map(b => <T key={b.id} v="caption" c={color.textSecondary}>Waiting on “{b.title}”</T>)}
+          {unblocks.map(b => <T key={b.id} v="caption" c={color.textSecondary}>Unblocks “{b.title}”</T>)}
+
+          {task.steps.length > 0 && (
+            <View style={{ gap: 2 }}>
+              <T v="eyebrow" c={color.textSecondary}>Steps</T>
+              {task.steps.map(s => (
+                <Pressable key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: s.done }} onPress={() => { haptic.tick(); toggleStep(task.id, s.id); }} style={styles.step}>
+                  <View style={[styles.box, s.done && { backgroundColor: color.sage, borderColor: color.sage }]}>{s.done && <Icon n="check" s={12} c={color.bg} w={2.4} />}</View>
+                  <T v="callout" c={s.done ? color.textTertiary : color.text}>{s.text}</T>
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {ranked && (
+            <View style={styles.breakdown}>
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                <T v="eyebrow" c={color.textSecondary}>How the score is built</T>
+                <T v="mono">{ranked.score}/100</T>
+              </View>
+              {ranked.factors.map(f => (
+                <View key={f.key} style={styles.factor}>
+                  <T v="caption" c={color.textSecondary} style={{ flex: 1 }}>{f.label}</T>
+                  <View style={styles.bar}><View style={[styles.barFill, { width: `${(f.points / f.weight) * 100}%` }]} /></View>
+                  <T v="mono" style={{ width: 56, textAlign: 'right', fontSize: 12 }}>{f.points.toFixed(1)}<T v="mono" c={color.textTertiary} style={{ fontSize: 11 }}>/{f.weight}</T></T>
+                </View>
+              ))}
+              <T v="caption" c={color.textTertiary}>Weighted sum of seven factors at capacity {input.capacity.at(input.now).value}. Nothing is random.</T>
+            </View>
+          )}
+
+          {task.status !== 'done' && !blockers.length && (
+            <View style={{ gap: 8 }}>
+              <Button label="Start focus" icon="play" onPress={() => { router.back(); router.push(`/focus/${task.id}`); }} />
+              <Button kind="secondary" label="Move to a later time" onPress={() => router.setParams({ later: '1' })} />
+            </View>
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.cell}>
+      <T v="eyebrow" c={color.textTertiary} style={{ fontSize: 9.5 }}>{label}</T>
+      <T v="callout">{value}</T>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { padding: 22, paddingTop: 28, gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: color.hairlineStrong },
+  cell: { width: '50%', padding: 12, gap: 3, backgroundColor: color.elevated, borderWidth: StyleSheet.hairlineWidth, borderColor: color.hairline },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.hairline },
+  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: color.hairlineFocus, alignItems: 'center', justifyContent: 'center' },
+  breakdown: { backgroundColor: color.bg, borderRadius: radius.lg + 1, borderWidth: 1, borderColor: color.hairline, padding: 14, gap: 9 },
+  factor: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bar: { width: 70, height: 4, borderRadius: 2, backgroundColor: color.raised, overflow: 'hidden' },
+  barFill: { height: 4, backgroundColor: color.text, borderRadius: 2 },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: color.elevated, borderWidth: 1, borderColor: color.hairline },
+  preview: { gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: color.sageLine },
+});

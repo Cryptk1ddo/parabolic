@@ -1,0 +1,258 @@
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  MINUTE, addDays, atMinuteOfDay, formatDuration, startOfDay, toWall, type FixedEvent, type Instant, type Task,
+} from '@parabolic/shared';
+import type { EnergyMarker, PlanBlock } from '@parabolic/scheduler';
+import { SunGlyph } from '@/components/home/glyphs';
+import { day } from '@/design/day-tokens';
+import { haptic } from '@/design/motion';
+import { useDayPlan, useEnergyCurve, useRanking } from '@/state/engine';
+import { useStore } from '@/state/store';
+import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
+import { DayHeader } from './day-header';
+import { EnergyGutter } from './energy-gutter';
+
+const L = day.layout;
+const C = day.color;
+
+/** 12-hour clock as in the mockup: "2:45" for chips, "2 PM" for the hour rail. */
+const clock12 = (t: Instant, tz: string) => {
+  const w = toWall(t, tz);
+  return `${w.hour % 12 || 12}:${String(w.minute).padStart(2, '0')}`;
+};
+
+type Tone = keyof typeof day.block;
+interface Item {
+  id: string; start: Instant; end: Instant; title: string; tone: Tone;
+  icon: 'bolt' | 'ring' | 'walk' | 'check'; taskId?: string; fixed: boolean; past: boolean;
+}
+
+function toneForTask(t: Task): Tone {
+  return t.kind === 'physical' ? 'physical' : t.demand === 'high' ? 'high' : t.demand === 'medium' ? 'medium' : 'low';
+}
+function toneForEvent(e: FixedEvent): Tone {
+  return e.kind === 'meeting' ? 'high' : e.kind === 'training' ? 'physical' : 'low';
+}
+const iconFor = (tone: Tone): Item['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
+
+/** Screen 2 of 2: the selected day as a timeline beside the energy curve. */
+export function DayPage({ active }: { active: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { now, tz, tasks, events, sessions, selected, selectDay } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions, selected: s.selectedDay, selectDay: s.selectDay,
+  })));
+  const ranking = useRanking();
+  const curve = useEnergyCurve(selected);
+  const plan = useDayPlan(selected);
+
+  const d0 = startOfDay(selected, tz);
+  const d1 = addDays(selected, 1, tz);
+  const headerSpace = insets.top + L.pillTop + L.pillHeight + 14;
+  const contentH = ((d1 - d0) / MINUTE) * L.perMinute;
+  const yOf = useCallback((t: Instant) => ((t - d0) / MINUTE) * L.perMinute, [d0]);
+  const isToday = startOfDay(now, tz) === d0;
+
+  const items: Item[] = useMemo(() => {
+    const out: Item[] = [];
+    const byId = new Map(tasks.map(t => [t.id, t]));
+    if (plan) {
+      for (const b of plan) {
+        if (b.type === 'open' || b.type === 'break') continue;
+        if (b.type === 'event') {
+          const e = events.find(x => x.id === b.eventId);
+          const tone = e ? toneForEvent(e) : 'low';
+          out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now });
+        } else {
+          const t = byId.get(b.taskId ?? '');
+          const tone = t ? toneForTask(t) : 'medium';
+          out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), taskId: b.taskId, fixed: false, past: false });
+        }
+      }
+    } else {
+      for (const e of events.filter(x => x.start >= d0 && x.start < d1)) {
+        const tone = toneForEvent(e);
+        out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true });
+      }
+    }
+    for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
+      out.push({
+        id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check',
+        taskId: s.taskId, fixed: true, past: true,
+      });
+    }
+    return out.sort((a, b) => a.start - b.start);
+  }, [plan, tasks, events, sessions, now, d0, d1]);
+
+  const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
+
+  const scroller = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!active) return;
+    const focus = isToday ? now : curve.wakeAt ?? atMinuteOfDay(d0, 8 * 60, tz);
+    scroller.current?.scrollTo({ y: Math.max(0, yOf(focus) - 160), animated: false });
+  }, [active, d0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hours = useMemo(() => Array.from({ length: 24 }, (_, h) => atMinuteOfDay(d0, h * 60, tz)), [d0, tz]);
+  const wake = curve.wakeAt;
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
+        <View style={{ height: contentH }}>
+          {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
+          <EnergyGutter curve={curve} yOf={yOf} height={contentH} />
+
+          {wake != null && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
+              onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}
+              style={[styles.sun, { top: yOf(wake) - 70 * L.perMinute, height: 85 * L.perMinute }]}>
+              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+                <Defs>
+                  <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor={C.energyAsleep} stopOpacity={0} />
+                    <Stop offset="0.45" stopColor={C.sunMid} stopOpacity={0.85} />
+                    <Stop offset="1" stopColor={C.sun} stopOpacity={1} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x={0} y={0} width="100%" height="100%" rx={L.sunWidth / 2} fill="url(#sun)" />
+              </Svg>
+              <View style={styles.sunIcon}><SunGlyph size={16} color="#1A1A1A" /></View>
+            </Pressable>
+          )}
+
+          {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * L.perMinute)} />)}
+          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} />)}
+          {curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
+          {isToday && <NowLine y={yOf(now)} />}
+        </View>
+      </ScrollView>
+
+      <DayHeader top={insets.top} selected={selected} today={now} timeZone={tz} readiness={ranking.capacity.value}
+        onSelect={selectDay} onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+    </View>
+  );
+}
+
+const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; first: boolean }) {
+  const tz = useStore(s => s.settings.timeZone);
+  const w = toWall(t, tz);
+  const h = w.hour % 12 || 12;
+  return (
+    <View pointerEvents="none" style={[styles.hourRow, { top: y }]}>
+      {!first && (
+        <Text style={styles.hourText}>
+          {h}<Text style={styles.hourSuffix}> {w.hour < 12 ? 'AM' : 'PM'}</Text>
+        </Text>
+      )}
+      <View style={styles.hourLine} />
+    </View>
+  );
+});
+
+const Block = memo(function Block({ item, top, height }: { item: Item; top: number; height: number }) {
+  const short = height < L.shortBlock;
+  const h = Math.max(22, height - 2);
+  // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones.
+  const tall = h > 80;
+  const [from, to] = day.block[item.tone];
+  const icon = item.icon === 'bolt' ? <BoltGlyph /> : item.icon === 'walk' ? <WalkGlyph /> : item.icon === 'check' ? <CheckSmallGlyph /> : <DashedRingGlyph />;
+  const tz = useStore(s => s.settings.timeZone);
+  const label = `${item.title}, ${clock12(item.start, tz)} to ${clock12(item.end, tz)}, ${formatDuration(Math.round((item.end - item.start) / MINUTE))}${item.fixed ? ', fixed' : ', flexible'}`;
+  const body = (
+    <>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={`g${item.id}`} x1="0" y1="0" x2="1" y2="0.4">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" rx={short ? 8 : L.blockRadius} fill={`url(#g${item.id})`} />
+      </Svg>
+      <Text numberOfLines={short ? 1 : 2} style={[styles.blockTitle, short && styles.blockTitleShort]}>{item.title}</Text>
+      <View style={[styles.blockIcon, { top: tall ? 22 : (h - 18) / 2 }]}>{icon}</View>
+    </>
+  );
+  const style = [styles.block, { top: top + 1, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, item.past && { opacity: 0.55 }];
+  if (!item.taskId) return <View style={style} accessibilityLabel={label}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Open task.`} onPress={() => { haptic.tap(); router.push(`/task/${item.taskId}`); }}
+      style={({ pressed }) => [...style, pressed && { transform: [{ scale: 0.985 }] }]}>
+      {body}
+    </Pressable>
+  );
+});
+
+function Buffer({ top, height }: { top: number; height: number }) {
+  return (
+    <View pointerEvents="none" style={[styles.buffer, { top, height }]}>
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <Pattern id="stripes" width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <Line x1={0} y1={0} x2={0} y2={8} stroke={C.bufferStripe} strokeWidth={3} />
+          </Pattern>
+        </Defs>
+        <Rect x={0} y={0} width="100%" height="100%" fill="url(#stripes)" />
+      </Svg>
+      <StackGlyph />
+      <Text style={styles.bufferText}>Buffer & rest zone</Text>
+    </View>
+  );
+}
+
+function Chip({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: string }) {
+  const c = day.chip[marker.kind];
+  return (
+    <View accessibilityLabel={`${clock12(marker.t, tz)}, ${marker.label}`} style={[styles.chip, { top: y - L.chipHeight / 2, borderColor: c.border, backgroundColor: c.bg }]}>
+      <Text style={styles.chipTime}>{clock12(marker.t, tz)}</Text>
+      <MarkerGlyph kind={marker.kind} color={c.text} />
+      <Text style={[styles.chipLabel, { color: c.text }]}>{marker.label}</Text>
+    </View>
+  );
+}
+
+function NowLine({ y }: { y: number }) {
+  return (
+    <View pointerEvents="none" style={[styles.now, { top: y - 6 }]}>
+      <View style={styles.nowCap} />
+      <Svg width="100%" height={12} style={{ flex: 1 }}>
+        <Defs>
+          <LinearGradient id="nowfade" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={C.now} stopOpacity={1} />
+            <Stop offset="1" stopColor={C.now} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={5.25} width="100%" height={1.5} fill="url(#nowfade)" />
+      </Svg>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: C.bg },
+  hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
+  hourText: { position: 'absolute', left: L.hourLabelLeft, top: -8, color: C.hourText, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  hourSuffix: { fontSize: 9.5, fontWeight: '700' },
+  hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: C.hourLine },
+  sun: { position: 'absolute', left: L.blockLeft, width: L.sunWidth, overflow: 'hidden', borderRadius: L.sunWidth / 2, alignItems: 'center', justifyContent: 'flex-end' },
+  sunIcon: { marginBottom: 7 },
+  block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
+  blockTitle: { color: C.title, fontSize: 15, fontWeight: '500', letterSpacing: -0.1 },
+  blockTitleShort: { fontSize: 13 },
+  blockIcon: { position: 'absolute', right: 16 },
+  buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
+  bufferText: { color: C.bufferText, fontSize: 12.5, fontWeight: '500' },
+  chip: {
+    position: 'absolute', left: 6, height: L.chipHeight, borderRadius: L.chipHeight / 2, borderWidth: 1,
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, zIndex: 2,
+  },
+  chipTime: { color: '#E8E8E8', fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  chipLabel: { fontSize: 12.5, fontWeight: '600' },
+  now: { position: 'absolute', left: L.blockLeft, right: 0, height: 12, flexDirection: 'row', alignItems: 'center', zIndex: 3 },
+  nowCap: { width: 2.5, height: 12, borderRadius: 1, backgroundColor: C.now },
+});

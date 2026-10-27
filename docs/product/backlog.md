@@ -1,0 +1,52 @@
+# Backlog
+
+Each item is sized for one agent PR. Estimates are focused hours including review and on-device check.
+
+## Sprint 0: done (this commit)
+
+| ID | Item | Status |
+| --- | --- | --- |
+| PAR-001 | Monorepo, strict TS, Vitest, CI | ✅ |
+| PAR-002 | App shell: Feed, Timeline, Insights, You; Focus, Task and Capture routes | ✅ |
+| PAR-003 | Motion tokens, springs, haptics, Reduce Motion via `ReduceMotion.System` | ✅ base; shared card→focus morph open (PAR-014) |
+| PAR-004 | Persistent storage | ⏭ Sprint 1 |
+| PAR-005 | Feed V0: paging feed, swipe complete/later, checkpoint after 5, re-rank notice | ✅ |
+| PAR-006 | Contracts + mocks: Health, Calendar, Repository, Sync | ✅ |
+| — | `packages/scheduler` extracted: capacity, ranking, planner, slots, approval/undo, learning; 40 tests | ✅ |
+
+## Sprint 1: Stage A complete on a real device (target ≈ 70h)
+
+**PAR-007 · Development build on the Pixel (4h).** `eas build --profile development --platform android`; install; record the feed→focus→review loop on video. Acceptance: 60 fps paging on a midrange device, no dropped frames on swipe-complete (Android GPU profiler screenshot in PR).
+
+**PAR-008 · Encrypted SQLite repositories (12h).** `packages/database`: `expo-sqlite` with SQLCipher config plugin, key in `expo-secure-store`, Drizzle schema matching `docs/architecture/data-model.md`, migrations, implementations of `Repositories`. Acceptance: kill-and-relaunch keeps tasks, sessions, decisions; health upsert is idempotent (unit test with duplicate import).
+
+**PAR-009 · Store persistence (5h).** Route every store action through repositories; hydrate on launch with a loading state. Acceptance: no action mutates state without a write; failure shows a toast and rolls back.
+
+**PAR-010 · Real clock mode (3h).** ✅ code, CI green; on-device check pending. Replace the demo clock with device time by default; keep demo clock behind a developer toggle. Acceptance: ranking refreshes on app foreground and every 5 min.
+
+**PAR-011 · Expo Calendar provider, read-only (8h).** Implements `CalendarProvider`; calendar picker in You; events become `FixedEvent`. Acceptance: grep shows no `createEventAsync`/`updateEventAsync`/`deleteEventAsync` anywhere; denied permission leaves the app fully usable.
+
+**PAR-012 · Natural-language capture (6h).** Port the web prototype's rule parser into `packages/capture` (pure, zone-aware, tested), feeding the existing structured form as an editable preview. Acceptance: 25 table-driven tests incl. "before Friday", "tomorrow for an hour", DST weekend.
+
+**PAR-013 · Task CRUD (8h).** Edit, delete (with undo), recurring blocks (daily/weekly, RRULE subset), dependency picker. Acceptance: recurrence expands correctly across the 25 Oct DST change.
+
+**PAR-014 · Card → focus morph (8h).** Shared transition from the card's bounds to full-screen focus using Reanimated layout animations; falls back to fade under Reduce Motion. Acceptance: no layout jump on Android; 0 dropped frames on a Pixel 6a.
+
+**PAR-015 · Daily check-in (4h).** Energy and fatigue sliders once per day, plus free-text notes (ADR 0005). Feeds `SubjectiveReport`. Acceptance: no-device mode reaches medium confidence after check-in.
+
+**PAR-016 · Insights from stored history (8h).** 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
+
+**PAR-017 · Export and delete (4h).** JSON export via share sheet; delete-everything with typed confirmation. Acceptance: post-delete launch is indistinguishable from first launch.
+
+**PAR-018 · Focus screen in the Paper design (5h).** Restyle `app/focus/[id].tsx` (run, paused, review) to the "5 · Focus loop" frames in the Paper file using `design/paper-tokens.ts`, and end the review with an "Up next" card showing the next ranked task and its `reason`, with "Start next" and "Back to the feed". Out of scope: session data model, review questions (kept: outcome, focus, estimate feel), the card→focus morph (PAR-014), the 3-2-1 start countdown, low-energy variant logic. Acceptance: `npm run ci` green; no hard-coded colours added; every control has role, label and ≥ 44 pt target; the "Up next" card never shows a task without its reason; checked on the Pixel (human step).
+
+## Sprint 2: Stage B (health-aware)
+PAR-020 Health Connect provider · PAR-021 HealthKit provider · PAR-022 permission + rationale screens · PAR-023 baseline status UI ("4 of 5 days needed") · PAR-024 low-capacity adjustments surfaced on the feed.
+
+## Blocked
+- ADR 0003 (Tauri vs mobile roles) blocks ADR 0002 (sync) and any shared-engine work.
+
+## To create these as GitHub issues
+```bash
+gh issue create --title "PAR-008 Encrypted SQLite repositories" --body-file <(sed -n '/PAR-008/,/^$/p' docs/product/backlog.md) --label sprint-1
+```

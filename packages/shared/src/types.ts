@@ -1,0 +1,193 @@
+/**
+ * Domain model shared by every package and app.
+ * Mirrors the MVP schema in docs/architecture/data-model.md.
+ * All instants are epoch milliseconds (UTC). Wall-clock values carry a zone.
+ */
+
+export type Id = string;
+/** Epoch milliseconds, UTC. */
+export type Instant = number;
+
+export type Demand = 'low' | 'medium' | 'high';
+export type WorkKind = 'deep' | 'creative' | 'admin' | 'comms' | 'physical' | 'learning';
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'archived';
+
+export interface TaskStep {
+  id: Id;
+  text: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: Id;
+  title: string;
+  description?: string;
+  projectId: Id;
+  /** Strategic importance, 0-100. */
+  importance: number;
+  /** Urgency independent of the deadline, 0-100. */
+  urgency: number;
+  /** Current estimate in minutes; learning may adjust it. */
+  estimateMin: number;
+  /** The user's original estimate, kept so learning never compounds on itself. */
+  baseEstimateMin: number;
+  demand: Demand;
+  kind: WorkKind;
+  deadline?: Instant;
+  dependsOn: Id[];
+  status: TaskStatus;
+  firstStep?: string;
+  /** Plain-language link to the project goal. */
+  contribution?: string;
+  milestoneId?: Id;
+  steps: TaskStep[];
+  skipCount: number;
+  snoozedUntil?: Instant;
+  /** A user-approved start time. Only set through an approved recommendation or a direct user edit. */
+  scheduledAt?: Instant;
+  /** What the user said remains after a partial session. */
+  remaining?: string;
+  createdAt: Instant;
+  updatedAt: Instant;
+  completedAt?: Instant;
+}
+
+export type EventSource = 'device_calendar' | 'parabolic';
+export type EventKind = 'meeting' | 'personal' | 'training' | 'other';
+
+/** A commitment Parabolic must never move or overlap. */
+export interface FixedEvent {
+  id: Id;
+  title: string;
+  detail?: string;
+  start: Instant;
+  end: Instant;
+  source: EventSource;
+  calendarId?: Id;
+  kind: EventKind;
+  allDay?: boolean;
+}
+
+export interface Project {
+  id: Id;
+  name: string;
+  goal: string;
+}
+
+export type HealthMetric = 'sleep_duration' | 'sleep_consistency' | 'hrv_rmssd' | 'resting_hr' | 'steps';
+export type HealthUnit = 'min' | 'pct' | 'ms' | 'bpm' | 'count';
+
+export const METRIC_UNIT: Record<HealthMetric, HealthUnit> = {
+  sleep_duration: 'min',
+  sleep_consistency: 'pct',
+  hrv_rmssd: 'ms',
+  resting_hr: 'bpm',
+  steps: 'count',
+};
+
+/** One observation. Source and unit are mandatory so incompatible or duplicate data is never silently merged. */
+export interface HealthSample {
+  id: Id;
+  metric: HealthMetric;
+  value: number;
+  unit: HealthUnit;
+  /** e.g. "health_connect:com.ouraring.oura", "healthkit:com.whoop", "manual", "demo". */
+  source: string;
+  start: Instant;
+  end: Instant;
+  quality?: 'high' | 'medium' | 'low';
+}
+
+export interface SubjectiveReport {
+  id: Id;
+  recordedAt: Instant;
+  /** 0-100, higher is more energy. */
+  energy?: number;
+  /** 0-100, higher is more tired. */
+  fatigue?: number;
+  focus?: number;
+  mood?: number;
+  notes?: string;
+}
+
+export type SessionOutcome = 'done' | 'partial' | 'none';
+export type EstimateFeel = 'shorter' | 'accurate' | 'longer';
+
+export interface FocusSession {
+  id: Id;
+  taskId: Id;
+  startedAt: Instant;
+  endedAt: Instant;
+  plannedMin: number;
+  activeMin: number;
+  interruptions: number;
+  outcome: SessionOutcome;
+  focusRating?: 1 | 2 | 3 | 4 | 5;
+  estimateFeel?: EstimateFeel;
+  remaining?: string;
+  capacityAtStart?: number;
+}
+
+export type RecommendationKind = 'start_now' | 'move' | 'defer_to_tomorrow';
+export type Decision = 'approved' | 'dismissed' | 'undone';
+export type Confidence = 'low' | 'medium' | 'high';
+
+export interface ScoreFactor {
+  key: string;
+  label: string;
+  /** Normalised input, 0-1. */
+  value: number;
+  weight: number;
+  points: number;
+}
+
+/** Every suggestion the engine makes is a record: what, why, from which inputs, and what the user decided. */
+export interface Recommendation {
+  id: Id;
+  createdAt: Instant;
+  kind: RecommendationKind;
+  taskId: Id;
+  proposedStart?: Instant;
+  proposedEnd?: Instant;
+  /** The task's scheduledAt before this recommendation, so it can be undone exactly. */
+  previousStart?: Instant | null;
+  reason: string;
+  score?: number;
+  factors: ScoreFactor[];
+  confidence: Confidence;
+  inputs: {
+    capacity: number;
+    capacityConfidence: Confidence;
+    windowMin: number;
+    missingSignals: string[];
+  };
+  decision?: Decision;
+  decidedAt?: Instant;
+}
+
+export interface EngineSettings {
+  timeZone: string;
+  /** Minutes after local midnight. */
+  workdayStart: number;
+  workdayEnd: number;
+  /** Opt-in: let health signals lower the recommended workload. Off means self-report and calendar only. */
+  adaptToHealth: boolean;
+  /** Ignore openings shorter than this. */
+  minWindowMin: number;
+}
+
+export const DEFAULT_SETTINGS: EngineSettings = {
+  timeZone: 'Europe/Rome',
+  workdayStart: 8 * 60 + 30,
+  workdayEnd: 22 * 60,
+  adaptToHealth: true,
+  minWindowMin: 10,
+};
+
+export interface Consent {
+  permission: string;
+  purpose: string;
+  version: string;
+  grantedAt: Instant;
+  revokedAt?: Instant;
+}

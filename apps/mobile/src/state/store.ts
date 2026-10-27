@@ -1,0 +1,225 @@
+/**
+ * App state. In-memory for Sprint 0; PAR-004 moves tasks, sessions and
+ * recommendations into the encrypted SQLite repositories behind the same actions.
+ *
+ * Every mutation goes through an action here, so persistence and sync can be
+ * added in one place later.
+ */
+import { create } from 'zustand';
+import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
+import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
+import {
+  MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
+  type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
+  type SubjectiveReport, type Task,
+} from '@parabolic/shared';
+
+export function deviceTimeZone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz && isValidTimeZone(tz) ? tz : 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** `device` follows the phone's clock; `demo` pins a movable clock so the scenario reads well at any hour. */
+export type ClockMode = 'device' | 'demo';
+
+export interface Toast {
+  id: number;
+  message: string;
+  undo?: () => void;
+}
+
+interface Data {
+  scenario: Scenario;
+  clockMode: ClockMode;
+  now: Instant;
+  day0: Instant;
+  settings: EngineSettings;
+  projects: Project[];
+  tasks: Task[];
+  events: FixedEvent[];
+  samples: HealthSample[];
+  reports: SubjectiveReport[];
+  sessions: FocusSession[];
+  recommendations: Recommendation[];
+  bias: EstimateBias;
+  lastProjectId?: Id;
+  /** Skipped in this browsing session; skipping lowers rank, it never hides permanently. */
+  skipped: Id[];
+  toast: Toast | null;
+  /** The day shown on Home and Day; shared so both screens stay in sync. */
+  selectedDay: Instant;
+}
+
+interface Actions {
+  complete(id: Id): void;
+  skip(id: Id): void;
+  snooze(id: Id, minutes: number): void;
+  toggleStep(id: Id, stepId: Id): void;
+  addTask(task: Task): void;
+  finishSession(session: FocusSession): void;
+  decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
+  setScenario(s: Scenario): void;
+  setAdaptToHealth(on: boolean): void;
+  /** Device mode only: move `now` to the device time; ignored on the demo clock. */
+  syncClock(at: Instant): void;
+  setClockMode(mode: ClockMode): void;
+  /** Demo mode only. */
+  shiftClock(minutes: number): void;
+  showToast(message: string, undo?: () => void): void;
+  clearToast(): void;
+  selectDay(day: Instant): void;
+  reset(): void;
+}
+
+export type AppStore = Data & Actions;
+
+function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
+  const ref = Date.now();
+  const w = demoWorld(ref, { timeZone: deviceTimeZone(), scenario, clock: '10:40', adaptToHealth });
+  return {
+    scenario,
+    clockMode,
+    now: clockMode === 'device' ? ref : w.now,
+    day0: w.day0,
+    settings: w.settings,
+    projects: w.projects,
+    tasks: w.tasks,
+    events: [...w.events, ...demoMonthEvents(w.day0, w.settings.timeZone)],
+    samples: w.samples,
+    reports: w.reports,
+    sessions: [{
+      id: 'seed-session', taskId: 'l0', startedAt: w.now - 115 * MINUTE, endedAt: w.now - 60 * MINUTE, plannedMin: 50, activeMin: 55,
+      interruptions: 1, outcome: 'done', focusRating: 4, estimateFeel: 'longer',
+    }],
+    recommendations: [],
+    bias: NEUTRAL_BIAS,
+    lastProjectId: 'polymath',
+    skipped: [],
+    toast: null,
+    selectedDay: w.day0,
+  };
+}
+
+let toastSeq = 0;
+
+export const useStore = create<AppStore>()((set, get) => ({
+  ...initial(),
+
+  complete(id) {
+    const prev = get().tasks;
+    const t = prev.find(x => x.id === id);
+    if (!t) return;
+    const now = get().now;
+    set({
+      tasks: prev.map(x => (x.id === id ? { ...x, status: 'done', completedAt: now, scheduledAt: undefined, updatedAt: now } : x)),
+      lastProjectId: t.projectId,
+    });
+    get().showToast(`Completed · ${t.title}`, () => set({ tasks: prev }));
+  },
+
+  skip(id) {
+    set(s => ({
+      tasks: s.tasks.map(t => (t.id === id ? { ...t, skipCount: t.skipCount + 1 } : t)),
+      skipped: [...s.skipped.filter(x => x !== id), id],
+    }));
+  },
+
+  snooze(id, minutes) {
+    const prev = get().tasks;
+    const until = get().now + minutes * MINUTE;
+    set({ tasks: prev.map(t => (t.id === id ? { ...t, snoozedUntil: until } : t)) });
+    get().showToast(`Snoozed for ${minutes} min`, () => set({ tasks: prev }));
+  },
+
+  toggleStep(id, stepId) {
+    set(s => ({ tasks: s.tasks.map(t => (t.id === id ? { ...t, steps: t.steps.map(x => (x.id === stepId ? { ...x, done: !x.done } : x)) } : t)) }));
+  },
+
+  addTask(task) {
+    set(s => ({ tasks: [task, ...s.tasks] }));
+  },
+
+  finishSession(session) {
+    const s = get();
+    const learned = applySession(s.tasks, session, s.bias, session.endedAt);
+    const task = s.tasks.find(t => t.id === session.taskId);
+    set({
+      tasks: learned.tasks,
+      bias: learned.bias,
+      sessions: [...s.sessions, session],
+      lastProjectId: task?.projectId ?? s.lastProjectId,
+      // The demo clock follows the session so the feed and timeline move on; device time moves by itself.
+      now: s.clockMode === 'demo' ? Math.max(s.now, session.endedAt) : s.now,
+      skipped: [],
+    });
+  },
+
+  decideRecommendation(rec, decision) {
+    const s = get();
+    const res = decide(rec, decision, s.tasks, s.events, s.now);
+    set({
+      tasks: res.tasks,
+      recommendations: [...s.recommendations.filter(r => r.id !== rec.id), res.recommendation],
+    });
+  },
+
+  setScenario(scenario) {
+    const s = get();
+    const next = initial(scenario, s.settings.adaptToHealth && scenario !== 'no_wearable');
+    // Keep the user's tasks, sessions and clock; replace only the signals.
+    set({ scenario, samples: next.samples, reports: next.reports, settings: { ...s.settings, adaptToHealth: next.settings.adaptToHealth }, skipped: [] });
+  },
+
+  setAdaptToHealth(on) {
+    set(s => ({ settings: { ...s.settings, adaptToHealth: on }, skipped: [] }));
+  },
+
+  syncClock(at) {
+    set(s => {
+      if (s.clockMode !== 'device') return {};
+      const tz = s.settings.timeZone;
+      const today = startOfDay(at, tz);
+      if (today === s.day0) return { now: at };
+      // Past midnight: today moves on, and so does the selected day if it was showing today.
+      return { now: at, day0: today, selectedDay: s.selectedDay === s.day0 ? today : s.selectedDay };
+    });
+  },
+
+  setClockMode(mode) {
+    set(s => {
+      if (mode === s.clockMode) return {};
+      const tz = s.settings.timeZone;
+      if (mode === 'demo') return { clockMode: mode, now: atMinuteOfDay(s.day0, 10 * 60 + 40, tz), skipped: [] };
+      return { clockMode: mode, skipped: [] };
+    });
+    if (mode === 'device') get().syncClock(Date.now());
+  },
+
+  shiftClock(minutes) {
+    set(s => {
+      if (s.clockMode !== 'demo') return {};
+      const tz = s.settings.timeZone;
+      const target = minuteOfDay(s.now, tz) + minutes;
+      const clamped = Math.max(7 * 60, Math.min(22 * 60 + 30, target));
+      return { now: atMinuteOfDay(s.day0, clamped, tz), skipped: [] };
+    });
+  },
+
+  showToast(message, undo) {
+    set({ toast: { id: ++toastSeq, message, undo } });
+  },
+  clearToast() {
+    set({ toast: null });
+  },
+  selectDay(day) {
+    set(s => ({ selectedDay: startOfDay(day, s.settings.timeZone) }));
+  },
+
+  reset() {
+    set(initial('typical', undefined, get().clockMode));
+  },
+}));
