@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { formatDuration, formatHM, toWall, WEEKDAY_SHORT } from '@parabolic/shared';
 import type { RankedTask, Ranking } from '@parabolic/scheduler';
 import { ActionCard } from '@/components/action-card';
+import { enter } from '@/design/transitions';
 import { GlowBackground } from '@/components/home/glow-background';
 import { Button, Icon, IconButton, Ring, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
@@ -62,7 +63,8 @@ export default function FeedScreen() {
   const cardHeight = Math.max(0, height - 34);
 
   const renderItem = ({ item }: { item: Item }) => (
-    <View style={{ height, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 30 }}>
+    <Animated.View entering={item.kind === 'task' && item.index < 3 ? enter.surface(item.index) : undefined}
+      style={{ height, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 30 }}>
       {item.kind === 'task' && (
         <ActionCard
           item={item.r}
@@ -90,7 +92,7 @@ export default function FeedScreen() {
           <T v="caption" c={color.textTertiary} style={{ fontSize: 11 }}>Swipe up for the next action · right to complete</T>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 
   const w = toWall(now, tz);

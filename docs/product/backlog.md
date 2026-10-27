@@ -60,3 +60,9 @@ PAR-020 Health Connect provider · PAR-021 HealthKit provider · PAR-022 permiss
 ```bash
 gh issue create --title "PAR-008 Encrypted SQLite repositories" --body-file <(sed -n '/PAR-008/,/^$/p' docs/product/backlog.md) --label sprint-1
 ```
+
+## PAR-029: Home v2 colour and type system
+Tinted-ink palette and the three-weight scale (400/700/800) from the Paper "Home v2" boards replace the old tokens in `paper-tokens.ts`, `home-tokens.ts` and `day-tokens.ts`, so every screen inherits them. FAB sits 25 pt from the right and 50 pt from the bottom edge. The weather row leaves Home (no provider yet). Home aurora follows the hour, and turns to dusk below 40 capacity. Needs a check on a physical Android device.
+
+## PAR-030: Screen transitions
+`design/transitions.ts` names one spring per transition: Activity feed cards rise in turn (`surface`), the Profile avatar and the Insights readiness ring grow in (`morph`, `gauge`), stack animations per route. Native stack cannot share a view between routes, so these are grow-in approximations. Not done: Approve move cooling the hero card. Needs a check on a physical Android device.

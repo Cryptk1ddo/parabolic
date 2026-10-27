@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { dayDiff } from '@parabolic/shared';
 import { GlassCard, Hairline, Note, ProfileScreen } from '@/components/profile/kit';
 import { Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
+import { enter } from '@/design/transitions';
 import { useEngineInput } from '@/state/engine';
 import { useStore } from '@/state/store';
 
@@ -22,7 +24,7 @@ export default function YouScreen() {
   return (
     <ProfileScreen title="Profile">
       <View style={styles.who}>
-        <View style={styles.avatar}><T v="display" c={paper.color.textPrimary}>D</T></View>
+        <Animated.View entering={enter.morph()} style={styles.avatar}><T v="title" c={paper.color.textPrimary}>D</T></Animated.View>
         <View style={{ gap: 4, flex: 1 }}>
           <T v="title" c={paper.color.textPrimary} style={paper.type.headline}>Daniel</T>
           <View style={styles.privacy}>

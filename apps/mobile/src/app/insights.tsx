@@ -5,12 +5,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, signalsForDay } from '@parabolic/scheduler';
 import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
 import { Note, ProfileScreen } from '@/components/profile/kit';
+import { ReadinessRing } from '@/components/profile/readiness-ring';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { against, dayStats } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
-import { useEngineInput } from '@/state/engine';
+import { useEngineInput, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /**
@@ -20,6 +21,7 @@ import { useStore } from '@/state/store';
 export default function InsightsScreen() {
   const { tasks, sessions, recs, samples, reports } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports })));
   const input = useEngineInput();
+  const capacity = useRanking().capacity.value;
   const tz = input.settings.timeZone;
   const today = startOfDay(input.now, tz);
   const [day, setDay] = useState<Instant>(today);
@@ -48,6 +50,7 @@ export default function InsightsScreen() {
 
   return (
     <ProfileScreen title="Insights">
+      {isToday && <ReadinessRing value={capacity} />}
       <View style={styles.strip} accessibilityRole="tablist">
         {week.map((d, i) => {
           const on = d === day;

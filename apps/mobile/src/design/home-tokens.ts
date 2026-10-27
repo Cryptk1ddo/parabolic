@@ -34,6 +34,13 @@ export const home = {
     fabWarm: '#35E6F5', // ring and glow, top-left (#91501C at the glow edge)
     fabCool: '#3DEBB0', // ring and glow, bottom-right (#3B8472 below the button)
   },
+  /** Aurora by time of day (Paper "Home v2 / Colour system"): [bright, mid, deep, low]. */
+  aurora: {
+    morning: ['#2A93CC', '#124767', '#0A2A3A', '#07191F'],
+    afternoon: ['#22A5A2', '#124F5E', '#0A2F36', '#07191F'],
+    evening: ['#4A58D0', '#1E2260', '#10143A', '#0A0B24'],
+    dusk: ['#C46E4A', '#4A2A2C', '#2A1618', '#130A0B'],
+  },
   /** Distances in points from the mockup frame. */
   layout: {
     sideInset: 17, // card, greeting

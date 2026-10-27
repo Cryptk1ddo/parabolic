@@ -4,10 +4,10 @@ import { type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
-import { MONTH_NAMES, startOfDay, toWall } from '@parabolic/shared';
+import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared';
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
-import { GlowBackground } from './glow-background';
+import { GlowBackground, type Tone } from './glow-background';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
@@ -27,10 +27,13 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
   const ranking = useRanking();
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
+  const m = minuteOfDay(now, tz);
+  // Low capacity turns the aurora to dusk; otherwise it follows the hour.
+  const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
 
   return (
     <View style={styles.screen}>
-      <GlowBackground />
+      <GlowBackground tone={tone} />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); router.push('/insights'); }} />

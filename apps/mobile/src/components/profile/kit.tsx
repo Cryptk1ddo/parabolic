@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import Animated from 'react-native-reanimated';
 import { Pressable, ScrollView, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -6,6 +7,7 @@ import { GlowBackground } from '@/components/home/glow-background';
 import { Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
+import { enter } from '@/design/transitions';
 
 /** Shared frame for the Profile screens: glow, round back control, large title, scrolling body. */
 export function ProfileScreen({ title, children }: { title: string; children: ReactNode }) {
@@ -18,7 +20,9 @@ export function ProfileScreen({ title, children }: { title: string; children: Re
           style={({ pressed }) => [styles.back, pressed && { opacity: paper.opacity.pressed }]}>
           <Icon n="left" s={20} c={paper.color.icon} w={2} />
         </Pressable>
-        <T v="display" c={paper.color.textPrimary} style={styles.title} accessibilityRole="header">{title}</T>
+        <Animated.View entering={enter.surface()}>
+          <T v="display" c={paper.color.textPrimary} style={styles.title} accessibilityRole="header">{title}</T>
+        </Animated.View>
         {children}
       </ScrollView>
     </SafeAreaView>
