@@ -1,153 +1,97 @@
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatHM, type Recommendation } from '@parabolic/shared';
-import { rankNow } from '@parabolic/scheduler';
-import type { Scenario } from '@parabolic/fixtures';
-import { Button, Card, DemoBadge, IconButton, Ring, Segmented, T } from '@/design/primitives';
-import { color } from '@/design/tokens';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { dayDiff } from '@parabolic/shared';
+import { GlassCard, Hairline, Note, ProfileScreen } from '@/components/profile/kit';
+import { Icon, T } from '@/design/primitives';
+import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { useEngineInput, usePendingAdjustments } from '@/state/engine';
+import { useEngineInput } from '@/state/engine';
 import { useStore } from '@/state/store';
-import { BackHeader } from '@/components/back-header';
 
 export default function YouScreen() {
-  const scenario = useStore(s => s.scenario);
-  const setScenario = useStore(s => s.setScenario);
-  const setAdapt = useStore(s => s.setAdaptToHealth);
-  const shiftClock = useStore(s => s.shiftClock);
-  const clockMode = useStore(s => s.clockMode);
-  const setClockMode = useStore(s => s.setClockMode);
-  const decideRec = useStore(s => s.decideRecommendation);
-  const toast = useStore(s => s.showToast);
-  const reset = useStore(s => s.reset);
   const input = useEngineInput();
-  const pending = usePendingAdjustments();
+  const sessions = useStore(s => s.sessions);
   const tz = input.settings.timeZone;
-  const cap = input.capacity.at(input.now);
-  const top3 = rankNow(input).ranked.slice(0, 3);
-
-  const approve = (rec: Recommendation) => {
-    decideRec(rec, 'approved');
-    haptic.success();
-    toast(`Moved to tomorrow ${formatHM(rec.proposedStart!, tz)}.`, () => decideRec({ ...rec, decision: 'approved' }, 'undone'));
-  };
+  const doneToday = input.tasks.filter(t => t.status === 'done' && t.completedAt != null && dayDiff(t.completedAt, input.now, tz) === 0).length;
+  const focusedMin = sessions.filter(s => dayDiff(s.endedAt, input.now, tz) === 0).reduce((sum, s) => sum + s.activeMin, 0);
+  const capacity = input.capacity.at(input.now).value;
+  const open = input.tasks.filter(t => t.status === 'todo' || t.status === 'in_progress').length;
+  const projects = useStore(s => s.projects.length);
+  const scenario = useStore(s => s.scenario);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={['top']}>
-      <BackHeader />
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.head}>
-          <View><T v="display">Your state</T><T v="callout" c={color.textSecondary}>Inputs to today’s recommendations</T></View>
-          <DemoBadge />
+    <ProfileScreen title="Profile">
+      <View style={styles.who}>
+        <View style={styles.avatar}><T v="display" c={paper.color.textPrimary}>D</T></View>
+        <View style={{ gap: 4, flex: 1 }}>
+          <T v="title" c={paper.color.textPrimary} style={paper.type.headline}>Daniel</T>
+          <View style={styles.privacy}>
+            <View style={styles.dot} />
+            <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>Private · everything stays on this phone</T>
+          </View>
         </View>
+      </View>
 
-        <Segmented<Scenario> small label="Scenario" value={scenario} onChange={s => setScenario(s)}
-          options={[{ value: 'typical', label: 'Typical' }, { value: 'rested', label: 'Rested' }, { value: 'short_sleep', label: 'Short sleep' }, { value: 'no_wearable', label: 'No device' }]} />
+      <GlassCard style={styles.stats}>
+        <Stat value={String(doneToday)} label="Done today" />
+        <Stat value={String(focusedMin)} unit="min" label="Focused" divider />
+        <Stat value={String(capacity)} label="Capacity now" accent divider />
+      </GlassCard>
 
-        <Card>
-          <View style={styles.capRow}>
-            <View style={{ gap: 6 }}>
-              <T v="eyebrow" c={color.textSecondary}>Estimated capacity · {formatHM(input.now, tz)}</T>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                <T v="numeral">{cap.value}</T>
-                <T v="callout" c={color.textSecondary}>{cap.label} · {cap.confidence} confidence</T>
-              </View>
-            </View>
-            <Ring value={cap.value} size={52} />
-          </View>
-          <View style={styles.parts}>
-            <Part label="Recovery" value={cap.recovery} />
-            <Part label="Self-report" value={cap.subjective} />
-            <Part label="Readiness" value={cap.readiness} />
-          </View>
-          {cap.missing.length > 0 && <T v="caption" c={color.textTertiary}>Not available: {cap.missing.join(', ')}. Missing signals count as neutral, never as poor.</T>}
-        </Card>
+      <GlassCard style={styles.menu}>
+        <MenuRow icon="target" title="Objectives" sub={`${projects} projects · ${open} open tasks`} href="/objectives" />
+        <Hairline />
+        <MenuRow icon="pulse" title="Health intelligence" sub={scenario === 'no_wearable' ? 'No device · self-report only' : 'No wearable · simulated signals'} href="/health" />
+        <Hairline />
+        <MenuRow icon="sliders" title="Settings" sub="Workday, clock, demo data" href="/settings" />
+      </GlassCard>
 
-        <Card style={styles.toggleRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="body" style={{ fontWeight: '500' }}>Adapt to health signals</T>
-            <T v="caption" c={color.textSecondary}>Off: recommendations use your calendar and how you feel only.</T>
-          </View>
-          <Switch value={input.settings.adaptToHealth} onValueChange={v => { haptic.tick(); setAdapt(v); }}
-            trackColor={{ true: color.sage, false: color.control }} thumbColor={color.text} accessibilityLabel="Adapt to health signals" />
-        </Card>
-
-        {pending.length > 0 && (
-          <Card style={{ borderColor: color.emberLine, backgroundColor: color.emberDim }}>
-            <T v="eyebrow" c={color.ember}>Suggested adjustment · needs your approval</T>
-            {pending.map(r => {
-              const t = input.tasks.find(x => x.id === r.taskId);
-              return (
-                <View key={r.id} style={{ gap: 8 }}>
-                  <T v="callout"><T v="callout" style={{ fontWeight: '600' }}>{t?.title}</T> → tomorrow {formatHM(r.proposedStart!, tz)}</T>
-                  <T v="caption" c={color.textSecondary}>{r.reason}</T>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button compact kind="secondary" label="Keep today" style={{ flex: 1 }} onPress={() => decideRec(r, 'dismissed')} />
-                    <Button compact label="Move" style={{ flex: 1 }} onPress={() => approve(r)} />
-                  </View>
-                </View>
-              );
-            })}
-          </Card>
-        )}
-
-        <Card>
-          <T v="heading">What the feed favours now</T>
-          {top3.map((r, i) => (
-            <View key={r.task.id} style={styles.rank}>
-              <T v="mono" c={color.textSecondary} style={{ width: 24 }}>#{i + 1}</T>
-              <View style={{ flex: 1 }}>
-                <T v="callout" style={{ fontWeight: '500' }} numberOfLines={1}>{r.task.title}</T>
-                <T v="caption" c={color.textSecondary}>{{ low: 'Light', medium: 'Moderate', high: 'Deep' }[r.task.demand]} · {r.task.estimateMin} min · score {r.score}</T>
-              </View>
-            </View>
-          ))}
-          <T v="caption" c={color.textTertiary}>Switch the scenario above and this list re-ranks immediately.</T>
-        </Card>
-
-        <Card>
-          <T v="eyebrow" c={color.textSecondary}>Developer</T>
-          <View style={styles.toggleRow}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="body" style={{ fontWeight: '500' }}>Demo clock</T>
-              <T v="caption" c={color.textSecondary}>Off: the app uses this phone’s time and refreshes every 5 minutes.</T>
-            </View>
-            <Switch value={clockMode === 'demo'} onValueChange={v => { haptic.tick(); setClockMode(v ? 'demo' : 'device'); }}
-              trackColor={{ true: color.sage, false: color.control }} thumbColor={color.text} accessibilityLabel="Demo clock" />
-          </View>
-          {clockMode === 'demo' && (
-            <View style={styles.toggleRow}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T v="body" style={{ fontWeight: '500' }}>{formatHM(input.now, tz)}</T>
-                <T v="caption" c={color.textSecondary}>Moves windows, capacity and ranking.</T>
-              </View>
-              <IconButton icon="left" label="30 minutes earlier" tint={color.text} onPress={() => shiftClock(-30)} />
-              <IconButton icon="right" label="30 minutes later" tint={color.text} onPress={() => shiftClock(30)} />
-            </View>
-          )}
-        </Card>
-
-        <Button kind="danger" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
-        <T v="caption" c={color.textTertiary} style={{ paddingHorizontal: 4 }}>No Apple Health, Health Connect or wearable is connected. All physiological values are simulated.</T>
-      </ScrollView>
-    </SafeAreaView>
+      <View style={styles.lockRow}>
+        <Icon n="lock" s={18} c={paper.color.textTertiary} />
+        <View style={{ flex: 1 }}>
+          <Note>Tasks, sessions and health signals are stored on this phone. Nothing is uploaded. Parabolic is planning support, not medical advice.</Note>
+        </View>
+      </View>
+    </ProfileScreen>
   );
 }
 
-function Part({ label, value }: { label: string; value: number | null }) {
+function Stat({ value, unit, label, divider, accent }: { value: string; unit?: string; label: string; divider?: boolean; accent?: boolean }) {
   return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <T v="caption" c={color.textSecondary}>{label}</T>
-      <T v="mono" style={{ fontSize: 16 }}>{value ?? '—'}</T>
+    <View style={[styles.stat, divider && styles.statDivider]} accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <T v="display" c={accent ? paper.color.accentCyan : paper.color.textPrimary} style={{ ...paper.type.headline, fontVariant: ['tabular-nums'] }}>{value}</T>
+        {unit ? <T v="body" c={paper.color.textSecondary} style={paper.type.bodyLg}>{unit}</T> : null}
+      </View>
+      <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{label}</T>
     </View>
   );
 }
 
+function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub: string; href: Href }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tap(); router.push(href); }}
+      style={({ pressed }) => [styles.row, pressed && { opacity: paper.opacity.pressed }]}>
+      <View style={styles.iconTile}><Icon n={icon} s={20} c={paper.color.textPrimary} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 }}>{title}</T>
+        <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{sub}</T>
+      </View>
+      <Icon n="right" s={18} c={paper.color.textTertiary} w={2} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  body: { padding: 16, gap: 12, paddingBottom: 40 },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6, gap: 12 },
-  capRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  parts: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hairlineStrong, paddingTop: 12 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rank: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.hairline },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: paper.color.path },
+  stats: { flexDirection: 'row', paddingHorizontal: 0, paddingVertical: 20, gap: 0 },
+  stat: { flex: 1, gap: 2, paddingLeft: 20 },
+  statDivider: { borderLeftWidth: 1, borderLeftColor: paper.color.surfaceChip },
+  menu: { paddingHorizontal: 0, paddingVertical: 8, gap: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16, minHeight: 72 },
+  iconTile: { width: 40, height: 40, borderRadius: 20, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  lockRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, alignItems: 'flex-start' },
 });

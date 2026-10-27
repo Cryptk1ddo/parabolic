@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useStore } from '../src/state/store';
+
+const settings = () => useStore.getState().settings;
+
+describe('workday settings', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('moves the workday bounds', () => {
+    useStore.getState().setWorkday(9 * 60, 18 * 60);
+    expect(settings().workdayStart).toBe(9 * 60);
+    expect(settings().workdayEnd).toBe(18 * 60);
+  });
+
+  it('keeps the previous bounds when the day would be shorter than four hours', () => {
+    const before = { start: settings().workdayStart, end: settings().workdayEnd };
+    useStore.getState().setWorkday(10 * 60, 13 * 60 + 30);
+    expect(settings().workdayStart).toBe(before.start);
+    expect(settings().workdayEnd).toBe(before.end);
+  });
+
+  it('rejects bounds outside the day', () => {
+    const before = { ...settings() };
+    useStore.getState().setWorkday(-30, 12 * 60);
+    useStore.getState().setWorkday(8 * 60, 24 * 60 + 30);
+    expect(settings().workdayStart).toBe(before.workdayStart);
+    expect(settings().workdayEnd).toBe(before.workdayEnd);
+  });
+
+  it('clears this session’s skipped tasks so the feed re-ranks', () => {
+    useStore.setState({ skipped: ['t1'] });
+    useStore.getState().setWorkday(9 * 60, 18 * 60);
+    expect(useStore.getState().skipped).toEqual([]);
+  });
+
+  it('does not touch tasks, sessions or health settings', () => {
+    const before = useStore.getState();
+    before.setWorkday(9 * 60, 18 * 60);
+    const after = useStore.getState();
+    expect(after.tasks).toBe(before.tasks);
+    expect(after.sessions).toBe(before.sessions);
+    expect(after.settings.adaptToHealth).toBe(before.settings.adaptToHealth);
+    expect(after.settings.timeZone).toBe(before.settings.timeZone);
+  });
+});
+
+describe('shortest opening', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('sets the minimum window', () => {
+    useStore.getState().setMinWindow(20);
+    expect(settings().minWindowMin).toBe(20);
+  });
+
+  it('clamps to 5 and 60 minutes', () => {
+    useStore.getState().setMinWindow(0);
+    expect(settings().minWindowMin).toBe(5);
+    useStore.getState().setMinWindow(500);
+    expect(settings().minWindowMin).toBe(60);
+  });
+
+  it('is restored by reset', () => {
+    useStore.getState().setMinWindow(45);
+    useStore.getState().reset();
+    expect(settings().minWindowMin).toBe(10);
+  });
+});

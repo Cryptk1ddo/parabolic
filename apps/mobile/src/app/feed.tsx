@@ -194,7 +194,7 @@ function Checkpoint({ top, rest, onReveal }: { top: RankedTask; rest: number; on
       </T>
       <View style={{ marginTop: 'auto', gap: 8 }}>
         <Button label={`Start the top pick · ${formatDuration(top.task.estimateMin)}`} icon="play" onPress={() => router.push(`/focus/${top.task.id}`)} />
-        <Button kind="secondary" label="Adjust energy and constraints" onPress={() => router.push('/you')} />
+        <Button kind="secondary" label="Adjust energy and constraints" onPress={() => router.push('/settings')} />
         <Button kind="ghost" label={`Show the remaining ${rest} tasks`} onPress={onReveal} />
       </View>
     </View>

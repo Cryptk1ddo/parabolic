@@ -1,0 +1,111 @@
+import { useMemo } from 'react';
+import { View } from 'react-native';
+import { formatHM, type Recommendation } from '@parabolic/shared';
+import { MIN_BASELINE_DAYS, computeBaseline } from '@parabolic/scheduler';
+import { Button, Ring, T } from '@/design/primitives';
+import { GlassCard, Caps, Note, ProfileScreen, ProgressBar, Tag, Toggle } from '@/components/profile/kit';
+import { paper } from '@/design/paper-tokens';
+import { haptic } from '@/design/motion';
+import { useEngineInput, usePendingAdjustments } from '@/state/engine';
+import { useStore } from '@/state/store';
+
+const METRICS = [
+  { key: 'sleep_duration', label: 'Sleep duration' },
+  { key: 'hrv_rmssd', label: 'Heart-rate variability' },
+  { key: 'resting_hr', label: 'Resting heart rate' },
+] as const;
+
+export default function HealthScreen() {
+  const input = useEngineInput();
+  const pending = usePendingAdjustments();
+  const scenario = useStore(s => s.scenario);
+  const samples = useStore(s => s.samples);
+  const setAdapt = useStore(s => s.setAdaptToHealth);
+  const decideRec = useStore(s => s.decideRecommendation);
+  const toast = useStore(s => s.showToast);
+  const tz = input.settings.timeZone;
+  const cap = input.capacity.at(input.now);
+  const baseline = useMemo(() => computeBaseline(samples, input.now, tz), [samples, input.now, tz]);
+
+  const approve = (rec: Recommendation) => {
+    decideRec(rec, 'approved');
+    haptic.success();
+    toast(`Moved to tomorrow ${formatHM(rec.proposedStart!, tz)}.`, () => decideRec({ ...rec, decision: 'approved' }, 'undone'));
+  };
+
+  return (
+    <ProfileScreen title="Health intelligence">
+      <GlassCard>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} accessible
+          accessibilityLabel={`Estimated capacity ${cap.value}, ${cap.label}, ${cap.confidence} confidence`}>
+          <View style={{ gap: 4 }}>
+            <Caps>Estimated capacity · {formatHM(input.now, tz)}</Caps>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+              <T v="display" c={paper.color.accentCyan} style={{ fontSize: 48, lineHeight: 54, fontWeight: '700', letterSpacing: -1.9 }}>{cap.value}</T>
+              <T v="callout" c={paper.color.textSecondary}>{cap.label} · {cap.confidence} confidence</T>
+            </View>
+          </View>
+          <Ring value={cap.value} size={52} tone={paper.color.accentCyan} />
+        </View>
+        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: paper.color.surfaceChip, paddingTop: 14 }}>
+          <Part label="Recovery" value={cap.recovery} />
+          <Part label="Self-report" value={cap.subjective} />
+          <Part label="Readiness" value={cap.readiness} />
+        </View>
+        {cap.missing.length > 0 && <Note>Not available: {cap.missing.join(', ')}. Missing signals count as neutral, never as poor.</Note>}
+      </GlassCard>
+
+      <GlassCard>
+        <Toggle label="Adapt to health signals" hint="Off: only your calendar and how you feel count." value={input.settings.adaptToHealth} onChange={setAdapt} />
+      </GlassCard>
+
+      {pending.length > 0 && (
+        <GlassCard style={{ borderColor: paper.color.intelLine, backgroundColor: paper.color.intelFill }}>
+          <Caps>Suggested adjustment · needs your approval</Caps>
+          {pending.map(r => {
+            const t = input.tasks.find(x => x.id === r.taskId);
+            return (
+              <View key={r.id} style={{ gap: 8 }}>
+                <T v="callout" c={paper.color.textPrimary}><T v="callout" c={paper.color.textPrimary} style={{ fontWeight: '700' }}>{t?.title}</T> → tomorrow {formatHM(r.proposedStart!, tz)}</T>
+                <T v="caption" c={paper.color.textSecondary}>{r.reason}</T>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button compact kind="secondary" label="Keep today" style={{ flex: 1 }} onPress={() => decideRec(r, 'dismissed')} />
+                  <Button compact label="Move" style={{ flex: 1 }} onPress={() => approve(r)} />
+                </View>
+              </View>
+            );
+          })}
+        </GlassCard>
+      )}
+
+      <GlassCard>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Caps>Your baselines</Caps>
+          <Tag label={scenario === 'no_wearable' ? 'No wearable' : 'Simulated · no wearable'} />
+        </View>
+        {METRICS.map(m => {
+          const days = Math.min(baseline.days[m.key] ?? 0, MIN_BASELINE_DAYS);
+          return (
+            <View key={m.key} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '600' }}>{m.label}</T>
+                <T v="caption" c={paper.color.textSecondary}>{days} of {MIN_BASELINE_DAYS} days</T>
+              </View>
+              <ProgressBar value={days / MIN_BASELINE_DAYS} label={`${m.label} baseline, ${days} of ${MIN_BASELINE_DAYS} days`} />
+            </View>
+          );
+        })}
+        <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. No Apple Health, Health Connect or wearable is connected; all values are simulated.</Note>
+      </GlassCard>
+    </ProfileScreen>
+  );
+}
+
+function Part({ label, value }: { label: string; value: number | null }) {
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <T v="caption" c={paper.color.textSecondary}>{label}</T>
+      <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 20, lineHeight: 24, fontWeight: '700' }}>{value ?? '—'}</T>
+    </View>
+  );
+}

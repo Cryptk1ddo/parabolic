@@ -64,6 +64,9 @@ interface Actions {
   decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
   setScenario(s: Scenario): void;
   setAdaptToHealth(on: boolean): void;
+  /** Workday bounds in minutes after local midnight; the day must stay at least 4 hours long. */
+  setWorkday(startMin: number, endMin: number): void;
+  setMinWindow(min: number): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -176,6 +179,15 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   setAdaptToHealth(on) {
     set(s => ({ settings: { ...s.settings, adaptToHealth: on }, skipped: [] }));
+  },
+
+  setWorkday(startMin, endMin) {
+    if (startMin < 0 || endMin > 24 * 60 || endMin - startMin < 240) return;
+    set(s => ({ settings: { ...s.settings, workdayStart: startMin, workdayEnd: endMin }, skipped: [] }));
+  },
+
+  setMinWindow(min) {
+    set(s => ({ settings: { ...s.settings, minWindowMin: Math.max(5, Math.min(60, min)) }, skipped: [] }));
   },
 
   syncClock(at) {
