@@ -89,3 +89,26 @@ describe('timeline view', () => {
     expect(useStore.getState().timelineView).toBe('month');
   });
 });
+
+describe('time blocks and tasks added by hand', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('adds a time block as a fixed event that lives in Parabolic, and removes it for undo', () => {
+    const before = useStore.getState().events.length;
+    const e = { id: 'b1', title: 'Deep work', start: 1_000, end: 1_000 + 3_600_000, source: 'parabolic' as const, kind: 'other' as const };
+    useStore.getState().addEvent(e);
+    expect(useStore.getState().events).toHaveLength(before + 1);
+    expect(useStore.getState().events.at(-1)?.source).toBe('parabolic');
+    useStore.getState().removeEvent('b1');
+    expect(useStore.getState().events).toHaveLength(before);
+  });
+
+  it('removes a just-added task and leaves the rest', () => {
+    const tasks = useStore.getState().tasks;
+    const t = { ...tasks[0]!, id: 'tmp1', title: 'Temp task' };
+    useStore.getState().addTask(t);
+    expect(useStore.getState().tasks[0]?.id).toBe('tmp1');
+    useStore.getState().removeTask('tmp1');
+    expect(useStore.getState().tasks).toEqual(tasks);
+  });
+});

@@ -62,6 +62,11 @@ interface Actions {
   snooze(id: Id, minutes: number): void;
   toggleStep(id: Id, stepId: Id): void;
   addTask(task: Task): void;
+  /** Undo for a just-added task. Nothing else removes tasks yet (PAR-013). */
+  removeTask(id: Id): void;
+  /** A time block the user made: a fixed event that lives in Parabolic only (source 'parabolic'). The calendar is never written. */
+  addEvent(event: FixedEvent): void;
+  removeEvent(id: Id): void;
   finishSession(session: FocusSession): void;
   decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
   setScenario(s: Scenario): void;
@@ -155,6 +160,17 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   addTask(task) {
     set(s => ({ tasks: [task, ...s.tasks] }));
+  },
+
+  addEvent(event) {
+    set(s => ({ events: [...s.events, event], skipped: [] }));
+  },
+  removeEvent(id) {
+    set(s => ({ events: s.events.filter(e => e.id !== id), skipped: [] }));
+  },
+
+  removeTask(id) {
+    set(s => ({ tasks: s.tasks.filter(t => t.id !== id), skipped: s.skipped.filter(x => x !== id) }));
   },
 
   finishSession(session) {

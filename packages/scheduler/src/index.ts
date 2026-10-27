@@ -5,3 +5,4 @@ export * from './explain';
 export * from './engine';
 export * from './learning';
 export * from './energy';
+export * from './placement';

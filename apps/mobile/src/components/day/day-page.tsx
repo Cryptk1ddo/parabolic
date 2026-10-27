@@ -95,9 +95,25 @@ export function DayPage({ active }: { active: boolean }) {
   } satisfies Record<TimelineView, string>), [selected, tz, selWall.weekday, selWall.day]);
   const openDay = (d: Instant) => { selectDay(d); setView('day'); };
 
+  // Tap an empty spot to add a task there. The sheet opens with that time; a ghost block marks the spot meanwhile.
+  const [ghost, setGhost] = useState<Instant | null>(null);
+  useEffect(() => {
+    if (ghost == null) return;
+    const id = setTimeout(() => setGhost(null), 1800);
+    return () => clearTimeout(id);
+  }, [ghost]);
+  const addAt = (y: number) => {
+    const t = d0 + Math.round(y / L.perMinute / 15) * 15 * MINUTE;
+    if (t < now - 5 * MINUTE) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
+    haptic.tap();
+    setGhost(t);
+    router.push({ pathname: '/capture', params: { at: String(t) } });
+  };
+
   const dayScroll = (
     <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
       <View style={{ height: contentH }}>
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
         {showEnergy && <EnergyGutter curve={curve} yOf={yOf} height={contentH} />}
 
@@ -122,7 +138,12 @@ export function DayPage({ active }: { active: boolean }) {
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * L.perMinute)} />)}
           {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} />)}
           {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
-          {isToday && <NowLine y={yOf(now)} />}
+          {ghost != null && (
+          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * L.perMinute }]}>
+            <Text style={styles.ghostText}>New · 30 min</Text>
+          </View>
+        )}
+        {isToday && <NowLine y={yOf(now)} />}
       </View>
     </ScrollView>
   );
@@ -254,6 +275,8 @@ const styles = StyleSheet.create({
   block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
   blockTitle: { color: C.title, fontSize: 15, fontWeight: '500', letterSpacing: -0.1 },
   blockTitleShort: { fontSize: 13 },
+  ghost: { position: 'absolute', left: L.blockLeft, right: L.blockRight, borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: paper.color.intelFill, paddingHorizontal: 16, justifyContent: 'center' },
+  ghostText: { color: paper.color.accentCyan, fontSize: 13, fontWeight: '600' },
   blockIcon: { position: 'absolute', right: 16 },
   buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
   bufferText: { color: C.bufferText, fontSize: 12.5, fontWeight: '500' },
