@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { formatHM } from '@parabolic/shared';
 import type { Scenario } from '@parabolic/fixtures';
 import { GlassCard, Caps, Hairline, Note, ProfileScreen, Stepper, Tag, Toggle } from '@/components/profile/kit';
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const setClockMode = useStore(s => s.setClockMode);
   const shiftClock = useStore(s => s.shiftClock);
   const reset = useStore(s => s.reset);
+  const restart = useStore(s => s.restartOnboarding);
   const toast = useStore(s => s.showToast);
 
   return (
@@ -80,6 +82,7 @@ export default function SettingsScreen() {
         )}
       </GlassCard>
 
+      <Button kind="secondary" label="Replay setup" onPress={() => { restart(); router.replace('/onboarding'); }} />
       <Button kind="danger" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
       <Note>Export and delete-everything arrive with the encrypted database (PAR-008, PAR-017). Parabolic Alpha 0.1.</Note>
     </ProfileScreen>

@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
+import { buildOnboarding } from './onboarding';
 import {
   MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
@@ -67,6 +68,9 @@ interface Actions {
   /** Workday bounds in minutes after local midnight; the day must stay at least 4 hours long. */
   setWorkday(startMin: number, endMin: number): void;
   setMinWindow(min: number): void;
+  /** Adds the chosen areas as projects and the first task, then marks onboarding done. */
+  completeOnboarding(input: { areas: string[]; firstTask?: string }): void;
+  restartOnboarding(): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -78,7 +82,8 @@ interface Actions {
   reset(): void;
 }
 
-export type AppStore = Data & Actions;
+/** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. In memory until PAR-009. */
+export type AppStore = Data & Actions & { onboarded: boolean };
 
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
@@ -111,6 +116,7 @@ let toastSeq = 0;
 
 export const useStore = create<AppStore>()((set, get) => ({
   ...initial(),
+  onboarded: false,
 
   complete(id) {
     const prev = get().tasks;
@@ -188,6 +194,23 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   setMinWindow(min) {
     set(s => ({ settings: { ...s.settings, minWindowMin: Math.max(5, Math.min(60, min)) }, skipped: [] }));
+  },
+
+  completeOnboarding({ areas, firstTask }) {
+    set(s => {
+      const added = buildOnboarding(s.now, s.projects, areas, firstTask);
+      return {
+        onboarded: true,
+        projects: added.projects.length ? [...s.projects, ...added.projects] : s.projects,
+        tasks: added.task ? [added.task, ...s.tasks] : s.tasks,
+        lastProjectId: added.task?.projectId ?? s.lastProjectId,
+        skipped: [],
+      };
+    });
+  },
+
+  restartOnboarding() {
+    set({ onboarded: false });
   },
 
   syncClock(at) {
