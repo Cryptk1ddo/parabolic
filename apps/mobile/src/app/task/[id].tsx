@@ -4,6 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
 import { blockersOf, proposeMove, rankNow, slotsFor } from '@parabolic/scheduler';
+import { ApproveButton } from '@/components/approve-button';
 import { Button, Icon, T } from '@/design/primitives';
 import { color, projectHue, radius } from '@/design/tokens';
 import { haptic } from '@/design/motion';
@@ -30,15 +31,16 @@ export default function TaskSheet() {
   const blockers = blockersOf(task, input.tasks);
   const unblocks = input.tasks.filter(t => t.status !== 'done' && t.dependsOn.includes(task.id));
 
+  /** Applies the move; false when that time is no longer free. The sheet closes after the button's confirmed state. */
   const approve = (rec: Recommendation) => {
     try {
       decideRec(rec, 'approved');
-      haptic.success();
       toast(`Moved to ${dayDiff(input.now, rec.proposedStart!, tz) ? 'tomorrow' : 'today'} ${formatHM(rec.proposedStart!, tz)}. Fixed events untouched.`, () => decideRec({ ...rec, decision: 'approved' }, 'undone'));
-      router.back();
+      return true;
     } catch (e) {
       haptic.warn();
       toast(e instanceof Error ? e.message : 'That time is no longer free.');
+      return false;
     }
   };
 
@@ -75,7 +77,7 @@ export default function TaskSheet() {
             <Animated.View entering={FadeIn} style={styles.preview}>
               <T v="eyebrow" c={color.sage}>Preview</T>
               <T v="callout">{preview.reason}</T>
-              <Button label="Approve move" onPress={() => approve(preview)} />
+              <ApproveButton onApprove={() => approve(preview)} onDone={() => router.back()} />
             </Animated.View>
           )}
           <Button kind="secondary" label="Snooze for 1 hour instead" onPress={() => { useStore.getState().snooze(task.id, 60); router.back(); }} />
