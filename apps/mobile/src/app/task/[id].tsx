@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
-import { blockersOf, proposeMove, rankNow, slotsFor } from '@parabolic/scheduler';
+import { blockersOf, proposeMove, rankNow, slotAt, slotsFor } from '@parabolic/scheduler';
 import { ApproveButton } from '@/components/approve-button';
 import { Button, Icon, T } from '@/design/primitives';
 import { color, projectHue, radius } from '@/design/tokens';
@@ -12,14 +12,18 @@ import { useEngineInput } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 export default function TaskSheet() {
-  const { id, later } = useLocalSearchParams<{ id: string; later?: string }>();
+  const { id, later, at } = useLocalSearchParams<{ id: string; later?: string; at?: string }>();
   const input = useEngineInput();
   const task = input.tasks.find(t => t.id === id);
   const project = useStore(s => s.projects.find(p => p.id === task?.projectId));
   const decideRec = useStore(s => s.decideRecommendation);
   const toast = useStore(s => s.showToast);
   const toggleStep = useStore(s => s.toggleStep);
-  const [preview, setPreview] = useState<Recommendation | null>(null);
+  // Arriving from a timeline drag (`at`): the dragged time is already previewed, still awaiting approval.
+  const [preview, setPreview] = useState<Recommendation | null>(() => {
+    const slot = at && id ? slotAt(id, Number(at), input) : null;
+    return slot && id ? proposeMove(id, slot, input) : null;
+  });
   const tz = input.settings.timeZone;
 
   const ranked = useMemo(() => rankNow(input).ranked.find(r => r.task.id === id), [input, id]);

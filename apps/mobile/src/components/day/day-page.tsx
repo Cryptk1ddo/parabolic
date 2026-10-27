@@ -3,17 +3,20 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
 import {
   MINUTE, WEEKDAY_SHORT, addDays, atMinuteOfDay, formatDuration, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
-import type { EnergyMarker, PlanBlock } from '@parabolic/scheduler';
+import { slotAt, type EnergyMarker, type PlanBlock } from '@parabolic/scheduler';
 import { GlowBackground } from '@/components/home/glow-background';
 import { SunGlyph } from '@/components/home/glyphs';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
-import { haptic } from '@/design/motion';
-import { useDayBudget, useDayPlan, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
+import { haptic, spring } from '@/design/motion';
+import { useDayBudget, useDayPlan, useEngineInput, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
 import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { PAGE } from '@/components/pages';
@@ -111,6 +114,20 @@ export function DayPage({ active }: { active: boolean }) {
     router.push({ pathname: '/capture', params: { at: String(t) } });
   };
 
+  // Long-press a flexible block and drag it to propose a new time. Releasing opens the move sheet with
+  // that time previewed; nothing changes until the user approves there.
+  const engineInput = useEngineInput();
+  const dropTask = useCallback((item: Item, deltaMin: number) => {
+    if (!item.taskId || deltaMin === 0) return;
+    const start = item.start + deltaMin * MINUTE;
+    if (!slotAt(item.taskId, start, engineInput)) {
+      haptic.warn();
+      useStore.getState().showToast('It does not fit there without touching a fixed event or leaving your workday.');
+      return;
+    }
+    router.push({ pathname: '/task/[id]', params: { id: item.taskId, later: '1', at: String(start) } });
+  }, [engineInput]);
+
   const dayScroll = (
     <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
       <View style={{ height: contentH }}>
@@ -137,7 +154,7 @@ export function DayPage({ active }: { active: boolean }) {
           )}
 
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * L.perMinute)} />)}
-          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} />)}
+          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} onDrop={dropTask} />)}
           {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
           {ghost != null && (
           <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * L.perMinute }]}>
@@ -186,7 +203,40 @@ const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; 
   );
 });
 
-const Block = memo(function Block({ item, top, height }: { item: Item; top: number; height: number }) {
+const SNAP_MIN = 15;
+
+const Block = memo(function Block({ item, top, height, onDrop }: { item: Item; top: number; height: number; onDrop: (item: Item, deltaMin: number) => void }) {
+  const movable = !!item.taskId && !item.fixed && !item.past;
+  const dy = useSharedValue(0);
+  const lift = useSharedValue(0);
+  const snapPx = SNAP_MIN * L.perMinute;
+  const pan = usePanGesture({
+    enabled: movable,
+    activateAfterLongPress: 350,
+    onActivate: () => {
+      'worklet';
+      lift.set(withSpring(1, spring.snappy));
+      scheduleOnRN(haptic.firm);
+    },
+    onUpdate: e => {
+      'worklet';
+      const next = Math.round(e.translationY / snapPx) * snapPx;
+      if (next !== dy.get()) scheduleOnRN(haptic.tick);
+      dy.set(next);
+    },
+    onDeactivate: () => {
+      'worklet';
+      const minutes = Math.round(dy.get() / snapPx) * SNAP_MIN;
+      dy.set(withSpring(0, spring.settle));
+      lift.set(withSpring(0, spring.settle));
+      scheduleOnRN(onDrop, item, minutes);
+    },
+  });
+  const drag = useAnimatedStyle(() => ({
+    transform: [{ translateY: dy.get() }, { scale: 1 + 0.03 * lift.get() }],
+    opacity: 1 - 0.15 * lift.get(),
+    zIndex: lift.get() > 0 ? 5 : 0,
+  }));
   const short = height < L.shortBlock;
   const h = Math.max(22, height - 2);
   // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones.
@@ -210,13 +260,19 @@ const Block = memo(function Block({ item, top, height }: { item: Item; top: numb
       <View style={[styles.blockIcon, { top: tall ? 22 : (h - 18) / 2 }]}>{icon}</View>
     </>
   );
-  const style = [styles.block, { top: top + 1, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, item.past && { opacity: 0.55 }];
-  if (!item.taskId) return <View style={style} accessibilityLabel={label}>{body}</View>;
+  const style = [styles.block, { left: 0, right: 0, top: 0, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, item.past && { opacity: 0.55 }];
+  const frame = [styles.frame, { top: top + 1, height: h }, drag];
+  if (!item.taskId) return <Animated.View style={frame}><View style={style} accessibilityLabel={label}>{body}</View></Animated.View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Open task.`} onPress={() => { haptic.tap(); router.push(`/task/${item.taskId}`); }}
-      style={({ pressed }) => [...style, pressed && { transform: [{ scale: 0.985 }] }]}>
-      {body}
-    </Pressable>
+    <GestureDetector gesture={pan}>
+      <Animated.View style={frame}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Open task.${movable ? ' Press and hold, then drag to propose a new time.' : ''}`}
+          onPress={() => { haptic.tap(); router.push(`/task/${item.taskId}`); }}
+          style={({ pressed }) => [...style, pressed && { transform: [{ scale: 0.985 }] }]}>
+          {body}
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
   );
 });
 
@@ -273,6 +329,7 @@ const styles = StyleSheet.create({
   hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: C.hourLine },
   sun: { position: 'absolute', left: L.blockLeft, width: L.sunWidth, overflow: 'hidden', borderRadius: L.sunWidth / 2, alignItems: 'center', justifyContent: 'flex-end' },
   sunIcon: { marginBottom: 7 },
+  frame: { position: 'absolute', left: L.blockLeft, right: L.blockRight },
   block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
   blockTitle: { color: C.title, fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
   blockTitleShort: { fontSize: 13 },

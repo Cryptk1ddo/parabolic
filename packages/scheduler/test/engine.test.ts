@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MINUTE, addDays, atMinuteOfDay, dayDiff, type FixedEvent, type Task } from '@parabolic/shared';
 import { demoWorld } from '@parabolic/fixtures';
 import {
-  WEIGHTS, constantCapacity, dailyBudget, decide, isDisjoint, lowCapacityAdjustments, overlaps, planDays, proposeMove, rankNow, recommendNow, slotsFor,
+  WEIGHTS, constantCapacity, dailyBudget, decide, isDisjoint, lowCapacityAdjustments, overlaps, planDays, proposeMove, rankNow, recommendNow, slotAt, slotsFor,
 } from '../src';
 import { REF, inputFor, rng, world } from './helpers';
 
@@ -168,6 +168,19 @@ describe('postponing and approval', () => {
       for (const e of w.events) expect(overlaps(block, e)).toBe(false);
       expect(s.start).toBeGreaterThan(w.now);
     }
+  });
+
+  it('accepts a dragged start only where the task fits without touching a fixed event', () => {
+    const w = world();
+    const input = inputFor(w);
+    const task = w.tasks.find(t => t.id === 'p1')!;
+    const open = slotsFor('p1', input)[0]!;
+    expect(slotAt('p1', open.start, input)?.start).toBe(open.start);
+    expect(slotAt('p1', w.now - 30 * MINUTE, input)).toBeNull();
+    const ev = w.events.find(e => e.start > w.now)!;
+    expect(slotAt('p1', ev.start + MINUTE, input)).toBeNull();
+    expect(slotAt('p1', ev.start - (task.estimateMin - 10) * MINUTE, input)).toBeNull();
+    expect(slotAt('missing', open.start, input)).toBeNull();
   });
 
   it('changes nothing until approved, and undo restores the previous state exactly', () => {

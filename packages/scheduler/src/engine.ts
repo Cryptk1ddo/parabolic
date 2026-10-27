@@ -207,6 +207,19 @@ export function slotsFor(taskId: Id, input: EngineInput, max = 3): Slot[] {
   return res;
 }
 
+/**
+ * The slot for putting a task at exactly `start` (a drag-to-move on the timeline), or null when the
+ * task would overlap a fixed event or another planned task, leave the workday, or start in the past.
+ */
+export function slotAt(taskId: Id, start: Instant, input: EngineInput): Slot | null {
+  const { now, settings, tasks, events } = input;
+  const task = tasks.find(t => t.id === taskId);
+  if (!task || start < now) return null;
+  const end = start + task.estimateMin * MINUTE;
+  const iv = freeIntervals(start, start, events, tasks, settings, taskId).find(i => i.start <= start && i.end >= end);
+  return iv ? { start, freeMin: Math.round((iv.end - start) / MINUTE) } : null;
+}
+
 /* ---------- Recommendations (always require approval) ---------- */
 
 function baseRec(kind: Recommendation['kind'], task: Task, input: EngineInput, cap: CapacityEstimate, windowMin: number): Omit<Recommendation, 'id' | 'reason' | 'factors'> {
