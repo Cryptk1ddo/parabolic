@@ -59,14 +59,14 @@ export function OpenActivity() {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: paper.color.surfaceChip },
-  chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '600' },
+  chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   stack: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   tile: { width: 44, height: 44, borderRadius: 14, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 17, lineHeight: 23 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
-  muted: { color: paper.color.textSecondary, fontWeight: '500' },
+  muted: { color: paper.color.textSecondary, fontWeight: '400' },
   empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '600' },
+  openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
 });

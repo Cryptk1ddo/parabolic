@@ -30,7 +30,7 @@ export function OnboardingFrame({ step, onBack, onSkip, title, subtitle, childre
             ))}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Skip setup" onPress={() => { haptic.tick(); onSkip?.(); }} style={styles.skip}>
-            <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '600' }}>Skip</T>
+            <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>Skip</T>
           </Pressable>
         </View>
       )}
@@ -59,7 +59,7 @@ export function PillButton({ label, onPress, icon }: { label: string; onPress: (
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tick(); onPress(); }} style={styles.link}>
-      <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '600' }}>{label}</T>
+      <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>{label}</T>
     </Pressable>
   );
 }

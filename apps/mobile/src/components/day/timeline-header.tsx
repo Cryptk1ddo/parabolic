@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
   chipOpen: { backgroundColor: paper.color.surfaceSelected },
   chipOn: { backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine },
   chipStrong: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '700' },
-  chipText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '600' },
+  chipText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700' },
   arrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center' },
 });

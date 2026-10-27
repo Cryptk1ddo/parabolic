@@ -77,7 +77,7 @@ export default function Onboarding() {
             <Caps>Example morning</Caps>
             <View style={styles.strip}>
               <View style={[styles.block, { width: 52 }]} />
-              <View style={[styles.block, styles.open, { flex: 1 }]}><T v="caption" c={paper.color.accentCyan} style={{ fontWeight: '600' }}>65 min open</T></View>
+              <View style={[styles.block, styles.open, { flex: 1 }]}><T v="caption" c={paper.color.accentCyan} style={{ fontWeight: '700' }}>65 min open</T></View>
               <View style={[styles.block, { width: 76 }]} />
             </View>
           </GlassCard>
@@ -98,7 +98,7 @@ export default function Onboarding() {
               return (
                 <Pressable key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => toggle(name)} style={[styles.chip, on && styles.chipOn]}>
                   {on && <Icon n="check" s={14} c={paper.color.accentCyan} w={2.4} />}
-                  <T v="body" c={paper.color.textPrimary} style={{ ...paper.type.label, fontWeight: '600' }}>{name}</T>
+                  <T v="body" c={paper.color.textPrimary} style={{ ...paper.type.label, fontWeight: '700' }}>{name}</T>
                 </Pressable>
               );
             })}
@@ -107,7 +107,7 @@ export default function Onboarding() {
                 placeholder="Name it" placeholderTextColor={paper.color.textTertiary} accessibilityLabel="New area name" style={styles.chipInput} />
             ) : (
               <Pressable accessibilityRole="button" accessibilityLabel="Add your own area" onPress={() => setAdding(true)} style={[styles.chip, styles.chipAdd]}>
-                <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '600' }}>+ Add your own</T>
+                <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>+ Add your own</T>
               </Pressable>
             )}
           </View>
@@ -160,7 +160,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <GlassCard style={styles.previewCard}>
           <View style={styles.between}>
             <T v="eyebrow" c={paper.color.accentCyan}>Exoplan</T>
-            <View style={styles.tagYellow}><T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '600' }}>High priority</T></View>
+            <View style={styles.tagYellow}><T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>High priority</T></View>
           </View>
           <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>Draft the mission brief</T>
           <View style={styles.why}><T v="callout" c={paper.color.textPrimary}>Why now: you have a 65-minute opening and this fits your energy.</T></View>
@@ -259,17 +259,17 @@ function Check({ text }: { text: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
       <Icon n="check" s={18} c={paper.color.path} w={2.2} />
-      <T v="body" c={paper.color.textPrimary} style={{ flex: 1, ...paper.type.label, fontWeight: '500', lineHeight: 21 }}>{text}</T>
+      <T v="body" c={paper.color.textPrimary} style={{ flex: 1, ...paper.type.label, fontWeight: '400', lineHeight: 21 }}>{text}</T>
     </View>
   );
 }
 function Tag({ text, neutral }: { text: string; neutral?: boolean }) {
-  return <View style={[styles.tagGreen, neutral && { backgroundColor: paper.color.surfaceChip }]}><T v="caption" c={neutral ? paper.color.textSecondary : paper.color.path} style={{ fontWeight: '600' }}>{text}</T></View>;
+  return <View style={[styles.tagGreen, neutral && { backgroundColor: paper.color.surfaceChip }]}><T v="caption" c={neutral ? paper.color.textSecondary : paper.color.path} style={{ fontWeight: '700' }}>{text}</T></View>;
 }
 
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
-  rowTitle: { ...paper.type.bodyLg, fontWeight: '600' },
+  rowTitle: { ...paper.type.bodyLg, fontWeight: '700' },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip },
   strip: { flexDirection: 'row', gap: 6, height: 48 },
   block: { height: 48, borderRadius: paper.radius.sm, backgroundColor: paper.gradient.eventDefault[0], borderWidth: 1, borderColor: paper.color.eventOutline },

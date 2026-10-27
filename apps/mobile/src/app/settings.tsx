@@ -91,7 +91,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
-  rowTitle: { ...paper.type.bodyLg, fontWeight: '600' },
+  rowTitle: { ...paper.type.bodyLg, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCyan },

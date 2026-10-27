@@ -88,7 +88,7 @@ export default function HealthScreen() {
           return (
             <View key={m.key} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '600' }}>{m.label}</T>
+                <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '700' }}>{m.label}</T>
                 <T v="caption" c={paper.color.textSecondary}>{days} of {MIN_BASELINE_DAYS} days</T>
               </View>
               <ProgressBar value={days / MIN_BASELINE_DAYS} label={`${m.label} baseline, ${days} of ${MIN_BASELINE_DAYS} days`} />

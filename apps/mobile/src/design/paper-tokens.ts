@@ -1,5 +1,5 @@
 /**
- * Paper tokens: the cyan-aurora visual system from the "Parabolic App" Paper file.
+ * Paper tokens: the Home v2 system (tinted ink, cyan/aqua/indigo/violet/amber, three weights 400/700/800) from the "Parabolic App" Paper file.
  * Mirrors the file's design tokens (hash 925ffe9f). Regenerate when that hash changes.
  *
  * Used by the feed card, feed background and Focus screen. `tokens.ts`, `home-tokens.ts` and
@@ -11,48 +11,51 @@
 
 export const paper = {
   color: {
-    bg: '#000000',
-    bgFade: '#0A0A0A',
-    surfaceGlass: '#00000099', // cards, week strip, tiles; pair with blur
-    surfaceGlassStrong: '#00000080', // avatar, action button; pair with 8 px blur
-    surfaceChip: '#FFFFFF1A', // search pill, chips, page-dot tray
-    surfaceSelected: '#FFFFFF33',
-    surfaceBadge: '#1D1D1D',
-    fabFill: '#080808',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#FFFFFFCC',
-    textTertiary: '#888888', // check contrast over the aurora
-    icon: '#D9D9D9',
-    grabber: '#FFFFFF99',
-    homeIndicator: '#FFFFFFCC',
-    dotActive: '#FFFFFFD9',
-    dotInactive: '#FFFFFF33',
-    accentYellow: '#FFFB00',
-    accentCyan: '#00FBFF',
+    bg: '#04090B',
+    bgFade: '#071418',
+    surfaceGlass: '#0712169E', // cards, week strip, tiles; pair with blur
+    surfaceGlassStrong: '#07121680', // avatar, action button; pair with 8 px blur
+    surfaceChip: '#D6F7FF1A', // search pill, chips, page-dot tray
+    surfaceSelected: '#D6F7FF29',
+    surfaceBadge: '#10242B',
+    fabFill: '#F4FCFF',
+    textPrimary: '#F4FCFF',
+    textSecondary: '#9FB6BE',
+    textTertiary: '#7F9AA3', // check contrast over the aurora
+    icon: '#C9DEE4',
+    grabber: '#D6F7FF99',
+    homeIndicator: '#F4FCFFCC',
+    dotActive: '#F4FCFFD9',
+    dotInactive: '#D6F7FF33',
+    accentYellow: '#FFB347', // amber: needs you,
+    accentCyan: '#35E6F5',
+    accentIndigo: '#7C9CFF', // insight, meetings, deep work
+    accentViolet: '#A58BFF', // evening, wind down
+    danger: '#FF7D6E',
     // Feed and timeline additions. Event fills were estimated from a raster; prefer `day.block`
     // in day-tokens.ts where the Day screen is concerned.
-    eventOutline: '#FFFFFF40',
-    path: '#3DDC97',
-    pathFill: '#3DDC9726',
-    sheet: '#111111',
-    menu: '#161616',
+    eventOutline: '#D6F7FF40',
+    path: '#3DEBB0',
+    pathFill: '#3DEBB026',
+    sheet: '#0A1519',
+    menu: '#0F1D22',
     scrim: '#000000A6',
-    intelFill: '#00E5FF26', // "Why this, why now?" fill
-    intelLine: '#00E5FF4D', // "Why this, why now?" border
-    priorityFill: '#FFFB0026',
+    intelFill: '#35E6F526', // "Why this, why now?" fill
+    intelLine: '#35E6F54D', // "Why this, why now?" border
+    priorityFill: '#FFB34726',
   },
 
   /** Aurora background stops, top-left to bottom-right (CSS 225°). Used at AD alpha with a 50 px blur. */
   aurora: {
-    colors: ['#00E5FF', '#05BDD1', '#0B5995', '#08273E', '#090909'],
-    locations: [0.005, 0.11, 0.25, 0.4, 0.54],
+    colors: ['#35E6F5', '#2A93CC', '#124767', '#07191F', '#04090B'],
+    locations: [0.005, 0.13, 0.3, 0.48, 0.66],
     start: { x: 1, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   /** FAB ring and glow, 134°. */
   fab: {
-    colors: ['#FFFB00', '#00FBFF'],
+    colors: ['#35E6F5', '#3DEBB0'],
     locations: [0.175, 1],
     start: { x: 0, y: 0 },
     end: { x: 1, y: 1 },
@@ -60,13 +63,13 @@ export const paper = {
 
   /** Two-stop vertical gradients, top → bottom. */
   gradient: {
-    eventDefault: ['#3A3A3C', '#2C2C2E'],
-    eventMeal: ['#1E4B63', '#173B50'],
-    eventWorkout: ['#4B5A1E', '#3E4A18'],
-    eventTask: ['#245A58', '#1C4846'],
-    eventFocus: ['#2F5A3E', '#25492F'],
+    eventDefault: ['#1B2D33', '#14242A'],
+    eventMeal: ['#14405A', '#103348'],
+    eventWorkout: ['#4A3716', '#3A2B12'],
+    eventTask: ['#16524F', '#113F3D'],
+    eventFocus: ['#16543E', '#104132'],
     /** Swipe-right complete confirmation, left → right. */
-    success: ['#1F8F63', '#176E4C', '#0E4430'],
+    success: ['#1FA77B', '#17805D', '#0E4A38'],
   },
 
   space: { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxxl: 48 } as const,
@@ -76,13 +79,14 @@ export const paper = {
 
   /** Sizes, line heights and weights from Paper. Font family is the platform system font. */
   type: {
-    display: { fontSize: 40, lineHeight: 48, fontWeight: '700' as const, letterSpacing: -1.2 },
-    headline: { fontSize: 32, lineHeight: 38, fontWeight: '700' as const, letterSpacing: -0.96 },
-    title: { fontSize: 26, lineHeight: 32, fontWeight: '700' as const, letterSpacing: -0.52 },
-    titleSm: { fontSize: 24, lineHeight: 30, fontWeight: '700' as const, letterSpacing: -0.48 },
-    bodyLg: { fontSize: 16, lineHeight: 20, fontWeight: '500' as const, letterSpacing: -0.48 },
-    label: { fontSize: 15, lineHeight: 18, fontWeight: '600' as const, letterSpacing: -0.3 },
-    button: { fontSize: 14, lineHeight: 18, fontWeight: '600' as const, letterSpacing: 0 },
-    caption: { fontSize: 13, lineHeight: 16, fontWeight: '500' as const, letterSpacing: 0 },
+    display: { fontSize: 48, lineHeight: 52, fontWeight: '800' as const, letterSpacing: -1.92 },
+    headline: { fontSize: 30, lineHeight: 36, fontWeight: '700' as const, letterSpacing: -0.9 },
+    title: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.44 },
+    titleSm: { fontSize: 18, lineHeight: 24, fontWeight: '700' as const, letterSpacing: -0.18 },
+    bodyLg: { fontSize: 16, lineHeight: 22, fontWeight: '400' as const, letterSpacing: 0 },
+    label: { fontSize: 13, lineHeight: 16, fontWeight: '700' as const, letterSpacing: 0 },
+    button: { fontSize: 14, lineHeight: 18, fontWeight: '700' as const, letterSpacing: 0.84 },
+    caption: { fontSize: 13, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
+    eyebrow: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const, letterSpacing: 1.32 },
   },
 } as const;

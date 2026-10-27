@@ -123,7 +123,7 @@ export default function Capture() {
       </Field>
       {timed && (
         <View style={styles.timeRow}>
-          <T v="body" style={{ fontWeight: '600' }}>Starts at</T>
+          <T v="body" style={{ fontWeight: '700' }}>Starts at</T>
           <Stepper label="Start time" display={hm(startAt)} onStep={d => setStartMin(m => Math.max(0, Math.min(23 * 60 + 45, m + d * 15)))} />
         </View>
       )}

@@ -16,8 +16,8 @@ const variants: Record<Variant, TextStyle> = {
   body: { fontSize: 15, lineHeight: 21 },
   callout: { fontSize: 13.5, lineHeight: 19 },
   caption: { fontSize: 12, lineHeight: 16 },
-  eyebrow: { fontSize: 11.5, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '600' },
-  mono: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  eyebrow: { fontSize: 11.5, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '700' },
+  mono: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   numeral: { fontSize: 48, fontWeight: '700', letterSpacing: -1.9, fontVariant: ['tabular-nums'] },
 };
 
@@ -151,7 +151,7 @@ export function Ring({ value, size = 42, stroke = 2.5, tone = color.ember, label
         <AnimatedCircle cx={size / 2} cy={size / 2} r={r} stroke={tone} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={`${c} ${c}`} animatedProps={props} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
-      {typeof label === 'string' || label == null ? <T v="mono" style={{ fontSize: size * 0.32, fontWeight: '500' }}>{label ?? Math.round(value)}</T> : label}
+      {typeof label === 'string' || label == null ? <T v="mono" style={{ fontSize: size * 0.32, fontWeight: '400' }}>{label ?? Math.round(value)}</T> : label}
     </View>
   );
 }
@@ -183,19 +183,19 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 56, borderRadius: 999, paddingHorizontal: space.xl },
   btnCompact: { minHeight: 44, paddingHorizontal: 16 },
-  btnPrimary: { backgroundColor: '#FFFFFF' },
+  btnPrimary: { backgroundColor: paper.color.textPrimary },
   btnSecondary: { backgroundColor: color.hairline },
   btnDanger: { backgroundColor: color.hairline },
-  btnLabel: { fontSize: 14.5, fontWeight: '600' },
+  btnLabel: { fontSize: 14.5, fontWeight: '700' },
   btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 14 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', padding: 3, backgroundColor: color.hairline, borderRadius: 999, gap: 2 },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: '#FFFFFF' },
+  segOn: { backgroundColor: paper.color.textPrimary },
   segLabel: { fontSize: 13 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: color.hairline, flexDirection: 'row', alignItems: 'center', gap: 7 },
   chipOn: { backgroundColor: color.hairlineFocus, borderColor: color.ember },
-  chipLabel: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  chipLabel: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   panel: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.hairline, padding: 20, gap: 14 },

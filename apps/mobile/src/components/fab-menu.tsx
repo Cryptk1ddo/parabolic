@@ -5,9 +5,9 @@ import Animated, {
   type SharedValue, type DerivedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { home } from '@/design/home-tokens';
+import { paper } from '@/design/paper-tokens';
 import { MORPH_STAGGER_MS, haptic, spring } from '@/design/motion';
 import { CaptureButton } from './home/capture-button';
 
@@ -34,7 +34,6 @@ export function FabMenu({ actions, glow, blurTarget }: {
   actions: FabAction[]; glow: SharedValue<number> | DerivedValue<number>; blurTarget?: RefObject<HostInstance | null>;
 }) {
   const { width: W, height: H } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const backdrop = useSharedValue(0);
@@ -45,7 +44,7 @@ export function FabMenu({ actions, glow, blurTarget }: {
 
   const fab = home.layout.fab;
   const fabLeft = W - home.layout.fabRight - fab;
-  const fabTop = H - insets.bottom - home.layout.fabBottom - fab;
+  const fabTop = H - home.layout.fabBottom - fab;
 
   const show = () => {
     setMounted(true);
@@ -126,7 +125,7 @@ function MorphCard({ action, progress, from, to, onPress }: {
   return (
     <Animated.View style={[styles.card, shell]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress}
-        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: 'rgba(255,255,255,0.05)' }]}>
+        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: paper.color.surfaceChip }]}>
         <Animated.View style={[styles.cardContent, content]}>
           <View style={styles.cardIcon}>{action.icon}</View>
           <View style={{ flex: 1 }}>
@@ -141,11 +140,11 @@ function MorphCard({ action, progress, from, to, onPress }: {
 
 const styles = StyleSheet.create({
   card: {
-    position: 'absolute', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.1)',
+    position: 'absolute', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
     shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10,
   },
   cardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12 },
-  cardIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
-  cardSub: { color: 'rgba(255,255,255,0.55)', fontSize: 13, marginTop: 2 },
+  cardIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  cardSub: { color: paper.color.textSecondary, fontSize: 13, marginTop: 2 },
 });

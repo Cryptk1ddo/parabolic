@@ -5,34 +5,34 @@
  */
 export const home = {
   color: {
-    base: '#070707',
-    glowTeal: '#04717F', // brightest top glow, sampled #037685 near x = 320, y = 60
-    glowTealMid: '#035D6C',
-    glowBlue: '#083656', // second glow band, sampled at y ≈ 210
-    glowBlueLow: '#07243B',
-    text: '#FFFFFF',
-    textDate: '#EEEEEE', // "20"
-    textMonth: '#CDE0E5', // "October"
-    textMuted: '#666666', // greeting connective words
-    textLocation: '#888888',
-    card: 'rgba(0,0,0,0.35)', // derived: #042337 behind → #031724 on card
-    cellSelected: '#383E42', // opaque: a translucent fill picks up the teal glow; mockup is neutral #353B3F–#3F4549
-    dayMuted: 'rgba(255,255,255,0.2)', // other-month days, #354149
-    handle: 'rgba(255,255,255,0.6)', // #9B9EA0
-    dotOn: '#DADADA',
-    dotOff: 'rgba(255,255,255,0.2)', // #383C3F
-    avatar: '#003137',
-    avatarText: '#E5EAEB',
-    gaugeOn: '#0BFF1E', // sampled #00FF04 / #01FF1E
-    gaugeMid: '#FFC21A',
-    gaugeLow: '#FF6B1A',
-    gaugeOff: '#1D1D1D',
-    gaugeCore: '#1D1D1D',
-    gaugeText: '#E5E5E5',
-    fab: '#080808',
-    fabPlus: '#D9D9D9',
-    fabWarm: '#E0701E', // ring and glow, top-left (#91501C at the glow edge)
-    fabCool: '#3FB59A', // ring and glow, bottom-right (#3B8472 below the button)
+    base: '#04090B',
+    glowTeal: '#2A93CC', // brightest top glow, sampled #037685 near x = 320, y = 60
+    glowTealMid: '#124767',
+    glowBlue: '#0A2A3A', // second glow band, sampled at y ≈ 210
+    glowBlueLow: '#07191F',
+    text: '#F4FCFF',
+    textDate: '#F4FCFF', // "20"
+    textMonth: '#9FB6BE', // "October"
+    textMuted: '#9FB6BE', // greeting connective words
+    textLocation: '#7F9AA3',
+    card: 'rgba(7,18,22,0.62)', // derived: #042337 behind → #031724 on card
+    cellSelected: '#24363D', // opaque: a translucent fill picks up the teal glow; mockup is neutral #353B3F–#3F4549
+    dayMuted: 'rgba(214,247,255,0.28)', // other-month days, #354149
+    handle: 'rgba(214,247,255,0.6)', // #9B9EA0
+    dotOn: '#F4FCFF',
+    dotOff: 'rgba(214,247,255,0.28)', // #383C3F
+    avatar: '#0F2A31',
+    avatarText: '#F4FCFF',
+    gaugeOn: '#35E6F5', // sampled #00FF04 / #01FF1E
+    gaugeMid: '#FFB347',
+    gaugeLow: '#FF7D6E',
+    gaugeOff: '#16272D',
+    gaugeCore: '#10242B',
+    gaugeText: '#F4FCFF',
+    fab: '#F4FCFF',
+    fabPlus: '#04090B',
+    fabWarm: '#35E6F5', // ring and glow, top-left (#91501C at the glow edge)
+    fabCool: '#3DEBB0', // ring and glow, bottom-right (#3B8472 below the button)
   },
   /** Distances in points from the mockup frame. */
   layout: {
@@ -58,18 +58,18 @@ export const home = {
     weatherIcon: 35,
     weatherToGreeting: 27, // icon bottom 518 → greeting cap top ≈ 545
     fab: 48,
-    fabRight: 36, // 402 − 366
-    fabBottom: 24, // above the home-indicator inset
+    fabRight: 25,
+    fabBottom: 50, // from the screen's bottom edge
   },
   type: {
-    date: { fontSize: 38, fontWeight: '700' as const, letterSpacing: -0.6 }, // cap height 28
-    month: { fontSize: 24, fontWeight: '700' as const, letterSpacing: -0.3 }, // cap height 17
+    date: { fontSize: 46, fontWeight: '800' as const, letterSpacing: -1.84 }, // cap height 28
+    month: { fontSize: 22, fontWeight: '400' as const, letterSpacing: -0.22 }, // cap height 17
     weekday: { fontSize: 14, lineHeight: 17 },
     dayNumber: { fontSize: 15, lineHeight: 18 },
     temperature: { fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.5 },
-    location: { fontSize: 15, fontWeight: '500' as const },
-    greeting: { fontSize: 30, lineHeight: 38, fontWeight: '700' as const, letterSpacing: -0.6 }, // cap 21, pitch 39
-    gauge: { fontSize: 13, fontWeight: '600' as const },
+    location: { fontSize: 15, fontWeight: '400' as const },
+    greeting: { fontSize: 30, lineHeight: 36, fontWeight: '400' as const, letterSpacing: -0.9 }, // cap 21, pitch 39
+    gauge: { fontSize: 13, fontWeight: '700' as const },
     avatar: { fontSize: 19, fontWeight: '700' as const },
   },
 } as const;

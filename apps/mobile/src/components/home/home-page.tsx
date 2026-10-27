@@ -8,7 +8,6 @@ import { MONTH_NAMES, startOfDay, toWall } from '@parabolic/shared';
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground } from './glow-background';
-import { LocationGlyph, SunGlyph } from './glyphs';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
@@ -16,9 +15,6 @@ import { haptic } from '@/design/motion';
 import { buildActivity } from '@/state/activity';
 import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
-
-/** Placeholder until a WeatherProvider exists (Sprint 2). Not live data. */
-const WEATHER = { temperature: 12, place: 'Rome' };
 
 /** Screen 1 of 2: the day's brief. */
 export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<number>; pager: SharedValue<number>; onPage(n: number): void }) {
@@ -35,7 +31,7 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
   return (
     <View style={styles.screen}>
       <GlowBackground />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 150 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); router.push('/insights'); }} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
@@ -50,15 +46,6 @@ export function HomePage({ collapse, pager, onPage }: { collapse: SharedValue<nu
 
         <View style={{ marginTop: home.layout.headerToCard }}>
           <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} pager={pager} onPage={onPage} />
-        </View>
-
-        <View style={styles.weather} accessibilityLabel={`${WEATHER.temperature} degrees in ${WEATHER.place}`}>
-          <SunGlyph size={home.layout.weatherIcon} />
-          <Text style={[home.type.temperature, { color: home.color.text }]}>{WEATHER.temperature}°</Text>
-          <View style={styles.place}>
-            <LocationGlyph />
-            <Text style={[home.type.location, { color: home.color.textLocation }]}>{WEATHER.place}</Text>
-          </View>
         </View>
 
         <View style={styles.greeting}>
@@ -83,10 +70,8 @@ const styles = StyleSheet.create({
   date: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginLeft: home.layout.gaugeToDate, flex: 1 },
   avatar: {
     width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: home.color.avatar,
-    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(214,247,255,0.14)',
   },
-  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: home.layout.dotsToWeather },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
-  greeting: { paddingHorizontal: home.layout.sideInset, marginTop: home.layout.weatherToGreeting - 6 },
+  greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 22 },
 });

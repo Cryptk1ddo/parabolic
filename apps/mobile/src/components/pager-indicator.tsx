@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: { backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   label: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 7 },
-  labelText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '600' },
+  labelText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '700' },
   dots: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: paper.color.textPrimary },
   halves: { flexDirection: 'row' },

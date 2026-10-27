@@ -115,7 +115,7 @@ export default function FeedScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
           onPress={() => router.push('/insights')} style={styles.ready}>
           <View style={{ alignItems: 'flex-end' }}>
-            <T v="callout" style={{ fontWeight: '600' }}>{ranking.capacity.label}</T>
+            <T v="callout" style={{ fontWeight: '700' }}>{ranking.capacity.label}</T>
             <T v="caption" c={color.textSecondary} style={{ fontSize: 11 }}>
               {ranking.capacity.recovery == null ? 'self-reported' : 'est. capacity'}{ranking.capacity.confidence === 'low' ? ' · rough' : ''}
             </T>

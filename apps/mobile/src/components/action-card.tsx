@@ -37,7 +37,7 @@ const demandLevel = { low: 1, medium: 2, high: 3 } as const;
 const c = paper.color;
 const cyan = paper.aurora.colors[0];
 /** Paper's caps label: SF, semibold, open tracking. Replaces the mono eyebrow on this card. */
-const caps = { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 1 } as const;
+const caps = { fontFamily: font.sans, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1 } as const;
 
 /**
  * Swipe right completes, swipe left asks "not now". The pan only activates on
@@ -107,7 +107,7 @@ function ActionCardImpl(p: ActionCardProps) {
               </View>
               <View style={[styles.prio, high && styles.prioHigh]}>
                 {high && <View style={styles.prioDot} />}
-                <T v="caption" c={high ? c.accentYellow : c.textSecondary} style={{ fontFamily: font.sans, fontSize: paper.type.caption.fontSize, fontWeight: '600' }}>
+                <T v="caption" c={high ? c.accentYellow : c.textSecondary} style={{ fontFamily: font.sans, fontSize: paper.type.caption.fontSize, fontWeight: '700' }}>
                   {p.isTop ? 'Top pick · ' : ''}{prio} priority
                 </T>
               </View>
@@ -132,7 +132,7 @@ function ActionCardImpl(p: ActionCardProps) {
               <View style={styles.contrib}>
                 <Icon n="target" s={14} c={c.textTertiary} />
                 <T v="caption" c={c.textSecondary} numberOfLines={roomy ? 2 : 1} style={{ flex: 1, fontFamily: font.sans, fontSize: paper.type.caption.fontSize, lineHeight: 17 }}>
-                  <T v="caption" c={c.textPrimary} style={{ fontFamily: font.sans, fontSize: paper.type.caption.fontSize, fontWeight: '600' }}>{p.projectGoal}. </T>{t.contribution}
+                  <T v="caption" c={c.textPrimary} style={{ fontFamily: font.sans, fontSize: paper.type.caption.fontSize, fontWeight: '700' }}>{p.projectGoal}. </T>{t.contribution}
                 </T>
               </View>
             )}
@@ -205,13 +205,13 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', gap: 8 },
   metaCell: { flex: 1, minWidth: 0, gap: 2, paddingVertical: 9, paddingHorizontal: 12, borderRadius: paper.radius.sm, backgroundColor: c.surfaceChip },
   metaVal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  metaText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 18, fontWeight: '600' },
+  metaText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 18, fontWeight: '700' },
   first: { borderLeftWidth: 2, borderLeftColor: cyan, paddingLeft: 12, gap: 3 },
-  firstText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 20, fontWeight: '600' },
+  firstText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 20, fontWeight: '700' },
   contrib: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   why: { backgroundColor: c.intelFill, borderRadius: paper.radius.md, borderWidth: 1, borderColor: c.intelLine, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
   whyHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  whyText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 20, fontWeight: '500' },
+  whyText: { fontFamily: font.sans, fontSize: paper.type.label.fontSize, lineHeight: 20, fontWeight: '400' },
   foot: { gap: 10, marginTop: space.md },
   cta: { height: 52, borderRadius: paper.radius.full, backgroundColor: c.textPrimary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   ctaLabel: { fontFamily: font.sans, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase', fontSize: 15 },

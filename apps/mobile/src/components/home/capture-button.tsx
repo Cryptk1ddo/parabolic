@@ -31,12 +31,12 @@ export function CaptureButton({ onPress, glow, rotate, label = 'Capture a task' 
         <Svg width={total} height={total}>
           <Defs>
             <RadialGradient id="warm" cx={c - 5} cy={c - 5} r={R} gradientUnits="userSpaceOnUse">
-              <Stop offset={inner} stopColor={home.color.fabWarm} stopOpacity={0.62} />
+              <Stop offset={inner} stopColor={home.color.fabWarm} stopOpacity={0.4} />
               <Stop offset={(inner + 1) / 2} stopColor={home.color.fabWarm} stopOpacity={0.16} />
               <Stop offset="1" stopColor={home.color.fabWarm} stopOpacity={0} />
             </RadialGradient>
             <RadialGradient id="cool" cx={c + 5} cy={c + 5} r={R} gradientUnits="userSpaceOnUse">
-              <Stop offset={inner} stopColor={home.color.fabCool} stopOpacity={0.75} />
+              <Stop offset={inner} stopColor={home.color.fabCool} stopOpacity={0.45} />
               <Stop offset={(inner + 1) / 2} stopColor={home.color.fabCool} stopOpacity={0.18} />
               <Stop offset="1" stopColor={home.color.fabCool} stopOpacity={0} />
             </RadialGradient>
@@ -51,14 +51,13 @@ export function CaptureButton({ onPress, glow, rotate, label = 'Capture a task' 
           <Defs>
             <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor={home.color.fabWarm} />
-              <Stop offset="0.5" stopColor="#5A4A3A" />
               <Stop offset="1" stopColor={home.color.fabCool} />
             </LinearGradient>
           </Defs>
           <Circle cx={d / 2} cy={d / 2} r={d / 2 - 0.75} fill={home.color.fab} stroke="url(#ring)" strokeWidth={1.5} />
         </Svg>
         {/* Wrapped in a View so web stacks it above the absolutely positioned ring. */}
-        <Animated.View style={plusStyle}><PlusGlyph size={23} /></Animated.View>
+        <Animated.View style={plusStyle}><PlusGlyph size={23} color={home.color.fabPlus} /></Animated.View>
       </Pressable>
     </View>
   );

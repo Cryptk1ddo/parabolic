@@ -40,7 +40,7 @@ export function Note({ children }: { children: ReactNode }) {
 export function Tag({ label }: { label: string }) {
   return (
     <View style={styles.tag}>
-      <T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '600' }}>{label}</T>
+      <T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>{label}</T>
     </View>
   );
 }
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: paper.color.accentCyan },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44 },
-  rowTitle: { ...paper.type.bodyLg, fontWeight: '600' },
+  rowTitle: { ...paper.type.bodyLg, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, height: 44, paddingHorizontal: 2 },
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stepValue: { minWidth: 60, textAlign: 'center', fontWeight: '700' },

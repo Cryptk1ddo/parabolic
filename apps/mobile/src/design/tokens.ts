@@ -9,8 +9,8 @@ export const color = {
   bg: paper.color.bg,
   surface: paper.color.surfaceGlass,
   elevated: paper.color.menu,
-  raised: '#1F1F21',
-  control: '#2C2C2E',
+  raised: '#142329',
+  control: '#1B2D33',
   text: paper.color.textPrimary,
   textSecondary: paper.color.textSecondary,
   textTertiary: paper.color.textTertiary,
@@ -24,16 +24,16 @@ export const color = {
   emberLine: paper.color.intelLine,
   sage: paper.color.path,
   sageDim: paper.color.pathFill,
-  sageLine: '#3DDC9766',
+  sageLine: '#3DEBB066',
   amber: paper.color.accentYellow,
-  danger: '#FF6B6B',
+  danger: paper.color.danger,
 } as const;
 
 export const projectHue: Record<string, string> = {
-  studio: '#00FBFF',
-  parabolic: '#FFFFFF',
-  physical: '#3DDC97',
-  polymath: '#9DB7FF',
+  studio: '#35E6F5',
+  parabolic: '#F4FCFF',
+  physical: '#3DEBB0',
+  polymath: '#7C9CFF',
 };
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;

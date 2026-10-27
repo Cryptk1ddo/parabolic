@@ -63,7 +63,7 @@ export default function TaskSheet() {
                 style={[styles.slot, on && { borderColor: color.sageLine, backgroundColor: color.sageDim }]}>
                 <Icon n="calendar" s={16} c={color.sage} />
                 <View style={{ flex: 1 }}>
-                  <T v="body" style={{ fontWeight: '500' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
+                  <T v="body" style={{ fontWeight: '400' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
                   <T v="caption" c={color.textSecondary}>{formatDuration(s.freeMin)} free · capacity {rec.inputs.capacity} then</T>
                 </View>
                 <Icon n={on ? 'check' : 'right'} s={16} c={on ? color.sage : color.textTertiary} />
@@ -90,7 +90,7 @@ export default function TaskSheet() {
           </View>
           <View style={styles.row}>
             <Icon n="target" s={15} c={color.textSecondary} />
-            <T v="callout" c={color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '600' }}>{project?.goal}. </T>{task.contribution}</T>
+            <T v="callout" c={color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '700' }}>{project?.goal}. </T>{task.contribution}</T>
           </View>
           {blockers.map(b => <T key={b.id} v="caption" c={color.textSecondary}>Waiting on “{b.title}”</T>)}
           {unblocks.map(b => <T key={b.id} v="caption" c={color.textSecondary}>Unblocks “{b.title}”</T>)}
