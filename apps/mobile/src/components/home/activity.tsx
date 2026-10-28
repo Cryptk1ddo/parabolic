@@ -27,22 +27,44 @@ export function StateChips({ recovery, subjective, readiness }: { recovery: numb
   );
 }
 
-/** What happened today, in the app's own words. Empty is a calm sentence, not a blank. */
+const TILE: Record<ActivityItem['kind'], { bg: string; fg: string; badge: string }> = {
+  moved: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo, badge: 'right' },
+  suggest: { bg: paper.color.tileNeeds, fg: paper.color.accentYellow, badge: 'right' },
+  added: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'plus' },
+  done: { bg: paper.color.tileAdded, fg: paper.color.path, badge: 'check' },
+  focus: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'play' },
+};
+
+/** What happened today, in the app's own words. Empty is a calm sentence, not a blank. The last row fades: older news matters less. */
 export function ActivityStack({ items }: { items: ActivityItem[] }) {
   if (!items.length) return <Text style={styles.empty}>Nothing yet today. Your first finished task will show up here.</Text>;
   return (
     <View style={styles.stack}>
-      {items.map(it => (
-        <View key={it.id} style={styles.row} accessible accessibilityLabel={`${it.title} ${it.detail}`}>
-          <View style={[styles.tile, it.kind === 'suggest' && { backgroundColor: paper.color.intelFill }]}>
-            <Icon n={ICON[it.kind]} s={20} c={it.kind === 'suggest' ? paper.color.accentCyan : paper.color.path} w={2} />
+      {items.map((it, i) => {
+        const t = TILE[it.kind];
+        const faded = items.length > 1 && i === items.length - 1;
+        return (
+          <View key={it.id} style={[styles.row, faded && { opacity: 0.5 }]} accessible accessibilityLabel={`${it.title} ${it.detail}`}>
+            <View style={styles.tileWrap}>
+              <View style={[styles.tile, { backgroundColor: t.bg }]}>
+                <Icon n={ICON[it.kind]} s={20} c={t.fg} w={2} />
+              </View>
+              <View style={styles.badge}><Icon n={t.badge} s={11} c={paper.color.bg} w={2.6} /></View>
+            </View>
+            {it.kind === 'suggest' ? (
+              <Text style={styles.text} numberOfLines={2}>
+                <Text style={[styles.strong, { color: paper.color.accentYellow }]}>Needs approval: </Text>
+                <Text style={styles.muted}>move {it.title} to tomorrow?</Text>
+              </Text>
+            ) : (
+              <Text style={styles.text} numberOfLines={2}>
+                <Text style={styles.strong}>{it.title} </Text>
+                <Text style={styles.muted}>{it.detail}</Text>
+              </Text>
+            )}
           </View>
-          <Text style={styles.text} numberOfLines={2}>
-            <Text style={styles.strong}>{it.title} </Text>
-            <Text style={styles.muted}>{it.detail}</Text>
-          </Text>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -62,7 +84,9 @@ const styles = StyleSheet.create({
   chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   stack: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  tile: { width: 44, height: 44, borderRadius: 14, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center' },
+  tileWrap: { width: 44, height: 44 },
+  tile: { width: 40, height: 40, marginLeft: 4, marginTop: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 17, lineHeight: 23 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   muted: { color: paper.color.textSecondary, fontWeight: '400' },

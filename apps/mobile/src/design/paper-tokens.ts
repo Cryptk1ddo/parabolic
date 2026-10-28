@@ -45,6 +45,10 @@ export const paper = {
     intelFill: '#35E6F526', // "Why this, why now?" fill
     intelLine: '#35E6F54D', // "Why this, why now?" border
     priorityFill: '#FFB34726',
+    // Activity feed tiles, by kind (Home v2).
+    tileMoved: '#1E2A52',
+    tileNeeds: '#3A2A12',
+    tileAdded: '#0F3A40',
   },
 
   /** Aurora background stops, top-left to bottom-right (CSS 225°). Used at AD alpha with a 50 px blur. */

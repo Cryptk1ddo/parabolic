@@ -84,3 +84,6 @@ Dragging a task block within 80 pt of the top or bottom of the Day grid scrolls 
 
 ## PAR-036: Weather row returns to the Home brief
 The row (icon, temperature, place) sits between the calendar card and the greeting again, with a moon icon from 20:00 to 06:00. The values are still a placeholder (12°, Rome) until a WeatherProvider exists; the code says so, and no real weather is claimed. Needs a visual check on a physical Android device.
+
+## PAR-037: Home activity rows follow Home v2
+Each row has a coloured tile by kind (moved indigo, needs approval amber, everything else cyan) and a small white badge for the action (arrow, plus, check, play). A pending adjustment reads "Needs approval: move <task> to tomorrow?" with the lead-in in amber. The last row fades to 50% when there is more than one. Needs a visual check on a physical Android device.
