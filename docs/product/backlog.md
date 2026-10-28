@@ -217,3 +217,11 @@ The same few things had been built two or three times, with small differences. T
 - **Visible changes:** Next actions gets the round back control; Segmented, Chip, Stepper and Row now scale when pressed; the "dim on press" is gone everywhere.
 - **Not done yet (steps 2 and 3):** a single type scale (the code uses about 20 different font sizes, 15 and 17 most) and a single corner-radius scale (about 25 values), plus merging the token files (`tokens`, `home-tokens`, `day-tokens`) into `paper-tokens`. Tile-style rows (Insights, vertical Home pages) are still their own thing.
 - Not verified on a device: nothing was run on a phone. Needs a physical Android check of the screens that changed frame (Next actions, Settings, You, Health, Onboarding).
+
+## PAR-057: One type scale and one corner scale (step 2 of UI standardisation)
+Screens used about 20 font sizes and about 25 corner radii. They now use a fixed set, defined as `scale` in `src/design/paper-tokens.ts`.
+- **Font sizes:** 11, 13, 15, 17, 20, 22, 30, 36, 48, and 72 for the one hero numeral. Odd sizes moved to the nearest step (12 and 12.5 to 13, 14 and 16 to 15, 18 to 17, 19 to 20, 24 and 26 to 22, 28, 32 and 34 to 30, 46 to 48, and so on). 108 places changed; most are 1 pt.
+- **Corner radii:** 8, 12, 16, 20, 30 and 999 (pills and circles). Marks under 7 pt (bars, dots) are exempt. 37 round shapes that had a hand-worked radius, such as 22 on a 44 pt button, now say 999. Cards and sheets that were 26 or 32 are now 30, the same as `Card`.
+- **Guard:** `test/scale.test.ts` fails if a screen adds a font size or radius outside the scale.
+- **Visible changes:** body and row text that was 14 or 16 is 15; small captions that were 12 are 13; the Home card corner went from 26 to 30. Nothing should move by more than 2 pt. Not verified on a device (needs a physical Android check, especially Home, Timeline blocks and Insights, where text sits in fixed-height boxes).
+- **Not done (step 3):** merge `tokens.ts`, `home-tokens.ts` and `day-tokens.ts` into the Paper tokens, and fold the tile rows (Insights, vertical Home pages) into one shared row.

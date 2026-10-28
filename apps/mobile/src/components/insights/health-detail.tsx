@@ -94,13 +94,13 @@ function detailRows(metric: string, cfg: Config, facts: ReturnType<typeof series
 }
 
 const styles = StyleSheet.create({
-  lead: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  lead: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   value: { color: paper.color.textPrimary, ...paper.type.display, fontVariant: ['tabular-nums'], marginTop: -8 },
-  sentence: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  sentence: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   h: { color: paper.color.textPrimary, ...paper.type.titleSm, marginBottom: 12 },
   list: { marginTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  rowLabel: { color: paper.color.textPrimary, fontSize: 16 },
-  rowValue: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rowLabel: { color: paper.color.textPrimary, fontSize: 15 },
+  rowValue: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   copy: { gap: 12, marginTop: 28 },
   title: { ...paper.type.headline, fontSize: 36, lineHeight: 40, letterSpacing: -1.1 },
   titleLarge: { fontSize: 48, lineHeight: 52, letterSpacing: -1.9 },
-  subtitle: { ...paper.type.bodyLg, fontSize: 16, lineHeight: 22 },
+  subtitle: { ...paper.type.bodyLg, fontSize: 15, lineHeight: 22 },
   footer: { paddingHorizontal: paper.space.lg, paddingBottom: 12, gap: 4, alignItems: 'center' },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
 });

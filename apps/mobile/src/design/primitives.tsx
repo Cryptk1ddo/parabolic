@@ -12,13 +12,13 @@ import { Press } from '@/components/press';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'callout' | 'caption' | 'eyebrow' | 'mono' | 'numeral';
 const variants: Record<Variant, TextStyle> = {
-  display: { fontSize: 32, fontWeight: '700', letterSpacing: -0.96, lineHeight: 38 },
-  title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.52, lineHeight: 32 },
+  display: { fontSize: 30, fontWeight: '700', letterSpacing: -0.96, lineHeight: 38 },
+  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.52, lineHeight: 32 },
   heading: { fontSize: 17, fontWeight: '700', letterSpacing: -0.34, lineHeight: 22 },
   body: { fontSize: 15, lineHeight: 21 },
-  callout: { fontSize: 13.5, lineHeight: 19 },
-  caption: { fontSize: 12, lineHeight: 16 },
-  eyebrow: { fontSize: 11.5, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '700' },
+  callout: { fontSize: 13, lineHeight: 19 },
+  caption: { fontSize: 13, lineHeight: 16 },
+  eyebrow: { fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '700' },
   mono: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   numeral: { fontSize: 48, fontWeight: '700', letterSpacing: -1.9, fontVariant: ['tabular-nums'] },
 };
@@ -127,7 +127,7 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
         return (
           <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
             style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
-            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 12 }, { color: on ? color.bg : color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
+            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 13 }, { color: on ? color.bg : color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
           </Press>
         );
       })}
@@ -295,8 +295,8 @@ const styles = StyleSheet.create({
   btnPrimary: { backgroundColor: paper.color.textPrimary },
   btnSecondary: { backgroundColor: color.hairline },
   btnDanger: { backgroundColor: color.hairline },
-  btnLabel: { fontSize: 14.5, fontWeight: '700' },
-  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 14 },
+  btnLabel: { fontSize: 15, fontWeight: '700' },
+  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 15 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', padding: 3, backgroundColor: color.hairline, borderRadius: 999, gap: 2 },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   segLabel: { fontSize: 13 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: color.hairline, flexDirection: 'row', alignItems: 'center', gap: 7 },
   chipOn: { backgroundColor: color.hairlineFocus, borderColor: color.ember },
-  chipLabel: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  chipLabel: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   back: { width: HIT, height: HIT, borderRadius: radius.xl, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center' },

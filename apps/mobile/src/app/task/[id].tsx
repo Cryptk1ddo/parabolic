@@ -124,7 +124,7 @@ export default function TaskSheet() {
                 <View key={f.key} style={styles.factor}>
                   <T v="caption" c={color.textSecondary} style={{ flex: 1 }}>{f.label}</T>
                   <View style={styles.bar}><View style={[styles.barFill, { width: `${(f.points / f.weight) * 100}%` }]} /></View>
-                  <T v="mono" style={{ width: 56, textAlign: 'right', fontSize: 12 }}>{f.points.toFixed(1)}<T v="mono" c={color.textTertiary} style={{ fontSize: 11 }}>/{f.weight}</T></T>
+                  <T v="mono" style={{ width: 56, textAlign: 'right', fontSize: 13 }}>{f.points.toFixed(1)}<T v="mono" c={color.textTertiary} style={{ fontSize: 11 }}>/{f.weight}</T></T>
                 </View>
               ))}
               <T v="caption" c={color.textTertiary}>Weighted sum of seven factors at capacity {input.capacity.at(input.now).value}. Nothing is random.</T>
@@ -146,7 +146,7 @@ export default function TaskSheet() {
 function Cell({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.cell}>
-      <T v="eyebrow" c={color.textTertiary} style={{ fontSize: 9.5 }}>{label}</T>
+      <T v="eyebrow" c={color.textTertiary} style={{ fontSize: 11 }}>{label}</T>
       <T v="callout">{value}</T>
     </View>
   );

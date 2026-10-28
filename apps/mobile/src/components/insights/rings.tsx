@@ -73,8 +73,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginVertical: 8 },
   col: { width: '32%', alignItems: 'center', gap: 2 },
   ring: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  value: { color: paper.color.textPrimary, width: SIZE - 24, textAlign: 'center', fontSize: 26, lineHeight: 30, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
-  valueBig: { fontSize: 34, lineHeight: 40, letterSpacing: -1 },
-  label: { color: paper.color.textPrimary, fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  value: { color: paper.color.textPrimary, width: SIZE - 24, textAlign: 'center', fontSize: 22, lineHeight: 30, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  valueBig: { fontSize: 30, lineHeight: 40, letterSpacing: -1 },
+  label: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   caption: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, textAlign: 'center' },
 });

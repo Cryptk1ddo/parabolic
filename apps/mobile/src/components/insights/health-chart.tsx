@@ -175,10 +175,10 @@ const styles = StyleSheet.create({
   band: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderBottomWidth: 1, borderStyle: 'dashed' },
   bar: { position: 'absolute', bottom: H - BASE, width: BAR_W, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
   guide: { position: 'absolute', width: 1 },
-  halo: { position: 'absolute', left: 0, top: 0, width: 18, height: 18, borderRadius: 9 },
+  halo: { position: 'absolute', left: 0, top: 0, width: 18, height: 18, borderRadius: 999 },
   dot: { position: 'absolute', left: 4, top: 4, width: 10, height: 10, borderRadius: 5 },
-  pill: { position: 'absolute', left: 0, top: 0, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  pill: { position: 'absolute', left: 0, top: 0, height: 22, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   pillText: { color: paper.color.bg, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  axisText: { color: paper.color.textTertiary, fontSize: 12, lineHeight: 16 },
+  axisText: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
 });

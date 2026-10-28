@@ -70,7 +70,7 @@ export const home = {
     fabBottom: 50, // from the screen's bottom edge
   },
   type: {
-    date: { fontSize: 46, fontWeight: '800' as const, letterSpacing: -1.84 }, // cap height 28
+    date: { fontSize: 48, fontWeight: '800' as const, letterSpacing: -1.84 }, // cap height 28
     month: { fontSize: 22, fontWeight: '400' as const, letterSpacing: -0.22 }, // cap height 17
     weekday: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const, letterSpacing: 0.88 },
     dayNumber: { fontSize: 17, lineHeight: 20, letterSpacing: -0.17 },
@@ -78,6 +78,6 @@ export const home = {
     location: { fontSize: 15, fontWeight: '400' as const },
     greeting: { fontSize: 30, lineHeight: 36, fontWeight: '400' as const, letterSpacing: -0.9 }, // cap 21, pitch 39
     gauge: { fontSize: 13, fontWeight: '700' as const },
-    avatar: { fontSize: 19, fontWeight: '700' as const },
+    avatar: { fontSize: 20, fontWeight: '700' as const },
   },
 } as const;

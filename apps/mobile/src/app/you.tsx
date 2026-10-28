@@ -75,7 +75,7 @@ function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub:
       style={styles.row}>
       <View style={styles.iconTile}><Icon n={icon} s={20} c={paper.color.textPrimary} /></View>
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 }}>{title}</T>
+        <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 }}>{title}</T>
         <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{sub}</T>
       </View>
       <Icon n="right" s={18} c={paper.color.textTertiary} w={2} />
@@ -85,7 +85,7 @@ function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub:
 
 const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 64, height: 64, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   privacy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: paper.color.path },
   stats: { flexDirection: 'row', paddingHorizontal: 0, paddingVertical: 20, gap: 0 },
@@ -93,6 +93,6 @@ const styles = StyleSheet.create({
   statDivider: { borderLeftWidth: 1, borderLeftColor: paper.color.surfaceChip },
   menu: { paddingHorizontal: 0, paddingVertical: 8, gap: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16, minHeight: 72 },
-  iconTile: { width: 40, height: 40, borderRadius: 20, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { width: 40, height: 40, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   lockRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, alignItems: 'flex-start' },
 });

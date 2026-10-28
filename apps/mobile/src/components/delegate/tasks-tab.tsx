@@ -45,5 +45,5 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 4 },
   empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21, paddingVertical: 12 },
   foot: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 28 },
-  footText: { flex: 1, color: paper.color.textTertiary, fontSize: 12, lineHeight: 17 },
+  footText: { flex: 1, color: paper.color.textTertiary, fontSize: 13, lineHeight: 17 },
 });

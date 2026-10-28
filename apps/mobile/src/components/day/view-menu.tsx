@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', left: 16, width: 244, backgroundColor: paper.color.menu, borderRadius: paper.radius.lg + 2, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 6, zIndex: 7 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: paper.radius.md },
   itemOn: { backgroundColor: paper.color.surfaceChip },
-  label: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700' },
-  hint: { color: paper.color.textSecondary, fontSize: 12, fontWeight: '400' },
+  label: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
+  hint: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '400' },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip, marginVertical: 4, marginHorizontal: 12 },
-  note: { color: paper.color.textTertiary, fontSize: 12, fontWeight: '400', paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 },
+  note: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '400', paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 },
 });

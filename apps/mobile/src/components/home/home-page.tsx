@@ -232,9 +232,9 @@ const styles = StyleSheet.create({
   },
   stickyDate: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   stickyDay: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
-  stickyMonth: { color: paper.color.textSecondary, fontSize: 16, fontWeight: '700' },
-  miniAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline, alignItems: 'center', justifyContent: 'center' },
-  miniAvatarText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '700' },
+  stickyMonth: { color: paper.color.textSecondary, fontSize: 15, fontWeight: '700' },
+  miniAvatar: { width: 32, height: 32, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline, alignItems: 'center', justifyContent: 'center' },
+  miniAvatarText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
 });

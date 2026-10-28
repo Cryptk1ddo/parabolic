@@ -19,10 +19,10 @@ export default function ObjectivesScreen() {
               {i > 0 && <View style={{ marginHorizontal: 20 }}><Hairline /></View>}
               <View style={{ gap: 10, paddingHorizontal: 20, paddingVertical: 18 }} accessible accessibilityLabel={`${p.name}. Goal: ${p.goal}. ${done} of ${mine.length} tasks done.`}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36, flexShrink: 1 }}>{p.name}</T>
+                  <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36, flexShrink: 1 }}>{p.name}</T>
                   <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{done} of {mine.length} done</T>
                 </View>
-                <T v="callout" c={paper.color.textSecondary} style={{ fontSize: 14, lineHeight: 18 }}>{p.goal}</T>
+                <T v="callout" c={paper.color.textSecondary} style={{ fontSize: 15, lineHeight: 18 }}>{p.goal}</T>
                 <ProgressBar value={mine.length ? done / mine.length : 0} label={`${p.name} progress`} />
               </View>
             </View>

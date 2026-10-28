@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   hint: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   name: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700' },
-  detail: { color: paper.color.textSecondary, fontSize: 14 },
-  note: { color: paper.color.textTertiary, fontSize: 12.5, lineHeight: 17, paddingBottom: 24 },
+  detail: { color: paper.color.textSecondary, fontSize: 15 },
+  note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 17, paddingBottom: 24 },
 });

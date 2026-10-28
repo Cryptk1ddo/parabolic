@@ -91,18 +91,18 @@ export function OpenActivity() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: paper.color.surfaceChip },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: paper.color.surfaceChip },
   chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   stack: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   tileWrap: { width: 44, height: 44 },
   tile: { width: 40, height: 40, marginLeft: 4, marginTop: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 17, lineHeight: 23 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   muted: { color: paper.color.textSecondary, fontWeight: '400' },
-  sub: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 18 },
+  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
   empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
-  open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
 });

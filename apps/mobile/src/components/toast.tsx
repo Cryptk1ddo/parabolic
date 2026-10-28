@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10, paddingLeft: 20, paddingRight: 10, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12,
     shadowColor: paper.color.shadow, shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 12,
   },
-  msg: { flex: 1, color: color.text, fontSize: 14, fontWeight: '700', lineHeight: 18 },
-  undo: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 22 },
+  msg: { flex: 1, color: color.text, fontSize: 15, fontWeight: '700', lineHeight: 18 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 999 },
   undoLabel: { color: color.ember, fontWeight: '700', fontSize: 15 },
 });

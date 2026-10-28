@@ -103,13 +103,13 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
 }
 
 const styles = StyleSheet.create({
-  reason: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  reason: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   reasonStrong: { color: paper.color.textPrimary, fontWeight: '700' },
   strip: { flexDirection: 'row', backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, padding: 6, borderWidth: 1, borderColor: paper.color.surfaceChip },
   dayHit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: paper.radius.md, gap: 2 },
   dayOn: { backgroundColor: paper.color.surfaceSelected },
-  dayLetter: { color: paper.color.textTertiary, fontSize: 12, fontWeight: '700' },
-  dayNum: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  dayLetter: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700' },
+  dayNum: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   linkText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
 });

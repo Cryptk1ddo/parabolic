@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
   rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   tile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { color: paper.color.textPrimary, fontSize: 16, lineHeight: 20, fontWeight: '700' },
-  sub: { color: paper.color.textSecondary, fontSize: 12.5, lineHeight: 16 },
+  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 },
 });

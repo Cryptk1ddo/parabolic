@@ -107,16 +107,16 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
 }
 
 const styles = StyleSheet.create({
-  lead: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  lead: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   value: { color: paper.color.textPrimary, ...paper.type.display, fontVariant: ['tabular-nums'], marginTop: -8 },
-  sentence: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  sentence: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   h: { color: paper.color.textPrimary, ...paper.type.titleSm, marginTop: 8 },
   list: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  rowTitle: { flex: 1, color: paper.color.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' },
-  rowMeta: { color: paper.color.textSecondary, fontSize: 14, fontVariant: ['tabular-nums'] },
-  reason: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 18 },
+  rowTitle: { flex: 1, color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  rowMeta: { color: paper.color.textSecondary, fontSize: 15, fontVariant: ['tabular-nums'] },
+  reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
   muted: { color: paper.color.textTertiary, fontSize: 15 },
-  badge: { width: 36, height: 36, borderRadius: 10, backgroundColor: paper.color.tileAdded, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 36, height: 36, borderRadius: 12, backgroundColor: paper.color.tileAdded, alignItems: 'center', justifyContent: 'center' },
 });

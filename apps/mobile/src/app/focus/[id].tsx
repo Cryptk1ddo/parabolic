@@ -337,7 +337,7 @@ function Q({ label, children }: { label: string; children: React.ReactNode }) {
 function Stat({ value, label, divider }: { value: string; label: string; divider?: boolean }) {
   return (
     <View style={[{ flex: 1, paddingVertical: 12, gap: 2 }, divider && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: paper.color.surfaceChip, paddingLeft: 14 }]}>
-      <T v="mono" style={{ fontSize: 24, fontWeight: '400' }}>{value}</T>
+      <T v="mono" style={{ fontSize: 22, fontWeight: '400' }}>{value}</T>
       <T v="caption" c={paper.color.textSecondary}>{label}</T>
     </View>
   );
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   primary: { flex: 1, minHeight: 56, borderRadius: paper.radius.full, backgroundColor: paper.color.textPrimary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   secondary: { minHeight: 56, paddingHorizontal: 22, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   length: { gap: 6, marginTop: 14 },
-  preset: { height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: paper.color.surfaceChip, justifyContent: 'center' },
+  preset: { height: 34, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: paper.color.surfaceChip, justifyContent: 'center' },
   presetOn: { backgroundColor: paper.color.textPrimary, borderColor: paper.color.textPrimary },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   dialWrap: { width: '78%', maxWidth: 320, aspectRatio: 1, alignSelf: 'center', marginVertical: 'auto' },
@@ -372,6 +372,6 @@ const styles = StyleSheet.create({
   confirm: { backgroundColor: paper.color.sheet, borderRadius: paper.radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 10 },
   review: { flexGrow: 1, padding: 22, gap: 22 },
   stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip, marginTop: 6 },
-  dot: { flex: 1, height: 42, borderRadius: 10, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 64, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.menu, padding: 14, color: paper.color.textPrimary, fontSize: 16, textAlignVertical: 'top' },
+  dot: { flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 64, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.menu, padding: 14, color: paper.color.textPrimary, fontSize: 15, textAlignVertical: 'top' },
 });

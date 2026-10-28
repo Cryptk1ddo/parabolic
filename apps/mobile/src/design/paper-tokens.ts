@@ -88,11 +88,20 @@ export const paper = {
     display: { fontSize: 48, lineHeight: 52, fontWeight: '800' as const, letterSpacing: -1.92 },
     headline: { fontSize: 30, lineHeight: 36, fontWeight: '700' as const, letterSpacing: -0.9 },
     title: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.44 },
-    titleSm: { fontSize: 18, lineHeight: 24, fontWeight: '700' as const, letterSpacing: -0.18 },
-    bodyLg: { fontSize: 16, lineHeight: 22, fontWeight: '400' as const, letterSpacing: 0 },
+    titleSm: { fontSize: 17, lineHeight: 24, fontWeight: '700' as const, letterSpacing: -0.18 },
+    bodyLg: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const, letterSpacing: 0 },
     label: { fontSize: 13, lineHeight: 16, fontWeight: '700' as const, letterSpacing: 0 },
-    button: { fontSize: 14, lineHeight: 18, fontWeight: '700' as const, letterSpacing: 0.84 },
+    button: { fontSize: 15, lineHeight: 18, fontWeight: '700' as const, letterSpacing: 0.84 },
     caption: { fontSize: 13, lineHeight: 16, fontWeight: '400' as const, letterSpacing: 0 },
     eyebrow: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const, letterSpacing: 1.32 },
   },
+} as const;
+
+/**
+ * The only font sizes and corner radii screens may use (a test enforces it). Marks under 7 pt, circles
+ * and pills (`999`) are exempt from the radius scale; 72 is for the one hero numeral.
+ */
+export const scale = {
+  fontSize: [11, 13, 15, 17, 20, 22, 30, 36, 48, 72],
+  radius: [8, 12, 16, 20, 30, 999],
 } as const;

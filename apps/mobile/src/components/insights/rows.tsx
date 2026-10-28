@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   list: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   title: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  reason: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 18 },
+  reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
   value: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 64, textAlign: 'right' },
   chev: { width: 14, alignItems: 'flex-end' },
 });

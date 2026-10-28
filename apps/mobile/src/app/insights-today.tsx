@@ -91,8 +91,8 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', flexShrink: 1 },
   now: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
-  body: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  body: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, fontWeight: '400' },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  sessionTitle: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700' },
+  sessionTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   delta: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

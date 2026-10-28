@@ -76,13 +76,13 @@ function Column({ values, value, onPick, label }: { values: number[]; value: num
 
 const styles = StyleSheet.create({
   strip: { gap: 8, paddingVertical: 8 },
-  day: { width: 44, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.color.surfaceChip, gap: 2 },
+  day: { width: 44, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.color.surfaceChip, gap: 2 },
   dayOn: { backgroundColor: paper.color.accentCyan },
-  dayLetter: { color: paper.color.textSecondary, fontSize: 12, fontWeight: '700' },
+  dayLetter: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '700' },
   dayNum: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cols: { flexDirection: 'row', gap: 12, paddingVertical: 8 },
   col: { flex: 1, height: CELL * 4 },
   cell: { height: CELL, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cellOn: { backgroundColor: paper.color.accentCyan },
-  cellText: { color: paper.color.textPrimary, fontSize: 18, fontVariant: ['tabular-nums'] },
+  cellText: { color: paper.color.textPrimary, fontSize: 17, fontVariant: ['tabular-nums'] },
 });
