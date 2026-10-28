@@ -75,3 +75,6 @@ On the Day timeline, press and hold a flexible, not-yet-past task block, then dr
 
 ## PAR-033: Pinch to zoom the Day timeline
 Pinch on the Day view scales the hour grid from 0.6x to 3.2x of the base density (90 pt per hour), keeping the minute under the fingers fixed. From 1.7x the grid also shows half-hour lines and labels. Blocks, the energy curve, the add-at-tap spot and the drag-to-move snap all follow the zoom. Zoom is not saved between launches. Needs a check on a physical Android device (pinch next to the scroll view, and next to the pager swipe).
+
+## PAR-034: Auto-scroll while dragging a task
+Dragging a task block within 80 pt of the top or bottom of the Day grid scrolls the grid, faster nearer the edge (up to 14 pt per 16 ms). The block stays under the finger, so its snapped 15-minute offset includes the scroll travel, and the drop time is computed from both. Needs a check on a physical Android device.

@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, usePinchGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
@@ -70,6 +70,22 @@ export function DayPage({ active }: { active: boolean }) {
 
   const scroller = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
+  const scrollSV = useSharedValue(0);
+  const autoSV = useSharedValue(0); // px per tick the grid scrolls while a block is dragged near an edge
+  const [dragging, setDragging] = useState(false);
+  const { height: winH } = useWindowDimensions();
+  const dragCtl = useMemo<DragCtl>(() => ({ scrollSV, autoSV, edgeTop: headerSpace + 40, edgeBottom: winH - insets.bottom - 150, setDragging }), [scrollSV, autoSV, headerSpace, winH, insets.bottom]);
+  useEffect(() => {
+    if (!dragging) return;
+    const id = setInterval(() => {
+      const v = autoSV.get();
+      if (!v) return;
+      const y = Math.max(0, scrollY.current + v);
+      scrollY.current = y;
+      scroller.current?.scrollTo({ y, animated: false });
+    }, 16);
+    return () => { clearInterval(id); autoSV.set(0); };
+  }, [dragging, autoSV]);
   const anchor = useRef<{ minutes: number; focalY: number } | null>(null);
   const zoomSV = useSharedValue(1); // the zoom as the gesture sees it
   const baseZoom = useSharedValue(1);
@@ -164,7 +180,7 @@ export function DayPage({ active }: { active: boolean }) {
   }, [engineInput]);
 
   const dayScroll = (
-    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; scrollSV.set(e.nativeEvent.contentOffset.y); }}
       contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
       <View style={{ height: contentH }}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
@@ -191,7 +207,7 @@ export function DayPage({ active }: { active: boolean }) {
           )}
 
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * ppm)} />)}
-          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} onDrop={dropTask} />)}
+          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} ctl={dragCtl} onDrop={dropTask} />)}
           {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
           {ghost != null && (
           <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * ppm }]}>
@@ -252,10 +268,16 @@ const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; 
 });
 
 const SNAP_MIN = 15;
+const AUTO_SCROLL_MAX = 14; // px per 16 ms tick at the very edge
 
-const Block = memo(function Block({ item, top, height, ppm, onDrop }: { item: Item; top: number; height: number; ppm: number; onDrop: (item: Item, deltaMin: number) => void }) {
+/** What a dragged block needs from the scrolling grid: its offset, the auto-scroll speed, and where the edges are. */
+interface DragCtl { scrollSV: SharedValue<number>; autoSV: SharedValue<number>; edgeTop: number; edgeBottom: number; setDragging(on: boolean): void }
+
+const Block = memo(function Block({ item, top, height, ppm, ctl, onDrop }: { item: Item; top: number; height: number; ppm: number; ctl: DragCtl; onDrop: (item: Item, deltaMin: number) => void }) {
   const movable = !!item.taskId && !item.fixed && !item.past;
-  const dy = useSharedValue(0);
+  const trans = useSharedValue(0); // finger travel since the pick-up
+  const startScroll = useSharedValue(0);
+  const active = useSharedValue(0);
   const lift = useSharedValue(0);
   const snapPx = SNAP_MIN * ppm;
   const pan = usePanGesture({
@@ -263,25 +285,44 @@ const Block = memo(function Block({ item, top, height, ppm, onDrop }: { item: It
     activateAfterLongPress: 350,
     onActivate: () => {
       'worklet';
+      startScroll.set(ctl.scrollSV.get());
+      active.set(1);
       lift.set(withSpring(1, spring.snappy));
       scheduleOnRN(haptic.firm);
+      scheduleOnRN(ctl.setDragging, true);
     },
     onUpdate: e => {
       'worklet';
-      const next = Math.round(e.translationY / snapPx) * snapPx;
-      if (next !== dy.get()) scheduleOnRN(haptic.tick);
-      dy.set(next);
+      trans.set(e.translationY);
+      const y = e.absoluteY;
+      ctl.autoSV.set(y < ctl.edgeTop ? -AUTO_SCROLL_MAX * Math.min(1, (ctl.edgeTop - y) / 80)
+        : y > ctl.edgeBottom ? AUTO_SCROLL_MAX * Math.min(1, (y - ctl.edgeBottom) / 80) : 0);
     },
     onDeactivate: () => {
       'worklet';
-      const minutes = Math.round(dy.get() / snapPx) * SNAP_MIN;
-      dy.set(withSpring(0, spring.settle));
+      const total = trans.get() + ctl.scrollSV.get() - startScroll.get();
+      const minutes = Math.round(total / snapPx) * SNAP_MIN;
+      ctl.autoSV.set(0);
+      scheduleOnRN(ctl.setDragging, false);
+      // Hand the snapped offset to the spring so the block eases back to its own slot.
+      active.set(0);
+      startScroll.set(ctl.scrollSV.get());
+      trans.set(minutes * ppm);
+      trans.set(withSpring(0, spring.settle));
       lift.set(withSpring(0, spring.settle));
       scheduleOnRN(onDrop, item, minutes);
     },
   });
+  // Snaps to 15 min while held; the scroll offset is included so the block stays under the finger as the grid auto-scrolls.
+  const offset = useDerivedValue(() => {
+    const raw = trans.get() + (active.get() ? ctl.scrollSV.get() - startScroll.get() : 0);
+    return active.get() ? Math.round(raw / snapPx) * snapPx : raw;
+  });
+  useAnimatedReaction(() => (active.get() ? offset.get() : null), (now, prev) => {
+    if (now != null && prev != null && now !== prev) scheduleOnRN(haptic.tick);
+  });
   const drag = useAnimatedStyle(() => ({
-    transform: [{ translateY: dy.get() }, { scale: 1 + 0.03 * lift.get() }],
+    transform: [{ translateY: offset.get() }, { scale: 1 + 0.03 * lift.get() }],
     opacity: 1 - 0.15 * lift.get(),
     zIndex: lift.get() > 0 ? 5 : 0,
   }));
