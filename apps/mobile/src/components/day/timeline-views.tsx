@@ -1,10 +1,11 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   MINUTE, WEEKDAY_LETTERS_MON, formatDuration, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
+import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import type { DayItem } from '@/state/timeline';
 
@@ -36,12 +37,12 @@ function Column({ data, from, to, perHour, tz, now, onHeader, detail }: {
   const top0 = data.day + from * 60 * MINUTE;
   return (
     <View style={{ flex: 1 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${SHORT[w.weekday]} ${w.day}${today ? ', today' : ''}. Open this day.`} onPress={() => { haptic.tick(); onHeader(); }} style={styles.colHead}>
+      <Press accessibilityRole="button" accessibilityLabel={`${SHORT[w.weekday]} ${w.day}${today ? ', today' : ''}. Open this day.`} onPress={() => { haptic.tick(); onHeader(); }} style={styles.colHead}>
         <Text style={[styles.colLetter, today && { color: paper.color.accentCyan }]}>{detail ? SHORT[w.weekday]!.toUpperCase() : WEEKDAY_LETTERS_MON[(w.weekday + 6) % 7]}</Text>
         <View style={[styles.dateDot, today && { backgroundColor: paper.color.accentCyan }]}>
           <Text style={[styles.dateNum, today && { color: paper.color.bg }]}>{w.day}</Text>
         </View>
-      </Pressable>
+      </Press>
       {!detail && (
         <View style={styles.loadTrack} accessibilityLabel={`Load ${Math.round(data.ratio * 100)} percent`}>
           <View style={[styles.loadFill, { width: `${Math.min(1, data.ratio) * 100}%`, backgroundColor: data.ratio > 1 ? paper.color.accentYellow : paper.color.accentCyan }]} />
@@ -107,9 +108,9 @@ export const WeekView = memo(function WeekView({ data, tz, now, from, to, top, b
             : `Your flexible work fits your capacity every day. ${SHORT[toWall(best.day, tz).weekday]} has the most room.`}
         </Text>
         {over && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Review ${SHORT[w.weekday]}`} onPress={() => { haptic.tap(); onOpenDay(worst.day); }} style={styles.linkRow}>
+          <Press accessibilityRole="button" accessibilityLabel={`Review ${SHORT[w.weekday]}`} onPress={() => { haptic.tap(); onOpenDay(worst.day); }} style={styles.linkRow}>
             <Text style={styles.link}>Review {SHORT[w.weekday]}</Text>
-          </Pressable>
+          </Press>
         )}
       </View>
     </View>
@@ -137,7 +138,7 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
               const isSel = c.day === sel;
               const dots = (d?.items ?? []).slice(0, 3);
               return (
-                <Pressable key={c.day} accessibilityRole="button" accessibilityState={{ selected: isSel }}
+                <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected: isSel }}
                   accessibilityLabel={`${c.date}${isToday ? ', today' : ''}, ${d?.items.length ?? 0} items${d && d.ratio > 1 ? ', over capacity' : ''}`}
                   onPress={() => { haptic.tick(); onSelect(c.day); }}
                   style={[styles.cell, isSel && styles.cellSel, d && d.ratio > 1 && styles.cellOver]}>
@@ -145,7 +146,7 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
                     <Text style={[styles.cellText, !c.inMonth && { color: paper.color.dotInactive }, isToday && { color: paper.color.bg, fontWeight: '700' }]}>{c.date}</Text>
                   </View>
                   <View style={styles.dots}>{dots.map(i => <View key={i.id} style={[styles.dot, { backgroundColor: dotColor(i) }]} />)}</View>
-                </Pressable>
+                </Press>
               );
             })}
           </View>
@@ -164,9 +165,9 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
           </View>
         ))}
         {picked && picked.items.length === 0 && <Text style={styles.hint}>Nothing planned.</Text>}
-        <Pressable accessibilityRole="button" accessibilityLabel="Open this day" onPress={() => { haptic.tap(); onOpenDay(sel); }} style={styles.linkRow}>
+        <Press accessibilityRole="button" accessibilityLabel="Open this day" onPress={() => { haptic.tap(); onOpenDay(sel); }} style={styles.linkRow}>
           <Text style={styles.link}>Open this day</Text>
-        </Pressable>
+        </Press>
       </View>
     </View>
   );

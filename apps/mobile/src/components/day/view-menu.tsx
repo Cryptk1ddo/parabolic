@@ -1,9 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, withSpring, withTiming } from 'react-native-reanimated';
+import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
-import { haptic } from '@/design/motion';
+import { haptic, spring } from '@/design/motion';
 import { VIEW_OPTIONS, type TimelineView } from '@/state/timeline';
+
+/** The menu grows out of the chip it hangs from: a short rise and scale on the same spring as every small control. */
+const popIn = () => {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: -8 }, { scale: 0.94 }] },
+    animations: { opacity: withTiming(1, { duration: 120 }), transform: [{ translateY: withSpring(0, spring.snappy) }, { scale: withSpring(1, spring.snappy) }] },
+  };
+};
 
 /** The view dropdown. Its scrim covers everything under the chip row; tapping it closes the menu. */
 export function ViewMenu({ top, value, hints, onSelect, onClose }: {
@@ -14,18 +24,18 @@ export function ViewMenu({ top, value, hints, onSelect, onClose }: {
       <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)} style={[styles.scrim, { top }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close view menu" style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
-      <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)} style={[styles.menu, { top: top + 6 }]} accessibilityViewIsModal>
+      <Animated.View entering={popIn} exiting={FadeOut.duration(100)} style={[styles.menu, { top: top + 6 }]} accessibilityViewIsModal>
         {VIEW_OPTIONS.map(o => {
           const on = o.value === value;
           return (
-            <Pressable key={o.value} accessibilityRole="menuitem" accessibilityState={{ selected: on }} accessibilityLabel={`${o.label}, ${hints[o.value]}`}
-              onPress={() => { haptic.tick(); onSelect(o.value); }} style={({ pressed }) => [styles.item, on && styles.itemOn, pressed && { opacity: paper.opacity.pressed }]}>
+            <Press key={o.value} to={0.97} accessibilityRole="menuitem" accessibilityState={{ selected: on }} accessibilityLabel={`${o.label}, ${hints[o.value]}`}
+              onPress={() => { haptic.tick(); onSelect(o.value); }} style={[styles.item, on && styles.itemOn]}>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={styles.label}>{o.label}</Text>
                 <Text style={styles.hint}>{hints[o.value]}</Text>
               </View>
               {on && <Icon n="check" s={16} c={paper.color.accentCyan} w={2.6} />}
-            </Pressable>
+            </Press>
           );
         })}
         <View style={styles.rule} />

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MINUTE, toWall, startOfDay, type Instant } from '@parabolic/shared';
 import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
+import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import type { DayData } from './timeline-views';
 
@@ -33,29 +34,29 @@ export function WeekLandscape({ data, tz, now, from, to, readiness, big, small, 
   return (
     <View style={[styles.root, { paddingTop: Math.max(insets.top, 10) }]}>
       <View style={[styles.header, { paddingHorizontal: side }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={6}
+        <Press accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={6}
           onPress={() => { haptic.tap(); onReadiness(); }} style={styles.badge}>
           <Text style={styles.badgeText}>{Math.round(readiness)}</Text>
-        </Pressable>
+        </Press>
         <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
           <Text style={styles.big}>{big}</Text>
           <Text style={styles.small}>{small}</Text>
         </View>
         <View style={styles.chips}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={6}
+          <Press accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={6}
             onPress={() => { haptic.tick(); onMenu(); }} style={[styles.chip, menuOpen && { backgroundColor: paper.color.surfaceSelected }]}>
             <Text style={styles.chipStrong}>{viewLabel}</Text>
             <Icon n="down" s={12} c={paper.color.textPrimary} w={2.6} />
-          </Pressable>
+          </Press>
           <View style={styles.chip} accessible accessibilityLabel={summary}><Text style={styles.chipText}>{summary}</Text></View>
           {overLabel && <View style={[styles.chip, { backgroundColor: paper.color.priorityFill }]}><Text style={[styles.chipText, { color: paper.color.accentYellow }]}>{overLabel}</Text></View>}
         </View>
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }} style={styles.arrow}><Icon n="left" s={14} c={paper.color.icon} w={2.2} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next week" hitSlop={5} onPress={() => { haptic.tick(); onNext(); }} style={styles.arrow}><Icon n="right" s={14} c={paper.color.icon} w={2.2} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); onProfile(); }} style={styles.avatar}>
+        <Press accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }} style={styles.arrow}><Icon n="left" s={14} c={paper.color.icon} w={2.2} /></Press>
+        <Press accessibilityRole="button" accessibilityLabel="Next week" hitSlop={5} onPress={() => { haptic.tick(); onNext(); }} style={styles.arrow}><Icon n="right" s={14} c={paper.color.icon} w={2.2} /></Press>
+        <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); onProfile(); }} style={styles.avatar}>
           <Text style={styles.avatarText}>D</Text>
-        </Pressable>
+        </Press>
       </View>
 
       <View style={[styles.colHeads, { paddingLeft: side + RAIL, paddingRight: side }]}>
@@ -63,7 +64,7 @@ export function WeekLandscape({ data, tz, now, from, to, readiness, big, small, 
           const w = toWall(d.day, tz);
           const isToday = d.day === today;
           return (
-            <Pressable key={d.day} accessibilityRole="button" accessibilityLabel={`${SHORT[w.weekday]} ${w.day}${isToday ? ', today' : ''}. Open this day.`}
+            <Press key={d.day} accessibilityRole="button" accessibilityLabel={`${SHORT[w.weekday]} ${w.day}${isToday ? ', today' : ''}. Open this day.`}
               onPress={() => { haptic.tick(); onOpenDay(d.day); }} style={styles.colHead}>
               <Text style={[styles.letter, isToday && { color: paper.color.accentCyan }]}>{LETTER[w.weekday]}</Text>
               <View style={[styles.dateDot, isToday && { backgroundColor: paper.color.accentCyan }]}>
@@ -72,7 +73,7 @@ export function WeekLandscape({ data, tz, now, from, to, readiness, big, small, 
               <View style={styles.loadTrack} accessibilityLabel={`Load ${Math.round(d.ratio * 100)} percent`}>
                 <View style={[styles.loadFill, { width: `${Math.min(1, d.ratio) * 100}%`, backgroundColor: d.ratio > 1 ? paper.color.accentYellow : paper.color.path }]} />
               </View>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

@@ -1,7 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
-import { haptic } from '@/design/motion';
+import { haptic, spring } from '@/design/motion';
 
 /** Space the header takes below the status bar, so content can start under it. */
 export const HEADER_HEIGHT = 8 + 44 + 12 + 34 + 12;
@@ -17,42 +20,50 @@ export function TimelineHeader({ top, big, small, readiness, viewLabel, menuOpen
   return (
     <View style={[styles.wrap, { paddingTop: top + 8 }]}>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={4}
-          onPress={() => { haptic.tap(); onReadiness(); }} style={({ pressed }) => [styles.badge, pressed && { opacity: paper.opacity.pressed }]}>
+        <Press accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={4}
+          onPress={() => { haptic.tap(); onReadiness(); }} style={[styles.badge]}>
           <Text style={styles.badgeText}>{Math.round(readiness)}</Text>
-        </Pressable>
+        </Press>
         <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
           <Text style={styles.big}>{big}</Text>
           <Text style={styles.small}>{small}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); onProfile(); }}
-          style={({ pressed }) => [styles.avatar, pressed && { opacity: paper.opacity.pressed }]}>
+        <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); onProfile(); }}
+          style={[styles.avatar]}>
           <Text style={styles.avatarText}>D</Text>
-        </Pressable>
+        </Press>
       </View>
 
       <View style={styles.chips}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={6}
-          onPress={() => { haptic.tick(); onMenu(); }} style={({ pressed }) => [styles.chip, menuOpen && styles.chipOpen, pressed && { opacity: paper.opacity.pressed }]}>
+        <Press accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={6}
+          onPress={() => { haptic.tick(); onMenu(); }} style={[styles.chip, menuOpen && styles.chipOpen]}>
           <Text style={styles.chipStrong}>{viewLabel}</Text>
-          <View style={{ transform: [{ rotate: menuOpen ? '180deg' : '0deg' }] }}><Icon n="down" s={12} c={paper.color.textPrimary} w={2.6} /></View>
-        </Pressable>
+          <Chevron open={menuOpen} />
+        </Press>
         <View style={styles.chip} accessible accessibilityLabel={summary}><Text style={styles.chipText}>{summary}</Text></View>
         {energy != null && (
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
-            onPress={() => { haptic.tick(); onEnergy(); }} style={({ pressed }) => [styles.chip, energy && styles.chipOn, pressed && { opacity: paper.opacity.pressed }]}>
+          <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
+            onPress={() => { haptic.tick(); onEnergy(); }} style={[styles.chip, energy && styles.chipOn]}>
             <Icon n="pulse" s={14} c={energy ? paper.color.accentCyan : paper.color.textSecondary} w={2} />
             <Text style={[styles.chipText, energy && { color: paper.color.accentCyan }]}>Energy</Text>
-          </Pressable>
+          </Press>
         )}
         <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }}
-          style={({ pressed }) => [styles.arrow, pressed && { opacity: paper.opacity.pressed }]}><Icon n="left" s={14} c={paper.color.icon} w={2.2} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next" hitSlop={5} onPress={() => { haptic.tick(); onNext(); }}
-          style={({ pressed }) => [styles.arrow, pressed && { opacity: paper.opacity.pressed }]}><Icon n="right" s={14} c={paper.color.icon} w={2.2} /></Pressable>
+        <Press accessibilityRole="button" accessibilityLabel="Previous" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }}
+          style={[styles.arrow]}><Icon n="left" s={14} c={paper.color.icon} w={2.2} /></Press>
+        <Press accessibilityRole="button" accessibilityLabel="Next" hitSlop={5} onPress={() => { haptic.tick(); onNext(); }}
+          style={[styles.arrow]}><Icon n="right" s={14} c={paper.color.icon} w={2.2} /></Press>
       </View>
     </View>
   );
+}
+
+/** The dropdown arrow turns over with the menu instead of snapping. */
+function Chevron({ open }: { open: boolean }) {
+  const r = useSharedValue(0);
+  useEffect(() => { r.set(withSpring(open ? 1 : 0, spring.snappy)); }, [open, r]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.get() * 180}deg` }] }));
+  return <Animated.View style={style}><Icon n="down" s={12} c={paper.color.textPrimary} w={2.6} /></Animated.View>;
 }
 
 const styles = StyleSheet.create({

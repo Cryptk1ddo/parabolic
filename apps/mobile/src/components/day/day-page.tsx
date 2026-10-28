@@ -1,9 +1,9 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, usePinchGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
@@ -12,6 +12,7 @@ import {
 } from '@parabolic/shared';
 import { slotAt, type EnergyMarker, type PlanBlock } from '@parabolic/scheduler';
 import { SunGlyph } from '@/components/home/glyphs';
+import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -196,6 +197,23 @@ export function DayPage({ active }: { active: boolean }) {
     router.push({ pathname: '/task/[id]', params: { id: item.taskId, later: '1', at: String(start) } });
   }, [engineInput]);
 
+  // Changing the day or the view slides the content in from the side it came from, so the change reads as movement.
+  const enter = useSharedValue(1);
+  const slideDir = useSharedValue(0);
+  const seen = useRef({ selected, view: dataView });
+  useLayoutEffect(() => {
+    const prev = seen.current;
+    if (prev.selected === selected && prev.view === dataView) return;
+    slideDir.set(prev.view !== dataView ? 0 : selected > prev.selected ? 1 : -1);
+    seen.current = { selected, view: dataView };
+    enter.set(0);
+    enter.set(withSpring(1, spring.settle));
+  }, [selected, dataView, enter, slideDir]);
+  const swap = useAnimatedStyle(() => ({
+    opacity: Math.min(1, 0.35 + 0.65 * enter.get()),
+    transform: [{ translateX: slideDir.get() * 28 * (1 - enter.get()) }, { translateY: slideDir.get() === 0 ? 10 * (1 - enter.get()) : 0 }],
+  }));
+
   const dayScroll = (
     <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; scrollSV.set(e.nativeEvent.contentOffset.y); }}
       contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
@@ -203,7 +221,7 @@ export function DayPage({ active }: { active: boolean }) {
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
         {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} y={yOf(t + 30 * MINUTE)} />)}
-        {showEnergy && <EnergyGutter curve={curve} yOf={yOf} height={contentH} />}
+        {showEnergy && <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}><EnergyGutter curve={curve} yOf={yOf} height={contentH} /></Animated.View>}
 
           {showEnergy && wake != null && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
@@ -228,7 +246,7 @@ export function DayPage({ active }: { active: boolean }) {
           <View pointerEvents="box-none" style={styles.lanes}>
             {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={dragCtl} onDrop={dropTask} />)}
           </View>
-          {showEnergy && curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
+          {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}</Animated.View>}
           {ghost != null && (
           <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * ppm }]}>
             <Text style={styles.ghostText}>New · 30 min</Text>
@@ -262,7 +280,9 @@ export function DayPage({ active }: { active: boolean }) {
 
   return (
     <View style={styles.screen}>
-      {view === 'day' ? <GestureDetector gesture={pinch}><View style={styles.fill}>{dayScroll}</View></GestureDetector> : views}
+      <Animated.View style={[styles.fill, swap]}>
+        {view === 'day' ? <GestureDetector gesture={pinch}><View style={styles.fill}>{dayScroll}</View></GestureDetector> : views}
+      </Animated.View>
 
       <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
         menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
@@ -391,11 +411,11 @@ const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }:
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={frame}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Open task.${movable ? ' Press and hold, then drag to propose a new time.' : ''}`}
+        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. Open task.${movable ? ' Press and hold, then drag to propose a new time.' : ''}`}
           onPress={() => { haptic.tap(); router.push(`/task/${item.taskId}`); }}
-          style={({ pressed }) => [...style, pressed && { transform: [{ scale: 0.985 }] }]}>
+          style={style}>
           {body}
-        </Pressable>
+        </Press>
       </Animated.View>
     </GestureDetector>
   );
