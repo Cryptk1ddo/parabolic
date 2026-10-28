@@ -6,7 +6,7 @@ import { haptic } from '@/design/motion';
 import type { ActivityItem } from '@/state/activity';
 
 const label = (v: number | null) => (v == null ? 'No data' : v >= 75 ? 'Great' : v >= 55 ? 'Good' : v >= 40 ? 'Typical' : 'Low');
-const ICON: Record<ActivityItem['kind'], string> = { done: 'check', focus: 'target', moved: 'right', added: 'plus', suggest: 'info' };
+const ICON: Record<ActivityItem['kind'], string> = { done: 'check', focus: 'target', moved: 'right', added: 'plus', suggest: 'info', rain: 'umbrella' };
 
 /** Three small readings of how you are doing: recovery, how you feel, overall readiness. Missing data says so; it never reads as poor. */
 export function StateChips({ recovery, subjective, readiness }: { recovery: number | null; subjective: number | null; readiness: number }) {
@@ -33,6 +33,7 @@ const TILE: Record<ActivityItem['kind'], { bg: string; fg: string; badge: string
   added: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'plus' },
   done: { bg: paper.color.tileAdded, fg: paper.color.path, badge: 'check' },
   focus: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'play' },
+  rain: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo, badge: 'info' },
 };
 
 /** What happened today, in the app's own words. Empty is a calm sentence, not a blank. The last row fades: older news matters less. */

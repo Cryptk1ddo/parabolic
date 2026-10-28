@@ -1,0 +1,41 @@
+import { HOUR, addDays, formatHM, startOfDay, type Instant } from '@parabolic/shared';
+import type { HourForecast } from './types';
+
+export type Condition = 'clear' | 'cloud' | 'rain';
+
+/** WMO weather code to the three pictures Home has. Snow, fog and storms draw as cloud or rain, never as clear. */
+export function conditionOf(code: number): Condition {
+  if (code <= 1) return 'clear';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';
+  return 'cloud';
+}
+
+export interface RainWindow { start: Instant; end: Instant }
+
+/** Hours that count as rain, merged into runs. An hour covers [at, at + 1 h). */
+export function rainWindows(hours: HourForecast[], opts: { minMm?: number; minProbability?: number } = {}): RainWindow[] {
+  const minMm = opts.minMm ?? 0.3;
+  const minProb = opts.minProbability ?? 50;
+  const wet = hours.filter(h => h.precipMm >= minMm && (h.probability == null || h.probability >= minProb)).sort((a, b) => a.at - b.at);
+  const out: RainWindow[] = [];
+  for (const h of wet) {
+    const last = out[out.length - 1];
+    if (last && h.at <= last.end) last.end = h.at + HOUR;
+    else out.push({ start: h.at, end: h.at + HOUR });
+  }
+  return out;
+}
+
+/** The first rain still to come (or under way) before the local day ends. */
+export function rainToday(windows: RainWindow[], now: Instant, tz: string): { start: Instant; end: Instant; raining: boolean } | null {
+  const dayEnd = addDays(startOfDay(now, tz), 1, tz);
+  const w = windows.find(x => x.end > now && x.start < dayEnd);
+  return w ? { start: Math.max(w.start, now), end: Math.min(w.end, dayEnd), raining: w.start <= now } : null;
+}
+
+/** The umbrella line for Home and the activity stack. */
+export function umbrellaText(r: { start: Instant; end: Instant; raining: boolean }, tz: string): { title: string; detail: string } {
+  return r.raining
+    ? { title: 'Take an umbrella', detail: `it is raining until ${formatHM(r.end, tz)}` }
+    : { title: 'Take an umbrella', detail: `rain is forecast from ${formatHM(r.start, tz)} to ${formatHM(r.end, tz)}` };
+}

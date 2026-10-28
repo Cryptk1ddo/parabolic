@@ -9,7 +9,7 @@ import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared'
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground, type Tone } from './glow-background';
-import { LocationGlyph, MoonGlyph, SunGlyph } from './glyphs';
+import { CloudGlyph, LocationGlyph, MoonGlyph, RainGlyph, SunGlyph } from './glyphs';
 import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
@@ -18,13 +18,15 @@ import { useEveningSummary } from '@/state/evening';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
+import { Press } from '@/components/press';
+import { Icon } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { buildActivity } from '@/state/activity';
+import { useWeather, useWeatherRefresh } from '@/state/weather';
+import type { Forecast, Place } from '@/weather/types';
+import { conditionOf, rainToday, rainWindows, umbrellaText } from '@/weather/rain';
 import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
-
-/** Placeholder until a WeatherProvider exists (Sprint 2). Not live data. */
-const WEATHER = { temperature: 12, place: 'Rome' };
 
 /** The day's brief: the middle page of the main pager. */
 export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<number>; lock: SharedValue<number>; onPage(n: number): void }) {
@@ -32,9 +34,15 @@ export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<num
   const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
   })));
+  useWeatherRefresh();
+  const { place, forecast, weatherStatus } = useWeather(useShallow(s => ({ place: s.place, forecast: s.forecast, weatherStatus: s.status })));
+  const rain = useMemo(() => {
+    const r = forecast ? rainToday(rainWindows(forecast.hours), now, tz) : null;
+    return r ? umbrellaText(r, tz) : undefined;
+  }, [forecast, now, tz]);
   const loads = useDayLoads(selected, tz);
   const pending = usePendingAdjustments();
-  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending }), [now, tz, tasks, sessions, recs, pending]);
+  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain }), [now, tz, tasks, sessions, recs, pending, rain]);
   const ranking = useRanking();
   const evening = useEveningSummary();
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
@@ -74,14 +82,7 @@ export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<num
           <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} lock={lock} />
         </View>
 
-        <View style={styles.weather} accessibilityLabel={`${WEATHER.temperature} degrees in ${WEATHER.place}`}>
-          {night ? <MoonGlyph size={home.layout.weatherIcon} /> : <SunGlyph size={home.layout.weatherIcon} />}
-          <Text style={[home.type.temperature, { color: home.color.text }]}>{WEATHER.temperature}°</Text>
-          <View style={styles.place}>
-            <LocationGlyph />
-            <Text style={[home.type.location, { color: home.color.textLocation }]}>{WEATHER.place}</Text>
-          </View>
-        </View>
+        <WeatherRow place={place} forecast={forecast} status={weatherStatus} night={night} rainy={rain != null} />
 
         <View style={styles.greeting}>
           <Greeting day={selected} now={now} timeZone={tz} summary={summary}
@@ -124,7 +125,9 @@ const styles = StyleSheet.create({
     width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: home.color.avatar,
     alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline,
   },
-  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 22 },
+  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 22, minHeight: 44 },
+  cityButton: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginLeft: 19, marginTop: 14, minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
+  cityButtonText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
   sticky: {
     position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: home.layout.sideInset, paddingBottom: 12,
@@ -140,3 +143,31 @@ const styles = StyleSheet.create({
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
 });
+
+/** The weather row: the forecast when there is one, a prompt to pick a city when there is not. Never placeholder numbers. */
+function WeatherRow({ place, forecast, status, night, rainy }: { place: Place | null; forecast: Forecast | null; status: string; night: boolean; rainy: boolean }) {
+  const open = () => { haptic.tap(); router.push('/weather-city'); };
+  if (!place) {
+    return (
+      <Press accessibilityRole="button" accessibilityLabel="Add your city for the forecast" onPress={open} style={styles.cityButton}>
+        <Icon n="pin" s={18} c={paper.color.icon} w={1.8} />
+        <Text style={styles.cityButtonText}>Add your city for the forecast</Text>
+      </Press>
+    );
+  }
+  const cond = forecast ? conditionOf(forecast.current.code) : null;
+  const size = home.layout.weatherIcon;
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={forecast ? `${Math.round(forecast.current.tempC)} degrees in ${place.name}${rainy ? ', rain today' : ''}. Change city.` : `${place.name}, forecast ${status === 'error' ? 'unavailable' : 'loading'}. Change city.`}
+      onPress={open} to={0.97} style={styles.weather}>
+      {cond === 'rain' ? <RainGlyph size={size} /> : cond === 'cloud' ? <CloudGlyph size={size} /> : night ? <MoonGlyph size={size} /> : <SunGlyph size={size} />}
+      {forecast
+        ? <Text style={[home.type.temperature, { color: home.color.text }]}>{Math.round(forecast.current.tempC)}°</Text>
+        : <Text style={[home.type.location, { color: home.color.textLocation }]}>{status === 'error' ? 'Forecast unavailable' : 'Loading forecast'}</Text>}
+      <View style={styles.place}>
+        <LocationGlyph />
+        <Text style={[home.type.location, { color: home.color.textLocation }]}>{place.name}</Text>
+      </View>
+    </Press>
+  );
+}

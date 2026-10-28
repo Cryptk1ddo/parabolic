@@ -45,4 +45,11 @@ describe('buildActivity', () => {
     const items = buildActivity({ ...base, tasks: [task('c123', { createdAt: NOW - 10 * MINUTE })] });
     expect(items).toEqual([expect.objectContaining({ kind: 'added', detail: 'added to your queue' })]);
   });
+
+  it('puts the umbrella line first and still caps the list', () => {
+    const tasks = ['a', 'b', 'c'].map((id, i) => task(id, { status: 'done', completedAt: NOW - (i + 1) * MINUTE }));
+    const items = buildActivity({ ...base, tasks, rain: { title: 'Take an umbrella', detail: 'rain is forecast from 17:00 to 20:00' } });
+    expect(items).toHaveLength(ACTIVITY_LIMIT);
+    expect(items[0]).toMatchObject({ kind: 'rain', title: 'Take an umbrella' });
+  });
 });

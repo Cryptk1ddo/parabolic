@@ -6,7 +6,7 @@ import { dayDiff, formatHM, type FocusSession, type Instant, type Recommendation
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain';
   title: string;
   detail: string;
   at: Instant;
@@ -16,11 +16,14 @@ export const ACTIVITY_LIMIT = 3;
 
 export function buildActivity(a: {
   now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; recs: Recommendation[]; pending: Recommendation[];
+  /** An umbrella line from the forecast, when rain is coming today. It reads first because it is about now. */
+  rain?: { title: string; detail: string };
 }): ActivityItem[] {
-  const { now, tz, tasks, sessions, recs, pending } = a;
+  const { now, tz, tasks, sessions, recs, pending, rain } = a;
   const today = (t: Instant | undefined) => t != null && dayDiff(now, t, tz) === 0 && t <= now + 60_000;
   const byId = new Map(tasks.map(t => [t.id, t]));
   const out: ActivityItem[] = [];
+  if (rain) out.push({ id: 'rain', kind: 'rain', title: rain.title, detail: rain.detail, at: now + 1 });
 
   for (const r of pending) {
     const t = byId.get(r.taskId);

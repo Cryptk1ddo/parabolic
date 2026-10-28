@@ -27,6 +27,23 @@ export function MoonGlyph({ size = 35, color = paper.color.textPrimary }: { size
   );
 }
 
+export function CloudGlyph({ size = 35, color = paper.color.textPrimary }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z" stroke={color} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function RainGlyph({ size = 35, color = paper.color.textPrimary }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 15h9.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.6 6.1 4.5 4.5 0 0 0 7 15z" stroke={color} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+      <Path d="M8.5 18.5l-1 2.2M12.5 18.5l-1 2.2M16.5 18.5l-1 2.2" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function LocationGlyph({ size = 14, color = paper.color.textTertiary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
