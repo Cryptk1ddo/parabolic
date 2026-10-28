@@ -12,6 +12,8 @@ import { LocationGlyph, MoonGlyph, SunGlyph } from './glyphs';
 import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
+import { EveningCard } from './evening';
+import { useEveningSummary } from '@/state/evening';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { haptic } from '@/design/motion';
@@ -32,9 +34,11 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
   const pending = usePendingAdjustments();
   const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending }), [now, tz, tasks, sessions, recs, pending]);
   const ranking = useRanking();
+  const evening = useEveningSummary();
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
   const m = minuteOfDay(now, tz);
+  const isEvening = m >= 18 * 60;
   const night = m >= 20 * 60 || m < 6 * 60;
   // Low capacity turns the aurora to dusk; otherwise it follows the hour.
   const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
@@ -75,9 +79,11 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
         </View>
 
         <View style={styles.below}>
-          <StateChips recovery={ranking.capacity.recovery} subjective={ranking.capacity.subjective} readiness={ranking.capacity.readiness} />
+          {!isEvening && <StateChips recovery={ranking.capacity.recovery} subjective={ranking.capacity.subjective} readiness={ranking.capacity.readiness} />}
           <ActivityStack items={activity} />
-          <OpenActivity />
+          {isEvening
+            ? <EveningCard s={evening} onTomorrow={() => { selectDay(evening.tomorrow); onPage(PAGE.timeline); }} />
+            : <OpenActivity />}
         </View>
       </ScrollView>
     </View>

@@ -87,3 +87,6 @@ The row (icon, temperature, place) sits between the calendar card and the greeti
 
 ## PAR-037: Home activity rows follow Home v2
 Each row has a coloured tile by kind (moved indigo, needs approval amber, everything else cyan) and a small white badge for the action (arrow, plus, check, play). A pending adjustment reads "Needs approval: move <task> to tomorrow?" with the lead-in in amber. The last row fades to 50% when there is more than one. Needs a visual check on a physical Android device.
+
+## PAR-038: Evening Home (summary and tomorrow preview)
+From 18:00 the state chips and "Open Activity" give way to the evening card: three tiles (tasks done of tasks done plus still planned today, focused time today, when your day ends per Settings) and a "Tomorrow preview" row with the count of items already planned tomorrow, which opens tomorrow on the Timeline. The Paper design says "Bed by"; the app has no sleep target, so the tile says "Day ends" and shows the Settings value. Nothing is invented. Needs a visual check on a physical Android device (use the demo clock to reach the evening).
