@@ -127,24 +127,26 @@ export function DayPage({ active }: { active: boolean }) {
 
   // Multi-day views: every day's items and load, planned once for the whole range.
   const budgetMin = useDayBudget();
-  const grid = useMemo(() => (view === 'month' ? monthGrid(selected, tz) : null), [view, selected, tz]);
-  const rangeDays = useMemo(() => (grid ? grid.weeks.flat().map(c => c.day) : viewDays(view, selected, tz)), [grid, view, selected, tz]);
+  // Turned on its side, every view becomes the week (and returns to the chosen view upright).
+  const dataView: TimelineView = landscape ? 'week' : view;
+  const grid = useMemo(() => (dataView === 'month' ? monthGrid(selected, tz) : null), [dataView, selected, tz]);
+  const rangeDays = useMemo(() => (grid ? grid.weeks.flat().map(c => c.day) : viewDays(dataView, selected, tz)), [grid, dataView, selected, tz]);
   const plans = useRangePlans(rangeDays);
-  const perDay: DayData[] = useMemo(() => (view === 'day' ? [] : rangeDays.map((d, i) => {
+  const perDay: DayData[] = useMemo(() => (dataView === 'day' ? [] : rangeDays.map((d, i) => {
     const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
     return { day: d, items: its, ...dayLoad(its, budgetMin) };
-  })), [view, rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
+  })), [dataView, rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
   const byDay = useMemo(() => new Map(perDay.map(d => [d.day, d])), [perDay]);
   const hoursFrom = Math.floor(workdayStart / 60);
   const hoursTo = Math.min(24, Math.ceil(workdayEnd / 60));
 
-  const titleParts = viewTitle(view, selected, tz);
+  const titleParts = viewTitle(dataView, selected, tz);
   const selWall = toWall(selected, tz);
-  const viewLabel = view === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === view)!.label;
+  const viewLabel = dataView === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === dataView)!.label;
   const busyDays = grid ? perDay.filter((d, i) => grid.weeks.flat()[i]!.inMonth && d.ratio >= BUSY_RATIO).length : 0;
-  const summary = view === 'month'
+  const summary = dataView === 'month'
     ? `${busyDays} busy day${busyDays === 1 ? '' : 's'}`
-    : `${formatDuration(Math.round(view === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
+    : `${formatDuration(Math.round(dataView === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
   const hints = useMemo(() => ({
     day: `${WEEKDAY_SHORT[selWall.weekday]} ${selWall.day}`,
     three: `${viewTitle('three', selected, tz).big} ${viewTitle('three', selected, tz).small}`,
@@ -232,15 +234,15 @@ export function DayPage({ active }: { active: boolean }) {
   );
 
   // On its side the Week view gets its own wide layout; every other view stays portrait.
-  if (view === 'week' && landscape && perDay.length) {
+  if (landscape && perDay.length) {
     const worst = perDay.reduce((a, b) => (b.ratio > a.ratio ? b : a), perDay[0]!);
     return (
       <View style={styles.screen}>
           <WeekLandscape data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
           viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={worst.ratio > 1 ? `${WEEKDAY_SHORT[toWall(worst.day, tz).weekday]} is over capacity` : null}
-          onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
+          onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected('week', selected, -1, tz))} onNext={() => selectDay(shiftSelected('week', selected, 1, tz))}
           onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} onOpenDay={openDay} />
-        {menuOpen && <ViewMenu top={insets.top + 56} value={view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
+        {menuOpen && <ViewMenu top={insets.top + 56} value={dataView} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
       </View>
     );
   }

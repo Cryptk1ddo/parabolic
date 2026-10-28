@@ -32,10 +32,11 @@ export function MainPager() {
   const start = useSharedValue(0);
   const [page, setPage] = useState<number>(PAGE.home);
   const collapse = useSharedValue(0);
+  const weekLock = useSharedValue(0); // 1 while a finger is on the calendar card
+  const ignore = useSharedValue(0); // the current pager drag began on the card
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
   const path = usePathname();
-  const weekView = useStore(s => s.timelineView === 'week');
 
   const goTo = (n: number) => {
     pos.set(withSpring(n, spring.settle));
@@ -43,8 +44,8 @@ export function MainPager() {
     setPage(n);
   };
 
-  // Landscape is allowed only on the Timeline's Week view, and only while nothing is pushed over it.
-  useOrientationPolicy(path === '/' && page === PAGE.timeline && weekView);
+  // Landscape is allowed only on the Timeline, and only while nothing is pushed over it. It shows the week.
+  useOrientationPolicy(path === '/' && page === PAGE.timeline);
 
   const pan = usePanGesture({
     enabled: !landscape,
@@ -52,10 +53,12 @@ export function MainPager() {
     failOffsetY: [-10, 10],
     onActivate: () => {
       'worklet';
+      ignore.set(weekLock.get());
       start.value = pos.value;
     },
     onUpdate: e => {
       'worklet';
+      if (ignore.get()) return;
       let v = start.value - e.translationX / W;
       if (v < 0) v *= 0.3;
       if (v > 2) v = 2 + (v - 2) * 0.3;
@@ -63,6 +66,7 @@ export function MainPager() {
     },
     onDeactivate: e => {
       'worklet';
+      if (ignore.get()) { ignore.set(0); return; }
       let n = Math.max(0, Math.min(2, Math.round(pos.value)));
       // A flick moves one page from where the drag began, never two.
       if (e.velocityX < -450) n = Math.min(2, Math.floor(start.value) + 1);
@@ -114,7 +118,7 @@ export function MainPager() {
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.track, { width: W * 3 }, track]}>
             <Animated.View style={[{ width: W }, insightsPage]}><InsightsPage pos={pos} /></Animated.View>
-            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} onPage={goTo} /></Animated.View>
+            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} onPage={goTo} /></Animated.View>
             <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} /></Animated.View>
           </Animated.View>
         </GestureDetector>

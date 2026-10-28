@@ -27,7 +27,7 @@ import { useStore } from '@/state/store';
 const WEATHER = { temperature: 12, place: 'Rome' };
 
 /** The day's brief: the middle page of the main pager. */
-export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; onPage(n: number): void }) {
+export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<number>; lock: SharedValue<number>; onPage(n: number): void }) {
   const insets = useSafeAreaInsets();
   const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
@@ -71,7 +71,7 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
         </View>
 
         <View style={{ marginTop: home.layout.headerToCard }}>
-          <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} />
+          <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} lock={lock} />
         </View>
 
         <View style={styles.weather} accessibilityLabel={`${WEATHER.temperature} degrees in ${WEATHER.place}`}>

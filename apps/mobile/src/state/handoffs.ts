@@ -27,3 +27,13 @@ export const useHandoffs = create<HandoffStore>(set => ({
   save: h => set(s => ({ handoffs: [h, ...s.handoffs.filter(x => x.id !== h.id)] })),
   remove: id => set(s => ({ handoffs: s.handoffs.filter(h => h.id !== id) })),
 }));
+
+export type AssistantId = 'claude' | 'chatgpt' | 'grok';
+export const ASSISTANTS: { id: AssistantId; name: string }[] = [
+  { id: 'claude', name: 'Claude Duet' },
+  { id: 'chatgpt', name: 'ChatGPT Dots' },
+  { id: 'grok', name: 'Grok Bot' },
+];
+
+/** Which assistant the Delegate screen speaks to. Choosing one connects nothing: no provider exists yet. */
+export const useAssistant = create<{ id: AssistantId; set(id: AssistantId): void }>(set => ({ id: 'grok', set: id => set({ id }) }));

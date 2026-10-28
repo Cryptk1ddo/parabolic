@@ -5,6 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { HIT, color, radius, space } from './tokens';
 import { paper } from './paper-tokens';
 import { haptic, spring } from './motion';
+import { Press } from '@/components/press';
 
 /* ---------- Text ---------- */
 
@@ -55,6 +56,9 @@ const PATHS: Record<string, string> = {
   chat: 'M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 0 1 4 12.5z',
   tasks: 'M10 7h10M10 12h10M10 17h10M4 7.5l1.3 1.3L8 6M4 12.5l1.3 1.3L8 11M4 17.5l1.3 1.3L8 16',
   make: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3',
+  mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3',
+  waves: 'M5 10v4M8.5 7v10M12 4.5v15M15.5 8v8M19 10.5v3',
+  more2: 'M6 12h.01M12 12h.01M18 12h.01',
   info: 'M12 11v5.5M12 7.8v.2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z',
 };
 
@@ -76,7 +80,7 @@ export function Button({
   const primary = kind === 'primary';
   const fg = primary ? color.emberInk : kind === 'danger' ? color.danger : color.text;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
@@ -85,28 +89,26 @@ export function Button({
         else haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [
+      style={[
         styles.btn,
         compact && styles.btnCompact,
         primary && styles.btnPrimary,
         kind === 'secondary' && styles.btnSecondary,
         kind === 'danger' && styles.btnDanger,
-        pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
         disabled && { opacity: 0.5 },
         style,
       ]}>
       {icon && <Icon n={icon} s={15} c={fg} w={2} />}
       <Text style={[styles.btnLabel, primary && styles.btnLabelPrimary, { color: fg }, compact && { fontSize: 13 }]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 export function IconButton({ icon, label, onPress, size = 18, tint = color.textSecondary }: { icon: string; label: string; onPress: () => void; size?: number; tint?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={() => { haptic.tap(); onPress(); }}
-      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: color.raised }]}>
+    <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={() => { haptic.tap(); onPress(); }} style={styles.iconBtn}>
       <Icon n={icon} s={size} c={tint} />
-    </Pressable>
+    </Press>
   );
 }
 

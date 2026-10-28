@@ -1,8 +1,9 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { WEEKDAY_SHORT, monthGrid, rowOf, startOfDay, type DayCell, type Instant } from '@parabolic/shared';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { GestureDetector, useCompetingGestures, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { WEEKDAY_SHORT, addDays, addMonths, monthGrid, rowOf, startOfDay, type DayCell, type Instant } from '@parabolic/shared';
 import { home } from '@/design/home-tokens';
 import { haptic, spring } from '@/design/motion';
 
@@ -18,12 +19,14 @@ export interface CalendarWidgetProps {
   collapse: SharedValue<number>;
   /** Planned work against each day's budget (ratio; above 1 is over capacity), drawn as the bar under each date. */
   loads: Map<Instant, number>;
+  /** Set to 1 while a finger is down on this card, so the page pager leaves its sideways swipe to the card. */
+  lock: SharedValue<number>;
 }
 
 /**
- * Vertical drags collapse the month into the selected week and back. The pan fails on
- * horizontal movement, so sideways swipes go to the screen pager. Taps on days pass
- * through because the pan needs 10 pt of vertical travel to activate.
+ * Vertical drags collapse the month into the selected week and back; sideways drags slide to the next or
+ * previous week (month, when expanded). Taps on days pass through because each pan needs travel to activate.
+ * While a finger is down here the page pager stays out of the way (`lock`).
  */
 export function CalendarWidget(p: CalendarWidgetProps) {
   const grid = useMemo(() => monthGrid(p.selected, p.timeZone), [p.selected, p.timeZone]);
@@ -60,8 +63,45 @@ export function CalendarWidget(p: CalendarWidgetProps) {
     },
   });
 
+  // Sideways: the week (or the month, when expanded) slides with the finger and the next one follows.
+  const { width: W } = useWindowDimensions();
+  const slide = useSharedValue(0);
+  const change = (dir: 1 | -1) => {
+    haptic.tick();
+    p.onSelect(p.collapse.get() > 0.5 ? addDays(p.selected, dir * 7, p.timeZone) : addMonths(p.selected, dir, p.timeZone));
+  };
+  const swipe = usePanGesture({
+    activeOffsetX: [-14, 14],
+    failOffsetY: [-10, 10],
+    onBegin: () => {
+      'worklet';
+      p.lock.set(1);
+    },
+    onUpdate: e => {
+      'worklet';
+      slide.set(e.translationX);
+    },
+    onDeactivate: e => {
+      'worklet';
+      const go = Math.abs(e.translationX) > W * 0.22 || Math.abs(e.velocityX) > 450;
+      if (!go) { slide.set(withSpring(0, spring.settle)); return; }
+      const dir = (e.translationX + e.velocityX * 0.1 < 0 ? 1 : -1) as 1 | -1; // dragging left shows the next week
+      slide.set(withTiming(-dir * W, { duration: 130 }, done => {
+        if (!done) return;
+        scheduleOnRN(change, dir);
+        slide.set(dir * W);
+        slide.set(withSpring(0, spring.settle));
+      }));
+    },
+    onFinalize: () => {
+      'worklet';
+      p.lock.set(0);
+    },
+  });
+  const gesture = useCompetingGestures(pan, swipe);
+
   const cardStyle = useAnimatedStyle(() => ({ height: interpolate(p.collapse.value, [0, 1], [full, compact]) }), [full, compact]);
-  const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -selRow * L.row * Math.max(0, Math.min(1, p.collapse.value)) }] }), [selRow]);
+  const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.get() }, { translateY: -selRow * L.row * Math.max(0, Math.min(1, p.collapse.value)) }] }), [selRow]);
 
   const today0 = startOfDay(p.today, p.timeZone);
   const sel0 = startOfDay(p.selected, p.timeZone);
@@ -73,7 +113,7 @@ export function CalendarWidget(p: CalendarWidgetProps) {
 
   return (
     <View>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <Animated.View style={[styles.card, cardStyle]} accessibilityLabel="Calendar">
           <Animated.View style={gridStyle}>
             {grid.weeks.map((week, r) => (

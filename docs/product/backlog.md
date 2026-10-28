@@ -109,3 +109,11 @@ A new pushed screen, opened by a fourth card in the FAB menu. Three tabs behind 
 - **Make**: ask for a finished piece of work (week summary, plan for tomorrow); the request is saved until an assistant is connected.
 
 Nothing is sent anywhere: there is no provider, key, network call or consent flow in this change, and `state/delegate.ts` reads no health data. Handoffs live in memory (`state/handoffs.ts`) like the rest of the demo state. The pure rules (`delegability`, `morningBrief`, `suggestions`) are tested. **Still needs a human decision before an assistant can be connected** (AGENTS.md: contracts, consent and anything that sends data off the device): which providers, an ADR for sending task content to a third party (consent, key storage, what is logged), and whether meals may be logged at all (the refuel check in the Paper design is not built for that reason). Needs a visual check on a physical Android device.
+
+## PAR-043 Delegate header, voice buttons, press response, week on rotation, swipeable week
+
+- Delegate Chat: header with back, assistant-name pill with provider dropdown (Claude Duet / ChatGPT Dots / Grok Bot, all "not connected"), and a "···" button; composer has dictation (mic) and voice (waveform) buttons. Mic and waveform only show a notice: real dictation/voice needs a provider or a native module (new dependency, human review).
+- `Press`: one spring scale on press-in/out (spring.snappy), used by Button, IconButton and the Delegate controls. Wider adoption is a follow-up.
+- Timeline: rotating the phone shows the Week layout from any view.
+- Home: the calendar card swipes sideways to the previous/next week (month when expanded). While a finger is on the card the page pager ignores that drag.
+- Device check still needed (Android): swipe-vs-pager arbitration, rotation, press response.
