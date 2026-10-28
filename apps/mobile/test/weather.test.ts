@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR, fromWall } from '@parabolic/shared';
 import { parseForecast, parsePlaces } from '../src/weather/open-meteo';
-import { conditionOf, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
+import { conditionOf, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
 import { createWeatherStore } from '../src/state/weather';
 import type { Forecast, HourForecast, Place, WeatherProvider } from '../src/weather/types';
 
@@ -50,6 +50,12 @@ describe('rain', () => {
   it('words the umbrella line for coming and current rain', () => {
     expect(umbrellaText({ start: at(17), end: at(20), raining: false }, TZ)).toEqual({ title: 'Take an umbrella', detail: 'rain is forecast from 17:00 to 20:00' });
     expect(umbrellaText({ start: at(17), end: at(20), raining: true }, TZ).detail).toBe('it is raining until 20:00');
+  });
+
+  it('clips rain windows to a day and, for today, to what is still to come', () => {
+    const w = [{ start: at(-2), end: at(1) }, { start: at(17), end: at(20) }, { start: at(23), end: at(27) }];
+    expect(rainOnDay(w, at(0), at(24))).toEqual([{ start: at(0), end: at(1) }, { start: at(17), end: at(20) }, { start: at(23), end: at(24) }]);
+    expect(rainOnDay(w, at(0), at(24), at(18))).toEqual([{ start: at(18), end: at(20) }, { start: at(23), end: at(24) }]);
   });
 
   it('maps weather codes to the three pictures', () => {

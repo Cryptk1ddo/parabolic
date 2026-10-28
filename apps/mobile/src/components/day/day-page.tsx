@@ -12,12 +12,15 @@ import {
 } from '@parabolic/shared';
 import { slotAt, type EnergyMarker, type PlanBlock } from '@parabolic/scheduler';
 import { SunGlyph } from '@/components/home/glyphs';
+import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 import { useDayBudget, useDayPlan, useEngineInput, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
-import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
+import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
+import { useWeather } from '@/state/weather';
+import { rainOnDay, rainWindows } from '@/weather/rain';
 import { PAGE } from '@/components/pages';
 import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
 import { EnergyGutter } from './energy-gutter';
@@ -39,6 +42,8 @@ const clock12 = (t: Instant, tz: string) => {
   const w = toWall(t, tz);
   return `${w.hour % 12 || 12}:${String(w.minute).padStart(2, '0')}`;
 };
+
+const clock24 = (t: Instant, tz: string) => { const w = toWall(t, tz); return `${String(w.hour).padStart(2, '0')}:${String(w.minute).padStart(2, '0')}`; };
 
 type Item = DayItem;
 
@@ -67,6 +72,13 @@ export function DayPage({ active }: { active: boolean }) {
   const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
 
   const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
+
+  // Rain from the forecast, as a band over the hours it is expected, with a label where it does not cover a block.
+  const forecast = useWeather(s => s.forecast);
+  const rainBands = useMemo(() => (forecast ? rainOnDay(rainWindows(forecast.hours), d0, d1, isToday ? now : d0) : []).map(w => {
+    const chipAt = freeSpot(items, w.start, w.end, 34 / ppm);
+    return { ...w, chipAt, label: `Rain ${clock24(w.start, tz)} to ${clock24(w.end, tz)}` };
+  }), [forecast, d0, d1, isToday, now, items, ppm, tz]);
 
   const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
 
@@ -211,6 +223,7 @@ export function DayPage({ active }: { active: boolean }) {
             </Pressable>
           )}
 
+          {rainBands.map(r => <RainBand key={r.start} top={yOf(r.start)} height={((r.end - r.start) / MINUTE) * ppm} label={r.label} chipTop={r.chipAt != null ? yOf(r.chipAt) - yOf(r.start) : null} />)}
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * ppm)} />)}
           <View pointerEvents="box-none" style={styles.lanes}>
             {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={dragCtl} onDrop={dropTask} />)}
@@ -405,6 +418,21 @@ function Buffer({ top, height }: { top: number; height: number }) {
   );
 }
 
+/** Expected rain: a soft band over the hours, a line in the gutter, and a label where it fits between blocks. It never takes a touch. */
+function RainBand({ top, height, label, chipTop }: { top: number; height: number; label: string; chipTop: number | null }) {
+  return (
+    <View pointerEvents="none" style={[styles.rain, { top, height }]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
+      <View style={styles.rainLine} />
+      {chipTop != null && (
+        <View style={[styles.rainChip, { top: chipTop }]}>
+          <Icon n="umbrella" s={15} c={paper.color.accentIndigo} w={1.8} />
+          <Text style={styles.rainChipText} numberOfLines={1}>{label} · take an umbrella</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** A solid dot in the gutter, on the energy line. Tap for what it is; it never covers a block. */
 function MarkerDot({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: string }) {
   const c = day.chip[marker.kind];
@@ -446,6 +474,10 @@ const styles = StyleSheet.create({
   sun: { position: 'absolute', left: 0, width: L.gutter, overflow: 'hidden', borderRadius: L.gutter / 2, alignItems: 'center', justifyContent: 'flex-end' },
   sunIcon: { marginBottom: 7 },
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
+  rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 14, backgroundColor: paper.color.accentIndigo + '1F' },
+  rainLine: { position: 'absolute', left: -(L.blockLeft - 8) + 2, top: 0, bottom: 0, width: 3, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.tileMoved },
+  rainChipText: { color: paper.color.accentIndigo, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   frame: { position: 'absolute' },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },
   pastVeil: { backgroundColor: paper.color.bg, opacity: 0.45, borderRadius: L.blockRadius },

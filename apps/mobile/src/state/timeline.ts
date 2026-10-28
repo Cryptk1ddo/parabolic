@@ -132,3 +132,13 @@ export function layoutLanes(items: DayItem[], minMin = 0): Map<string, { lane: n
   flush();
   return out;
 }
+
+/**
+ * The earliest start inside [from, to] where something `durationMin` long fits without touching any item, or null.
+ * Used to put a label inside a band without covering a block.
+ */
+export function freeSpot(items: { start: Instant; end: Instant }[], from: Instant, to: Instant, durationMin: number): Instant | null {
+  const dur = durationMin * MINUTE;
+  const starts = [from, ...items.map(i => i.end).filter(e => e > from && e < to)].sort((a, b) => a - b);
+  return starts.find(c => c + dur <= to && !items.some(i => i.start < c + dur && i.end > c)) ?? null;
+}

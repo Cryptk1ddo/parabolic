@@ -39,3 +39,9 @@ export function umbrellaText(r: { start: Instant; end: Instant; raining: boolean
     ? { title: 'Take an umbrella', detail: `it is raining until ${formatHM(r.end, tz)}` }
     : { title: 'Take an umbrella', detail: `rain is forecast from ${formatHM(r.start, tz)} to ${formatHM(r.end, tz)}` };
 }
+
+/** The rain windows that fall on one local day, clipped to it and (for today) to what is still to come. */
+export function rainOnDay(windows: RainWindow[], d0: Instant, d1: Instant, from: Instant = d0): RainWindow[] {
+  const lo = Math.max(d0, from);
+  return windows.filter(w => w.end > lo && w.start < d1).map(w => ({ start: Math.max(w.start, lo), end: Math.min(w.end, d1) }));
+}

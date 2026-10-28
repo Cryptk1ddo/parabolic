@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { buildDayItems, dayLoad, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
+import { buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -119,5 +119,24 @@ describe('lanes', () => {
     const next = item('n', 9, 10, 10, 0);
     expect(layoutLanes([tiny, next]).get('n')!.lanes).toBe(1);
     expect(layoutLanes([tiny, next], 20).get('n')).toEqual({ lane: 1, lanes: 2 });
+  });
+});
+
+describe('freeSpot', () => {
+  const T = (h: number, m = 0) => fromWall(2026, 10, 20, h, m, ROME);
+  const item = (a: number, b: number) => ({ start: T(a), end: T(b) });
+
+  it('starts at the beginning of the band when nothing is there', () => {
+    expect(freeSpot([], T(17), T(20), 30)).toBe(T(17));
+  });
+
+  it('moves past blocks to the first gap that fits', () => {
+    expect(freeSpot([item(17, 18), item(18, 19)], T(17), T(20), 30)).toBe(T(19));
+    expect(freeSpot([item(17, 18)], T(17), T(20), 30)).toBe(T(18));
+  });
+
+  it('returns null when every gap is too small or the band is covered', () => {
+    expect(freeSpot([item(17, 20)], T(17), T(20), 30)).toBeNull();
+    expect(freeSpot([item(17, 19)], T(17), T(19, 20), 30)).toBeNull();
   });
 });
