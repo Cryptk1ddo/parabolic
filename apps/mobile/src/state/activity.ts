@@ -2,13 +2,15 @@
  * What happened today, newest first, for the Home activity stack. Built only from
  * things the app has actually recorded; nothing is invented.
  */
-import { dayDiff, formatHM, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { dayDiff, formatHM, type FixedEvent, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming';
   title: string;
   detail: string;
+  /** A second, quieter line (the upcoming event's source). */
+  sub?: string;
   at: Instant;
 }
 
@@ -18,6 +20,8 @@ export function buildActivity(a: {
   now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; recs: Recommendation[]; pending: Recommendation[];
   /** An umbrella line from the forecast, when rain is coming today. It reads first because it is about now. */
   rain?: { title: string; detail: string };
+  /** Fixed events; the next one still to come today ends the list, faded, as in Home v2. */
+  events?: FixedEvent[];
 }): ActivityItem[] {
   const { now, tz, tasks, sessions, recs, pending, rain } = a;
   const today = (t: Instant | undefined) => t != null && dayDiff(now, t, tz) === 0 && t <= now + 60_000;
@@ -43,5 +47,11 @@ export function buildActivity(a: {
     if (t.status === 'done' && today(t.completedAt)) out.push({ id: `d:${t.id}`, kind: 'done', title: t.title, detail: 'completed', at: t.completedAt! });
     else if (today(t.createdAt) && (t.id.startsWith('c') || t.id.startsWith('onb-'))) out.push({ id: `a:${t.id}`, kind: 'added', title: t.title, detail: t.scheduledAt != null ? `added at ${formatHM(t.scheduledAt, tz)}` : 'added to your queue', at: t.createdAt });
   }
-  return out.sort((x, y) => y.at - x.at).slice(0, ACTIVITY_LIMIT);
+  const next = (a.events ?? []).filter(e => e.start > now && dayDiff(now, e.start, tz) === 0).sort((x, y) => x.start - y.start)[0];
+  const upcoming: ActivityItem[] = next ? [{
+    id: `u:${next.id}`, kind: 'upcoming', title: next.title, at: 0,
+    detail: next.start - now < 60 * 60_000 ? `in ${Math.max(1, Math.round((next.start - now) / 60_000))} min` : `at ${formatHM(next.start, tz)}`,
+    sub: next.source === 'device_calendar' ? 'Fixed event from your calendar' : 'Fixed event',
+  }] : [];
+  return [...out.sort((x, y) => y.at - x.at).slice(0, ACTIVITY_LIMIT - upcoming.length), ...upcoming];
 }

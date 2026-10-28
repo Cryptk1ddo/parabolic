@@ -52,4 +52,13 @@ describe('buildActivity', () => {
     expect(items).toHaveLength(ACTIVITY_LIMIT);
     expect(items[0]).toMatchObject({ kind: 'rain', title: 'Take an umbrella' });
   });
+
+  it('ends the list with the next fixed event still to come today, and leaves yesterday and the past out', () => {
+    const ev = (id: string, startMin: number, source: 'device_calendar' | 'parabolic' = 'device_calendar') => ({ id, title: id, start: NOW + startMin * MINUTE, end: NOW + (startMin + 20) * MINUTE, source, kind: 'meeting' as const });
+    const tasks = ['a', 'b', 'c'].map((id, i) => task(id, { status: 'done', completedAt: NOW - (i + 1) * MINUTE }));
+    const items = buildActivity({ ...base, tasks, events: [ev('Later', 200), ev('Standup', 14), ev('Past', -30), ev('Tomorrow', 24 * 60 + 5)] });
+    expect(items).toHaveLength(ACTIVITY_LIMIT);
+    expect(items[items.length - 1]).toMatchObject({ kind: 'upcoming', title: 'Standup', detail: 'in 14 min', sub: 'Fixed event from your calendar' });
+    expect(buildActivity({ ...base, events: [ev('Later', 200)] })[0]).toMatchObject({ kind: 'upcoming', detail: expect.stringMatching(/^at \d\d:\d\d$/) });
+  });
 });

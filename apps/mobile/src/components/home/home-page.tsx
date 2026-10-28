@@ -13,10 +13,8 @@ import { GlowBackground, type Tone } from './glow-background';
 import { CloudGlyph, LocationGlyph, MoonGlyph, RainGlyph, SunGlyph } from './glyphs';
 import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
-import { ActivityStack, OpenActivity, StateChips } from './activity';
-import { EveningCard } from './evening';
+import { ActivityStack, OpenActivity } from './activity';
 import { TodayPage, YesterdayPage, useEdgeScroll, type Edge } from './vertical-pages';
-import { useEveningSummary } from '@/state/evening';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -48,9 +46,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   }, [forecast, now, tz]);
   const loads = useDayLoads(selected, tz);
   const pending = usePendingAdjustments();
-  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain }), [now, tz, tasks, sessions, recs, pending, rain]);
+  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events }), [now, tz, tasks, sessions, recs, pending, rain, events]);
   const ranking = useRanking();
-  const evening = useEveningSummary();
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
   // The vertical pager: Yesterday above, Home, Today below. A drag is the pager's only at an edge of the page's own scroll.
@@ -122,7 +119,6 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
   const m = minuteOfDay(now, tz);
-  const isEvening = m >= 18 * 60;
   const night = m >= 20 * 60 || m < 6 * 60;
   // Low capacity turns the aurora to dusk; otherwise it follows the hour.
   const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
@@ -137,7 +133,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
       <GlowBackground tone={tone} />
       <Animated.ScrollView {...homeScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
-          <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); onPage(PAGE.insights); }} />
+          <CapacityGauge value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
             onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }} style={styles.date}>
             <Text style={[home.type.date, { color: home.color.textDate, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
@@ -161,19 +157,13 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
         </View>
 
         <View style={styles.below}>
-          {!isEvening && <StateChips recovery={ranking.capacity.recovery} subjective={ranking.capacity.subjective} readiness={ranking.capacity.readiness} />}
           <ActivityStack items={activity} />
-          {isEvening
-            ? <EveningCard s={evening} onTomorrow={() => { selectDay(evening.tomorrow); onPage(PAGE.timeline); }} />
-            : <OpenActivity />}
+          <OpenActivity />
         </View>
       </Animated.ScrollView>
 
       <Animated.View pointerEvents={stuck ? 'auto' : 'none'} style={[styles.sticky, { paddingTop: insets.top + 8 }, sticky]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(ranking.capacity.value)} of 100. Open insights.`} hitSlop={6}
-          onPress={() => { haptic.tap(); onPage(PAGE.insights); }} style={styles.miniGauge}>
-          <Text style={styles.miniGaugeText}>{Math.round(ranking.capacity.value)}</Text>
-        </Pressable>
+        <CapacityGauge size={34} value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
         <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate}
           onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }}>
           <Text style={styles.stickyDay}>{w.day}</Text>
@@ -240,8 +230,6 @@ const styles = StyleSheet.create({
     position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: home.layout.sideInset, paddingBottom: 12,
     backgroundColor: paper.color.bgFade, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: home.color.hairline,
   },
-  miniGauge: { width: 32, height: 32, borderRadius: 16, backgroundColor: paper.color.surfaceBadge, alignItems: 'center', justifyContent: 'center' },
-  miniGaugeText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   stickyDate: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   stickyDay: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
   stickyMonth: { color: paper.color.textSecondary, fontSize: 16, fontWeight: '700' },

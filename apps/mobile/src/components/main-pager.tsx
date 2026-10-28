@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View, useWindowDimensions, type HostInstance } from 'react-native';
-import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { router, usePathname } from 'expo-router';
@@ -11,7 +11,6 @@ import { HomePage } from './home/home-page';
 import { InsightsPage } from './insights-page';
 import { PAGE } from './pages';
 import { PagerIndicator } from './pager-indicator';
-import { Icon } from '@/design/primitives';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
@@ -99,20 +98,15 @@ export function MainPager() {
   const insightsPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.insights, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
-  // FAB glow: blooms with the week view on Home, a steady soft glow on Day.
-  const glow = useDerivedValue(() => {
-    const away = Math.min(1, Math.abs(pos.value - 1));
-    return Math.max(0, Math.min(1, collapse.value)) * (1 - away) + 0.55 * away;
-  });
-
   const actions: FabAction[] = [
-    { key: 'task', title: 'Add a task', subtitle: 'Type it; Parabolic finds the time', icon: <Icon n="plus" s={18} />, onPress: () => router.push('/capture') },
+    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', tone: { bg: paper.color.tileAdded, fg: paper.color.path }, onPress: () => router.push('/capture') },
+    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', tone: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo }, onPress: () => router.push('/event') },
     {
-      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: <Icon n="play" s={16} />,
+      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play', tone: { bg: paper.color.tileAdded, fg: paper.color.accentCyan },
       onPress: () => (top ? router.push(`/focus/${top.task.id}`) : router.push('/feed')),
     },
-    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy and calendar', icon: <Icon n="layers" s={18} />, onPress: () => router.push('/feed') },
-    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: <Icon n="send" s={18} />, onPress: () => router.push('/delegate') },
+    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', tone: { bg: paper.color.tileNeeds, fg: paper.color.accentYellow }, onPress: () => router.push('/feed') },
+    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', tone: { bg: '#2A1F4A', fg: paper.color.accentViolet }, onPress: () => router.push('/delegate') },
   ];
 
   return (
@@ -127,7 +121,7 @@ export function MainPager() {
         </GestureDetector>
       </BlurTargetView>
       {!landscape && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
-      <FabMenu actions={actions} glow={glow} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined} />
+      <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined} />
     </View>
   );
 }

@@ -65,7 +65,7 @@ export const home = {
     dotsToWeather: 30, // 450 → 483 (render-calibrated)
     weatherIcon: 35,
     weatherToGreeting: 27, // icon bottom 518 → greeting cap top ≈ 545
-    fab: 48,
+    fab: 52, // gradient circle; the panel it opens into grows from it (Paper: Round 4)
     fabRight: 25,
     fabBottom: 50, // from the screen's bottom edge
   },

@@ -1,37 +1,39 @@
-import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type HostInstance } from 'react-native';
-import Animated, {
-  interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming,
-  type SharedValue, type DerivedValue,
-} from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { BlurView } from 'expo-blur';
+import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
-import { MORPH_STAGGER_MS, haptic, spring } from '@/design/motion';
+import { Icon } from '@/design/primitives';
+import { haptic, spring } from '@/design/motion';
 import { CaptureButton } from './home/capture-button';
 
 export interface FabAction {
   key: string;
   title: string;
   subtitle: string;
-  icon: ReactNode;
+  /** Icon name from the app's icon set, and the tile colours it sits on. */
+  icon: string;
+  tone: { bg: string; fg: string };
   onPress(): void;
 }
 
-const GAP = 8; // between sub-modals, and between the first one and the FAB
-const CARD_H = 64;
-const SIDE = 16;
-const CARD_RADIUS = 22;
-const CARD_BG = paper.color.menu;
+const ROW_H = 56;
+const PAD = 12;
+const PANEL_W = 270;
+const PANEL_RADIUS = 30;
+const OPEN_MS = 450;
+const CLOSE_MS = 240;
 
 /**
- * Floating action button with three sub-modals. Opening blurs everything behind,
- * then each sub-modal morphs out of the FAB's circle into its card, bottom one first,
- * 8 pt apart. Closing reverses it: top one first, all folding back into the FAB.
+ * Quick actions. The gradient circle grows into one panel anchored to the same corner; the plus becomes the close
+ * button where the circle sat, the rows rise in from the bottom, and everything behind blurs. Closing plays it back.
+ * (Paper: "Round 4 / FAB open" and its motion notes.)
  */
-export function FabMenu({ actions, glow, blurTarget, inset }: {
-  actions: FabAction[]; glow: SharedValue<number> | DerivedValue<number>; blurTarget?: RefObject<HostInstance | null>;
+export function FabMenu({ actions, blurTarget, inset }: {
+  actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
   /** Distance from the right and bottom edges; the portrait default is 25 and 50. Landscape sits closer to the corner. */
   inset?: { right: number; bottom: number };
 }) {
@@ -39,34 +41,31 @@ export function FabMenu({ actions, glow, blurTarget, inset }: {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const backdrop = useSharedValue(0);
-  const p0 = useSharedValue(0);
-  const p1 = useSharedValue(0);
-  const p2 = useSharedValue(0);
-  const p3 = useSharedValue(0);
-  const progress = [p0, p1, p2, p3];
+  const grow = useSharedValue(0); // the circle becoming the panel
+  const rows = useSharedValue(0); // 0..1, the rows' own timeline
 
   const fab = home.layout.fab;
+  const n = actions.length;
   const fabLeft = W - (inset?.right ?? home.layout.fabRight) - fab;
   const fabTop = H - (inset?.bottom ?? home.layout.fabBottom) - fab;
+  const panelH = PAD + n * ROW_H + 8 + fab + PAD;
+  const panelRight = fabLeft + fab + PAD;
+  const panel = { left: panelRight - PANEL_W, top: fabTop + fab + PAD - panelH };
 
   const show = () => {
     setMounted(true);
     setOpen(true);
     haptic.firm();
-    backdrop.set(withTiming(1, { duration: 220 }));
-    progress.forEach((p, i) => p.set(withDelay(i * MORPH_STAGGER_MS, withSpring(1, spring.morph))));
+    backdrop.set(withTiming(1, { duration: 220, reduceMotion: ReduceMotion.System }));
+    grow.set(withSpring(1, spring.morph));
+    rows.set(withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
   };
   const hide = (after?: () => void) => {
     setOpen(false);
     haptic.tap();
-    const n = progress.length;
-    progress.forEach((p, i) => {
-      const delay = (n - 1 - i) * MORPH_STAGGER_MS; // top card leaves first
-      p.set(withDelay(delay, withSpring(0, { ...spring.morph, overshootClamping: true }, done => {
-        if (i === 0 && done) scheduleOnRN(setMounted, false);
-      })));
-    });
-    backdrop.set(withDelay((n - 1) * MORPH_STAGGER_MS, withTiming(0, { duration: 240 })));
+    rows.set(withTiming(0, { duration: CLOSE_MS, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.System }));
+    backdrop.set(withTiming(0, { duration: CLOSE_MS, reduceMotion: ReduceMotion.System }));
+    grow.set(withSpring(0, { ...spring.morph, overshootClamping: true }, done => { if (done) scheduleOnRN(setMounted, false); }));
     after?.();
   };
 
@@ -76,7 +75,19 @@ export function FabMenu({ actions, glow, blurTarget, inset }: {
     return () => sub.remove();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() }));
+  const shell = useAnimatedStyle(() => {
+    const g = grow.get();
+    return {
+      left: interpolate(g, [0, 1], [fabLeft, panel.left]),
+      top: interpolate(g, [0, 1], [fabTop, panel.top]),
+      width: interpolate(g, [0, 1], [fab, PANEL_W]),
+      height: interpolate(g, [0, 1], [fab, panelH]),
+      borderRadius: interpolate(g, [0, 1], [fab / 2, PANEL_RADIUS], 'clamp'),
+      backgroundColor: interpolateColor(Math.min(1, Math.max(0, g)), [0, 0.4], [home.color.fabCool, paper.color.menu]),
+      opacity: interpolate(g, [0, 0.05], [0, 1], 'clamp'),
+    };
+  });
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -90,64 +101,48 @@ export function FabMenu({ actions, glow, blurTarget, inset }: {
         </Animated.View>
       )}
 
-      {mounted && actions.slice(0, 4).map((a, i) => (
-        <MorphCard key={a.key} action={a} progress={progress[i]!} from={{ left: fabLeft, top: fabTop, size: fab }}
-          to={{ left: SIDE, top: fabTop - GAP - (i + 1) * CARD_H - i * GAP, width: W - SIDE * 2, height: CARD_H }}
-          onPress={() => hide(a.onPress)} />
-      ))}
+      {mounted && (
+        <Animated.View style={[styles.panel, shell]} accessibilityViewIsModal>
+          {actions.map((a, i) => <ActionRow key={a.key} action={a} rows={rows} order={n - 1 - i} top={PAD + i * ROW_H} first={i === 0} onPress={() => hide(a.onPress)} />)}
+        </Animated.View>
+      )}
 
       <View style={{ position: 'absolute', left: fabLeft, top: fabTop }}>
-        <CaptureButton glow={glow} rotate={p0} label={open ? 'Close menu' : 'Open quick actions'} onPress={() => (open ? hide() : show())} />
+        <CaptureButton rotate={grow} label={open ? 'Close quick actions' : 'Open quick actions'} onPress={() => (open ? hide() : show())} />
       </View>
     </View>
   );
 }
 
-function MorphCard({ action, progress, from, to, onPress }: {
-  action: FabAction; progress: SharedValue<number>;
-  from: { left: number; top: number; size: number };
-  to: { left: number; top: number; width: number; height: number };
-  onPress(): void;
-}) {
-  const shell = useAnimatedStyle(() => {
-    const p = progress.value;
-    return {
-      left: interpolate(p, [0, 1], [from.left, to.left]),
-      top: interpolate(p, [0, 1], [from.top, to.top]),
-      width: interpolate(p, [0, 1], [from.size, to.width]),
-      height: interpolate(p, [0, 1], [from.size, to.height]),
-      borderRadius: interpolate(p, [0, 1], [from.size / 2, CARD_RADIUS], 'clamp'),
-      backgroundColor: interpolateColor(Math.min(1, Math.max(0, p)), [0, 1], [home.color.fab, CARD_BG]),
-      opacity: interpolate(p, [0, 0.12], [0, 1], 'clamp'),
-    };
+function ActionRow({ action, rows, order, top, first, onPress }: { action: FabAction; rows: SharedValue<number>; order: number; top: number; first: boolean; onPress(): void }) {
+  // Bottom row first, 40 ms (of the 450) apart, each rising 6 pt as it fades in.
+  const start = 0.18 + order * (40 / OPEN_MS);
+  const style = useAnimatedStyle(() => {
+    const t = Math.max(0, Math.min(1, (rows.get() - start) / 0.4));
+    return { opacity: t, transform: [{ translateY: 6 * (1 - t) }] };
   });
-  const content = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.55, 1], [0, 1], 'clamp'),
-    transform: [{ translateY: interpolate(progress.value, [0.55, 1], [6, 0], 'clamp') }],
-  }));
   return (
-    <Animated.View style={[styles.card, shell]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress}
-        style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { backgroundColor: paper.color.surfaceChip }]}>
-        <Animated.View style={[styles.cardContent, content]}>
-          <View style={styles.cardIcon}>{action.icon}</View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle} numberOfLines={1}>{action.title}</Text>
-            <Text style={styles.cardSub} numberOfLines={1}>{action.subtitle}</Text>
-          </View>
-        </Animated.View>
-      </Pressable>
+    <Animated.View style={[styles.row, { top }, style]}>
+      <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress} style={[styles.rowPress, !first && styles.rowRule]}>
+        <View style={[styles.tile, { backgroundColor: action.tone.bg }]}><Icon n={action.icon} s={20} c={action.tone.fg} w={1.8} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title} numberOfLines={1}>{action.title}</Text>
+          <Text style={styles.sub} numberOfLines={1}>{action.subtitle}</Text>
+        </View>
+      </Press>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  panel: {
     position: 'absolute', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
-    shadowColor: paper.color.shadow, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10,
+    shadowColor: paper.color.shadow, shadowOpacity: 0.5, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 12,
   },
-  cardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12 },
-  cardIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
-  cardSub: { color: paper.color.textSecondary, fontSize: 13, marginTop: 2 },
+  row: { position: 'absolute', left: 14, width: PANEL_W - 28, height: ROW_H },
+  rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
+  tile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  title: { color: paper.color.textPrimary, fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  sub: { color: paper.color.textSecondary, fontSize: 12.5, lineHeight: 16 },
 });
