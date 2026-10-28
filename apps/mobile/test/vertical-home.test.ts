@@ -41,8 +41,8 @@ describe('todayAgenda', () => {
   });
 
   it('says how long an item is and what kind of time it is', () => {
-    expect(itemNote(items[1]!)).toBe('20 min · fixed');
-    expect(itemNote(items[2]!)).toBe('1h 30m · deep work');
+    expect(itemNote(items[1]!)).toBe('20 min, fixed');
+    expect(itemNote(items[2]!)).toBe('1h 30m, deep work');
   });
 });
 

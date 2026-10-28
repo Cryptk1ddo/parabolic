@@ -54,7 +54,10 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
   // The vertical pager: Yesterday above, Home, Today below. A drag is the pager's only at an edge of the page's own scroll.
-  const { height: H } = useWindowDimensions();
+  // The page's own measured height, not the window's: with a system bar the two differ and the neighbouring page would show.
+  const win = useWindowDimensions();
+  const [measured, setMeasured] = useState(0);
+  const H = measured || win.height;
   const homeEdge = useEdge();
   const todayEdge = useEdge();
   const yesterdayEdge = useEdge();
@@ -108,6 +111,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
     },
   });
   const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
+  const aboveSlot = useAnimatedStyle(() => ({ opacity: vpos.get() < 0.98 ? 1 : 0 }));
+  const belowSlot = useAnimatedStyle(() => ({ opacity: vpos.get() > 1.02 ? 1 : 0 }));
   const [stuck, setStuck] = useState(false);
   useAnimatedReaction(() => scrollY.get() > 70, (now, prev) => { if (now !== prev) scheduleOnRN(setStuck, now); });
   const sticky = useAnimatedStyle(() => ({
@@ -124,10 +129,10 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
 
   return (
     <GestureDetector gesture={vpan}>
-      <View style={styles.root}>
+      <View style={styles.root} onLayout={e => setMeasured(Math.round(e.nativeEvent.layout.height))}>
         <Animated.View style={[{ height: H * 3 }, track]}>
-          <View style={{ height: H }}>{warm && <YesterdayPage edge={yesterdayEdge} />}</View>
-          <View style={{ height: H }}>
+          <Animated.View pointerEvents="box-none" style={[{ height: H, overflow: 'hidden' }, aboveSlot]}>{warm && <YesterdayPage edge={yesterdayEdge} />}</Animated.View>
+          <View style={{ height: H, overflow: 'hidden' }}>
     <View style={styles.screen}>
       <GlowBackground tone={tone} />
       <Animated.ScrollView {...homeScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
@@ -180,7 +185,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
       </Animated.View>
     </View>
           </View>
-          <View style={{ height: H }}>{warm && <TodayPage edge={todayEdge} />}</View>
+          <Animated.View pointerEvents="box-none" style={[{ height: H, overflow: 'hidden' }, belowSlot]}>{warm && <TodayPage edge={todayEdge} />}</Animated.View>
         </Animated.View>
         <VerticalRail vpos={vpos} onGo={goV} />
       </View>

@@ -10,10 +10,10 @@ export type AgendaRow =
 
 const TONE_WORD: Record<DayItem['tone'], string> = { high: 'deep work', medium: 'focus work', low: 'light task', physical: 'movement', done: 'done' };
 
-/** The short line under an agenda item: its length, and what kind of time it is. */
+/** The end of an agenda line, after the time: its length and what kind of time it is ("20 min, fixed"). */
 export function itemNote(item: DayItem): string {
   const len = formatDuration(Math.round((item.end - item.start) / MINUTE));
-  return `${len} · ${item.fixed ? 'fixed' : TONE_WORD[item.tone]}`;
+  return `${len}, ${item.fixed ? 'fixed' : TONE_WORD[item.tone]}`;
 }
 
 /**
