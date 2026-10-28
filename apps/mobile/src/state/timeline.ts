@@ -102,3 +102,33 @@ export function dayLoad(items: DayItem[], budgetMin: number): { taskMin: number;
 }
 
 export const BUSY_RATIO = 0.85;
+
+/**
+ * Side-by-side columns for items that overlap in time, as calendar apps do, so nothing is drawn on top of
+ * anything else. Items that chain together form one cluster; inside it each item takes the first free
+ * lane and the cluster's width is split by its busiest moment. `minMin` is the shortest an item is
+ * drawn (a short block still takes room), so very short items do not hide behind their neighbours.
+ */
+export function layoutLanes(items: DayItem[], minMin = 0): Map<string, { lane: number; lanes: number }> {
+  const end = (i: DayItem) => Math.max(i.end, i.start + minMin * MINUTE);
+  const sorted = [...items].sort((a, b) => a.start - b.start || end(b) - end(a));
+  const out = new Map<string, { lane: number; lanes: number }>();
+  let cluster: { item: DayItem; lane: number }[] = [];
+  let clusterEnd = -Infinity;
+  const flush = () => {
+    const lanes = cluster.reduce((m, c) => Math.max(m, c.lane + 1), 1);
+    for (const c of cluster) out.set(c.item.id, { lane: c.lane, lanes });
+    cluster = [];
+  };
+  const laneEnds: number[] = [];
+  for (const it of sorted) {
+    if (cluster.length && it.start >= clusterEnd) { flush(); laneEnds.length = 0; clusterEnd = -Infinity; }
+    let lane = laneEnds.findIndex(e => e <= it.start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = end(it);
+    cluster.push({ item: it, lane });
+    clusterEnd = Math.max(clusterEnd, end(it));
+  }
+  flush();
+  return out;
+}

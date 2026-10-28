@@ -38,18 +38,19 @@ export const day = {
     done: ['#0E1F1C', '#112722'],
   },
   chip: {
-    inertia_end: { text: '#FFB347', border: 'rgba(255,179,71,0.32)', bg: 'rgba(48,28,0,0.62)' },
-    rise: { text: '#3DEBB0', border: 'rgba(61,235,176,0.32)', bg: 'rgba(0,34,26,0.62)' },
-    dip: { text: '#FF7D6E', border: 'rgba(255,125,110,0.32)', bg: 'rgba(40,12,10,0.62)' },
-    wind_down: { text: '#A58BFF', border: 'rgba(165,139,255,0.3)', bg: 'rgba(24,14,48,0.62)' },
+    // Solid: markers sit in the gutter beside the grid, never over a block.
+    inertia_end: { text: '#FFB347', border: '#FFB347', bg: '#2B1D07' },
+    rise: { text: '#3DEBB0', border: '#3DEBB0', bg: '#04221A' },
+    dip: { text: '#FF7D6E', border: '#FF7D6E', bg: '#2D100D' },
+    wind_down: { text: '#A58BFF', border: '#A58BFF', bg: '#180E30' },
   },
   layout: {
     perMinute: 1.51, // 90.6 pt per hour (11 AM y212 → 7 PM y936)
-    blockLeft: 58,
+    blockLeft: 64,
     blockRight: 11,
     blockRadius: 12,
     shortBlock: 30, // pt; shorter blocks use one compact line
-    hourLabelLeft: 10,
+    hourLabelLeft: 26,
     gutter: 22, // energy curve lives in x 0…22
     pillInset: 6,
     pillTop: 3,

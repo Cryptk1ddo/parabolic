@@ -56,7 +56,8 @@ export function TimelineHeader({ top, big, small, readiness, viewLabel, menuOpen
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, gap: 12, zIndex: 5 },
+  // Opaque: the grid scrolls under it, and nothing may show through.
+  wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 12, zIndex: 5, backgroundColor: paper.color.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44 },
   badge: { width: 36, height: 36, borderRadius: 18, backgroundColor: paper.color.surfaceBadge, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },

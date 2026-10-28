@@ -55,7 +55,8 @@ function Column({ data, from, to, perHour, tz, now, onHeader, detail }: {
           if (top + h < 0 || top > (to - from) * perHour) return null;
           return (
             <View key={it.id} accessibilityLabel={`${it.title}, ${it.fixed ? 'fixed' : 'flexible'}`}
-              style={[styles.blk, { top, height: h, backgroundColor: fill(it), opacity: it.past ? 0.6 : 1 }, !it.fixed && styles.blkPlanned]}>
+              style={[styles.blk, { top, height: h, backgroundColor: fill(it), }, !it.fixed && styles.blkPlanned]}>
+              {it.past && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: paper.color.bg, opacity: 0.45, borderRadius: 8 }]} />}
               {detail && h >= 22 && <Text numberOfLines={h > 44 ? 3 : 1} style={styles.blkText}>{it.title}</Text>}
             </View>
           );

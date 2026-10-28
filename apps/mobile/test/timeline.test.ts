@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { buildDayItems, dayLoad, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
+import { buildDayItems, dayLoad, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -81,5 +81,43 @@ describe('day items and load', () => {
     expect(dayLoad([mk(true, 60), mk(false, 120), mk(false, 60)], 240)).toEqual({ taskMin: 180, ratio: 0.75 });
     expect(dayLoad([mk(false, 300)], 240).ratio).toBeGreaterThan(1);
     expect(dayLoad([], 0)).toEqual({ taskMin: 0, ratio: 0 });
+  });
+});
+
+describe('lanes', () => {
+  const item = (id: string, sh: number, sm: number, eh: number, em: number): DayItem => ({
+    id, start: at(10, 28, sh) + sm * MINUTE, end: at(10, 28, eh) + em * MINUTE, title: id, tone: 'medium', icon: 'ring', fixed: false, past: false,
+  });
+
+  it('gives a lone item the full width', () => {
+    expect(layoutLanes([item('a', 9, 0, 10, 0)]).get('a')).toEqual({ lane: 0, lanes: 1 });
+  });
+
+  it('puts overlapping items side by side and splits the width by the busiest moment', () => {
+    const m = layoutLanes([item('a', 15, 50, 16, 20), item('b', 16, 0, 17, 0), item('c', 15, 0, 15, 50)]);
+    expect(m.get('c')).toEqual({ lane: 0, lanes: 1 }); // ends as a starts: no overlap
+    expect(m.get('a')).toEqual({ lane: 0, lanes: 2 });
+    expect(m.get('b')).toEqual({ lane: 1, lanes: 2 });
+  });
+
+  it('resets between clusters, so a busy hour does not narrow the next one', () => {
+    const m = layoutLanes([item('a', 9, 0, 10, 0), item('b', 9, 30, 10, 30), item('c', 11, 0, 12, 0)]);
+    expect(m.get('a')!.lanes).toBe(2);
+    expect(m.get('c')).toEqual({ lane: 0, lanes: 1 });
+  });
+
+  it('never gives two items in the same cluster the same lane while they overlap', () => {
+    const items = [item('a', 9, 0, 12, 0), item('b', 9, 30, 10, 0), item('c', 10, 0, 11, 0), item('d', 10, 30, 11, 30)];
+    const m = layoutLanes(items);
+    for (const x of items) for (const y of items) {
+      if (x.id < y.id && x.start < y.end && y.start < x.end) expect(m.get(x.id)!.lane).not.toBe(m.get(y.id)!.lane);
+    }
+  });
+
+  it('counts a very short item as taking a minimum height', () => {
+    const tiny = item('t', 9, 0, 9, 5);
+    const next = item('n', 9, 10, 10, 0);
+    expect(layoutLanes([tiny, next]).get('n')!.lanes).toBe(1);
+    expect(layoutLanes([tiny, next], 20).get('n')).toEqual({ lane: 1, lanes: 2 });
   });
 });

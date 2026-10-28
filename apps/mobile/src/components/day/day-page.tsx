@@ -11,13 +11,12 @@ import {
   MINUTE, WEEKDAY_SHORT, addDays, atMinuteOfDay, formatDuration, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
 import { slotAt, type EnergyMarker, type PlanBlock } from '@parabolic/scheduler';
-import { GlowBackground } from '@/components/home/glow-background';
 import { SunGlyph } from '@/components/home/glyphs';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 import { useDayBudget, useDayPlan, useEngineInput, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
-import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
+import { BUSY_RATIO, VIEW_OPTIONS, buildDayItems, dayLoad, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { PAGE } from '@/components/pages';
 import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
@@ -66,6 +65,8 @@ export function DayPage({ active }: { active: boolean }) {
   const isToday = startOfDay(now, tz) === d0;
 
   const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
+
+  const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
 
   const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
 
@@ -202,15 +203,17 @@ export function DayPage({ active }: { active: boolean }) {
                     <Stop offset="1" stopColor={C.sun} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
-                <Rect x={0} y={0} width="100%" height="100%" rx={L.sunWidth / 2} fill="url(#sun)" />
+                <Rect x={0} y={0} width="100%" height="100%" rx={L.gutter / 2} fill="url(#sun)" />
               </Svg>
-              <View style={styles.sunIcon}><SunGlyph size={16} color={paper.color.bg} /></View>
+              <View style={styles.sunIcon}><SunGlyph size={14} color={paper.color.bg} /></View>
             </Pressable>
           )}
 
           {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * ppm)} />)}
-          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} ctl={dragCtl} onDrop={dropTask} />)}
-          {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
+          <View pointerEvents="box-none" style={styles.lanes}>
+            {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={dragCtl} onDrop={dropTask} />)}
+          </View>
+          {showEnergy && curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
           {ghost != null && (
           <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * ppm }]}>
             <Text style={styles.ghostText}>New · 30 min</Text>
@@ -233,8 +236,7 @@ export function DayPage({ active }: { active: boolean }) {
     const worst = perDay.reduce((a, b) => (b.ratio > a.ratio ? b : a), perDay[0]!);
     return (
       <View style={styles.screen}>
-        <GlowBackground />
-        <WeekLandscape data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
+          <WeekLandscape data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
           viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={worst.ratio > 1 ? `${WEEKDAY_SHORT[toWall(worst.day, tz).weekday]} is over capacity` : null}
           onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
           onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} onOpenDay={openDay} />
@@ -245,7 +247,6 @@ export function DayPage({ active }: { active: boolean }) {
 
   return (
     <View style={styles.screen}>
-      <GlowBackground />
       {view === 'day' ? <GestureDetector gesture={pinch}><View style={styles.fill}>{dayScroll}</View></GestureDetector> : views}
 
       <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
@@ -290,7 +291,7 @@ const AUTO_SCROLL_MAX = 14; // px per 16 ms tick at the very edge
 /** What a dragged block needs from the scrolling grid: its offset, the auto-scroll speed, and where the edges are. */
 interface DragCtl { scrollSV: SharedValue<number>; autoSV: SharedValue<number>; edgeTop: number; edgeBottom: number; setDragging(on: boolean): void }
 
-const Block = memo(function Block({ item, top, height, ppm, ctl, onDrop }: { item: Item; top: number; height: number; ppm: number; ctl: DragCtl; onDrop: (item: Item, deltaMin: number) => void }) {
+const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }: { item: Item; top: number; height: number; ppm: number; lane?: { lane: number; lanes: number }; ctl: DragCtl; onDrop: (item: Item, deltaMin: number) => void }) {
   const movable = !!item.taskId && !item.fixed && !item.past;
   const trans = useSharedValue(0); // finger travel since the pick-up
   const startScroll = useSharedValue(0);
@@ -343,6 +344,8 @@ const Block = memo(function Block({ item, top, height, ppm, ctl, onDrop }: { ite
     opacity: 1 - 0.15 * lift.get(),
     zIndex: lift.get() > 0 ? 5 : 0,
   }));
+  const { lane: col, lanes: cols } = lane ?? { lane: 0, lanes: 1 };
+  const narrow = cols > 1;
   const short = height < L.shortBlock;
   const h = Math.max(22, height - 2);
   // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones.
@@ -362,12 +365,13 @@ const Block = memo(function Block({ item, top, height, ppm, ctl, onDrop }: { ite
         </Defs>
         <Rect x={0} y={0} width="100%" height="100%" rx={short ? 8 : L.blockRadius} fill={`url(#g${item.id})`} />
       </Svg>
-      <Text numberOfLines={short ? 1 : 2} style={[styles.blockTitle, short && styles.blockTitleShort]}>{item.title}</Text>
-      <View style={[styles.blockIcon, { top: tall ? 22 : (h - 18) / 2 }]}>{icon}</View>
+      {item.past && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pastVeil]} />}
+      <Text numberOfLines={short || narrow ? (h > 44 ? 3 : 1) : 2} style={[styles.blockTitle, (short || narrow) && styles.blockTitleShort]}>{item.title}</Text>
+      {!narrow && <View style={[styles.blockIcon, { top: tall ? 22 : (h - 18) / 2 }]}>{icon}</View>}
     </>
   );
-  const style = [styles.block, { left: 0, right: 0, top: 0, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, item.past && { opacity: 0.55 }];
-  const frame = [styles.frame, { top: top + 1, height: h }, drag];
+  const style = [styles.block, { left: 0, right: narrow ? 4 : 0, top: 0, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, narrow && styles.blockNarrow];
+  const frame = [styles.frame, { top: top + 1, height: h, left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, drag];
   if (!item.taskId) return <Animated.View style={frame}><View style={style} accessibilityLabel={label}>{body}</View></Animated.View>;
   return (
     <GestureDetector gesture={pan}>
@@ -399,14 +403,15 @@ function Buffer({ top, height }: { top: number; height: number }) {
   );
 }
 
-function Chip({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: string }) {
+/** A solid dot in the gutter, on the energy line. Tap for what it is; it never covers a block. */
+function MarkerDot({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: string }) {
   const c = day.chip[marker.kind];
+  const text = `${clock12(marker.t, tz)} ${marker.label}`;
   return (
-    <View accessibilityLabel={`${clock12(marker.t, tz)}, ${marker.label}`} style={[styles.chip, { top: y - L.chipHeight / 2, borderColor: c.border, backgroundColor: c.bg }]}>
-      <Text style={styles.chipTime}>{clock12(marker.t, tz)}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={text} hitSlop={10} onPress={() => { haptic.tap(); useStore.getState().showToast(text); }}
+      style={[styles.marker, { top: y - 11, borderColor: c.border, backgroundColor: c.bg }]}>
       <MarkerGlyph kind={marker.kind} color={c.text} />
-      <Text style={[styles.chipLabel, { color: c.text }]}>{marker.label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -433,16 +438,20 @@ const styles = StyleSheet.create({
   halfText: { fontSize: 11, opacity: 0.6 },
   halfLine: { opacity: 0.4 },
   hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
-  hourText: { position: 'absolute', left: L.hourLabelLeft, top: -8, color: C.hourText, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.blockLeft - L.hourLabelLeft - 6, textAlign: 'right', top: -8, color: C.hourText, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hourSuffix: { fontSize: 9.5, fontWeight: '700' },
   hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: C.hourLine },
-  sun: { position: 'absolute', left: L.blockLeft, width: L.sunWidth, overflow: 'hidden', borderRadius: L.sunWidth / 2, alignItems: 'center', justifyContent: 'flex-end' },
+  sun: { position: 'absolute', left: 0, width: L.gutter, overflow: 'hidden', borderRadius: L.gutter / 2, alignItems: 'center', justifyContent: 'flex-end' },
   sunIcon: { marginBottom: 7 },
-  frame: { position: 'absolute', left: L.blockLeft, right: L.blockRight },
+  lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
+  frame: { position: 'absolute' },
+  blockNarrow: { paddingLeft: 10, paddingRight: 6 },
+  pastVeil: { backgroundColor: paper.color.bg, opacity: 0.45, borderRadius: L.blockRadius },
+  marker: { position: 'absolute', left: 0, width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
   blockTitle: { color: C.title, fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
   blockTitleShort: { fontSize: 13 },
-  ghost: { position: 'absolute', left: L.blockLeft, right: L.blockRight, borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: paper.color.intelFill, paddingHorizontal: 16, justifyContent: 'center' },
+  ghost: { position: 'absolute', left: L.blockLeft, right: L.blockRight, borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: paper.color.tileAdded, paddingHorizontal: 16, justifyContent: 'center' },
   ghostText: { color: paper.color.accentCyan, fontSize: 13, fontWeight: '700' },
   blockIcon: { position: 'absolute', right: 16 },
   buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
