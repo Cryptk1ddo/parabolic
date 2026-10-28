@@ -37,7 +37,7 @@ export function ChatTab({ brief, bottom }: { brief: BriefLine[]; bottom: number 
 
       <Pressable accessibilityRole="button" accessibilityLabel="Message. No assistant is connected." accessibilityState={{ disabled: true }}
         onPress={() => { haptic.warn(); useStore.getState().showToast('No assistant is connected yet.'); }}
-        style={[styles.composer, { bottom: bottom + 76 }]}>
+        style={[styles.composer, { bottom: bottom + 92 }]}>
         <Icon n="plus" s={20} c={paper.color.textTertiary} w={2} />
         <Text style={styles.placeholder}>Connect an assistant to message</Text>
         <View style={styles.send}><Icon n="send" s={16} c={paper.color.textTertiary} w={2.2} /></View>

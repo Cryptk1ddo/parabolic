@@ -96,16 +96,16 @@ function Locked({ title, sub, last }: { title: string; sub: string; last?: boole
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 140 },
+  body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 140 },
   title: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.9 },
   sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21, marginTop: 6 },
-  section: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17, marginTop: 28, marginBottom: 8 },
+  section: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17, marginTop: 20, marginBottom: 8 },
   seg: { flexDirection: 'row', height: 40, borderRadius: 12, backgroundColor: paper.color.menu, padding: 2 },
   segItem: { flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: paper.color.surfaceSelected },
   segText: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '500' },
   blurb: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 6 },
   line: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   box: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.6, borderColor: paper.color.textTertiary, alignItems: 'center', justifyContent: 'center' },
   box0: { width: 24, alignItems: 'center' },
