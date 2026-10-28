@@ -105,6 +105,7 @@ export function MainPager() {
       onPress: () => (top ? router.push(`/focus/${top.task.id}`) : router.push('/feed')),
     },
     { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy and calendar', icon: <Icon n="layers" s={18} />, onPress: () => router.push('/feed') },
+    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: <Icon n="send" s={18} />, onPress: () => router.push('/delegate') },
   ];
 
   return (

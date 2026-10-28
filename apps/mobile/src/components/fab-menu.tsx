@@ -42,7 +42,8 @@ export function FabMenu({ actions, glow, blurTarget, inset }: {
   const p0 = useSharedValue(0);
   const p1 = useSharedValue(0);
   const p2 = useSharedValue(0);
-  const progress = [p0, p1, p2];
+  const p3 = useSharedValue(0);
+  const progress = [p0, p1, p2, p3];
 
   const fab = home.layout.fab;
   const fabLeft = W - (inset?.right ?? home.layout.fabRight) - fab;
@@ -89,7 +90,7 @@ export function FabMenu({ actions, glow, blurTarget, inset }: {
         </Animated.View>
       )}
 
-      {mounted && actions.slice(0, 3).map((a, i) => (
+      {mounted && actions.slice(0, 4).map((a, i) => (
         <MorphCard key={a.key} action={a} progress={progress[i]!} from={{ left: fabLeft, top: fabTop, size: fab }}
           to={{ left: SIDE, top: fabTop - GAP - (i + 1) * CARD_H - i * GAP, width: W - SIDE * 2, height: CARD_H }}
           onPress={() => hide(a.onPress)} />
