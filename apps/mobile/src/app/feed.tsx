@@ -1,101 +1,51 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View, type LayoutChangeEvent, type ListViewToken } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { formatDuration, formatHM, toWall, WEEKDAY_SHORT } from '@parabolic/shared';
-import type { RankedTask, Ranking } from '@parabolic/scheduler';
-import { ActionCard } from '@/components/action-card';
-import { GlowBackground } from '@/components/home/glow-background';
-import { Button, Icon, IconButton, Ring, T } from '@/design/primitives';
-import { paper } from '@/design/paper-tokens';
-import { color, radius } from '@/design/tokens';
-import { haptic } from '@/design/motion';
-import { useRanking } from '@/state/engine';
 import { useShallow } from 'zustand/react/shallow';
-import { useStore } from '@/state/store';
+import { formatDuration, formatHM } from '@parabolic/shared';
+import type { FactorKey, Ranking } from '@parabolic/scheduler';
 import { BackHeader } from '@/components/back-header';
+import { GlowBackground } from '@/components/home/glow-background';
 import { PAGE } from '@/components/pages';
+import { Press } from '@/components/press';
+import { Icon, IconButton, Ring } from '@/design/primitives';
+import { haptic } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
+import { color } from '@/design/tokens';
+import { usePendingAdjustments, useRanking } from '@/state/engine';
+import { VISIBLE_AFTER, pendingTitle, rowNote, whyLines } from '@/state/next-actions';
+import { useStore } from '@/state/store';
 
-/** After this many cards the feed asks the user to choose instead of scrolling on. */
-const BROWSE_LIMIT = 5;
+const DOT: Record<FactorKey, string> = {
+  energy_match: paper.color.path, time_fit: paper.color.accentCyan, urgency: paper.color.accentYellow, strategic: paper.color.accentViolet,
+  unblocks: paper.color.accentIndigo, completion: paper.color.path, switching: paper.color.textTertiary,
+};
+const layout = LinearTransition.springify().damping(26).stiffness(260).reduceMotion(ReduceMotion.System);
 
-type Item = { kind: 'task'; r: RankedTask; index: number } | { kind: 'checkpoint' } | { kind: 'end' };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
+/**
+ * Next actions: one thing to do now with the reason on request, a short ranked list after it, and anything that
+ * needs an approval last. The old card feed is gone; its five-option checkpoint is kept as the cut after the list.
+ */
 export default function FeedScreen() {
   const ranking = useRanking();
-  const { now, settings, projects } = useStore(useShallow(s => ({ now: s.now, settings: s.settings, projects: s.projects })));
-  const complete = useStore(s => s.complete);
-  const requestPage = useStore(s => s.requestPage);
-  const skip = useStore(s => s.skip);
-  const snooze = useStore(s => s.snooze);
+  const pending = usePendingAdjustments();
+  const { now, settings, projects, tasks } = useStore(useShallow(s => ({ now: s.now, settings: s.settings, projects: s.projects, tasks: s.tasks })));
+  const { complete, skip, snooze, decide, toast, requestPage } = useStore(useShallow(s => ({
+    complete: s.complete, skip: s.skip, snooze: s.snooze, decide: s.decideRecommendation, toast: s.showToast, requestPage: s.requestPage,
+  })));
   const tz = settings.timeZone;
-
-  const [height, setHeight] = useState(0);
-  const [revealAll, setRevealAll] = useState(false);
-  const [index, setIndex] = useState(0);
-  const list = useRef<FlatList<Item>>(null);
-
-  const items: Item[] = useMemo(() => {
-    const tasks = ranking.ranked.map((r, i) => ({ kind: 'task' as const, r, index: i }));
-    if (!tasks.length) return [{ kind: 'end' }];
-    if (!revealAll && tasks.length > BROWSE_LIMIT) return [...tasks.slice(0, BROWSE_LIMIT), { kind: 'checkpoint' }];
-    return [...tasks, { kind: 'end' }];
-  }, [ranking.ranked, revealAll]);
-
+  const [why, setWhy] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const shift = useRerankNotice(ranking);
-  useEffect(() => {
-    if (shift) list.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [shift]);
 
-  const onLayout = (e: LayoutChangeEvent) => setHeight(Math.round(e.nativeEvent.layout.height));
-  // Must keep the same identity for the list's lifetime; setIndex is stable.
-  const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-    const first = viewableItems[0];
-    if (first?.index != null) {
-      setIndex(first.index);
-      haptic.tick();
-    }
-  }, []);
-
-  const project = useCallback((id: string) => projects.find(p => p.id === id), [projects]);
+  const ctx = useMemo(() => ({ now, tz, window: ranking.window, capacity: ranking.capacity, projectName: (id: string) => projects.find(p => p.id === id)?.name }), [now, tz, ranking.window, ranking.capacity, projects]);
   const top = ranking.ranked[0];
-  const cardHeight = Math.max(0, height - 34);
+  const rest = ranking.ranked.slice(1);
+  const shown = showAll ? rest : rest.slice(0, VISIBLE_AFTER);
+  const lines = useMemo(() => (top ? whyLines(top, ctx) : []), [top, ctx]);
 
-  const renderItem = ({ item }: { item: Item }) => (
-    <View style={{ height, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 30 }}>
-      {item.kind === 'task' && (
-        <ActionCard
-          item={item.r}
-          isTop={item.index === 0}
-          projectName={project(item.r.task.projectId)?.name ?? ''}
-          projectGoal={project(item.r.task.projectId)?.goal ?? ''}
-          now={now}
-          timeZone={tz}
-          height={cardHeight}
-          onStart={() => router.push(`/focus/${item.r.task.id}`)}
-          onComplete={() => complete(item.r.task.id)}
-          onSnooze={() => snooze(item.r.task.id, 60)}
-          onSkip={() => skip(item.r.task.id)}
-          onOpen={() => router.push(`/task/${item.r.task.id}`)}
-          onLater={() => router.push(`/task/${item.r.task.id}?later=1`)}
-        />
-      )}
-      {item.kind === 'checkpoint' && top && (
-        <Checkpoint top={top} rest={ranking.ranked.length - BROWSE_LIMIT} onReveal={() => setRevealAll(true)} />
-      )}
-      {item.kind === 'end' && <EndCard ranking={ranking} onTop={() => list.current?.scrollToOffset({ offset: 0, animated: true })} />}
-      {item.kind === 'task' && item.index === 0 && items.length > 1 && (
-        <View style={styles.hint} pointerEvents="none">
-          <Icon n="up" s={13} c={color.textTertiary} />
-          <T v="caption" c={color.textTertiary} style={{ fontSize: 11 }}>Swipe up for the next action · right to complete</T>
-        </View>
-      )}
-    </View>
-  );
-
-  const w = toWall(now, tz);
   const win = ranking.window;
   const avail = !win ? 'No opening left in the next two days'
     : win.current ? `In ${win.current.title} until ${formatHM(win.current.end, tz)} · then ${formatDuration(win.minutes)} free`
@@ -106,61 +56,137 @@ export default function FeedScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <GlowBackground />
-      <BackHeader />
-      <View style={styles.head}>
-        <View>
-          <T v="callout" c={color.textSecondary}>{WEEKDAY_SHORT[w.weekday]}, {w.day} {MONTHS[w.month - 1]}</T>
-          <T v="mono" style={{ fontSize: 17 }}>{formatHM(now, tz)} <T v="eyebrow" c={color.textTertiary} style={{ fontSize: 9 }}>demo clock</T></T>
-        </View>
-        <View style={styles.headRight}>
-        <IconButton icon="plus" label="Capture a task" tint={color.text} onPress={() => router.push('/capture')} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
-          onPress={() => { requestPage(PAGE.insights); router.back(); }} style={styles.ready}>
-          <View style={{ alignItems: 'flex-end' }}>
-            <T v="callout" style={{ fontWeight: '700' }}>{ranking.capacity.label}</T>
-            <T v="caption" c={color.textSecondary} style={{ fontSize: 11 }}>
-              {ranking.capacity.recovery == null ? 'self-reported' : 'est. capacity'}{ranking.capacity.confidence === 'low' ? ' · rough' : ''}
-            </T>
-          </View>
-          <Ring value={ranking.capacity.value} />
-        </Pressable>
+      <View style={styles.bar}>
+        <BackHeader />
+        <View style={styles.barRight}>
+          <IconButton icon="plus" label="Capture a task" tint={color.text} onPress={() => router.push('/capture')} />
+          <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
+            onPress={() => { haptic.tap(); requestPage(PAGE.insights); router.back(); }} style={styles.ready}>
+            <Ring value={ranking.capacity.value} />
+          </Press>
         </View>
       </View>
-      <View style={styles.avail}>
-        <Icon n="calendar" s={14} c={color.sage} />
-        <T v="caption" c={color.textSecondary} numberOfLines={1} style={{ flex: 1 }}>{avail}</T>
-      </View>
-      {shift && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} layout={LinearTransition} style={styles.shift} accessibilityLiveRegion="polite">
-          <Icon n="layers" s={14} c={color.sage} />
-          <T v="caption" style={{ flex: 1, lineHeight: 17 }}>{shift}</T>
-        </Animated.View>
-      )}
-      <View style={styles.stage} onLayout={onLayout}>
-        {height > 0 && (
-          <FlatList
-            ref={list}
-            data={items}
-            keyExtractor={it => (it.kind === 'task' ? it.r.task.id : it.kind)}
-            renderItem={renderItem}
-            pagingEnabled
-            snapToInterval={height}
-            decelerationRate="fast"
-            disableIntervalMomentum
-            showsVerticalScrollIndicator={false}
-            getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-            onViewableItemsChanged={onViewable}
-            viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-            windowSize={3}
-            initialNumToRender={2}
-          />
+
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <Text style={styles.title} accessibilityRole="header">Next actions</Text>
+        <Text style={styles.avail} numberOfLines={2}>{avail}</Text>
+        {shift && (
+          <Animated.View entering={FadeIn} exiting={FadeOut} layout={layout} style={styles.shift} accessibilityLiveRegion="polite">
+            <Icon n="layers" s={14} c={paper.color.accentCyan} />
+            <Text style={styles.shiftText}>{shift}</Text>
+          </Animated.View>
         )}
-        <View style={styles.rail} pointerEvents="none">
-          {items.map((it, i) => (
-            <View key={i} style={[styles.railDot, i === index && styles.railOn, it.kind !== 'task' && { backgroundColor: color.emberLine }]} />
-          ))}
-        </View>
-      </View>
+
+        {top ? (
+          <Animated.View layout={layout} style={{ gap: 12 }}>
+            <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${top.task.title}. Open details.`} onPress={() => { haptic.tap(); router.push(`/task/${top.task.id}`); }}>
+              <Text style={styles.hero}>{top.task.title}</Text>
+            </Press>
+            <Text style={styles.reason}>{top.reason}</Text>
+            <View style={styles.actions}>
+              <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Start ${top.task.title}`} onPress={() => { haptic.tap(); router.push(`/focus/${top.task.id}`); }} style={styles.start}>
+                <Text style={styles.startText}>Start</Text>
+              </Press>
+              <Press to={0.94} accessibilityRole="button" accessibilityState={{ expanded: why }} accessibilityLabel="Why this, why now?" onPress={() => { haptic.tick(); setWhy(w => !w); }} style={[styles.whyBtn, why && styles.whyOn]}>
+                <Text style={styles.whyText}>Why this, why now?</Text>
+              </Press>
+            </View>
+
+            {why && (
+              <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} style={{ gap: 0 }}>
+                <Text style={styles.h}>Why {top.task.title} is first</Text>
+                {lines.map((l, i) => (
+                  <View key={l.key} style={[styles.whyRow, i === lines.length - 1 && styles.last]}>
+                    <View style={[styles.dot, { backgroundColor: DOT[l.key] }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.whyTitle}>{l.title}</Text>
+                      <Text style={styles.sub}>{l.detail}</Text>
+                    </View>
+                  </View>
+                ))}
+                <View style={styles.actions}>
+                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Mark done" onPress={() => { haptic.success(); complete(top.task.id); toast(`Done: ${top.task.title}.`); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Done</Text></Press>
+                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Not now, ask again in an hour" onPress={() => { haptic.tick(); snooze(top.task.id, 60); toast('Back in an hour.'); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Not now</Text></Press>
+                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Show the next one" onPress={() => { haptic.tick(); skip(top.task.id); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Show the next one</Text></Press>
+                </View>
+                <Text style={styles.foot}>Ranking uses energy fit, deadline and effort. Nothing changes your plan until you approve it.</Text>
+              </Animated.View>
+            )}
+          </Animated.View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <Text style={styles.hero}>Nothing left that fits right now.</Text>
+            <Text style={styles.reason}>Everything open is waiting on something, or has been moved later. Capture something new, or take the break.</Text>
+          </View>
+        )}
+
+        {shown.length > 0 && (
+          <Animated.View layout={layout}>
+            <Text style={styles.h}>After that</Text>
+            {shown.map((r, i) => (
+              <Press key={r.task.id} to={0.98} accessibilityRole="button" accessibilityLabel={`${i + 2}. ${r.task.title}. ${rowNote(r, ctx)}. ${formatDuration(r.task.estimateMin)}. Open details.`}
+                onPress={() => { haptic.tap(); router.push(`/task/${r.task.id}`); }} style={[styles.row, i === shown.length - 1 && !(!showAll && rest.length > VISIBLE_AFTER) && styles.last]}>
+                <Text style={styles.rank}>{i + 2}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>{r.task.title}</Text>
+                  <Text style={styles.sub} numberOfLines={1}>{rowNote(r, ctx)}</Text>
+                </View>
+                <Text style={styles.rowMeta}>{formatDuration(r.task.estimateMin)}</Text>
+              </Press>
+            ))}
+            {!showAll && rest.length > VISIBLE_AFTER && (
+              <View style={styles.cut}>
+                <Text style={styles.sub}>These are the five strongest. Showing more rarely makes the choice easier.</Text>
+                <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Show the remaining ${rest.length - VISIBLE_AFTER} tasks`} onPress={() => { haptic.tick(); setShowAll(true); }} style={styles.more}>
+                  <Text style={styles.chipText}>Show the remaining {rest.length - VISIBLE_AFTER}</Text>
+                </Press>
+              </View>
+            )}
+          </Animated.View>
+        )}
+
+        {pending.length > 0 && (
+          <Animated.View layout={layout}>
+            <Text style={styles.h}>Waiting for you</Text>
+            {pending.map(rec => (
+              <View key={rec.id} style={styles.wait}>
+                <View style={styles.tile}><Icon n="right" s={20} c={paper.color.accentYellow} w={2} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.rowTitle}>{pendingTitle(rec, tasks, now, tz)}</Text>
+                  <Text style={styles.sub}>{rec.reason}</Text>
+                  <View style={[styles.actions, { marginTop: 8 }]}>
+                    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Approve: ${pendingTitle(rec, tasks, now, tz)}`}
+                      onPress={() => {
+                        try {
+                          decide(rec, 'approved');
+                          haptic.success();
+                          toast(`${pendingTitle(rec, tasks, now, tz)}. Fixed events untouched.`, () => decide({ ...rec, decision: 'approved' }, 'undone'));
+                        } catch (e) {
+                          haptic.warn();
+                          toast(e instanceof Error ? e.message : 'That move no longer fits.');
+                        }
+                      }} style={styles.approve}>
+                      <Text style={styles.approveText}>Approve</Text>
+                    </Press>
+                    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Not now: ${pendingTitle(rec, tasks, now, tz)}`}
+                      onPress={() => { haptic.tick(); decide(rec, 'dismissed'); }} style={styles.chip}>
+                      <Text style={styles.chipText}>Not now</Text>
+                    </Press>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </Animated.View>
+        )}
+
+        {(ranking.blocked.length > 0 || ranking.deferred.length > 0) && (
+          <Animated.View layout={layout} style={{ gap: 6 }}>
+            <Text style={styles.h}>Not available right now</Text>
+            {ranking.blocked.map(b => <Text key={b.task.id} style={styles.sub}>{b.task.title} · after “{b.blockers[0]!.title}”</Text>)}
+            {ranking.deferred.map(d => <Text key={d.task.id} style={styles.sub}>{d.task.title} · back at {formatHM(d.until, tz)}</Text>)}
+          </Animated.View>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -176,74 +202,51 @@ function useRerankNotice(r: Ranking): string | null {
     prev.current = { topId, cap };
     if (!topId || !p.topId || p.topId === topId) return;
     const title = r.ranked[0]!.task.title;
-    setMsg(Math.abs(p.cap - cap) >= 5
+    const text = Math.abs(p.cap - cap) >= 5
       ? `Capacity ${p.cap} → ${cap}. “${title}” moved to the top.`
-      : `“${title}” is now the best use of the next ${formatDuration(r.window?.minutes ?? 60)}.`);
-    const t = setTimeout(() => setMsg(null), 7000);
-    return () => clearTimeout(t);
+      : `“${title}” is now the best use of the next ${formatDuration(r.window?.minutes ?? 60)}.`;
+    const show = setTimeout(() => setMsg(text), 0);
+    const hide = setTimeout(() => setMsg(null), 7000);
+    return () => { clearTimeout(show); clearTimeout(hide); };
   }, [topId, cap]); // eslint-disable-line react-hooks/exhaustive-deps
   return msg;
 }
 
-function Checkpoint({ top, rest, onReveal }: { top: RankedTask; rest: number; onReveal: () => void }) {
-  return (
-    <View style={styles.meta}>
-      <T v="eyebrow" c={color.textSecondary}>Checkpoint</T>
-      <T v="title">You’ve seen five options.</T>
-      <T v="callout" c={color.textSecondary}>
-        More scrolling rarely makes the choice easier. The strongest option right now is still{' '}
-        <T v="callout">“{top.task.title}”</T>. Pick it, change your inputs, or step away on purpose.
-      </T>
-      <View style={{ marginTop: 'auto', gap: 8 }}>
-        <Button label={`Start the top pick · ${formatDuration(top.task.estimateMin)}`} icon="play" onPress={() => router.push(`/focus/${top.task.id}`)} />
-        <Button kind="secondary" label="Adjust energy and constraints" onPress={() => router.push('/settings')} />
-        <Button kind="ghost" label={`Show the remaining ${rest} tasks`} onPress={onReveal} />
-      </View>
-    </View>
-  );
-}
-
-function EndCard({ ranking, onTop }: { ranking: Ranking; onTop: () => void }) {
-  const tz = useStore(s => s.settings.timeZone);
-  const empty = ranking.ranked.length === 0;
-  return (
-    <View style={styles.meta}>
-      <T v="eyebrow" c={color.textSecondary}>{empty ? 'Queue clear' : 'End of queue'}</T>
-      <T v="title">{empty ? 'Nothing left that fits right now.' : 'That’s everything you can act on.'}</T>
-      {ranking.blocked.length > 0 && (
-        <View style={{ gap: 6 }}>
-          <T v="eyebrow" c={color.textTertiary}>Waiting on dependencies</T>
-          {ranking.blocked.map(b => (
-            <T key={b.task.id} v="callout" c={color.textSecondary}>{b.task.title} · after “{b.blockers[0]!.title}”</T>
-          ))}
-        </View>
-      )}
-      {ranking.deferred.length > 0 && (
-        <View style={{ gap: 6 }}>
-          <T v="eyebrow" c={color.textTertiary}>Moved later</T>
-          {ranking.deferred.map(d => <T key={d.task.id} v="callout" c={color.textSecondary}>{d.task.title} · {formatHM(d.until, tz)}</T>)}
-        </View>
-      )}
-      <View style={{ marginTop: 'auto', gap: 8 }}>
-        {!empty && <Button kind="secondary" label="Back to the top pick" onPress={onTop} />}
-        <Button kind="secondary" label="Capture something new" onPress={() => router.push('/capture')} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 6 },
-  ready: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  avail: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10 },
-  shift: { flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 16, marginTop: 8, padding: 10, borderRadius: radius.md, backgroundColor: color.sageDim, borderWidth: 1, borderColor: color.sageLine },
-  stage: { flex: 1, marginTop: 8 },
-  hint: { position: 'absolute', bottom: 8, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
-  rail: { position: 'absolute', right: 4, top: 0, bottom: 0, justifyContent: 'center', gap: 5 },
-  railDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: color.textTertiary },
-  railOn: { height: 14, backgroundColor: color.text },
-  meta: { flex: 1, backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 14 },
-  headRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  screen: { flex: 1, backgroundColor: paper.color.bg },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
+  barRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ready: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  body: { paddingHorizontal: paper.space.lg, paddingBottom: 48, gap: 20 },
+  title: { color: paper.color.textPrimary, ...paper.type.headline },
+  avail: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 19, marginTop: -14 },
+  shift: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderRadius: paper.radius.md, backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine },
+  shiftText: { flex: 1, color: paper.color.textPrimary, fontSize: 13, lineHeight: 17 },
+  hero: { color: paper.color.textPrimary, fontSize: 38, lineHeight: 42, fontWeight: '800', letterSpacing: -1.2 },
+  reason: { color: paper.color.textSecondary, fontSize: 17, lineHeight: 24 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  start: { height: 48, paddingHorizontal: 26, borderRadius: 24, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
+  startText: { color: paper.color.bg, fontSize: 16, fontWeight: '700' },
+  whyBtn: { height: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  whyOn: { backgroundColor: paper.color.intelFill, borderColor: paper.color.intelLine },
+  whyText: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700' },
+  h: { color: paper.color.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '700', paddingBottom: 6 },
+  whyRow: { flexDirection: 'row', gap: 14, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
+  last: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
+  whyTitle: { color: paper.color.textPrimary, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  sub: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 19 },
+  chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
+  foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, marginTop: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
+  rank: { width: 20, color: paper.color.textTertiary, fontSize: 17, fontVariant: ['tabular-nums'] },
+  rowTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  rowMeta: { color: paper.color.textSecondary, fontSize: 15, fontVariant: ['tabular-nums'] },
+  cut: { gap: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip, alignItems: 'flex-start' },
+  more: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  wait: { flexDirection: 'row', gap: 14, paddingVertical: 12 },
+  tile: { width: 44, height: 44, borderRadius: 14, backgroundColor: paper.color.tileNeeds, alignItems: 'center', justifyContent: 'center' },
+  approve: { height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  approveText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
 });
-
