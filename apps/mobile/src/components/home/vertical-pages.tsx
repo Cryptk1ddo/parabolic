@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { addDays, formatDuration, formatHM, startOfDay } from '@parabolic/shared';
 import { dailySeries, proposeMove, slotsFor } from '@parabolic/scheduler';
-import { GlowBackground } from './glow-background';
 import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
 import { LedgerRow } from '@/design/primitives';
@@ -77,7 +76,6 @@ export function TodayPage({ edge }: { edge: Edge }) {
 
   return (
     <View style={styles.page}>
-      <GlowBackground tone="morning" />
       <Animated.ScrollView {...scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.body, { paddingTop: insets.top + 44 }]}>
         <Sentence parts={parts} />
         <View style={styles.list}>
@@ -136,7 +134,6 @@ export function YesterdayPage({ edge }: { edge: Edge }) {
 
   return (
     <View style={styles.page}>
-      <GlowBackground tone="evening" />
       <Animated.ScrollView {...scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.body, { paddingTop: insets.top + 44 }]}>
         <Sentence parts={parts} />
         <View style={styles.list}>
@@ -182,7 +179,7 @@ export function YesterdayPage({ edge }: { edge: Edge }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
+  page: { flex: 1, overflow: 'hidden' },
   body: { paddingHorizontal: home.layout.sideInset, paddingBottom: 150 },
   sentence: { color: paper.color.textSecondary, ...home.type.greeting },
   strong: { color: C.textPrimary, fontWeight: '800' },

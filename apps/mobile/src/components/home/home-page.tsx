@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
@@ -60,6 +60,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   const yesterdayEdge = useEdge();
   const homeScroll = useEdgeScroll(homeEdge, scrollY);
   const [warm, setWarm] = useState(false);
+  // Build the neighbouring pages shortly after Home appears, so the first swipe never finds an empty page.
+  useEffect(() => { const t = setTimeout(() => setWarm(true), 1200); return () => clearTimeout(t); }, []);
   const startV = useSharedValue(1);
   const sx = useSharedValue(0);
   const sy = useSharedValue(0);
@@ -108,8 +110,13 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
     },
   });
   const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
-  const aboveSlot = useAnimatedStyle(() => ({ opacity: vpos.get() < 0.98 ? 1 : 0 }));
-  const belowSlot = useAnimatedStyle(() => ({ opacity: vpos.get() > 1.02 ? 1 : 0 }));
+  // One aurora sits behind all three pages; each page's content fades as it leaves and arrives, so no page edge is ever seen.
+  const fade = (i: number) => ({ opacity: Math.max(0, Math.min(1, 1 - Math.abs(vpos.get() - i))) });
+  const aboveSlot = useAnimatedStyle(() => fade(0));
+  const homeSlot = useAnimatedStyle(() => fade(1));
+  const belowSlot = useAnimatedStyle(() => fade(2));
+  const yesterdayGlow = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, 1 - vpos.get())) }));
+  const todayGlow = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, vpos.get() - 1)) }));
   const [stuck, setStuck] = useState(false);
   useAnimatedReaction(() => scrollY.get() > 70, (now, prev) => { if (now !== prev) scheduleOnRN(setStuck, now); });
   const sticky = useAnimatedStyle(() => ({
@@ -126,11 +133,13 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   return (
     <GestureDetector gesture={vpan}>
       <View style={styles.root} onLayout={e => setMeasured(Math.round(e.nativeEvent.layout.height))}>
+        <GlowBackground tone={tone} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, yesterdayGlow]}><GlowBackground tone="evening" /></Animated.View>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, todayGlow]}><GlowBackground tone="morning" /></Animated.View>
         <Animated.View style={[{ height: H * 3 }, track]}>
           <Animated.View pointerEvents="box-none" style={[{ height: H, overflow: 'hidden' }, aboveSlot]}>{warm && <YesterdayPage edge={yesterdayEdge} />}</Animated.View>
-          <View style={{ height: H, overflow: 'hidden' }}>
+          <Animated.View style={[{ height: H, overflow: 'hidden' }, homeSlot]}>
     <View style={styles.screen}>
-      <GlowBackground tone={tone} />
       <Animated.ScrollView {...homeScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
@@ -174,7 +183,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
         </Press>
       </Animated.View>
     </View>
-          </View>
+          </Animated.View>
           <Animated.View pointerEvents="box-none" style={[{ height: H, overflow: 'hidden' }, belowSlot]}>{warm && <TodayPage edge={todayEdge} />}</Animated.View>
         </Animated.View>
         <VerticalRail vpos={vpos} onGo={goV} />
@@ -212,7 +221,7 @@ function useEdge(): Edge {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
-  screen: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
+  screen: { flex: 1, overflow: 'hidden' },
   rail: { position: 'absolute', right: 2, top: 0, bottom: 0, width: 14, justifyContent: 'center', alignItems: 'center' },
   railHit: { width: 14, height: 22, alignItems: 'center', justifyContent: 'center' },
   railDot: { width: 4, borderRadius: 2, backgroundColor: paper.color.textPrimary },

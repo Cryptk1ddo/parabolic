@@ -79,7 +79,7 @@ export function CapacityGauge({ value, onPress, size = home.layout.gauge }: { va
     <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${Math.round(v)} of 100. Open your state.`} onPress={press} hitSlop={6}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View pointerEvents="none" style={[styles.ping, { width: size, height: size, borderRadius: size / 2, borderColor: from }, pingStyle]} />
-      <Animated.View style={[{ width: size, height: size }, glow]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, glow]}>
         <View style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, shadowColor: from, shadowOpacity: 0.45, shadowRadius: 7, shadowOffset: { width: 0, height: 0 } }} />
       </Animated.View>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -96,7 +96,9 @@ export function CapacityGauge({ value, onPress, size = home.layout.gauge }: { va
         <AnimatedCircle fill={from} animatedProps={halo} />
         <AnimatedCircle r={stroke * 0.55} fill={paper.color.textPrimary} animatedProps={head} />
       </Svg>
-      <Text style={[home.type.gauge, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33 }]}>{shown}</Text>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <Text style={[home.type.gauge, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33, lineHeight: size * 0.4, textAlign: 'center', includeFontPadding: false }]}>{shown}</Text>
+      </View>
     </Press>
   );
 }
