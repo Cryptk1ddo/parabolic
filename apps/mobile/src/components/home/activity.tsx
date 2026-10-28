@@ -1,75 +1,28 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
-import { Icon, IconTile } from '@/design/primitives';
+import { LedgerRow } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
+import { formatHM } from '@parabolic/shared';
+import { useStore } from '@/state/store';
 import type { ActivityItem } from '@/state/activity';
 
-const label = (v: number | null) => (v == null ? 'No data' : v >= 75 ? 'Great' : v >= 55 ? 'Good' : v >= 40 ? 'Typical' : 'Low');
-const ICON: Record<ActivityItem['kind'], string> = { done: 'check', focus: 'target', moved: 'right', added: 'plus', suggest: 'info', rain: 'umbrella', upcoming: 'calendar' };
-
-/** Three small readings of how you are doing: recovery, how you feel, overall readiness. Missing data says so; it never reads as poor. */
-export function StateChips({ recovery, subjective, readiness }: { recovery: number | null; subjective: number | null; readiness: number }) {
-  const chips: { icon: string; name: string; value: number | null }[] = [
-    { icon: 'pulse', name: 'Recovery', value: recovery },
-    { icon: 'sliders', name: 'How you feel', value: subjective },
-    { icon: 'target', name: 'Readiness', value: readiness },
-  ];
-  return (
-    <View style={styles.chips}>
-      {chips.map(c => (
-        <View key={c.name} style={styles.chip} accessible accessibilityLabel={`${c.name}: ${label(c.value)}`}>
-          <Icon n={c.icon} s={16} c={paper.color.textSecondary} w={2} />
-          <Text style={styles.chipText}>{label(c.value)}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-const TILE: Record<ActivityItem['kind'], { bg: string; fg: string; badge: string }> = {
-  moved: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo, badge: 'right' },
-  suggest: { bg: paper.color.tileNeeds, fg: paper.color.accentYellow, badge: 'right' },
-  added: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'plus' },
-  done: { bg: paper.color.tileAdded, fg: paper.color.path, badge: 'check' },
-  focus: { bg: paper.color.tileAdded, fg: paper.color.accentCyan, badge: 'play' },
-  rain: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo, badge: 'info' },
-  upcoming: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo, badge: 'info' },
-};
-
-/** What happened today, in the app's own words. Empty is a calm sentence, not a blank. The last row fades: older news matters less. */
+/**
+ * What happened today, in the app's own words: a time, a title, one quiet line. Empty is a calm sentence, not a blank.
+ * The last row fades: older news matters less. (Paper: "Round 5 / Home · ledger feed".)
+ */
 export function ActivityStack({ items }: { items: ActivityItem[] }) {
+  const tz = useStore(s => s.settings.timeZone);
   if (!items.length) return <Text style={styles.empty}>Nothing yet today. Your first finished task will show up here.</Text>;
   return (
     <View style={styles.stack}>
       {items.map((it, i) => {
-        const t = TILE[it.kind];
         const faded = it.kind === 'upcoming' || (items.length > 1 && i === items.length - 1 && !items.some(x => x.kind === 'upcoming'));
-        return (
-          <View key={it.id} style={[styles.row, faded && { opacity: 0.5 }]} accessible accessibilityLabel={`${it.title} ${it.detail}`}>
-            <IconTile icon={ICON[it.kind]} bg={t.bg} fg={t.fg} badge={it.kind !== 'upcoming' ? t.badge : undefined} />
-            {it.kind === 'upcoming' ? (
-              <View style={{ flex: 1 }}>
-                <Text style={styles.text} numberOfLines={1}>
-                  <Text style={styles.strong}>{it.title} </Text>
-                  <Text style={styles.muted}>{it.detail}</Text>
-                </Text>
-                {it.sub ? <Text style={styles.sub}>{it.sub}</Text> : null}
-              </View>
-            ) : it.kind === 'suggest' ? (
-              <Text style={styles.text} numberOfLines={2}>
-                <Text style={[styles.strong, { color: paper.color.accentYellow }]}>Needs approval: </Text>
-                <Text style={styles.muted}>move {it.title} to tomorrow?</Text>
-              </Text>
-            ) : (
-              <Text style={styles.text} numberOfLines={2}>
-                <Text style={styles.strong}>{it.title} </Text>
-                <Text style={styles.muted}>{it.detail}</Text>
-              </Text>
-            )}
-          </View>
-        );
+        const now = it.kind === 'suggest' || it.kind === 'rain';
+        const needs = it.kind === 'suggest';
+        const detail = needs ? 'could move to tomorrow. Needs your approval' : it.kind === 'upcoming' && it.sub ? `${it.detail}. ${it.sub}` : it.detail;
+        return <LedgerRow key={it.id} lane={now ? 'Now' : formatHM(it.at, tz)} title={it.title} detail={detail} detailColor={needs ? paper.color.accentYellow : undefined} faded={faded} />;
       })}
     </View>
   );
@@ -85,15 +38,7 @@ export function OpenActivity() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: paper.color.surfaceChip },
-  chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
-  stack: { gap: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  text: { flex: 1, fontSize: 17, lineHeight: 23 },
-  strong: { color: paper.color.textPrimary, fontWeight: '700' },
-  muted: { color: paper.color.textSecondary, fontWeight: '400' },
-  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
+  stack: { gap: 20 },
   empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },

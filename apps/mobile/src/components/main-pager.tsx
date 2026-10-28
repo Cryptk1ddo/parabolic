@@ -98,15 +98,16 @@ export function MainPager() {
   const insightsPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.insights, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
+  // Top to bottom; the most-used action sits nearest the thumb.
   const actions: FabAction[] = [
-    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', tone: { bg: paper.color.tileAdded, fg: paper.color.path }, onPress: () => router.push('/capture') },
-    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', tone: { bg: paper.color.tileMoved, fg: paper.color.accentIndigo }, onPress: () => router.push('/event') },
+    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') },
+    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
     {
-      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play', tone: { bg: paper.color.tileAdded, fg: paper.color.accentCyan },
+      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
       onPress: () => (top ? router.push(`/focus/${top.task.id}`) : router.push('/feed')),
     },
-    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', tone: { bg: paper.color.tileNeeds, fg: paper.color.accentYellow }, onPress: () => router.push('/feed') },
-    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', tone: { bg: '#2A1F4A', fg: paper.color.accentViolet }, onPress: () => router.push('/delegate') },
+    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => router.push('/event') },
+    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => router.push('/capture') },
   ];
 
   return (

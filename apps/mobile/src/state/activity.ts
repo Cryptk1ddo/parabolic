@@ -49,7 +49,7 @@ export function buildActivity(a: {
   }
   const next = (a.events ?? []).filter(e => e.start > now && dayDiff(now, e.start, tz) === 0).sort((x, y) => x.start - y.start)[0];
   const upcoming: ActivityItem[] = next ? [{
-    id: `u:${next.id}`, kind: 'upcoming', title: next.title, at: 0,
+    id: `u:${next.id}`, kind: 'upcoming', title: next.title, at: next.start,
     detail: next.start - now < 60 * 60_000 ? `in ${Math.max(1, Math.round((next.start - now) / 60_000))} min` : `at ${formatHM(next.start, tz)}`,
     sub: next.source === 'device_calendar' ? 'Fixed event from your calendar' : 'Fixed event',
   }] : [];

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { addDays, atMinuteOfDay, formatHM, startOfDay, type Demand, type Task, type WorkKind } from '@parabolic/shared';
+import { addDays, atMinuteOfDay, dayDiff, formatHM, startOfDay, type Demand, type Task, type WorkKind } from '@parabolic/shared';
 import { rankNow } from '@parabolic/scheduler';
 import { Press } from '@/components/press';
-import { Chip, Segmented } from '@/design/primitives';
+import { Sheet } from '@/components/sheet';
+import { Chip, Icon, Segmented } from '@/design/primitives';
 import { projectHue } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
@@ -77,16 +78,12 @@ export default function Capture() {
     router.back();
   };
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.top}>
-        <Press to={0.94} accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => { haptic.tick(); router.back(); }} style={styles.topBtn}><Text style={styles.cancel}>Cancel</Text></Press>
-        <Press to={0.94} accessibilityRole="button" accessibilityLabel="Add task" accessibilityState={{ disabled: !typed }} onPress={add} style={[styles.primary, !typed && { opacity: 0.4 }]}>
-          <Text style={styles.primaryText}>Add</Text>
-        </Press>
-      </View>
+  const slot = placed?.options[selected];
+  const dayWord = (t: number) => { const d = dayDiff(input.now, t, tz); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'the plan'; };
+  const footer = { label: !typed ? 'Add task' : slot ? `Add to ${dayWord(slot.start)}, ${formatHM(slot.start, tz)}` : 'Add to queue', onPress: add, disabled: !typed };
 
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+  return (
+    <Sheet tone="cyan" footer={footer} contentStyle={styles.body}>
         <TextInput value={text} onChangeText={set} autoFocus multiline placeholder="What needs doing?" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="Task" blurOnSubmit returnKeyType="done" submitBehavior="blurAndSubmit" />
 
@@ -138,26 +135,29 @@ export default function Capture() {
             {placed && (
               <View>
                 <Text style={styles.h}>{placed.heading}</Text>
-                {placed.options.map((o, i) => <Option key={o.start} on={selected === i} title={o.title} reason={o.reason} onPress={() => { haptic.tick(); setChoice(i); }} />)}
-                <Option on={selected === placed.options.length} title="Don’t place it yet" reason="It joins your queue and ranks with everything else." last onPress={() => { haptic.tick(); setChoice(placed.options.length); }} />
+                {placed.options.map((o, i) => <Option key={o.start} on={selected === i} lane={formatHM(o.start, tz)} day={dayWord(o.start)} title={`${minutes} min`} reason={o.reason} onPress={() => { haptic.tick(); setChoice(i); }} />)}
+                <Option on={selected === placed.options.length} lane="Later" title="Don’t place it yet" reason="It joins your queue and ranks with everything else." last onPress={() => { haptic.tick(); setChoice(placed.options.length); }} />
               </View>
             )}
           </>
         )}
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-      </ScrollView>
-    </View>
+    </Sheet>
   );
 }
 
-function Option({ on, title, reason, onPress, last }: { on: boolean; title: string; reason: string; onPress(): void; last?: boolean }) {
+function Option({ on, lane, day, title, reason, onPress, last }: { on: boolean; lane: string; day?: string; title: string; reason: string; onPress(): void; last?: boolean }) {
   return (
-    <Press to={0.98} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${title}. ${reason}`} onPress={onPress} style={[styles.option, last && styles.exampleLast]}>
-      <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
+    <Press to={0.98} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${day ? `${day} ` : ''}${lane}, ${title}. ${reason}`} onPress={onPress} style={[styles.option, last && styles.exampleLast]}>
+      <View style={styles.lane}>
+        <Text style={[styles.laneTime, !day && { color: paper.color.textTertiary }]}>{lane}</Text>
+        {day ? <Text style={styles.laneDay}>{day[0]!.toUpperCase() + day.slice(1)}</Text> : null}
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.exampleTitle}>{title}</Text>
         <Text style={styles.sub}>{reason}</Text>
       </View>
+      <View style={[styles.radio, on && styles.radioOn]}>{on && <Icon n="check" s={14} c={paper.color.bg} w={3} />}</View>
     </Press>
   );
 }
@@ -167,27 +167,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: paper.color.sheet },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: paper.space.lg, paddingTop: 24, paddingBottom: 8 },
-  topBtn: { minHeight: 44, minWidth: 60, justifyContent: 'center' },
-  cancel: { color: paper.color.textSecondary, fontSize: 17 },
-  primary: { height: 40, minWidth: 70, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '700' },
-  body: { paddingHorizontal: paper.space.lg, paddingBottom: 40, gap: 18 },
-  input: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, minHeight: 80, paddingTop: 6, textAlignVertical: 'top' },
+  body: { gap: 18 },
+  input: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.9, minHeight: 80, paddingTop: 6, textAlignVertical: 'top' },
   readBack: { color: paper.color.textSecondary, fontSize: 17, lineHeight: 24 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   edit: { color: paper.color.accentCyan, fontSize: 17, fontWeight: '700' },
   editBtn: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: -14 },
-  h: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '700', paddingBottom: 6 },
+  h: { color: paper.color.textPrimary, fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4, paddingBottom: 6 },
   example: { paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip, minHeight: 56 },
   exampleLast: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   exampleTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 21, fontWeight: '700' },
   sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  radio: { width: 22, height: 22, borderRadius: 999, borderWidth: 2, borderColor: paper.color.eventOutline, alignItems: 'center', justifyContent: 'center' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 70, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
+  lane: { width: 58 },
+  laneTime: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  laneDay: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 },
+  radio: { width: 24, height: 24, borderRadius: 999, borderWidth: 2, borderColor: paper.color.eventOutline, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: paper.color.accentCyan, borderColor: paper.color.accentCyan },
-  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: paper.color.bg },
   editor: { gap: 14, padding: 14, borderRadius: paper.radius.md, backgroundColor: paper.color.menu },
   fieldLabel: { color: paper.color.textSecondary, fontSize: 13 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

@@ -190,14 +190,26 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.panel, style]}>{children}</View>;
 }
 
-/** The 40 pt icon tile of the activity stack, with an optional round badge at its corner. Home and the vertical pages share it. */
-export function IconTile({ icon, bg, fg, badge }: { icon: string; bg: string; fg: string; badge?: string }) {
-  return (
-    <View style={styles.tileWrap}>
-      <View style={[styles.tile, { backgroundColor: bg }]}><Icon n={icon} s={20} c={fg} w={2} /></View>
-      {badge ? <View style={styles.tileBadge}><Icon n={badge} s={11} c={paper.color.bg} w={2.6} /></View> : null}
+/**
+ * One line of the activity ledger: a time (or a word) in a fixed lane, a bold title, one quiet line under it. No tile, no
+ * icon; the kind is carried by the wording. Home's feed and the vertical pages share it.
+ */
+export function LedgerRow({ lane, title, detail, detailColor, faded, laneWidth = 52, onPress, label, children }: {
+  lane?: string; title: string; detail?: string; detailColor?: string; faded?: boolean; laneWidth?: number; onPress?(): void; label?: string; children?: ReactNode;
+}) {
+  const body = (
+    <View style={[styles.ledger, faded && { opacity: 0.5 }]}>
+      <Text style={[styles.ledgerLane, { width: laneWidth }]} numberOfLines={1}>{lane ?? ''}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.ledgerTitle}>{title}</Text>
+        {detail ? <Text style={[styles.ledgerDetail, detailColor ? { color: detailColor } : null]}>{detail}</Text> : null}
+        {children}
+      </View>
     </View>
   );
+  const name = label ?? `${lane ? `${lane}, ` : ''}${title}${detail ? `. ${detail}` : ''}`;
+  if (!onPress) return <View accessible accessibilityLabel={name}>{body}</View>;
+  return <Press to={0.985} accessibilityRole="button" accessibilityLabel={name} onPress={onPress}>{body}</Press>;
 }
 
 /* ---------- Navigation ---------- */
@@ -209,6 +221,16 @@ export function BackButton({ label = 'Back', onPress }: { label?: string; onPres
       onPress={() => { haptic.tap(); if (onPress) onPress(); else if (router.canGoBack()) router.back(); else router.replace('/'); }}
       style={styles.back}>
       <Icon n="left" s={20} c={paper.color.icon} w={2} />
+    </Press>
+  );
+}
+
+/** Round solid close control for sheets. Same size and fill as BackButton; the glyph says it dismisses. */
+export function CloseButton({ label = 'Close' }: { label?: string }) {
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }} style={styles.back}>
+      <Icon n="x" s={18} c={paper.color.icon} w={2} />
     </Press>
   );
 }
@@ -317,7 +339,7 @@ const styles = StyleSheet.create({
   chipLabel: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  back: { width: HIT, height: HIT, borderRadius: radius.xl, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center' },
+  back: { width: HIT, height: HIT, borderRadius: 999, backgroundColor: paper.color.surfaceSolid, alignItems: 'center', justifyContent: 'center' },
   section: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 24, marginBottom: 4 },
   tag: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
@@ -334,8 +356,9 @@ const styles = StyleSheet.create({
   rowSub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
   rowActionBox: { minHeight: HIT, minWidth: HIT, alignItems: 'flex-end', justifyContent: 'center' },
   rowAction: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
-  tileWrap: { width: 44, height: 44 },
-  tile: { width: 40, height: 40, marginLeft: 4, marginTop: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  tileBadge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
+  ledger: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  ledgerLane: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ledgerTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  ledgerDetail: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   panel: { backgroundColor: paper.color.surfaceGlass, borderRadius: radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 14 },
 });

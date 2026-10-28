@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Press } from '@/components/press';
+import { Sheet } from '@/components/sheet';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
@@ -51,7 +52,7 @@ export default function TaskSheet() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+    <Sheet tone="cyan" contentStyle={styles.body}>
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: projectHue[task.projectId] ?? paper.color.textPrimary }]} />
         <T v="eyebrow" c={projectHue[task.projectId] ?? paper.color.textPrimary}>{project?.name}</T>
@@ -140,7 +141,7 @@ export default function TaskSheet() {
           )}
         </>
       )}
-    </ScrollView>
+    </Sheet>
   );
 }
 
@@ -154,7 +155,7 @@ function Cell({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 22, paddingTop: 28, gap: 14 },
+  body: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip },

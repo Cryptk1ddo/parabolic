@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
+import { Sheet } from '@/components/sheet';
 import { router, useLocalSearchParams } from 'expo-router';
 import { formatDeadline } from '@parabolic/shared';
 import { Icon } from '@/design/primitives';
@@ -25,7 +26,7 @@ export default function Brief() {
   const [level, setLevel] = useState<Autonomy>('draft');
   const [notes, setNotes] = useState(true);
   const [deadline, setDeadline] = useState(true);
-  if (!task) return <View style={styles.body}><Text style={styles.title}>This task no longer exists.</Text></View>;
+  if (!task) return <Sheet title="This task no longer exists." tone="violet"><View /></Sheet>;
   const d = delegability(task);
   const blurb = LEVELS.find(l => l.id === level)!.blurb;
 
@@ -37,9 +38,7 @@ export default function Brief() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{task.title}</Text>
+    <Sheet title={task.title} tone="violet" footerNote="Nothing is sent: no assistant is connected. The brief is saved here." footer={{ label: 'Save brief', onPress: save }}>
         <Text style={styles.sub}>{d.label}. {d.reason}</Text>
 
         <Text style={styles.section}>How much it does alone</Text>
@@ -60,15 +59,7 @@ export default function Brief() {
         <Text style={styles.section}>Stays on this phone</Text>
         <Locked title="Calendar" sub="Never shared" />
         <Locked title="Meals, energy and health" sub="Never leave this phone" last />
-      </ScrollView>
-
-      <View style={styles.bar}>
-        <Text style={styles.barNote}>Nothing is sent: no assistant is connected. The brief is saved here.</Text>
-        <Press accessibilityRole="button" accessibilityLabel="Save brief" onPress={save} style={styles.primary}>
-          <Text style={styles.primaryText}>Save brief</Text>
-        </Press>
-      </View>
-    </View>
+    </Sheet>
   );
 }
 
@@ -97,12 +88,10 @@ function Locked({ title, sub, last }: { title: string; sub: string; last?: boole
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 140 },
-  title: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.9 },
   sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21, marginTop: 6 },
-  section: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17, marginTop: 20, marginBottom: 8 },
-  seg: { flexDirection: 'row', height: 40, borderRadius: 12, backgroundColor: paper.color.menu, padding: 2 },
-  segItem: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  section: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 20, marginBottom: 8 },
+  seg: { flexDirection: 'row', height: 44, borderRadius: 999, backgroundColor: paper.color.surfaceSolid, padding: 3 },
+  segItem: { flex: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: paper.color.surfaceSelected },
   segText: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '500' },
   blurb: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, marginTop: 10 },
@@ -112,8 +101,4 @@ const styles = StyleSheet.create({
   box0: { width: 24, alignItems: 'center' },
   rowTitle: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17 },
   rowSub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, gap: 8, backgroundColor: paper.color.sheet, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  barNote: { color: paper.color.textSecondary, fontSize: 13, textAlign: 'center' },
-  primary: { height: 52, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '700' },
 });

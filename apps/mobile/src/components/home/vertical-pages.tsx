@@ -9,7 +9,7 @@ import { dailySeries, proposeMove, slotsFor } from '@parabolic/scheduler';
 import { GlowBackground } from './glow-background';
 import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
-import { IconTile } from '@/design/primitives';
+import { LedgerRow } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { useDayPlan, useEngineInput, useRanking } from '@/state/engine';
@@ -42,6 +42,7 @@ export function useEdgeScroll(edge: Edge, y?: SharedValue<number>) {
 }
 
 const C = paper.color;
+const LANE = 84;
 
 type Part = { t: string; s?: boolean };
 
@@ -49,26 +50,6 @@ type Part = { t: string; s?: boolean };
 function Sentence({ parts }: { parts: Part[] }) {
   return <Text style={styles.sentence}>{parts.map((p, i) => <Text key={i} style={p.s && styles.strong}>{p.t}</Text>)}</Text>;
 }
-
-/** An icon tile and a line of text, as in Home's activity stack. */
-function TileRow({ icon, bg, fg, label, children, onPress, note }: { icon: string; bg: string; fg: string; label: string; children: React.ReactNode; onPress?: () => void; note?: React.ReactNode }) {
-  const body = (
-    <>
-      <IconTile icon={icon} bg={bg} fg={fg} />
-      <Text style={styles.rowText}>{children}</Text>
-    </>
-  );
-  return (
-    <View style={{ gap: 14 }}>
-      {onPress
-        ? <Press to={0.98} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>{body}</Press>
-        : <View style={styles.row} accessible accessibilityLabel={label}>{body}</View>}
-      {note}
-    </View>
-  );
-}
-
-const B = ({ children }: { children: React.ReactNode }) => <Text style={styles.strong}>{children}</Text>;
 
 /** Swipe up from Home: the rest of today, written the way Home writes its greeting. */
 export function TodayPage({ edge }: { edge: Edge }) {
@@ -119,26 +100,17 @@ function AgendaRowView({ row, tz }: { row: AgendaRow; tz: string }) {
   if (row.kind === 'gap') return <Text style={styles.gapText}>Then {formatDuration(row.minutes)} free</Text>;
   if (row.kind === 'rain') {
     const u = umbrellaText(row, tz);
-    return (
-      <TileRow icon="umbrella" bg={C.tileMoved} fg={C.accentIndigo} label={`${u.title}. ${u.detail}.`}>
-        <B>{u.title} </B>{u.detail}
-      </TileRow>
-    );
+    return <LedgerRow lane={formatHM(row.start, tz)} title={u.title} detail={u.detail} />;
   }
   if (row.kind === 'now') return null;
   const it = row.item;
-  const tile = it.fixed ? { icon: 'calendar', bg: C.tileMoved, fg: C.accentIndigo } : it.tone === 'physical' ? { icon: 'target', bg: C.tileNeeds, fg: C.accentYellow } : { icon: 'check', bg: C.tileAdded, fg: C.path };
   const open = () => {
     haptic.tap();
     if (it.taskId) router.push(`/task/${it.taskId}`);
     else if (it.eventId && it.editable) router.push({ pathname: '/event', params: { id: it.eventId } });
     else if (it.eventId) useStore.getState().showToast('From your calendar. Change it there.');
   };
-  return (
-    <TileRow {...tile} label={`${it.title} at ${formatHM(it.start, tz)}, ${row.note}`} onPress={open}>
-      <B>{it.title} </B>at {formatHM(it.start, tz)}, {row.note}
-    </TileRow>
-  );
+  return <LedgerRow lane={formatHM(it.start, tz)} title={it.title} detail={row.note} onPress={open} label={`${it.title} at ${formatHM(it.start, tz)}, ${row.note}`} />;
 }
 
 /** Swipe down from Home: what yesterday held and what carries into today, in the same voice. No score, no streak. */
@@ -168,16 +140,17 @@ export function YesterdayPage({ edge }: { edge: Edge }) {
       <Animated.ScrollView {...scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.body, { paddingTop: insets.top + 44 }]}>
         <Sentence parts={parts} />
         <View style={styles.list}>
-          {r.done.length > 0 && <TileRow icon="check" bg={C.tileAdded} fg={C.path} label={`Done: ${r.done.map(d => d.title).join(', ')}`}><B>Done </B>{r.done.map(d => d.title).join(', ')}</TileRow>}
-          {r.moved.length > 0 && <TileRow icon="right" bg={C.tileMoved} fg={C.accentIndigo} label="Moved"><B>Moved </B>{r.moved.map(m => `${m.title} to ${m.to}, you approved it`).join('. ')}</TileRow>}
-          {r.notFinished.length > 0 && <TileRow icon="clock" bg={C.tileNeeds} fg={C.accentYellow} label="Not finished"><B>Not finished </B>{r.notFinished.map(n => `${n.title}, ${n.left}`).join('. ')}</TileRow>}
+          {r.done.map((d, i) => <LedgerRow key={`d${d.id}`} lane={i === 0 ? 'Done' : ''} laneWidth={LANE} title={d.title} />)}
+          {r.moved.map((m, i) => <LedgerRow key={`m${m.id}`} lane={i === 0 ? 'Moved' : ''} laneWidth={LANE} title={m.title} detail={`to ${m.to}, you approved it`} />)}
+          {r.notFinished.map((n, i) => <LedgerRow key={`n${n.id}`} lane={i === 0 ? 'Left over' : ''} laneWidth={LANE} title={n.title} detail={n.left} />)}
         </View>
 
         {carried.length > 0 && (
           <View style={[styles.list, { marginTop: 8 }]}>
             {carried.map(c => (
-              <TileRow key={c.id} icon="target" bg={C.tileAdded} fg={C.accentCyan} label={`${c.title} carries into today`}
-                note={(
+              <LedgerRow key={c.id} lane="Today" laneWidth={LANE} title={c.title}
+                detail={`carries into today. ${c.slot ? `${formatHM(c.slot.start, tz)} is the first opening that fits.` : 'No opening is left today.'}`}>
+
                   <View style={styles.actions}>
                     {c.rec && c.slot && (
                       <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Keep ${formatHM(c.slot.start, tz)} for ${c.title}`} style={styles.keep}
@@ -199,9 +172,7 @@ export function YesterdayPage({ edge }: { edge: Edge }) {
                       <Text style={styles.chipText}>Pick another time</Text>
                     </Press>
                   </View>
-                )}>
-                <B>{c.title} </B>carries into today. {c.slot ? `${formatHM(c.slot.start, tz)} is the first opening that fits.` : 'No opening is left today.'}
-              </TileRow>
+              </LedgerRow>
             ))}
           </View>
         )}
@@ -216,12 +187,10 @@ const styles = StyleSheet.create({
   sentence: { color: paper.color.textSecondary, ...home.type.greeting },
   strong: { color: C.textPrimary, fontWeight: '800' },
   list: { gap: 20, marginTop: 30 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
-  rowText: { flex: 1, color: C.textSecondary, fontSize: 17, lineHeight: 22 },
-  gapText: { color: C.textTertiary, fontSize: 15, lineHeight: 20, paddingLeft: 56, marginVertical: -6 },
+  gapText: { color: C.textTertiary, fontSize: 15, lineHeight: 20, paddingLeft: 64, marginVertical: -6 },
   pill: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
   pillText: { color: C.textPrimary, fontSize: 15, fontWeight: '700' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingLeft: 56 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   keep: { height: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.fabFill, alignItems: 'center', justifyContent: 'center' },
   keepText: { color: C.bg, fontSize: 15, fontWeight: '700' },
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center' },

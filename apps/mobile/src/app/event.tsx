@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { formatDuration, formatHM, MINUTE, minuteOfDay, startOfDay } from '@parabolic/shared';
 import { DateStrip, TimeColumns, dateText } from '@/components/event/pickers';
 import { DayStrip } from '@/components/event/day-strip';
 import { Press } from '@/components/press';
+import { Sheet } from '@/components/sheet';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { atTimeOfDay, draftConflicts, draftOf, eventFromDraft, freeBefore, moveStart, newDraft, onDay, stripBlocks, withEnd, type EventDraft } from '@/state/event-editor';
@@ -65,19 +66,13 @@ export default function EventEditor() {
     : conflicts.events.length ? `Overlaps ${conflicts.events.join(', ')}. Both stay where they are.`
     : free > 0 ? `No conflicts. ${free_} of free time stays before it.` : 'No conflicts. It follows straight on from the item before.';
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.top}>
-        <Press to={0.94} accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => { haptic.tick(); router.back(); }} style={styles.topBtn}><Text style={styles.cancel}>Cancel</Text></Press>
-        <Text style={styles.heading} accessibilityRole="header">{existing ? 'Edit event' : 'New event'}</Text>
-        <Press to={0.94} accessibilityRole="button" accessibilityLabel={existing ? 'Save event' : 'Add event'} onPress={save} style={styles.primary}><Text style={styles.primaryText}>{existing ? 'Save' : 'Add'}</Text></Press>
-      </View>
+  const footer = { label: existing ? 'Save changes' : `Add to ${dateText(draft.start, tz).split(' ')[0]}, ${formatHM(draft.start, tz)}`, onPress: save };
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <View style={styles.card}>
+  return (
+    <Sheet tone="indigo" footer={footer} contentStyle={styles.body}>
+        <View style={styles.head}>
           <TextInput value={draft.title} onChangeText={t => set({ ...draft, title: t })} autoFocus={!existing} placeholder="Title" placeholderTextColor={paper.color.textTertiary}
             style={styles.title} accessibilityLabel="Title" returnKeyType="done" />
-          <View style={styles.rule} />
           <TextInput value={draft.notes} onChangeText={t => set({ ...draft, notes: t })} placeholder="Notes" placeholderTextColor={paper.color.textTertiary}
             style={styles.notes} accessibilityLabel="Notes" multiline />
         </View>
@@ -103,7 +98,7 @@ export default function EventEditor() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.label}>Fixed in your plan</Text>
+          <Text style={[styles.value, { paddingTop: 12 }]}>Fixed in your plan</Text>
           <Text style={styles.sub}>Parabolic works around it and never moves it.</Text>
         </View>
 
@@ -119,8 +114,7 @@ export default function EventEditor() {
             <Text style={styles.deleteText}>Delete event</Text>
           </Press>
         )}
-      </ScrollView>
-    </View>
+    </Sheet>
   );
 }
 
@@ -128,12 +122,12 @@ function When({ label, date, time, open, dateKey, timeKey, toggle }: { label: st
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} date ${date}`} accessibilityState={{ expanded: open === dateKey }} onPress={() => toggle(dateKey)} style={[styles.pill, open === dateKey && styles.pillOn]}>
-          <Text style={[styles.pillText, open === dateKey && { color: paper.color.accentCyan }]}>{date}</Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} date ${date}`} accessibilityState={{ expanded: open === dateKey }} onPress={() => toggle(dateKey)} style={styles.pill}>
+          <Text style={[styles.pillText, open === dateKey && { color: paper.color.accentCyan, fontWeight: '800' }]}>{date}</Text>
         </Press>
-        <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} time ${time}`} accessibilityState={{ expanded: open === timeKey }} onPress={() => toggle(timeKey)} style={[styles.pill, open === timeKey && styles.pillOn]}>
-          <Text style={[styles.pillText, open === timeKey && { color: paper.color.accentCyan }]}>{time}</Text>
+        <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} time ${time}`} accessibilityState={{ expanded: open === timeKey }} onPress={() => toggle(timeKey)} style={styles.pill}>
+          <Text style={[styles.pillText, open === timeKey && { color: paper.color.accentCyan, fontWeight: '800' }]}>{time}</Text>
         </Press>
       </View>
     </View>
@@ -142,37 +136,28 @@ function When({ label, date, time, open, dateKey, timeKey, toggle }: { label: st
 
 function Note({ text }: { text: string }) {
   return (
-    <View style={[styles.screen, { padding: 24, gap: 16 }]}>
-      <Text style={styles.heading}>Event</Text>
+    <Sheet tone="indigo" title="Event" footer={{ label: 'Done', onPress: () => router.back() }}>
       <Text style={styles.sub}>{text}</Text>
-      <Press to={0.97} accessibilityRole="button" accessibilityLabel="Done" onPress={() => router.back()} style={styles.primary}><Text style={styles.primaryText}>Done</Text></Press>
-    </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: paper.color.sheet },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: paper.space.lg, paddingTop: 24, paddingBottom: 8 },
-  topBtn: { minHeight: 44, minWidth: 60, justifyContent: 'center' },
-  cancel: { color: paper.color.textSecondary, fontSize: 17 },
-  heading: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700' },
-  primary: { height: 40, minWidth: 70, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '700' },
-  body: { paddingHorizontal: paper.space.lg, paddingBottom: 40, gap: 12 },
-  card: { backgroundColor: paper.color.menu, borderRadius: paper.radius.md, paddingHorizontal: 14, paddingVertical: 4 },
+  body: { gap: 18 },
+  head: { gap: 4 },
+  title: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.9, minHeight: 44 },
+  notes: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, minHeight: 44, paddingTop: 8, paddingBottom: 8 },
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip },
-  title: { color: paper.color.textPrimary, fontSize: 22, fontWeight: '800', minHeight: 56 },
-  notes: { color: paper.color.textPrimary, fontSize: 17, minHeight: 56, paddingTop: 14, paddingBottom: 12 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { color: paper.color.textPrimary, fontSize: 17, paddingVertical: 12 },
-  value: { color: paper.color.textSecondary, fontSize: 17 },
-  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 19, paddingBottom: 12, marginTop: -6 },
-  pill: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: paper.color.surfaceChip, justifyContent: 'center' },
-  pillOn: { backgroundColor: paper.color.intelFill },
-  pillText: { color: paper.color.textPrimary, fontSize: 15, fontVariant: ['tabular-nums'] },
-  cardTitle: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', paddingTop: 12, paddingBottom: 8 },
+  label: { color: paper.color.textSecondary, fontSize: 15, paddingVertical: 12 },
+  value: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700' },
+  sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17, paddingBottom: 12, marginTop: -6 },
+  pill: { minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },
+  pillText: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  cardTitle: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', paddingTop: 12, paddingBottom: 8 },
   summary: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18, paddingTop: 6, paddingBottom: 12 },
   error: { color: paper.color.danger, fontSize: 15, lineHeight: 19, paddingHorizontal: 4 },
-  delete: { minHeight: 48, borderRadius: paper.radius.md, backgroundColor: paper.color.menu, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { color: paper.color.danger, fontSize: 17, fontWeight: '700' },
+  delete: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  deleteText: { color: paper.color.danger, fontSize: 15, fontWeight: '700' },
 });

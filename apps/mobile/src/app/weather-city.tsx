@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Press } from '@/components/press';
+import { Sheet } from '@/components/sheet';
 import { Icon } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
@@ -34,14 +35,14 @@ export default function WeatherCity() {
   const choose = (p: Place | null) => { haptic.tick(); void useWeather.getState().setPlace(p); router.back(); };
 
   return (
-    <View style={styles.screen}>
+    <Sheet title="Weather city" tone="cyan" contentStyle={{ gap: 12 }}>
       <View style={styles.field}>
         <Icon n="search" s={18} c={paper.color.textPrimary} w={2.2} />
         <TextInput value={query} onChangeText={setQuery} autoFocus placeholder="Search for a city" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="City" autoCorrect={false} returnKeyType="search" />
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+      <View>
         {q.length < 2 && !current && <Text style={styles.hint}>Type at least two letters. The forecast and the umbrella reminder use this city.</Text>}
         {q.length >= 2 && !fresh && <Text style={styles.hint}>Searching</Text>}
         {fresh && result.status === 'error' && <Text style={styles.hint}>Can’t reach the weather service. Check your connection and try again.</Text>}
@@ -61,22 +62,21 @@ export default function WeatherCity() {
             <Text style={[styles.name, { color: paper.color.danger }]}>Remove {current.name}</Text>
           </Press>
         )}
-      </ScrollView>
+      </View>
 
       <Text style={styles.note}>
         Only the city name you type is sent to Open-Meteo, to find it. The forecast then uses the city’s position rounded to about 11 km. Nothing about your tasks, calendar or health leaves the phone.
       </Text>
-    </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: paper.color.sheet, paddingHorizontal: paper.space.lg, paddingTop: 28, gap: 12 },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
-  input: { flex: 1, color: paper.color.textPrimary, fontSize: 17, height: 48 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 18, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceSolid },
+  input: { flex: 1, color: paper.color.textPrimary, fontSize: 17, height: 52 },
   hint: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   name: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700' },
   detail: { color: paper.color.textSecondary, fontSize: 15 },
-  note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 17, paddingBottom: 24 },
+  note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, paddingTop: 12 },
 });

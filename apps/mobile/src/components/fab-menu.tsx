@@ -14,23 +14,24 @@ export interface FabAction {
   key: string;
   title: string;
   subtitle: string;
-  /** Icon name from the app's icon set, and the tile colours it sits on. */
+  /** Icon name from the app's icon set. Drawn plain, no tile. */
   icon: string;
-  tone: { bg: string; fg: string };
+  /** The most-used action: set a little heavier, with the accent glyph. It sits nearest the thumb. */
+  primary?: boolean;
   onPress(): void;
 }
 
-const ROW_H = 56;
+const ROW_H = 64;
 const PAD = 12;
-const PANEL_W = 270;
+const PANEL_W = 292;
 const PANEL_RADIUS = 30;
 const OPEN_MS = 450;
 const CLOSE_MS = 240;
 
 /**
- * Quick actions. The gradient circle grows into one panel anchored to the same corner; the plus becomes the close
- * button where the circle sat, the rows rise in from the bottom, and everything behind blurs. Closing plays it back.
- * (Paper: "Round 4 / FAB open" and its motion notes.)
+ * Quick actions. The white circle grows into one panel of text rows anchored to the same corner; the plus becomes the
+ * close button where the circle sat, the rows rise in from the bottom, and everything behind blurs. Closing plays it back.
+ * (Paper: "Round 5 / FAB open".)
  */
 export function FabMenu({ actions, blurTarget, inset }: {
   actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
@@ -48,7 +49,7 @@ export function FabMenu({ actions, blurTarget, inset }: {
   const n = actions.length;
   const fabLeft = W - (inset?.right ?? home.layout.fabRight) - fab;
   const fabTop = H - (inset?.bottom ?? home.layout.fabBottom) - fab;
-  const panelH = PAD + n * ROW_H + 8 + fab + PAD;
+  const panelH = n * ROW_H + fab + PAD * 2;
   const panelRight = fabLeft + fab + PAD;
   const panel = { left: panelRight - PANEL_W, top: fabTop + fab + PAD - panelH };
 
@@ -84,7 +85,7 @@ export function FabMenu({ actions, blurTarget, inset }: {
       width: interpolate(g, [0, 1], [fab, PANEL_W]),
       height: interpolate(g, [0, 1], [fab, panelH]),
       borderRadius: interpolate(g, [0, 1], [fab / 2, PANEL_RADIUS], 'clamp'),
-      backgroundColor: interpolateColor(Math.min(1, Math.max(0, g)), [0, 0.4], [paper.color.path, paper.color.menu]),
+      backgroundColor: interpolateColor(Math.min(1, Math.max(0, g)), [0, 0.4], [paper.color.fabFill, paper.color.menu]),
       opacity: interpolate(g, [0, 0.05], [0, 1], 'clamp'),
     };
   });
@@ -103,7 +104,7 @@ export function FabMenu({ actions, blurTarget, inset }: {
 
       {mounted && (
         <Animated.View style={[styles.panel, shell]} accessibilityViewIsModal>
-          {actions.map((a, i) => <ActionRow key={a.key} action={a} rows={rows} order={n - 1 - i} top={PAD + i * ROW_H} first={i === 0} onPress={() => hide(a.onPress)} />)}
+          {actions.map((a, i) => <ActionRow key={a.key} action={a} rows={rows} order={n - 1 - i} top={i * ROW_H} last={i === n - 1} onPress={() => hide(a.onPress)} />)}
         </Animated.View>
       )}
 
@@ -114,7 +115,7 @@ export function FabMenu({ actions, blurTarget, inset }: {
   );
 }
 
-function ActionRow({ action, rows, order, top, first, onPress }: { action: FabAction; rows: SharedValue<number>; order: number; top: number; first: boolean; onPress(): void }) {
+function ActionRow({ action, rows, order, top, last, onPress }: { action: FabAction; rows: SharedValue<number>; order: number; top: number; last: boolean; onPress(): void }) {
   // Bottom row first, 40 ms (of the 450) apart, each rising 6 pt as it fades in.
   const start = 0.18 + order * (40 / OPEN_MS);
   const style = useAnimatedStyle(() => {
@@ -123,10 +124,10 @@ function ActionRow({ action, rows, order, top, first, onPress }: { action: FabAc
   });
   return (
     <Animated.View style={[styles.row, { top }, style]}>
-      <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress} style={[styles.rowPress, !first && styles.rowRule]}>
-        <View style={[styles.tile, { backgroundColor: action.tone.bg }]}><Icon n={action.icon} s={20} c={action.tone.fg} w={1.8} /></View>
+      <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress} style={[styles.rowPress, !last && styles.rowRule]}>
+        <Icon n={action.icon} s={22} c={action.primary ? paper.color.accentCyan : paper.color.icon} w={action.primary ? 2.2 : 1.8} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{action.title}</Text>
+          <Text style={[styles.title, action.primary && { fontWeight: '800' }]} numberOfLines={1}>{action.title}</Text>
           <Text style={styles.sub} numberOfLines={1}>{action.subtitle}</Text>
         </View>
       </Press>
@@ -139,10 +140,9 @@ const styles = StyleSheet.create({
     position: 'absolute', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
     shadowColor: paper.color.shadow, shadowOpacity: 0.5, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 12,
   },
-  row: { position: 'absolute', left: 14, width: PANEL_W - 28, height: ROW_H },
-  rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  tile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  row: { position: 'absolute', left: 0, width: PANEL_W, height: ROW_H },
+  rowPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
+  rowRule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
+  title: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 },
 });

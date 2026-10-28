@@ -18,6 +18,7 @@ export const paper = {
     surfaceChip: '#D6F7FF1A', // search pill, chips, page-dot tray
     surfaceSelected: '#D6F7FF29',
     surfaceBadge: '#10242B',
+    surfaceSolid: '#18262B', // opaque control surface: search and dots pill, sheet close, search field, toast
     fabFill: '#F4FCFF',
     textPrimary: '#F4FCFF',
     textSecondary: '#9FB6BE',
