@@ -8,6 +8,7 @@ import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared'
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground, type Tone } from './glow-background';
+import { LocationGlyph, MoonGlyph, SunGlyph } from './glyphs';
 import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
@@ -18,7 +19,10 @@ import { buildActivity } from '@/state/activity';
 import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
-/** Screen 1 of 2: the day's brief. */
+/** Placeholder until a WeatherProvider exists (Sprint 2). Not live data. */
+const WEATHER = { temperature: 12, place: 'Rome' };
+
+/** The day's brief: the middle page of the main pager. */
 export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; onPage(n: number): void }) {
   const insets = useSafeAreaInsets();
   const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
@@ -31,6 +35,7 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
   const m = minuteOfDay(now, tz);
+  const night = m >= 20 * 60 || m < 6 * 60;
   // Low capacity turns the aurora to dusk; otherwise it follows the hour.
   const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
 
@@ -52,6 +57,15 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
 
         <View style={{ marginTop: home.layout.headerToCard }}>
           <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} />
+        </View>
+
+        <View style={styles.weather} accessibilityLabel={`${WEATHER.temperature} degrees in ${WEATHER.place}`}>
+          {night ? <MoonGlyph size={home.layout.weatherIcon} /> : <SunGlyph size={home.layout.weatherIcon} />}
+          <Text style={[home.type.temperature, { color: home.color.text }]}>{WEATHER.temperature}°</Text>
+          <View style={styles.place}>
+            <LocationGlyph />
+            <Text style={[home.type.location, { color: home.color.textLocation }]}>{WEATHER.place}</Text>
+          </View>
         </View>
 
         <View style={styles.greeting}>
@@ -78,6 +92,8 @@ const styles = StyleSheet.create({
     width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: home.color.avatar,
     alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline,
   },
+  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 22 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
-  greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 22 },
+  greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
 });

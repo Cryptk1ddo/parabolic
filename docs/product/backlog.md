@@ -81,3 +81,6 @@ Dragging a task block within 80 pt of the top or bottom of the Day grid scrolls 
 
 ## PAR-035: Remove hard-coded colours from screens and components
 `app/` and `components/` held 17 literal colours (glyph defaults, the FAB menu and toast surfaces, shadows, scrim, the month-view dots, the insights chart fill, search icon tiles). They now read from `paper-tokens.ts` and `home-tokens.ts`; `scrimSoft` and `shadow` are new tokens. Month-view dots follow the v2 palette: fixed events grey, physical blocks amber, other tasks cyan. No behaviour change. Needs a visual check on a physical Android device (dots, toast, FAB menu).
+
+## PAR-036: Weather row returns to the Home brief
+The row (icon, temperature, place) sits between the calendar card and the greeting again, with a moon icon from 20:00 to 06:00. The values are still a placeholder (12°, Rome) until a WeatherProvider exists; the code says so, and no real weather is claimed. Needs a visual check on a physical Android device.

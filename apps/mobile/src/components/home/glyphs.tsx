@@ -19,6 +19,14 @@ export function SunGlyph({ size = 35, color = paper.color.textPrimary }: { size?
   );
 }
 
+export function MoonGlyph({ size = 35, color = paper.color.textPrimary }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z" stroke={color} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
 export function LocationGlyph({ size = 14, color = paper.color.textTertiary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
