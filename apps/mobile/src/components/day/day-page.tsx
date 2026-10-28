@@ -25,6 +25,7 @@ import { EnergyGutter } from './energy-gutter';
 import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
 import { MonthView, ThreeDayView, WeekView, type DayData } from './timeline-views';
 import { ViewMenu } from './view-menu';
+import { WeekLandscape } from './week-landscape';
 
 const L = day.layout;
 
@@ -73,7 +74,8 @@ export function DayPage({ active }: { active: boolean }) {
   const scrollSV = useSharedValue(0);
   const autoSV = useSharedValue(0); // px per tick the grid scrolls while a block is dragged near an edge
   const [dragging, setDragging] = useState(false);
-  const { height: winH } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const landscape = winW > winH;
   const dragCtl = useMemo<DragCtl>(() => ({ scrollSV, autoSV, edgeTop: headerSpace + 40, edgeBottom: winH - insets.bottom - 150, setDragging }), [scrollSV, autoSV, headerSpace, winH, insets.bottom]);
   useEffect(() => {
     if (!dragging) return;
@@ -225,6 +227,21 @@ export function DayPage({ active }: { active: boolean }) {
       {view === 'month' && <MonthView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onSelect={selectDay} onOpenDay={openDay} />}
     </ScrollView>
   );
+
+  // On its side the Week view gets its own wide layout; every other view stays portrait.
+  if (view === 'week' && landscape && perDay.length) {
+    const worst = perDay.reduce((a, b) => (b.ratio > a.ratio ? b : a), perDay[0]!);
+    return (
+      <View style={styles.screen}>
+        <GlowBackground />
+        <WeekLandscape data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
+          viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={worst.ratio > 1 ? `${WEEKDAY_SHORT[toWall(worst.day, tz).weekday]} is over capacity` : null}
+          onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
+          onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} onOpenDay={openDay} />
+        {menuOpen && <ViewMenu top={insets.top + 56} value={view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

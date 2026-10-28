@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   badge: { width: 36, height: 36, borderRadius: 18, backgroundColor: paper.color.surfaceBadge, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   title: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  big: { color: paper.color.textPrimary, fontSize: 40, lineHeight: 46, fontWeight: '700', letterSpacing: -1.2 },
+  big: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.92 },
   small: { color: paper.color.textSecondary, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4 },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '700' },

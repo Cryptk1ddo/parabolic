@@ -30,8 +30,10 @@ const CARD_BG = paper.color.menu;
  * then each sub-modal morphs out of the FAB's circle into its card, bottom one first,
  * 8 pt apart. Closing reverses it: top one first, all folding back into the FAB.
  */
-export function FabMenu({ actions, glow, blurTarget }: {
+export function FabMenu({ actions, glow, blurTarget, inset }: {
   actions: FabAction[]; glow: SharedValue<number> | DerivedValue<number>; blurTarget?: RefObject<HostInstance | null>;
+  /** Distance from the right and bottom edges; the portrait default is 25 and 50. Landscape sits closer to the corner. */
+  inset?: { right: number; bottom: number };
 }) {
   const { width: W, height: H } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
@@ -43,8 +45,8 @@ export function FabMenu({ actions, glow, blurTarget }: {
   const progress = [p0, p1, p2];
 
   const fab = home.layout.fab;
-  const fabLeft = W - home.layout.fabRight - fab;
-  const fabTop = H - home.layout.fabBottom - fab;
+  const fabLeft = W - (inset?.right ?? home.layout.fabRight) - fab;
+  const fabTop = H - (inset?.bottom ?? home.layout.fabBottom) - fab;
 
   const show = () => {
     setMounted(true);

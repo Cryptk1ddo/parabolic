@@ -3,7 +3,7 @@ import { BackHandler, Platform, StyleSheet, View, useWindowDimensions, type Host
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
@@ -16,6 +16,7 @@ import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 import { pageStyle } from '@/design/transitions';
+import { useOrientationPolicy } from '@/design/orientation';
 import { useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
@@ -25,13 +26,16 @@ import { useStore } from '@/state/store';
  * calendar's collapse drag and the Day timeline's scroll keep working.
  */
 export function MainPager() {
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
+  const landscape = W > H;
   const pos = useSharedValue<number>(PAGE.home); // 0 Insights, 1 Home, 2 Timeline; fractional while dragging
   const start = useSharedValue(0);
   const [page, setPage] = useState<number>(PAGE.home);
   const collapse = useSharedValue(0);
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
+  const path = usePathname();
+  const weekView = useStore(s => s.timelineView === 'week');
 
   const goTo = (n: number) => {
     pos.set(withSpring(n, spring.settle));
@@ -39,7 +43,11 @@ export function MainPager() {
     setPage(n);
   };
 
+  // Landscape is allowed only on the Timeline's Week view, and only while nothing is pushed over it.
+  useOrientationPolicy(path === '/' && page === PAGE.timeline && weekView);
+
   const pan = usePanGesture({
+    enabled: !landscape,
     activeOffsetX: [-14, 14],
     failOffsetY: [-10, 10],
     onActivate: () => {
@@ -110,8 +118,8 @@ export function MainPager() {
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
-      <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />
-      <FabMenu actions={actions} glow={glow} blurTarget={blurTarget} />
+      {!landscape && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
+      <FabMenu actions={actions} glow={glow} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined} />
     </View>
   );
 }

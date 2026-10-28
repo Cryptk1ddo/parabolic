@@ -93,3 +93,8 @@ From 18:00 the state chips and "Open Activity" give way to the evening card: thr
 
 ## PAR-039: Scrolled Home header
 Past about 70 pt of scroll, a compact bar fades in over the top of Home: readiness (opens Insights), the date (tap for today) and the avatar. It replaces the full header the way the "Home v2 / 3 Scrolled" frame shows. The bar does not take touches until it is visible. Needs a visual check on a physical Android device.
+
+## PAR-040: Landscape Week view
+Turning the phone on the Timeline's Week view switches to a wide layout (Paper: "Timeline / Week · landscape"): one header row, a 34 pt hour rail, seven equal columns with title-only blocks, a load bar per day (amber when over capacity), a now-line, and an amber chip naming the day over capacity. The page pill and the horizontal page swipe are off while wide, and the FAB moves to 44 pt from the right and 14 pt from the bottom. Day, 3 days, Month, Home, Insights and every pushed screen stay portrait: `useOrientationPolicy` locks portrait unless the route is `/`, the page is Timeline and the view is Week. The Timeline date numeral is now 48/800 to match the Paper type scale.
+
+**Needs human review (AGENTS.md):** new dependency `expo-screen-orientation` at the SDK-bundled `~58.0.3` (to lock and unlock orientation at runtime), and `app.json` `orientation` changed from `portrait` to `default` (the runtime lock keeps everything else portrait). A new development build is likely needed. Needs a check on a physical Android device: rotation, the lock after leaving Week, and the FAB menu in landscape.

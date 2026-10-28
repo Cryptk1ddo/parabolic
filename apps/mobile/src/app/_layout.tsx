@@ -4,6 +4,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/components/toast';
 import { paper } from '@/design/paper-tokens';
 import { color } from '@/design/tokens';
+import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
 import { useDeviceClock } from '@/state/clock';
 
@@ -14,6 +15,7 @@ const theme = {
 
 export default function RootLayout() {
   useDeviceClock();
+  useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
       <ThemeProvider value={theme}>
