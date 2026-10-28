@@ -6,11 +6,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, signalsForDay } from '@parabolic/scheduler';
 import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
 import { Note, ProfileScreen } from '@/components/profile/kit';
-import { ReadinessRing } from '@/components/profile/readiness-ring';
+import { InsightRings } from '@/components/insights/rings';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { against, dayStats } from '@/state/insights';
+import { against, dayStats, insightRings, readinessReason } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
 import { useEngineInput, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
@@ -22,7 +22,8 @@ import { useStore } from '@/state/store';
 export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
   const { tasks, sessions, recs, samples, reports } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports })));
   const input = useEngineInput();
-  const capacity = useRanking().capacity.value;
+  const cap = useRanking().capacity;
+  const capacity = cap.value;
   const tz = input.settings.timeZone;
   const today = startOfDay(input.now, tz);
   const [day, setDay] = useState<Instant>(today);
@@ -49,9 +50,23 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
   const rh = reading(hrv, base.hrvMs, base.days.hrv_rmssd, v => String(Math.round(v)), 'ms');
   const rr = reading(rhr, base.restingHr, base.days.resting_hr, v => String(Math.round(v)), 'bpm');
 
+  const nights = base.days.sleep_duration ?? 0;
+  const known = isToday && adapt && cap.recovery != null;
+  const rings = insightRings({
+    capacity: { value: capacity, label: cap.label, recovery: cap.recovery }, sleepMin: sleep, sleepAgainst: against(sleep, base.sleepMin)?.word ?? null,
+    nights, needed: MIN_BASELINE_DAYS, focusMin: st.focusMin, plannedMin: st.plannedMin, adapt, isToday,
+  });
+  const reason = readinessReason({
+    value: capacity, known, adapt, isToday, nights, needed: MIN_BASELINE_DAYS,
+    sleep: against(sleep, base.sleepMin)?.word ?? null, hrv: against(hrv, base.hrvMs)?.word ?? null, rhr: against(rhr, base.restingHr)?.word ?? null,
+  });
+
   return (
     <ProfileScreen title="Insights" embedded>
-      {isToday && <ReadinessRing value={capacity} pos={pos} />}
+      <InsightRings rings={rings} readiness={capacity} pos={pos} />
+      <Text style={styles.reason}>
+        {reason.map((p, i) => <Text key={i} style={p.strong && styles.reasonStrong}>{p.text}</Text>)}
+      </Text>
       <View style={styles.strip} accessibilityRole="tablist">
         {week.map((d, i) => {
           const on = d === day;
@@ -109,6 +124,8 @@ function Tile({ label, value, unit, bar, range, caption }: { label: string; valu
 }
 
 const styles = StyleSheet.create({
+  reason: { color: paper.color.textSecondary, fontSize: 19, lineHeight: 26 },
+  reasonStrong: { color: paper.color.textPrimary, fontWeight: '700' },
   strip: { flexDirection: 'row', backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, padding: 6, borderWidth: 1, borderColor: paper.color.surfaceChip },
   dayHit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: paper.radius.md, gap: 2 },
   dayOn: { backgroundColor: paper.color.surfaceSelected },

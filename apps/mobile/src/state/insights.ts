@@ -1,5 +1,5 @@
 /** Numbers for the Insights screen. Pure; built only from what the app recorded on that day. */
-import { dayDiff, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { dayDiff, formatDuration, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
 
 export interface DayStats {
   completed: number;
@@ -39,4 +39,84 @@ export function against(value: number | undefined, baseline: number | undefined)
   if (value == null || baseline == null || baseline <= 0) return null;
   const ratio = value / baseline;
   return { pos: Math.max(0, Math.min(1, (ratio - 0.7) / 0.6)), word: ratio > 1.1 ? 'above' : ratio < 0.9 ? 'below' : 'within' };
+}
+
+/** Sleep that fills the Rest ring. A target, not a verdict: the ring only shows how much of it you got. */
+export const SLEEP_RING_MIN = 8 * 60;
+
+export interface RingData {
+  key: 'readiness' | 'focus' | 'rest';
+  label: string;
+  /** Centre text; an en dash while the value is unknown. */
+  value: string;
+  /** 0..1 arc, or null when unknown (drawn as a dashed empty ring). Unknown is never drawn as low. */
+  fraction: number | null;
+  caption: string;
+}
+
+export interface RingsInput {
+  capacity: { value: number; label: string; recovery: number | null };
+  sleepMin: number | undefined;
+  sleepAgainst: RangeWord | null;
+  /** Nights of sleep the baseline has so far, and how many it needs. */
+  nights: number;
+  needed: number;
+  focusMin: number;
+  plannedMin: number;
+  /** Health signals are used at all (Settings). */
+  adapt: boolean;
+  /** Readiness and rest are recorded for today only. */
+  isToday: boolean;
+}
+
+const RANGE_WORD: Record<RangeWord, string> = { within: 'In your range', above: 'Above your usual', below: 'Below your usual' };
+
+/** The three rings on Insights: Readiness, Focus, Rest. Pure. */
+export function insightRings(a: RingsInput): RingData[] {
+  const known = a.isToday && a.adapt && a.capacity.recovery != null;
+  const readiness: RingData = known
+    ? { key: 'readiness', label: 'Readiness', value: String(Math.round(a.capacity.value)), fraction: a.capacity.value / 100, caption: a.capacity.label }
+    : { key: 'readiness', label: 'Readiness', value: '–', fraction: null, caption: unknownCaption(a) };
+  const focus: RingData = {
+    key: 'focus', label: 'Focus', value: formatDuration(a.focusMin),
+    fraction: a.plannedMin > 0 ? Math.min(1, a.focusMin / a.plannedMin) : 0,
+    caption: a.plannedMin > 0 ? `of ${formatDuration(a.plannedMin)} planned` : 'Nothing planned',
+  };
+  const rest: RingData = a.isToday && a.adapt && a.sleepMin != null
+    ? { key: 'rest', label: 'Rest', value: formatDuration(Math.round(a.sleepMin)), fraction: Math.min(1, a.sleepMin / SLEEP_RING_MIN), caption: a.sleepAgainst ? RANGE_WORD[a.sleepAgainst] : 'Learning your range' }
+    : { key: 'rest', label: 'Rest', value: '–', fraction: null, caption: !a.isToday ? 'Today only' : !a.adapt ? 'Health signals off' : 'No sleep data yet' };
+  return [readiness, focus, rest];
+}
+
+function unknownCaption(a: RingsInput): string {
+  if (!a.isToday) return 'Today only';
+  if (!a.adapt) return 'Health signals off';
+  if (a.nights < a.needed) return `Learning, ${a.nights} of ${a.needed} nights`;
+  return 'No sleep data yet';
+}
+
+export interface ReasonPart { text: string; strong?: boolean }
+
+/**
+ * One plain sentence under the rings saying why readiness is what it is, from the user's own baseline.
+ * Unknown is said as unknown, never as poor.
+ */
+export function readinessReason(a: {
+  value: number; known: boolean; adapt: boolean; isToday: boolean; nights: number; needed: number;
+  sleep: RangeWord | null; hrv: RangeWord | null; rhr: RangeWord | null;
+}): ReasonPart[] {
+  if (!a.isToday) return [{ text: 'Readiness and rest are recorded for today only.' }];
+  if (!a.adapt) return [{ text: 'Health signals are off. Plans use your calendar and how you say you feel.' }];
+  if (!a.known) {
+    return a.nights < a.needed
+      ? [{ text: 'Readiness is ' }, { text: 'not poor, just unknown', strong: true }, { text: `. It needs about ${a.needed} nights to learn your range. Plans use your calendar until then.` }]
+      : [{ text: 'There is no sleep reading for today yet, so readiness stays unknown. Plans use your calendar until it arrives.' }];
+  }
+  const level = a.value >= 70 ? 'high' : a.value >= 45 ? 'moderate' : 'low';
+  const facts: string[] = [];
+  if (a.sleep) facts.push(a.sleep === 'within' ? 'you slept in your usual range' : a.sleep === 'below' ? 'you slept less than usual' : 'you slept more than usual');
+  const heart = a.rhr === 'above' ? 'your resting heart rate is above your usual' : a.hrv === 'below' ? 'your HRV is below your usual' : a.rhr || a.hrv ? 'your heart rate is steady' : null;
+  if (heart) facts.push(heart);
+  const because = facts.length ? ` because ${facts.join(' and ')}` : '';
+  return [{ text: 'Readiness is ' }, { text: level, strong: true }, { text: `${because}.` }];
 }
