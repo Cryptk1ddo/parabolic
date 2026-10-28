@@ -72,3 +72,6 @@ The move sheet's "Approve move" button is amber while the move needs the user. O
 
 ## PAR-032: Drag a task to a new time
 On the Day timeline, press and hold a flexible, not-yet-past task block, then drag it; it snaps to 15 minutes. Releasing checks the time with the pure `slotAt` (no overlap with fixed events or other planned tasks, inside the workday, not in the past). If it fits, the move sheet opens with that time previewed and the Approve move button; if not, the block springs back with a toast. Nothing changes until approval, and the undo toast restores the exact previous plan. Fixed events and finished sessions cannot be dragged. Limits: no auto-scroll at the screen edge yet, Day view only. Needs a check on a physical Android device (long-press inside the scroll view in particular).
+
+## PAR-033: Pinch to zoom the Day timeline
+Pinch on the Day view scales the hour grid from 0.6x to 3.2x of the base density (90 pt per hour), keeping the minute under the fingers fixed. From 1.7x the grid also shows half-hour lines and labels. Blocks, the energy curve, the add-at-tap spot and the drag-to-move snap all follow the zoom. Zoom is not saved between launches. Needs a check on a physical Android device (pinch next to the scroll view, and next to the pager swipe).

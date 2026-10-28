@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture, usePinchGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -27,6 +27,11 @@ import { MonthView, ThreeDayView, WeekView, type DayData } from './timeline-view
 import { ViewMenu } from './view-menu';
 
 const L = day.layout;
+
+/** Pinch zoom of the hour grid, as a multiple of the base density (1 = the mockup's 90 pt per hour). */
+const ZOOM_MIN = 0.6;
+const ZOOM_MAX = 3.2;
+const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
 const C = day.color;
 
 /** 12-hour clock as in the mockup: "2:45" for chips, "2 PM" for the hour rail. */
@@ -50,11 +55,13 @@ export function DayPage({ active }: { active: boolean }) {
   const curve = useEnergyCurve(selected);
   const plan = useDayPlan(selected);
 
+  const [zoom, setZoom] = useState(1);
+  const ppm = L.perMinute * zoom; // points per minute
   const d0 = startOfDay(selected, tz);
   const d1 = addDays(selected, 1, tz);
   const headerSpace = insets.top + HEADER_HEIGHT;
-  const contentH = ((d1 - d0) / MINUTE) * L.perMinute;
-  const yOf = useCallback((t: Instant) => ((t - d0) / MINUTE) * L.perMinute, [d0]);
+  const contentH = ((d1 - d0) / MINUTE) * ppm;
+  const yOf = useCallback((t: Instant) => ((t - d0) / MINUTE) * ppm, [d0, ppm]);
   const isToday = startOfDay(now, tz) === d0;
 
   const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
@@ -62,6 +69,34 @@ export function DayPage({ active }: { active: boolean }) {
   const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
 
   const scroller = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const anchor = useRef<{ minutes: number; focalY: number } | null>(null);
+  const zoomSV = useSharedValue(1); // the zoom as the gesture sees it
+  const baseZoom = useSharedValue(1);
+  // Pinch: the minute under the fingers stays under them while the grid scales.
+  const applyZoom = useCallback((next: number, focalY: number) => {
+    const z = Math.round(clampZoom(next) * 50) / 50;
+    if (z === zoom) return;
+    anchor.current = { minutes: (scrollY.current + focalY - headerSpace) / ppm, focalY };
+    zoomSV.set(z);
+    setZoom(z);
+  }, [zoom, zoomSV, ppm, headerSpace]);
+  useEffect(() => {
+    const a = anchor.current;
+    if (!a) return;
+    anchor.current = null;
+    scroller.current?.scrollTo({ y: Math.max(0, a.minutes * ppm + headerSpace - a.focalY), animated: false });
+  }, [ppm, headerSpace]);
+  const pinch = usePinchGesture({
+    onActivate: () => {
+      'worklet';
+      baseZoom.set(zoomSV.get());
+    },
+    onUpdate: e => {
+      'worklet';
+      scheduleOnRN(applyZoom, baseZoom.get() * e.scale, e.focalY);
+    },
+  });
   useEffect(() => {
     if (!active) return;
     const focus = isToday ? now : curve.wakeAt ?? atMinuteOfDay(d0, 8 * 60, tz);
@@ -107,7 +142,7 @@ export function DayPage({ active }: { active: boolean }) {
     return () => clearTimeout(id);
   }, [ghost]);
   const addAt = (y: number) => {
-    const t = d0 + Math.round(y / L.perMinute / 15) * 15 * MINUTE;
+    const t = d0 + Math.round(y / ppm / 15) * 15 * MINUTE;
     if (t < now - 5 * MINUTE) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
     haptic.tap();
     setGhost(t);
@@ -129,16 +164,18 @@ export function DayPage({ active }: { active: boolean }) {
   }, [engineInput]);
 
   const dayScroll = (
-    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
+    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+      contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
       <View style={{ height: contentH }}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
+        {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} y={yOf(t + 30 * MINUTE)} />)}
         {showEnergy && <EnergyGutter curve={curve} yOf={yOf} height={contentH} />}
 
           {showEnergy && wake != null && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
               onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}
-              style={[styles.sun, { top: yOf(wake) - 70 * L.perMinute, height: 85 * L.perMinute }]}>
+              style={[styles.sun, { top: yOf(wake) - 70 * ppm, height: 85 * ppm }]}>
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                 <Defs>
                   <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
@@ -153,11 +190,11 @@ export function DayPage({ active }: { active: boolean }) {
             </Pressable>
           )}
 
-          {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * L.perMinute)} />)}
-          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * L.perMinute} onDrop={dropTask} />)}
+          {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * ppm)} />)}
+          {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} onDrop={dropTask} />)}
           {showEnergy && curve.markers.map(m => <Chip key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}
           {ghost != null && (
-          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * L.perMinute }]}>
+          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * ppm }]}>
             <Text style={styles.ghostText}>New · 30 min</Text>
           </View>
         )}
@@ -176,7 +213,7 @@ export function DayPage({ active }: { active: boolean }) {
   return (
     <View style={styles.screen}>
       <GlowBackground />
-      {view === 'day' ? dayScroll : views}
+      {view === 'day' ? <GestureDetector gesture={pinch}><View style={styles.fill}>{dayScroll}</View></GestureDetector> : views}
 
       <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
         menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
@@ -186,6 +223,17 @@ export function DayPage({ active }: { active: boolean }) {
     </View>
   );
 }
+
+const HalfHourRow = memo(function HalfHourRow({ t, y }: { t: Instant; y: number }) {
+  const tz = useStore(s => s.settings.timeZone);
+  const w = toWall(t, tz);
+  return (
+    <View pointerEvents="none" style={[styles.hourRow, { top: y }]}>
+      <Text style={[styles.hourText, styles.halfText]}>{w.hour % 12 || 12}:30</Text>
+      <View style={[styles.hourLine, styles.halfLine]} />
+    </View>
+  );
+});
 
 const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; first: boolean }) {
   const tz = useStore(s => s.settings.timeZone);
@@ -205,11 +253,11 @@ const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; 
 
 const SNAP_MIN = 15;
 
-const Block = memo(function Block({ item, top, height, onDrop }: { item: Item; top: number; height: number; onDrop: (item: Item, deltaMin: number) => void }) {
+const Block = memo(function Block({ item, top, height, ppm, onDrop }: { item: Item; top: number; height: number; ppm: number; onDrop: (item: Item, deltaMin: number) => void }) {
   const movable = !!item.taskId && !item.fixed && !item.past;
   const dy = useSharedValue(0);
   const lift = useSharedValue(0);
-  const snapPx = SNAP_MIN * L.perMinute;
+  const snapPx = SNAP_MIN * ppm;
   const pan = usePanGesture({
     enabled: movable,
     activateAfterLongPress: 350,
@@ -323,6 +371,9 @@ function NowLine({ y }: { y: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.color.bg },
+  fill: { flex: 1 },
+  halfText: { fontSize: 11, opacity: 0.6 },
+  halfLine: { opacity: 0.4 },
   hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
   hourText: { position: 'absolute', left: L.hourLabelLeft, top: -8, color: C.hourText, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hourSuffix: { fontSize: 9.5, fontWeight: '700' },
