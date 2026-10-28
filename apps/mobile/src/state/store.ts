@@ -66,6 +66,8 @@ interface Actions {
   removeTask(id: Id): void;
   /** A time block the user made: a fixed event that lives in Parabolic only (source 'parabolic'). The calendar is never written. */
   addEvent(event: FixedEvent): void;
+  /** Replaces the event with the same id. */
+  updateEvent(event: FixedEvent): void;
   removeEvent(id: Id): void;
   finishSession(session: FocusSession): void;
   decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
@@ -170,6 +172,9 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   addEvent(event) {
     set(s => ({ events: [...s.events, event], skipped: [] }));
+  },
+  updateEvent(event) {
+    set(s => ({ events: s.events.map(e => (e.id === event.id ? event : e)), skipped: [] }));
   },
   removeEvent(id) {
     set(s => ({ events: s.events.filter(e => e.id !== id), skipped: [] }));

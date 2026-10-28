@@ -168,7 +168,7 @@ export function DayPage({ active }: { active: boolean }) {
   } satisfies Record<TimelineView, string>), [selected, tz, selWall.weekday, selWall.day]);
   const openDay = (d: Instant) => { selectDay(d); setView('day'); };
 
-  // Tap an empty spot to add a task there. The sheet opens with that time; a ghost block marks the spot meanwhile.
+  // Tap an empty spot to add an event there. The editor opens with that time; a ghost block marks the spot meanwhile.
   const [ghost, setGhost] = useState<Instant | null>(null);
   useEffect(() => {
     if (ghost == null) return;
@@ -180,7 +180,7 @@ export function DayPage({ active }: { active: boolean }) {
     if (t < now - 5 * MINUTE) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
     haptic.tap();
     setGhost(t);
-    router.push({ pathname: '/capture', params: { at: String(t) } });
+    router.push({ pathname: '/event', params: { at: String(t) } });
   };
 
   // Long-press a flexible block and drag it to propose a new time. Releasing opens the move sheet with
@@ -248,8 +248,8 @@ export function DayPage({ active }: { active: boolean }) {
           </View>
           {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}</Animated.View>}
           {ghost != null && (
-          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 30 * ppm }]}>
-            <Text style={styles.ghostText}>New · 30 min</Text>
+          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 60 * ppm }]}>
+            <Text style={styles.ghostText}>New event · 1 h</Text>
           </View>
         )}
         {isToday && <NowLine y={yOf(now)} />}
@@ -407,6 +407,21 @@ const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }:
   );
   const style = [styles.block, { left: 0, right: narrow ? 4 : 0, top: 0, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, narrow && styles.blockNarrow];
   const frame = [styles.frame, { top: top + 1, height: h, left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, drag];
+  if (!item.taskId && item.eventId) {
+    const eventId = item.eventId;
+    return (
+      <Animated.View style={frame}>
+        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. ${item.editable ? 'Edit event.' : 'From your calendar.'}`} style={style}
+          onPress={() => {
+            haptic.tap();
+            if (item.editable) router.push({ pathname: '/event', params: { id: eventId } });
+            else useStore.getState().showToast('From your calendar. Change it there.');
+          }}>
+          {body}
+        </Press>
+      </Animated.View>
+    );
+  }
   if (!item.taskId) return <Animated.View style={frame}><View style={style} accessibilityLabel={label}>{body}</View></Animated.View>;
   return (
     <GestureDetector gesture={pan}>

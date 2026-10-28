@@ -122,3 +122,22 @@ describe('time blocks and tasks added by hand', () => {
     expect(useStore.getState().recentSearches).toEqual([]);
   });
 });
+
+describe('events made in the app', () => {
+  beforeEach(() => useStore.getState().reset());
+  const mine = (title: string) => ({ id: 'mine', title, start: 1_000_000, end: 4_600_000, source: 'parabolic' as const, kind: 'other' as const });
+
+  it('adds, edits and removes an event, and an edit can be put back exactly', () => {
+    const { addEvent, updateEvent, removeEvent } = useStore.getState();
+    const before = useStore.getState().events.length;
+    addEvent(mine('Demo'));
+    expect(useStore.getState().events).toHaveLength(before + 1);
+    const original = useStore.getState().events.find(e => e.id === 'mine')!;
+    updateEvent({ ...original, title: 'Demo with Elena', end: 5_000_000 });
+    expect(useStore.getState().events.find(e => e.id === 'mine')).toMatchObject({ title: 'Demo with Elena', end: 5_000_000 });
+    updateEvent(original);
+    expect(useStore.getState().events.find(e => e.id === 'mine')).toEqual(original);
+    removeEvent('mine');
+    expect(useStore.getState().events).toHaveLength(before);
+  });
+});

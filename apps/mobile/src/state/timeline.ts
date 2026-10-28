@@ -52,6 +52,8 @@ export type Tone = 'high' | 'medium' | 'low' | 'physical' | 'done';
 export interface DayItem {
   id: string; start: Instant; end: Instant; title: string; tone: Tone;
   icon: 'bolt' | 'ring' | 'walk' | 'check'; taskId?: string; fixed: boolean; past: boolean;
+  /** Set on fixed events. `editable` is true for the ones made in Parabolic; calendar events are read-only here. */
+  eventId?: string; editable?: boolean;
 }
 
 const toneForTask = (t: Task): Tone => (t.kind === 'physical' ? 'physical' : t.demand === 'high' ? 'high' : t.demand === 'medium' ? 'medium' : 'low');
@@ -71,7 +73,7 @@ export function buildDayItems(a: {
       if (b.type === 'event') {
         const e = events.find(x => x.id === b.eventId);
         const tone = e ? toneForEvent(e) : 'low';
-        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now });
+        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now, eventId: e?.id, editable: e?.source === 'parabolic' });
       } else {
         const t = byId.get(b.taskId ?? '');
         const tone = t ? toneForTask(t) : 'medium';
@@ -81,7 +83,7 @@ export function buildDayItems(a: {
   } else {
     for (const e of events.filter(x => x.start >= d0 && x.start < d1)) {
       const tone = toneForEvent(e);
-      out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true });
+      out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true, eventId: e.id, editable: e.source === 'parabolic' });
     }
   }
   for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
