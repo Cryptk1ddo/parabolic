@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { WEEKDAY_LETTERS_MON, formatDuration, formatHM, startOfDay, type Instant } from '@parabolic/shared';
-import { Icon } from '@/design/primitives';
+import { Icon, Note } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
-import { Note, ProfileScreen } from '@/components/profile/kit';
+import { Screen } from '@/components/screen';
 import { PlanActualBars, Segments, WeekBars } from './activity-charts';
 import { useEveningSummary } from '@/state/evening';
 import { dayStats, doneOn, estimateOver, suggestionsOn } from '@/state/insights';
@@ -34,7 +34,7 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
     const planned = isToday ? Math.max(evening.total, st.completed) : st.completed;
     const open = planned - st.completed;
     return (
-      <ProfileScreen title="Tasks done">
+      <Screen title="Tasks done">
         <Text style={styles.lead}>{isToday ? 'Today' : 'That day'}</Text>
         <Text style={styles.value} accessibilityRole="header">{isToday ? `${st.completed} of ${planned}` : String(st.completed)}</Text>
         <Text style={styles.sentence}>
@@ -55,13 +55,13 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
           ))}
         </View>
         <Note>Counts only. There are no streaks or scores to keep up.</Note>
-      </ProfileScreen>
+      </Screen>
     );
   }
 
   if (metric === 'suggestions') {
     return (
-      <ProfileScreen title="Suggestions taken">
+      <Screen title="Suggestions taken">
         <Text style={styles.lead}>{isToday ? 'Today' : 'That day'}</Text>
         <Text style={styles.value} accessibilityRole="header">{log.length ? `${st.accepted} of ${st.decided}` : '—'}</Text>
         <Text style={styles.sentence}>Every change waited for you. <Text style={styles.strong}>Saying no is fine</Text>; it never counts against you.</Text>
@@ -81,13 +81,13 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
             </View>
           ))}
         </View>
-      </ProfileScreen>
+      </Screen>
     );
   }
 
   const avg = est.avgOverPlan;
   return (
-    <ProfileScreen title="Estimate accuracy">
+    <Screen title="Estimate accuracy">
       <Text style={styles.lead}>Last 2 weeks</Text>
       <Text style={styles.value} accessibilityRole="header">{avg == null ? '—' : `${avg > 0 ? '+' : ''}${avg} min`}</Text>
       <Text style={styles.sentence}>
@@ -102,7 +102,7 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
         </>
       )}
       <Note>Estimates come from your own sessions. Nothing here changes your plan.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }
 

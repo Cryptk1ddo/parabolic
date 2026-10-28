@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/design/primitives';
 import { Press } from '../press';
 import { paper } from '@/design/paper-tokens';
@@ -41,10 +41,10 @@ export function ChatTab({ brief, bottom, name }: { brief: BriefLine[]; bottom: n
           onPress={() => { haptic.warn(); useStore.getState().showToast(`${name} is not connected yet.`); }} style={styles.plus}>
           <Icon n="plus" s={20} c={paper.color.textTertiary} w={2} />
         </Press>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Message ${name}. Not connected.`} accessibilityState={{ disabled: true }} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+        <Press accessibilityRole="button" accessibilityLabel={`Message ${name}. Not connected.`} accessibilityState={{ disabled: true }} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
           onPress={() => { haptic.warn(); useStore.getState().showToast(`${name} is not connected yet.`); }}>
           <Text style={styles.placeholder} numberOfLines={1}>Connect an assistant to message</Text>
-        </Pressable>
+        </Press>
         <Press accessibilityRole="button" accessibilityLabel="Dictate. Not available until an assistant is connected." hitSlop={6}
           onPress={() => { haptic.tap(); useStore.getState().showToast('Dictation arrives with an assistant.'); }} style={styles.mic}>
           <Icon n="mic" s={20} c={paper.color.textSecondary} w={1.8} />

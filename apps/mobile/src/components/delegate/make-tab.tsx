@@ -1,10 +1,9 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { Icon } from '@/design/primitives';
+import { Icon, Row, SectionTitle } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useHandoffs } from '@/state/handoffs';
 import { useStore } from '@/state/store';
-import { Row, SectionTitle } from './rows';
 
 const KINDS = [
   { id: 'make:week', title: 'Week summary', sub: 'What got done, what slipped, what is next. From task titles and notes.' },

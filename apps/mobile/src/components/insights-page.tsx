@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Press } from '@/components/press';
 import { router } from 'expo-router';
 import { type SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay } from '@parabolic/scheduler';
 import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
-import { Note, ProfileScreen } from '@/components/profile/kit';
+import { Note, Icon } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { InsightRows, type InsightRowData } from '@/components/insights/rows';
 import { InsightRings } from '@/components/insights/rings';
-import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { against, dayStats, estimateOver, insightRings, readinessReason } from '@/state/insights';
@@ -73,7 +74,7 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
   ];
 
   return (
-    <ProfileScreen title="Insights" embedded>
+    <Screen title="Insights" embedded>
       <InsightRings rings={rings} readiness={capacity} pos={pos} />
       <Text style={styles.reason}>
         {reason.map((p, i) => <Text key={i} style={p.strong && styles.reasonStrong}>{p.text}</Text>)}
@@ -82,22 +83,22 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
         {week.map((d, i) => {
           const on = d === day;
           return (
-            <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${toWall(d, tz).day}${d === today ? ', today' : ''}`}
+            <Press key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${toWall(d, tz).day}${d === today ? ', today' : ''}`}
               onPress={() => { haptic.tick(); setDay(d); }} style={[styles.dayHit, on && styles.dayOn]}>
               <Text style={[styles.dayLetter, on && { color: paper.color.textPrimary }]}>{WEEKDAY_LETTERS_MON[i]}</Text>
               <Text style={styles.dayNum}>{toWall(d, tz).day}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
 
       <InsightRows rows={rows} />
 
-      <Pressable accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
+      <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
         <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCyan} w={2.4} />
-      </Pressable>
+      </Press>
       <Note>Health data stays on this device. All readings here are simulated until a wearable is connected.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }
 

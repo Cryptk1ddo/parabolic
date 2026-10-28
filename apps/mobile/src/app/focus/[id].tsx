@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Press } from '@/components/press';
 import Animated, { FadeIn, FadeInDown, ZoomIn, useAnimatedProps, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -116,11 +117,11 @@ export default function FocusScreen() {
             <T v="caption" c={paper.color.textPrimary} style={paper.type.caption}>{phase === 'start' ? 'Starting focus' : running ? (low ? 'Focus · Low energy' : 'Focus') : 'Paused'}</T>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
+            <Press accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
               onPress={() => { haptic.tick(); setFast(f => !f); }} style={[styles.speed, fast && { borderColor: paper.color.intelLine }]}>
               <Icon n="fast" s={13} c={fast ? paper.color.accentCyan : paper.color.textTertiary} />
               <T v="mono" c={fast ? paper.color.accentCyan : paper.color.textTertiary} style={{ fontSize: 11 }}>×60</T>
-            </Pressable>
+            </Press>
             <IconButton icon="clock" label="Session length" onPress={() => setLengthOpen(o => !o)} />
           </View>
         </View>
@@ -134,9 +135,9 @@ export default function FocusScreen() {
           <Animated.View entering={FadeInDown} style={styles.length}>
             <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
               {PRESETS.map(m => (
-                <Pressable key={m} onPress={() => { haptic.tick(); setPlanned(m); }} style={[styles.preset, planned === m && styles.presetOn]}>
+                <Press key={m} onPress={() => { haptic.tick(); setPlanned(m); }} style={[styles.preset, planned === m && styles.presetOn]}>
                   <T v="caption" c={planned === m ? paper.color.bg : paper.color.textSecondary}>{m} min</T>
-                </Pressable>
+                </Press>
               ))}
             </View>
             <View style={styles.stepper}>
@@ -167,30 +168,30 @@ export default function FocusScreen() {
 
         {phase === 'start' ? (
           <View style={styles.controls}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancel and go back" onPress={() => { haptic.tap(); router.back(); }}
-              style={({ pressed }) => [styles.primary, pressed && { opacity: paper.opacity.pressed }]}>
+            <Press accessibilityRole="button" accessibilityLabel="Cancel and go back" onPress={() => { haptic.tap(); router.back(); }}
+              style={styles.primary}>
               <T v="body" c={paper.color.bg} style={paper.type.button}>CANCEL</T>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Start now" onPress={begin}
-              style={({ pressed }) => [styles.secondary, pressed && { opacity: paper.opacity.pressed }]}>
+            </Press>
+            <Press accessibilityRole="button" accessibilityLabel="Start now" onPress={begin}
+              style={styles.secondary}>
               <Icon n="play" s={14} c={paper.color.textPrimary} w={2} />
               <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Start now</T>
-            </Pressable>
+            </Press>
           </View>
         ) : (
         <View style={styles.controls}>
-          <Pressable accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
+          <Press accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
             onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); setRunning(r => !r); }}
-            style={({ pressed }) => [styles.primary, pressed && { opacity: paper.opacity.pressed }]}>
+            style={styles.primary}>
             <Icon n={running ? 'pause' : 'play'} s={18} c={paper.color.bg} w={2.2} />
             <T v="body" c={paper.color.bg} style={paper.type.button}>{running ? 'PAUSE' : 'RESUME'}</T>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Finish session"
+          </Press>
+          <Press accessibilityRole="button" accessibilityLabel="Finish session"
             onPress={() => { haptic.firm(); setRunning(false); setPhase('review'); }}
-            style={({ pressed }) => [styles.secondary, pressed && { opacity: paper.opacity.pressed }]}>
+            style={styles.secondary}>
             <Icon n="check" s={16} c={paper.color.textPrimary} w={2} />
             <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Done</T>
-          </Pressable>
+          </Press>
         </View>
         )}
         {low && <T v="caption" c={paper.color.textSecondary} style={{ textAlign: 'center', marginTop: 10 }}>Shorter block today. Easy does it.</T>}
@@ -236,10 +237,10 @@ function Dial({ progress, tone }: { progress: number; tone: string }) {
 function StepRow({ taskId, stepId, text, done }: { taskId: string; stepId: string; text: string; done: boolean }) {
   const toggle = useStore(s => s.toggleStep);
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: done }} onPress={() => { haptic.tick(); toggle(taskId, stepId); }} style={styles.stepRow}>
+    <Press accessibilityRole="checkbox" accessibilityState={{ checked: done }} onPress={() => { haptic.tick(); toggle(taskId, stepId); }} style={styles.stepRow}>
       <View style={[styles.box, done && { backgroundColor: paper.color.path, borderColor: paper.color.path }]}>{done && <Icon n="check" s={12} c={paper.color.bg} w={2.4} />}</View>
       <T v="callout" c={done ? paper.color.textTertiary : paper.color.textPrimary} style={done && { textDecorationLine: 'line-through' }}>{text}</T>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -291,11 +292,11 @@ function Review(p: {
         <Q label={`How focused did you feel? ${FOCUS_LABEL[focus]}`}>
           <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
             {([1, 2, 3, 4, 5] as const).map(n => (
-              <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: focus === n }} accessibilityLabel={`${n}: ${FOCUS_LABEL[n]}`}
+              <Press key={n} accessibilityRole="radio" accessibilityState={{ checked: focus === n }} accessibilityLabel={`${n}: ${FOCUS_LABEL[n]}`}
                 onPress={() => { haptic.tick(); setFocus(n); }}
                 style={[styles.dot, n <= focus && { borderColor: paper.color.path, backgroundColor: paper.color.pathFill }]}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= focus ? paper.color.path : paper.color.textTertiary }} />
-              </Pressable>
+              </Press>
             ))}
           </View>
         </Q>

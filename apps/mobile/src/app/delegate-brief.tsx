@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Press } from '@/components/press';
 import { router, useLocalSearchParams } from 'expo-router';
 import { formatDeadline } from '@parabolic/shared';
 import { Icon } from '@/design/primitives';
@@ -44,10 +45,10 @@ export default function Brief() {
         <Text style={styles.section}>How much it does alone</Text>
         <View style={styles.seg} accessibilityRole="radiogroup">
           {LEVELS.map(l => (
-            <Pressable key={l.id} accessibilityRole="radio" accessibilityState={{ selected: l.id === level }} accessibilityLabel={l.label} onPress={() => { haptic.tick(); setLevel(l.id); }}
+            <Press key={l.id} accessibilityRole="radio" accessibilityState={{ selected: l.id === level }} accessibilityLabel={l.label} onPress={() => { haptic.tick(); setLevel(l.id); }}
               style={[styles.segItem, l.id === level && styles.segOn]}>
               <Text style={[styles.segText, l.id === level && { color: paper.color.textPrimary, fontWeight: '700' }]}>{l.label}</Text>
-            </Pressable>
+            </Press>
           ))}
         </View>
         <Text style={styles.blurb}>{blurb}</Text>
@@ -63,9 +64,9 @@ export default function Brief() {
 
       <View style={styles.bar}>
         <Text style={styles.barNote}>Nothing is sent: no assistant is connected. The brief is saved here.</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Save brief" onPress={save} style={({ pressed }) => [styles.primary, pressed && { opacity: paper.opacity.pressed }]}>
+        <Press accessibilityRole="button" accessibilityLabel="Save brief" onPress={save} style={styles.primary}>
           <Text style={styles.primaryText}>Save brief</Text>
-        </Pressable>
+        </Press>
       </View>
     </View>
   );
@@ -73,13 +74,13 @@ export default function Brief() {
 
 function Check({ on, onPress, title, sub, last }: { on: boolean; onPress(): void; title: string; sub: string; last?: boolean }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tick(); onPress(); }} style={[styles.row, !last && styles.line]}>
+    <Press accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tick(); onPress(); }} style={[styles.row, !last && styles.line]}>
       <View style={[styles.box, on && { backgroundColor: paper.color.accentCyan, borderColor: paper.color.accentCyan }]}>{on && <Icon n="check" s={14} c={paper.color.bg} w={2.6} />}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowSub} numberOfLines={2}>{sub}</Text>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Press } from '@/components/press';
 import { router } from 'expo-router';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
@@ -81,10 +82,10 @@ export function ActivityStack({ items }: { items: ActivityItem[] }) {
 
 export function OpenActivity() {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Open Activity: your next actions" hitSlop={6}
-      onPress={() => { haptic.tap(); router.push('/feed'); }} style={({ pressed }) => [styles.open, pressed && { opacity: paper.opacity.pressed }]}>
+    <Press accessibilityRole="button" accessibilityLabel="Open Activity: your next actions" hitSlop={6}
+      onPress={() => { haptic.tap(); router.push('/feed'); }} style={styles.open}>
       <Text style={styles.openText}>Open Activity</Text>
-    </Pressable>
+    </Press>
   );
 }
 

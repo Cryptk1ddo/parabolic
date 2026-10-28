@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -134,14 +134,14 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
       <Animated.ScrollView {...homeScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
-          <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
+          <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
             onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }} style={styles.date}>
             <Text style={[home.type.date, { color: home.color.textDate, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
             <Text style={[home.type.month, { color: home.color.textMonth }]}>{MONTH_NAMES[w.month - 1]}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.avatar}>
+          </Press>
+          <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.avatar}>
             <Text style={[home.type.avatar, { color: home.color.avatarText }]}>D</Text>
-          </Pressable>
+          </Press>
         </View>
 
         <View style={{ marginTop: home.layout.headerToCard }}>
@@ -164,14 +164,14 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
 
       <Animated.View pointerEvents={stuck ? 'auto' : 'none'} style={[styles.sticky, { paddingTop: insets.top + 8 }, sticky]}>
         <CapacityGauge size={34} value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate}
+        <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate}
           onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }}>
           <Text style={styles.stickyDay}>{w.day}</Text>
           <Text style={styles.stickyMonth}>{MONTH_NAMES[w.month - 1]}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.miniAvatar}>
+        </Press>
+        <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.miniAvatar}>
           <Text style={styles.miniAvatarText}>D</Text>
-        </Pressable>
+        </Press>
       </Animated.View>
     </View>
           </View>
@@ -196,9 +196,9 @@ function VerticalRail({ vpos, onGo }: { vpos: SharedValue<number>; onGo(n: numbe
   return (
     <View pointerEvents="box-none" style={styles.rail}>
       {[d0, d1, d2].map((st, i) => (
-        <Pressable key={names[i]} accessibilityRole="button" accessibilityLabel={`Go to ${names[i]}`} hitSlop={{ left: 14, right: 8, top: 2, bottom: 2 }} onPress={() => onGo(i)} style={styles.railHit}>
+        <Press key={names[i]} accessibilityRole="button" accessibilityLabel={`Go to ${names[i]}`} hitSlop={{ left: 14, right: 8, top: 2, bottom: 2 }} onPress={() => onGo(i)} style={styles.railHit}>
           <Animated.View style={[styles.railDot, st]} />
-        </Pressable>
+        </Press>
       ))}
     </View>
   );

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
@@ -218,13 +218,13 @@ export function DayPage({ active }: { active: boolean }) {
     <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; scrollSV.set(e.nativeEvent.contentOffset.y); }}
       contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
       <View style={{ height: contentH }}>
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
+        <Press accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
         {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} y={yOf(t + 30 * MINUTE)} />)}
         {showEnergy && <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}><EnergyGutter curve={curve} yOf={yOf} height={contentH} /></Animated.View>}
 
           {showEnergy && wake != null && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
+            <Press accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
               onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}
               style={[styles.sun, { top: yOf(wake) - 70 * ppm, height: 85 * ppm }]}>
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
@@ -238,7 +238,7 @@ export function DayPage({ active }: { active: boolean }) {
                 <Rect x={0} y={0} width="100%" height="100%" rx={L.gutter / 2} fill="url(#sun)" />
               </Svg>
               <View style={styles.sunIcon}><SunGlyph size={14} color={paper.color.bg} /></View>
-            </Pressable>
+            </Press>
           )}
 
           {rainBands.map(r => <RainBand key={r.start} top={yOf(r.start)} height={((r.end - r.start) / MINUTE) * ppm} label={r.label} chipTop={r.chipAt != null ? yOf(r.chipAt) - yOf(r.start) : null} />)}
@@ -473,10 +473,10 @@ function MarkerDot({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: str
   const c = day.chip[marker.kind];
   const text = `${clock12(marker.t, tz)} ${marker.label}`;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={text} hitSlop={10} onPress={() => { haptic.tap(); useStore.getState().showToast(text); }}
+    <Press accessibilityRole="button" accessibilityLabel={text} hitSlop={10} onPress={() => { haptic.tap(); useStore.getState().showToast(text); }}
       style={[styles.marker, { top: y - 11, borderColor: c.border, backgroundColor: c.bg }]}>
       <MarkerGlyph kind={marker.kind} color={c.text} />
-    </Pressable>
+    </Press>
   );
 }
 

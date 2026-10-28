@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Press } from '@/components/press';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
@@ -65,7 +66,7 @@ export default function TaskSheet() {
             const rec = proposeMove(task.id, s, input)!;
             const on = preview?.id === rec.id;
             return (
-              <Pressable key={s.start} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); setPreview(rec); }}
+              <Press key={s.start} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); setPreview(rec); }}
                 style={[styles.slot, on && { borderColor: color.sageLine, backgroundColor: color.sageDim }]}>
                 <Icon n="calendar" s={16} c={color.sage} />
                 <View style={{ flex: 1 }}>
@@ -73,7 +74,7 @@ export default function TaskSheet() {
                   <T v="caption" c={color.textSecondary}>{formatDuration(s.freeMin)} free · capacity {rec.inputs.capacity} then</T>
                 </View>
                 <Icon n={on ? 'check' : 'right'} s={16} c={on ? color.sage : color.textTertiary} />
-              </Pressable>
+              </Press>
             );
           })}
           {!slots.length && <T v="callout" c={color.textSecondary}>No opening fits it before tomorrow evening. Break it into steps or shorten the estimate.</T>}
@@ -105,10 +106,10 @@ export default function TaskSheet() {
             <View style={{ gap: 2 }}>
               <T v="eyebrow" c={color.textSecondary}>Steps</T>
               {task.steps.map(s => (
-                <Pressable key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: s.done }} onPress={() => { haptic.tick(); toggleStep(task.id, s.id); }} style={styles.step}>
+                <Press key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: s.done }} onPress={() => { haptic.tick(); toggleStep(task.id, s.id); }} style={styles.step}>
                   <View style={[styles.box, s.done && { backgroundColor: color.sage, borderColor: color.sage }]}>{s.done && <Icon n="check" s={12} c={color.bg} w={2.4} />}</View>
                   <T v="callout" c={s.done ? color.textTertiary : color.text}>{s.text}</T>
-                </Pressable>
+                </Press>
               ))}
             </View>
           )}

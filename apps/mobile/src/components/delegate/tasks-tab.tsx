@@ -1,11 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Icon } from '@/design/primitives';
+import { Icon, Row, SectionTitle } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { useHandoffs } from '@/state/handoffs';
 import { suggestions } from '@/state/delegate';
 import { useStore } from '@/state/store';
-import { Row, SectionTitle } from './rows';
 
 const AUTONOMY = { draft: 'Draft for review', check_in: 'Check in', report: 'Do and report' } as const;
 

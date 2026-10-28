@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlowBackground } from '@/components/home/glow-background';
-import { Icon, T } from '@/design/primitives';
+import { BackButton, T } from '@/design/primitives';
+import { Press } from '@/components/press';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 
@@ -19,19 +20,16 @@ export function OnboardingFrame({ step, onBack, onSkip, title, subtitle, childre
       <GlowBackground />
       {bar && (
         <View style={styles.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { haptic.tap(); onBack?.(); }}
-            style={({ pressed }) => [styles.back, pressed && { opacity: paper.opacity.pressed }]}>
-            <Icon n="left" s={20} c={paper.color.icon} w={2} />
-          </Pressable>
+          <BackButton onPress={onBack} />
           <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of ${STEP_COUNT}`}
             accessibilityValue={{ min: 0, max: STEP_COUNT, now: step }}>
             {Array.from({ length: STEP_COUNT }).map((_, i) => (
               <View key={i} style={[styles.seg, i < step && { backgroundColor: paper.color.accentCyan }]} />
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Skip setup" onPress={() => { haptic.tick(); onSkip?.(); }} style={styles.skip}>
+          <Press to={0.96} accessibilityRole="button" accessibilityLabel="Skip setup" onPress={() => { haptic.tick(); onSkip?.(); }} style={styles.skip}>
             <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>Skip</T>
-          </Pressable>
+          </Press>
         </View>
       )}
       <Body style={{ flex: 1 }} {...(scroll ? { contentContainerStyle: styles.body, keyboardShouldPersistTaps: 'handled' as const, automaticallyAdjustKeyboardInsets: true } : {})}>
@@ -46,28 +44,17 @@ export function OnboardingFrame({ step, onBack, onSkip, title, subtitle, childre
   );
 }
 
-export function PillButton({ label, onPress, icon }: { label: string; onPress: () => void; icon?: string }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tap(); onPress(); }}
-      style={({ pressed }) => [styles.pill, pressed && { opacity: paper.opacity.pressed }]}>
-      {icon ? <Icon n={icon} s={16} c={paper.color.bg} w={2.2} /> : null}
-      <T v="body" c={paper.color.bg} style={paper.type.button}>{label.toUpperCase()}</T>
-    </Pressable>
-  );
-}
-
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tick(); onPress(); }} style={styles.link}>
+    <Press to={0.96} accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tick(); onPress(); }} style={styles.link}>
       <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>{label}</T>
-    </Pressable>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.color.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: paper.space.lg, paddingTop: 8, height: 60 },
-  back: { width: 44, height: 44, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center' },
   progress: { flex: 1, flexDirection: 'row', gap: 6 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: paper.color.surfaceSelected },
   skip: { minWidth: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
@@ -77,6 +64,5 @@ const styles = StyleSheet.create({
   titleLarge: { fontSize: 48, lineHeight: 52, letterSpacing: -1.9 },
   subtitle: { ...paper.type.bodyLg, fontSize: 16, lineHeight: 22 },
   footer: { paddingHorizontal: paper.space.lg, paddingBottom: 12, gap: 4, alignItems: 'center' },
-  pill: { alignSelf: 'stretch', minHeight: 56, borderRadius: paper.radius.full, backgroundColor: paper.color.textPrimary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
 });

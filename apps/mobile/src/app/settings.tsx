@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Press } from '@/components/press';
 import { router } from 'expo-router';
 import { formatHM } from '@parabolic/shared';
 import type { Scenario } from '@parabolic/fixtures';
-import { GlassCard, Caps, Hairline, Note, ProfileScreen, Stepper, Tag, Toggle } from '@/components/profile/kit';
-import { Button, IconButton, T } from '@/design/primitives';
+import { Card, Caps, Hairline, Note, Stepper, Tag, Toggle, Button, IconButton, T } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
@@ -30,8 +31,8 @@ export default function SettingsScreen() {
   const toast = useStore(s => s.showToast);
 
   return (
-    <ProfileScreen title="Settings">
-      <GlassCard>
+    <Screen title="Settings">
+      <Card>
         <View style={styles.between}>
           <Caps>Workday</Caps>
           <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{timeZone} · follows your phone</T>
@@ -51,20 +52,20 @@ export default function SettingsScreen() {
           </View>
           <Stepper label="Shortest opening" display={`${minWindowMin} min`} onStep={d => setMinWindow(minWindowMin + d * 5)} />
         </View>
-      </GlassCard>
+      </Card>
 
-      <GlassCard>
+      <Card>
         <View style={styles.between}>
           <Caps>Demo data</Caps>
           <Tag label="Simulated" />
         </View>
         <View style={styles.chips} accessibilityRole="radiogroup">
           {SCENARIOS.map(o => (
-            <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: scenario === o.value }} accessibilityLabel={`Scenario: ${o.label}`}
+            <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: scenario === o.value }} accessibilityLabel={`Scenario: ${o.label}`}
               onPress={() => { haptic.tick(); setScenario(o.value); }}
               style={[styles.chip, scenario === o.value && styles.chipOn]}>
               <T v="body" c={paper.color.textPrimary} style={paper.type.button}>{o.label}</T>
-            </Pressable>
+            </Press>
           ))}
         </View>
         <Hairline />
@@ -80,12 +81,12 @@ export default function SettingsScreen() {
             <IconButton icon="right" label="30 minutes later" tint={paper.color.textPrimary} onPress={() => shiftClock(30)} />
           </View>
         )}
-      </GlassCard>
+      </Card>
 
       <Button kind="secondary" label="Replay setup" onPress={() => { restart(); router.replace('/onboarding'); }} />
       <Button kind="danger" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
       <Note>Export and delete-everything arrive with the encrypted database (PAR-008, PAR-017). Parabolic Alpha 0.1.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }
 

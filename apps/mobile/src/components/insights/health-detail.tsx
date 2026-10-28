@@ -4,7 +4,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries } from '@parabolic/scheduler';
 import { MONTH_NAMES, WEEKDAY_SHORT, addDays, formatDuration, formatHM, startOfDay, toWall, type HealthMetric } from '@parabolic/shared';
 import { HealthChart } from './health-chart';
-import { Note, ProfileScreen } from '@/components/profile/kit';
+import { Note } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { detailSentence, seriesFacts } from '@/state/insights';
 import { useStore } from '@/state/store';
@@ -43,15 +44,15 @@ export function HealthDetail({ metric }: { metric: string }) {
   };
   const latestSample = useMemo(() => (cfg ? samples.filter(s => s.metric === cfg.metric && s.end <= now).sort((a, b) => b.end - a.end)[0] : undefined), [cfg, samples, now]);
 
-  if (!cfg) return <ProfileScreen title="Insight"><Note>This reading is not available.</Note></ProfileScreen>;
-  if (!adapt) return <ProfileScreen title={cfg.title}><Text style={styles.sentence}>Health signals are off in Settings, so nothing is read or shown here.</Text></ProfileScreen>;
+  if (!cfg) return <Screen title="Insight"><Note>This reading is not available.</Note></Screen>;
+  if (!adapt) return <Screen title={cfg.title}><Text style={styles.sentence}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
 
   const nights = base.days[cfg.metric] ?? 0;
   const sentence = detailSentence({ facts, fmt: cfg.fmt, nights, needed: MIN_BASELINE_DAYS, lowerIsWorse: cfg.lowerIsWorse });
   const rows = detailRows(metric, cfg, facts, latestSample, tz, dayLabel);
 
   return (
-    <ProfileScreen title={cfg.title}>
+    <Screen title={cfg.title}>
       <Text style={styles.lead}>{cfg.lead}</Text>
       <Text style={styles.value} accessibilityRole="header">{facts.latest != null ? cfg.fmt(facts.latest) : '–'}</Text>
       <Text style={styles.sentence}>{sentence.map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}</Text>
@@ -71,7 +72,7 @@ export function HealthDetail({ metric }: { metric: string }) {
         ))}
       </View>
       <Note>This stays on your phone. It is never sent to a server or an assistant.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }
 

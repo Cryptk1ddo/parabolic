@@ -6,11 +6,11 @@ import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { formatDuration, formatHM } from '@parabolic/shared';
 import type { FactorKey, Ranking } from '@parabolic/scheduler';
-import { BackHeader } from '@/components/back-header';
+
 import { GlowBackground } from '@/components/home/glow-background';
 import { PAGE } from '@/components/pages';
 import { Press } from '@/components/press';
-import { Icon, IconButton, Ring } from '@/design/primitives';
+import { BackButton, Icon, IconButton, Ring } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { color } from '@/design/tokens';
@@ -57,7 +57,7 @@ export default function FeedScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <GlowBackground />
       <View style={styles.bar}>
-        <BackHeader />
+        <BackButton />
         <View style={styles.barRight}>
           <IconButton icon="plus" label="Capture a task" tint={color.text} onPress={() => router.push('/capture')} />
           <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}

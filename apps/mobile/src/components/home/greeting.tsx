@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Press } from '@/components/press';
 import {
   MONTH_NAMES, WEEKDAY_SHORT, dayDiff, minuteOfDay, startOfDay, toWall,
   type FixedEvent, type Instant, type Task,
@@ -94,9 +95,9 @@ const Line = ({ children }: { children: ReactNode }) => <View style={styles.line
 const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: home.color.textMuted }]}>{children}</Text>;
 const Strong = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: home.color.text }]}>{children}</Text>;
 const Link = ({ children, onPress, label }: { children: ReactNode; onPress(): void; label: string }) => (
-  <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+  <Press onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={styles.link}>
     {children}
-  </Pressable>
+  </Press>
 );
 
 const styles = StyleSheet.create({

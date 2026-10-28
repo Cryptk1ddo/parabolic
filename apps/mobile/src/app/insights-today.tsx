@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { HOUR, formatDuration, minuteOfDay, startOfDay } from '@parabolic/shared';
-import { GlassCard, Note, ProfileScreen, Tag } from '@/components/profile/kit';
+import { Card, Note, Tag } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { useStore } from '@/state/store';
@@ -23,20 +24,20 @@ export default function InsightsToday() {
   const now = input.capacity.at(input.now).value;
 
   return (
-    <ProfileScreen title="Today">
+    <Screen title="Today">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={styles.sub}>For learning, not scoring.</Text>
         <Tag label="Demo data" />
       </View>
-      <GlassCard>
+      <Card>
         <View style={styles.between}>
           <Text style={styles.title}>Estimated capacity across the day</Text>
           <Text style={styles.now}>{now} now</Text>
         </View>
         <CapacityChart pts={curve} nowH={minuteOfDay(input.now, tz) / 60} />
         <Text style={styles.body}>An estimate from your signals, time of day and remaining meetings. It shapes suggestions; it does not measure what you can do.</Text>
-      </GlassCard>
-      <GlassCard>
+      </Card>
+      <Card>
         <Text style={styles.title}>Sessions today</Text>
         {today.length === 0 && <Text style={styles.body}>No sessions yet. Start one from your next actions.</Text>}
         {today.map(s => {
@@ -52,9 +53,9 @@ export default function InsightsToday() {
             </View>
           );
         })}
-      </GlassCard>
+      </Card>
       <Note>Health data stays on this device. It is never sent to a server.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }
 

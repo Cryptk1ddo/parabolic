@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Press } from '@/components/press';
 import { router, type Href } from 'expo-router';
 import { dayDiff } from '@parabolic/shared';
-import { GlassCard, Hairline, Note, ProfileScreen } from '@/components/profile/kit';
-import { Icon, T } from '@/design/primitives';
+import { Card, Hairline, Note, Icon, T } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
@@ -20,7 +21,7 @@ export default function YouScreen() {
   const scenario = useStore(s => s.scenario);
 
   return (
-    <ProfileScreen title="Profile">
+    <Screen title="Profile">
       <View style={styles.who}>
         <View style={styles.avatar}><T v="title" c={paper.color.textPrimary}>D</T></View>
         <View style={{ gap: 4, flex: 1 }}>
@@ -32,19 +33,19 @@ export default function YouScreen() {
         </View>
       </View>
 
-      <GlassCard style={styles.stats}>
+      <Card style={styles.stats}>
         <Stat value={String(doneToday)} label="Done today" />
         <Stat value={String(focusedMin)} unit="min" label="Focused" divider />
         <Stat value={String(capacity)} label="Capacity now" accent divider />
-      </GlassCard>
+      </Card>
 
-      <GlassCard style={styles.menu}>
+      <Card style={styles.menu}>
         <MenuRow icon="target" title="Objectives" sub={`${projects} projects · ${open} open tasks`} href="/objectives" />
         <Hairline />
         <MenuRow icon="pulse" title="Health intelligence" sub={scenario === 'no_wearable' ? 'No device · self-report only' : 'No wearable · simulated signals'} href="/health" />
         <Hairline />
         <MenuRow icon="sliders" title="Settings" sub="Workday, clock, demo data" href="/settings" />
-      </GlassCard>
+      </Card>
 
       <View style={styles.lockRow}>
         <Icon n="lock" s={18} c={paper.color.textTertiary} />
@@ -52,7 +53,7 @@ export default function YouScreen() {
           <Note>Tasks, sessions and health signals are stored on this phone. Nothing is uploaded. Parabolic is planning support, not medical advice.</Note>
         </View>
       </View>
-    </ProfileScreen>
+    </Screen>
   );
 }
 
@@ -70,15 +71,15 @@ function Stat({ value, unit, label, divider, accent }: { value: string; unit?: s
 
 function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub: string; href: Href }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tap(); router.push(href); }}
-      style={({ pressed }) => [styles.row, pressed && { opacity: paper.opacity.pressed }]}>
+    <Press accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tap(); router.push(href); }}
+      style={styles.row}>
       <View style={styles.iconTile}><Icon n={icon} s={20} c={paper.color.textPrimary} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 }}>{title}</T>
         <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{sub}</T>
       </View>
       <Icon n="right" s={18} c={paper.color.textTertiary} w={2} />
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Press } from '@/components/press';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, useCompetingGestures, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -123,10 +124,10 @@ export function CalendarWidget(p: CalendarWidgetProps) {
         </Animated.View>
       </GestureDetector>
 
-      <Pressable accessibilityRole="button" accessibilityLabel="Collapse or expand the calendar" hitSlop={{ top: 6, bottom: 6, left: 30, right: 30 }}
+      <Press accessibilityRole="button" accessibilityLabel="Collapse or expand the calendar" hitSlop={{ top: 6, bottom: 6, left: 30, right: 30 }}
         onPress={() => { haptic.tap(); p.collapse.set(withSpring(p.collapse.get() < 0.5 ? 1 : 0, spring.settle)); }} style={styles.handleHit}>
         <View style={styles.handle} />
-      </Pressable>
+      </Press>
     </View>
   );
 }
@@ -146,14 +147,14 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
         const ratio = loads.get(c.day);
         const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? C.gaugeMid : C.gaugeOn;
         return (
-          <Pressable key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
+          <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={`${c.date}${isToday ? ', today' : ''}`} onPress={() => onSelect(c.day)} style={styles.cellHit}>
             <View style={[styles.cell, selected && { backgroundColor: C.cellSelected }]}>
               <Text style={[home.type.weekday, { color: selected || isToday ? C.gaugeOn : C.textLocation }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
               <Text style={[home.type.dayNumber, { color: tint, fontWeight: '800', fontVariant: ['tabular-nums'] }]}>{c.date}</Text>
               <View style={[styles.bar, { backgroundColor: barColor ?? 'transparent', opacity: ratio == null ? 0 : Math.max(0.35, Math.min(1, ratio)) }]} />
             </View>
-          </Pressable>
+          </Press>
         );
       })}
     </Animated.View>

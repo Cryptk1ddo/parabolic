@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, StyleSheet, TextInput, View } from 'react-native';
+import { Press } from '@/components/press';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { formatDuration } from '@parabolic/shared';
-import { OnboardingFrame, PillButton, TextLink } from '@/components/onboarding/kit';
-import { GlassCard, Caps, Note, Stepper } from '@/components/profile/kit';
-import { Icon, T } from '@/design/primitives';
+import { OnboardingFrame, TextLink } from '@/components/onboarding/kit';
+import { Button, Card, Caps, Note, Stepper, Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useRanking } from '@/state/engine';
@@ -61,54 +61,54 @@ export default function Onboarding() {
     <Animated.View key={step} entering={FadeIn.duration(220)} style={{ flex: 1, backgroundColor: paper.color.bg }}>
       {step === 0 && <Welcome onStart={next} />}
       {step === 1 && (
-        <OnboardingFrame step={1} onBack={back} onSkip={finish} title="Three promises." subtitle="What Parabolic will always do, and never do." footer={<PillButton label="Continue" onPress={next} />}>
-          <GlassCard style={{ paddingHorizontal: 0, paddingVertical: 8, gap: 0 }}>
+        <OnboardingFrame step={1} onBack={back} onSkip={finish} title="Three promises." subtitle="What Parabolic will always do, and never do." footer={<Button label="Continue" onPress={next} />}>
+          <Card style={{ paddingHorizontal: 0, paddingVertical: 8, gap: 0 }}>
             <Promise icon="info" title="Always explained" text="Every suggestion shows why it is here, and why now." />
             <Promise icon="check" title="You decide" text="Nothing moves in your plan without your approval, and you can undo it." />
             <Promise icon="lock" title="Private by default" text="Tasks and health data stay on this phone. Nothing is uploaded." last />
-          </GlassCard>
+          </Card>
         </OnboardingFrame>
       )}
       {step === 2 && <Workday onBack={back} onSkip={finish} onNext={next} />}
       {step === 3 && (
         <OnboardingFrame step={3} onBack={back} onSkip={finish} title="Fit around your meetings." subtitle="Parabolic reads your calendar to find real free time, and never changes it."
-          footer={<><PillButton label="Continue" onPress={next} /><Note>Calendar access arrives in a later release (PAR-011). Demo events are used for now.</Note></>}>
-          <GlassCard>
+          footer={<><Button label="Continue" onPress={next} /><Note>Calendar access arrives in a later release (PAR-011). Demo events are used for now.</Note></>}>
+          <Card>
             <Caps>Example morning</Caps>
             <View style={styles.strip}>
               <View style={[styles.block, { width: 52 }]} />
               <View style={[styles.block, styles.open, { flex: 1 }]}><T v="caption" c={paper.color.accentCyan} style={{ fontWeight: '700' }}>65 min open</T></View>
               <View style={[styles.block, { width: 76 }]} />
             </View>
-          </GlassCard>
-          <GlassCard>
+          </Card>
+          <Card>
             <Tag text="Read-only" />
             <Check text="Reads your events to find free time and keep fixed events fixed." />
             <Check text="Never creates, edits or deletes an event." />
             <Check text="Stays on this phone. You can disconnect any time." />
-          </GlassCard>
+          </Card>
         </OnboardingFrame>
       )}
       {step === 4 && (
         <OnboardingFrame step={4} onBack={back} onSkip={finish} title="What are you working toward?" subtitle="Pick a few areas. Tasks are grouped under them, and you can change them any time."
-          footer={<PillButton label="Continue" onPress={next} />}>
+          footer={<Button label="Continue" onPress={next} />}>
           <View style={styles.chips}>
             {[...AREA_SUGGESTIONS, ...custom].map(name => {
               const on = areas.includes(name);
               return (
-                <Pressable key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => toggle(name)} style={[styles.chip, on && styles.chipOn]}>
+                <Press key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => toggle(name)} style={[styles.chip, on && styles.chipOn]}>
                   {on && <Icon n="check" s={14} c={paper.color.accentCyan} w={2.4} />}
                   <T v="body" c={paper.color.textPrimary} style={{ ...paper.type.label, fontWeight: '700' }}>{name}</T>
-                </Pressable>
+                </Press>
               );
             })}
             {adding ? (
               <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={addCustom} onBlur={addCustom} autoFocus maxLength={24} returnKeyType="done"
                 placeholder="Name it" placeholderTextColor={paper.color.textTertiary} accessibilityLabel="New area name" style={styles.chipInput} />
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel="Add your own area" onPress={() => setAdding(true)} style={[styles.chip, styles.chipAdd]}>
+              <Press accessibilityRole="button" accessibilityLabel="Add your own area" onPress={() => setAdding(true)} style={[styles.chip, styles.chipAdd]}>
                 <T v="body" c={paper.color.textSecondary} style={{ ...paper.type.label, fontWeight: '700' }}>+ Add your own</T>
-              </Pressable>
+              </Press>
             )}
           </View>
           <T v="caption" c={paper.color.textSecondary}>{areas.length === 0 ? 'Pick at least one, or skip.' : `${areas.length} selected`}</T>
@@ -123,7 +123,7 @@ export default function Onboarding() {
       )}
       {step === 5 && (
         <OnboardingFrame step={5} onBack={back} onSkip={finish} title="Health signals are optional." subtitle="Parabolic works fully without a wearable. Start with how you feel."
-          footer={<PillButton label="Continue" onPress={finish} />}>
+          footer={<Button label="Continue" onPress={finish} />}>
           <View style={[styles.choice, { borderColor: paper.color.accentCyan, backgroundColor: paper.color.surfaceChip }]} accessible accessibilityState={{ selected: true }}
             accessibilityLabel="Self-report and calendar. Selected.">
             <View style={styles.between}>
@@ -153,18 +153,18 @@ export default function Onboarding() {
 function Welcome({ onStart }: { onStart: () => void }) {
   return (
     <OnboardingFrame step={0} large title="Know what to do next." subtitle="One suggestion at a time, shaped by your calendar and how you feel. Always with the reason."
-      footer={<><PillButton label="Get started" onPress={onStart} /><Note>Takes about a minute. Everything stays on this phone.</Note></>}>
+      footer={<><Button label="Get started" onPress={onStart} /><Note>Takes about a minute. Everything stays on this phone.</Note></>}>
       <View style={styles.stack}>
         <View style={[styles.ghost, { left: 28, right: 28, top: 0, opacity: 0.5 }]} />
         <View style={[styles.ghost, { left: 14, right: 14, top: 16, opacity: 0.8 }]} />
-        <GlassCard style={styles.previewCard}>
+        <Card style={styles.previewCard}>
           <View style={styles.between}>
             <T v="eyebrow" c={paper.color.accentCyan}>Exoplan</T>
             <View style={styles.tagYellow}><T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>High priority</T></View>
           </View>
           <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>Draft the mission brief</T>
           <View style={styles.why}><T v="callout" c={paper.color.textPrimary}>Why now: you have a 65-minute opening and this fits your energy.</T></View>
-        </GlassCard>
+        </Card>
       </View>
     </OnboardingFrame>
   );
@@ -179,8 +179,8 @@ function Workday({ onBack, onSkip, onNext }: { onBack: () => void; onSkip: () =>
   const width = Math.max(0, Math.min(1 - left, (workdayEnd - workdayStart) / span));
   return (
     <OnboardingFrame step={2} onBack={onBack} onSkip={onSkip} title="When do you work?" subtitle="Suggestions only appear inside these hours. You can change them in Settings."
-      footer={<PillButton label="Continue" onPress={onNext} />}>
-      <GlassCard>
+      footer={<Button label="Continue" onPress={onNext} />}>
+      <Card>
         <View style={styles.between}>
           <T v="body" c={paper.color.textPrimary} style={styles.rowTitle}>Day starts</T>
           <Stepper label="Day starts" display={hhmm(workdayStart)} onStep={d => setWorkday(workdayStart + d * 30, workdayEnd)} />
@@ -197,8 +197,8 @@ function Workday({ onBack, onSkip, onNext }: { onBack: () => void; onSkip: () =>
           </View>
           <Stepper label="Shortest opening" display={`${minWindowMin} min`} onStep={d => setMinWindow(minWindowMin + d * 5)} />
         </View>
-      </GlassCard>
-      <GlassCard>
+      </Card>
+      <Card>
         <View style={styles.between}>
           <Caps>Your day</Caps>
           <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 20, lineHeight: 24, fontWeight: '700' }}>{formatDuration(workdayEnd - workdayStart)}</T>
@@ -209,7 +209,7 @@ function Workday({ onBack, onSkip, onNext }: { onBack: () => void; onSkip: () =>
         <View style={styles.between}>
           {['06', '12', '18', '24'].map(h => <T key={h} v="caption" c={paper.color.textTertiary}>{h}</T>)}
         </View>
-      </GlassCard>
+      </Card>
     </OnboardingFrame>
   );
 }
@@ -225,16 +225,16 @@ function Ready({ onFeed, onSettings }: { onFeed: () => void; onSettings: () => v
     : 'Nothing to suggest yet. Add a task from the feed.';
   return (
     <OnboardingFrame step={LAST} title="Your first feed is ready." subtitle={sub}
-      footer={<><PillButton label="See my feed" onPress={onFeed} /><TextLink label="Review my settings" onPress={onSettings} /></>}>
+      footer={<><Button label="See my feed" onPress={onFeed} /><TextLink label="Review my settings" onPress={onSettings} /></>}>
       {top && (
-        <GlassCard>
+        <Card>
           <View style={styles.between}>
             <T v="eyebrow" c={paper.color.accentCyan}>{projects.find(p => p.id === top.task.projectId)?.name ?? ''}</T>
             <T v="caption" c={paper.color.textSecondary}>{top.task.estimateMin} min · {demandLabel[top.task.demand]}</T>
           </View>
           <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>{top.task.title}</T>
           <View style={styles.why}><T v="callout" c={paper.color.textPrimary}>Why now: {top.reason}</T></View>
-        </GlassCard>
+        </Card>
       )}
       <Note>You’ll see five suggestions, then a checkpoint, so the feed never turns into endless scrolling.</Note>
     </OnboardingFrame>

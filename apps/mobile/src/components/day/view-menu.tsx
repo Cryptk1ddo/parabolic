@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, withSpring, withTiming } from 'react-native-reanimated';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
@@ -22,7 +22,7 @@ export function ViewMenu({ top, value, hints, onSelect, onClose }: {
   return (
     <>
       <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)} style={[styles.scrim, { top }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close view menu" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Press accessibilityRole="button" accessibilityLabel="Close view menu" style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
       <Animated.View entering={popIn} exiting={FadeOut.duration(100)} style={[styles.menu, { top: top + 6 }]} accessibilityViewIsModal>
         {VIEW_OPTIONS.map(o => {

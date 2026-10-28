@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Press } from '@/components/press';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import { GlowBackground } from '@/components/home/glow-background';
@@ -44,14 +45,14 @@ export default function SearchScreen() {
           <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Search tasks, events, settings" placeholderTextColor={paper.color.textTertiary}
             style={styles.input} returnKeyType="search" accessibilityLabel="Search" autoCorrect={false} />
           {typed && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ('')} style={styles.clear}>
+            <Press accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQ('')} style={styles.clear}>
               <Icon n="x" s={12} c={paper.color.bg} w={3} />
-            </Pressable>
+            </Press>
           )}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cancel search" onPress={() => router.back()} style={styles.cancel}>
+        <Press accessibilityRole="button" accessibilityLabel="Cancel search" onPress={() => router.back()} style={styles.cancel}>
           <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
+        </Press>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scopes} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
@@ -65,13 +66,13 @@ export default function SearchScreen() {
               <View style={{ gap: 2 }}>
                 <View style={styles.between}>
                   <Text style={styles.caps}>RECENT</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Clear recent searches" onPress={clearRecents} hitSlop={8}><Text style={styles.link}>Clear</Text></Pressable>
+                  <Press accessibilityRole="button" accessibilityLabel="Clear recent searches" onPress={clearRecents} hitSlop={8}><Text style={styles.link}>Clear</Text></Press>
                 </View>
                 {recents.map(r => (
-                  <Pressable key={r} accessibilityRole="button" accessibilityLabel={`Search again for ${r}`} onPress={() => setQ(r)} style={styles.recent}>
+                  <Press key={r} accessibilityRole="button" accessibilityLabel={`Search again for ${r}`} onPress={() => setQ(r)} style={styles.recent}>
                     <Icon n="clock" s={18} c={paper.color.textTertiary} />
                     <Text style={styles.recentText}>{r}</Text>
-                  </Pressable>
+                  </Press>
                 ))}
               </View>
             )}
@@ -79,10 +80,10 @@ export default function SearchScreen() {
               <Text style={styles.caps}>JUMP TO</Text>
               <View style={styles.jump}>
                 {SCREENS.slice(1, 6).map(s => (
-                  <Pressable key={s.title} accessibilityRole="button" accessibilityLabel={`Open ${s.title}`} style={styles.jumpChip}
+                  <Press key={s.title} accessibilityRole="button" accessibilityLabel={`Open ${s.title}`} style={styles.jumpChip}
                     onPress={() => go({ id: s.title, group: 'screens', title: s.title, subtitle: s.subtitle, match: null, target: s.target })}>
                     <Text style={styles.jumpText}>{s.title}</Text>
-                  </Pressable>
+                  </Press>
                 ))}
               </View>
             </View>
@@ -94,14 +95,14 @@ export default function SearchScreen() {
             <View style={styles.emptyIcon}><Icon n="search" s={26} c={paper.color.textSecondary} /></View>
             <Text style={styles.emptyTitle}>No matches for “{q.trim()}”</Text>
             <Text style={styles.emptySub}>Nothing in your tasks, events, settings or screens. Check the spelling, or try fewer letters.</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Add as a task" onPress={() => { haptic.tap(); router.replace(`/capture?title=${encodeURIComponent(q.trim())}` as Href); }} style={styles.emptyRow}>
+            <Press accessibilityRole="button" accessibilityLabel="Add as a task" onPress={() => { haptic.tap(); router.replace(`/capture?title=${encodeURIComponent(q.trim())}` as Href); }} style={styles.emptyRow}>
               <View style={[styles.rowIcon, { backgroundColor: paper.color.fabFill }]}><Icon n="plus" s={16} c={paper.color.bg} w={2.4} /></View>
               <Text style={styles.rowTitle}>Add “{q.trim()}” as a task</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} style={styles.emptyRow}>
+            </Press>
+            <Press accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} style={styles.emptyRow}>
               <View style={styles.rowIcon}><Icon n="x" s={14} c={paper.color.textPrimary} w={2} /></View>
               <Text style={styles.rowTitle}>Clear search</Text>
-            </Pressable>
+            </Press>
           </View>
         )}
 
@@ -112,14 +113,14 @@ export default function SearchScreen() {
             <View key={g}>
               <View style={styles.between}><Text style={styles.caps}>{GROUP_LABEL[g].toUpperCase()}</Text><Text style={styles.count}>{rows.length}</Text></View>
               {rows.map(h => (
-                <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={`${h.title}. ${h.subtitle}${h.trailing ? `. ${h.trailing}` : ''}`} onPress={() => go(h)} style={({ pressed }) => [styles.row, pressed && { opacity: paper.opacity.pressed }]}>
+                <Press key={h.id} accessibilityRole="button" accessibilityLabel={`${h.title}. ${h.subtitle}${h.trailing ? `. ${h.trailing}` : ''}`} onPress={() => go(h)} style={styles.row}>
                   <View style={[styles.rowIcon, g === 'actions' && { backgroundColor: paper.color.fabFill }]}><Icon n={GROUP_ICON[g]} s={16} c={g === 'actions' ? paper.color.bg : paper.color.textPrimary} w={g === 'actions' ? 2.4 : 1.8} /></View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.rowTitle} numberOfLines={1}>{highlight(h)}</Text>
                     <Text style={styles.rowSub} numberOfLines={1}>{h.subtitle}</Text>
                   </View>
                   {h.trailing ? <Text style={styles.trail}>{h.trailing}</Text> : <Icon n="right" s={14} c={paper.color.textTertiary} w={2} />}
-                </Pressable>
+                </Press>
               ))}
             </View>
           );

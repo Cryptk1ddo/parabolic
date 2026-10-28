@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import { GlassCard, Hairline, Note, ProfileScreen, ProgressBar } from '@/components/profile/kit';
-import { T } from '@/design/primitives';
+import { Card, Hairline, Note, ProgressBar, T } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { useStore } from '@/state/store';
 
@@ -9,8 +9,8 @@ export default function ObjectivesScreen() {
   const tasks = useStore(s => s.tasks);
 
   return (
-    <ProfileScreen title="Objectives">
-      <GlassCard style={{ paddingHorizontal: 0, paddingVertical: 6, gap: 0 }}>
+    <Screen title="Objectives">
+      <Card style={{ paddingHorizontal: 0, paddingVertical: 6, gap: 0 }}>
         {projects.map((p, i) => {
           const mine = tasks.filter(t => t.projectId === p.id);
           const done = mine.filter(t => t.status === 'done').length;
@@ -28,8 +28,8 @@ export default function ObjectivesScreen() {
             </View>
           );
         })}
-      </GlassCard>
+      </Card>
       <Note>Progress counts finished tasks, not time spent.</Note>
-    </ProfileScreen>
+    </Screen>
   );
 }

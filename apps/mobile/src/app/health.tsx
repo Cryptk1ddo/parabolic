@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { formatHM, type Recommendation } from '@parabolic/shared';
 import { MIN_BASELINE_DAYS, computeBaseline } from '@parabolic/scheduler';
-import { Button, Ring, T } from '@/design/primitives';
-import { GlassCard, Caps, Note, ProfileScreen, ProgressBar, Tag, Toggle } from '@/components/profile/kit';
+import { Button, Ring, T, Card, Caps, Note, ProgressBar, Tag, Toggle } from '@/design/primitives';
+import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput, usePendingAdjustments } from '@/state/engine';
@@ -34,8 +34,8 @@ export default function HealthScreen() {
   };
 
   return (
-    <ProfileScreen title="Health intelligence">
-      <GlassCard>
+    <Screen title="Health intelligence">
+      <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} accessible
           accessibilityLabel={`Estimated capacity ${cap.value}, ${cap.label}, ${cap.confidence} confidence`}>
           <View style={{ gap: 4 }}>
@@ -53,14 +53,14 @@ export default function HealthScreen() {
           <Part label="Readiness" value={cap.readiness} />
         </View>
         {cap.missing.length > 0 && <Note>Not available: {cap.missing.join(', ')}. Missing signals count as neutral, never as poor.</Note>}
-      </GlassCard>
+      </Card>
 
-      <GlassCard>
+      <Card>
         <Toggle label="Adapt to health signals" hint="Off: only your calendar and how you feel count." value={input.settings.adaptToHealth} onChange={setAdapt} />
-      </GlassCard>
+      </Card>
 
       {pending.length > 0 && (
-        <GlassCard style={{ borderColor: paper.color.intelLine, backgroundColor: paper.color.intelFill }}>
+        <Card style={{ borderColor: paper.color.intelLine, backgroundColor: paper.color.intelFill }}>
           <Caps>Suggested adjustment · needs your approval</Caps>
           {pending.map(r => {
             const t = input.tasks.find(x => x.id === r.taskId);
@@ -75,10 +75,10 @@ export default function HealthScreen() {
               </View>
             );
           })}
-        </GlassCard>
+        </Card>
       )}
 
-      <GlassCard>
+      <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Caps>Your baselines</Caps>
           <Tag label={scenario === 'no_wearable' ? 'No wearable' : 'Simulated · no wearable'} />
@@ -96,8 +96,8 @@ export default function HealthScreen() {
           );
         })}
         <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. No Apple Health, Health Connect or wearable is connected; all values are simulated.</Note>
-      </GlassCard>
-    </ProfileScreen>
+      </Card>
+    </Screen>
   );
 }
 

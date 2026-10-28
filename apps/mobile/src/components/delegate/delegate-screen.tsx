@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -70,7 +70,7 @@ export function DelegateScreen() {
 
       {menu && (
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} />
+          <Press accessibilityRole="button" accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} />
           <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)} style={[styles.menu, { top: insets.top + 56 }]} accessibilityViewIsModal>
             {ASSISTANTS.map(a => {
               const on = a.id === assistant;

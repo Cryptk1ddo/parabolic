@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { router } from 'expo-router';
 import Animated, { useAnimatedProps, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { HIT, color, radius, space } from './tokens';
@@ -124,10 +125,10 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
       {options.map(o => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
+          <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
             style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
             <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 12 }, { color: on ? color.bg : color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -136,11 +137,11 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
 
 export function Chip({ label, on, onPress, dot }: { label: string; on: boolean; onPress: () => void; dot?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); onPress(); }}
+    <Press accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); onPress(); }}
       style={[styles.chip, on && styles.chipOn]}>
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
       <Text style={[styles.chipLabel, { color: color.text }, on && { fontWeight: '700' }]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -184,8 +185,108 @@ export function Hairline({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: color.hairlineStrong }, style]} />;
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> } & Pick<PressableProps, never>) {
+/** The one surface: glass fill, hairline edge, 30 pt corners. Everything that groups content sits on this. */
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.panel, style]}>{children}</View>;
+}
+
+/* ---------- Navigation ---------- */
+
+/** Round glass back control, the same on every pushed screen. Falls back to Home on a cold start. */
+export function BackButton({ label = 'Back', onPress }: { label?: string; onPress?: () => void }) {
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      onPress={() => { haptic.tap(); if (onPress) onPress(); else if (router.canGoBack()) router.back(); else router.replace('/'); }}
+      style={styles.back}>
+      <Icon n="left" s={20} c={paper.color.icon} w={2} />
+    </Press>
+  );
+}
+
+/* ---------- Text roles ---------- */
+
+/** Small uppercase label above a group. */
+export function Caps({ children }: { children: ReactNode }) {
+  return <T v="eyebrow" c={paper.color.textTertiary}>{children}</T>;
+}
+
+/** One quiet explanatory line under a group. */
+export function Note({ children }: { children: ReactNode }) {
+  return <T v="caption" c={paper.color.textTertiary} style={{ paddingHorizontal: 4 }}>{children}</T>;
+}
+
+export function SectionTitle({ children }: { children: string }) {
+  return <Text style={styles.section} accessibilityRole="header">{children}</Text>;
+}
+
+export function Tag({ label }: { label: string }) {
+  return (
+    <View style={styles.tag}>
+      <T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>{label}</T>
+    </View>
+  );
+}
+
+/* ---------- Controls ---------- */
+
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }} style={styles.track}>
+      <View style={[styles.fill, { width: `${Math.max(0, Math.min(1, value)) * 100}%` }]} />
+    </View>
+  );
+}
+
+export function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.toggleRow}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="body" c={paper.color.textPrimary} style={styles.rowTitle}>{label}</T>
+        <T v="caption" c={paper.color.textSecondary}>{hint}</T>
+      </View>
+      <Switch value={value} onValueChange={v => { haptic.tick(); onChange(v); }} accessibilityLabel={label}
+        trackColor={{ true: paper.color.path, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />
+    </View>
+  );
+}
+
+/** − value + pill. Both buttons are 44 pt and announce their effect. */
+export function Stepper({ label, display, onStep }: { label: string; display: string; onStep: (dir: -1 | 1) => void }) {
+  return (
+    <View style={styles.stepper} accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: display }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={e => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
+      <Press to={0.9} accessibilityRole="button" accessibilityLabel={`${label}, less`} onPress={() => { haptic.tick(); onStep(-1); }} style={styles.stepBtn}>
+        <Icon n="minus" s={16} c={paper.color.textPrimary} w={2} />
+      </Press>
+      <T v="body" c={paper.color.textPrimary} style={styles.stepValue}>{display}</T>
+      <Press to={0.9} accessibilityRole="button" accessibilityLabel={`${label}, more`} onPress={() => { haptic.tick(); onStep(1); }} style={styles.stepBtn}>
+        <Icon n="plus" s={16} c={paper.color.textPrimary} w={2} />
+      </Press>
+    </View>
+  );
+}
+
+/** A flat list row: leading glyph, title, one line of detail, a text action. Hairline underneath; no card. */
+export function Row({ lead, title, sub, subColor, action, onAction, onPress, label, last }: {
+  lead: ReactNode; title: string; sub: string; subColor?: string; action?: string; onAction?(): void; onPress?(): void; label: string; last?: boolean;
+}) {
+  const body = (
+    <View style={[styles.row, !last && styles.rowLine]}>
+      <View style={styles.rowLead}>{lead}</View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.rowTitleLg} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.rowSub, subColor ? { color: subColor } : null]} numberOfLines={2}>{sub}</Text>
+      </View>
+      {action ? (
+        <Press to={0.96} accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} hitSlop={8} onPress={() => { haptic.tap(); onAction?.(); }} style={styles.rowActionBox}>
+          <Text style={styles.rowAction}>{action}</Text>
+        </Press>
+      ) : null}
+    </View>
+  );
+  if (!onPress) return <View accessible accessibilityLabel={label}>{body}</View>;
+  return <Press to={0.985} accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tap(); onPress(); }}>{body}</Press>;
 }
 
 const styles = StyleSheet.create({
@@ -206,5 +307,22 @@ const styles = StyleSheet.create({
   chipLabel: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  back: { width: HIT, height: HIT, borderRadius: radius.xl, backgroundColor: paper.color.surfaceGlassStrong, alignItems: 'center', justifyContent: 'center' },
+  section: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 24, marginBottom: 4 },
+  tag: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
+  track: { height: 6, borderRadius: 3, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: paper.color.accentCyan },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: HIT },
+  rowTitle: { ...paper.type.bodyLg, fontWeight: '700' },
+  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: paper.color.surfaceChip, borderRadius: 999, height: HIT, paddingHorizontal: 2 },
+  stepBtn: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { minWidth: 60, textAlign: 'center', fontWeight: '700', fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 10 },
+  rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
+  rowLead: { width: 24, alignItems: 'center' },
+  rowTitleLg: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17 },
+  rowSub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
+  rowActionBox: { minHeight: HIT, minWidth: HIT, alignItems: 'flex-end', justifyContent: 'center' },
+  rowAction: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
   panel: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.hairline, padding: 20, gap: 14 },
 });
