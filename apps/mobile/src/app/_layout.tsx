@@ -27,7 +27,8 @@ export default function RootLayout() {
           <Stack.Screen name="delegate" />
           <Stack.Screen name="delegate-brief" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="search" options={{ animation: stackAnimation.search }} />
-                    <Stack.Screen name="insights-today" />
+          <Stack.Screen name="insights-today" />
+          <Stack.Screen name="insight/[metric]" />
           <Stack.Screen name="you" />
           <Stack.Screen name="health" />
           <Stack.Screen name="settings" />

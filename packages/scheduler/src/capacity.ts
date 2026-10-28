@@ -120,6 +120,15 @@ export function computeBaseline(samples: HealthSample[], now: Instant, timeZone:
   return res;
 }
 
+/**
+ * One value per local day for the last `days` days, oldest first and today last; `undefined` where there is
+ * no reading. The same de-duplication as the baseline, so a chart never shows a number the model did not use.
+ */
+export function dailySeries(samples: HealthSample[], metric: HealthMetric, timeZone: string, now: Instant, days: number): (number | undefined)[] {
+  const byDay = dailyValues(samples.filter(s => s.end <= now), metric, timeZone, now);
+  return Array.from({ length: days }, (_, i) => byDay.get(i - (days - 1)));
+}
+
 /** Today's signals: last night's sleep and the latest readings and self-report of the current local day, up to `now`. */
 export function signalsForDay(samples: HealthSample[], reports: SubjectiveReport[], now: Instant, timeZone: string): DailySignals {
   const visible = samples.filter(s => s.end <= now);

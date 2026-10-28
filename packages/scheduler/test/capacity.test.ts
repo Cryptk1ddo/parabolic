@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, atMinuteOfDay, type HealthSample } from '@parabolic/shared';
-import { computeBaseline, createCapacityModel, recoveryScore, signalsForDay, NEUTRAL_READINESS } from '../src';
+import { computeBaseline, createCapacityModel, dailySeries, recoveryScore, signalsForDay, NEUTRAL_READINESS } from '../src';
 import { world } from './helpers';
 
 const capOf = (scenario: Parameters<typeof world>[0]) => {
@@ -86,5 +86,17 @@ describe('capacity model', () => {
     const late = m.at(atMinuteOfDay(w.day0, 10 * 60 + 40, tz)).value;
     const slump = m.at(atMinuteOfDay(w.day0, 14 * 60 + 30, tz)).value;
     expect(late).toBeGreaterThan(slump);
+  });
+});
+
+describe('dailySeries', () => {
+  it('returns one value per day, oldest first and today last, with gaps left undefined', () => {
+    const w = world();
+    const tz = w.settings.timeZone;
+    const hrv = dailySeries(w.samples, 'hrv_rmssd', tz, w.now, 14);
+    expect(hrv).toHaveLength(14);
+    expect(hrv.every(v => typeof v === 'number')).toBe(true);
+    expect(hrv[13]).toBe(signalsForDay(w.samples, w.reports, w.now, tz).hrvMs);
+    expect(dailySeries([], 'hrv_rmssd', tz, w.now, 3)).toEqual([undefined, undefined, undefined]);
   });
 });

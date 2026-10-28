@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayStats, insightRings, readinessReason } from '../src/state/insights';
+import { against, dayStats, insightRings, detailSentence, readinessReason, seriesFacts, usualRange } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -87,5 +87,52 @@ describe('readinessReason', () => {
     expect(text(readinessReason({ ...base, known: false, nights: 2 }))).toContain('not poor, just unknown');
     expect(text(readinessReason({ ...base, known: false, nights: 7 }))).toContain('no sleep reading for today');
     expect(text(readinessReason({ ...base, adapt: false }))).toContain('Health signals are off');
+  });
+});
+
+describe('usualRange and seriesFacts', () => {
+  const nights = [420, 440, 460, 400, 450, 430, 470, 445, 435, 455, 425, 465, 440, 432];
+
+  it('needs enough earlier readings before it claims a range', () => {
+    expect(usualRange([430, 440, 450, 460, undefined, 432], 5)).toBeNull();
+    const r = usualRange(nights, 5)!;
+    expect(r.lo).toBeGreaterThan(400);
+    expect(r.hi).toBeLessThan(470);
+    expect(r.lo).toBeLessThan(r.hi);
+  });
+
+  it('places the latest reading against the range without judging gaps', () => {
+    expect(seriesFacts(nights, 5)).toMatchObject({ latest: 432, where: 'within', lowest: { index: 3, value: 400 } });
+    expect(seriesFacts([...nights.slice(0, -1), 300], 5).where).toBe('below');
+    expect(seriesFacts([undefined, undefined, 440], 5)).toMatchObject({ where: null, range: null });
+  });
+
+  it('counts the run of days above range and the change over the series', () => {
+    const rising = [50, 51, 50, 52, 51, 50, 51, 52, 51, 50, 51, 60, 61, 62];
+    const f = seriesFacts(rising, 5);
+    expect(f.daysAbove).toBe(3);
+    expect(f.change).toBe(12);
+  });
+});
+
+describe('detailSentence', () => {
+  const fmt = (v: number) => `${Math.round(v)} ms`;
+  const nights = [48, 50, 49, 53, 46, 50, 48, 45, 51, 49, 52, 47, 49];
+  const text = (a: Parameters<typeof detailSentence>[0]) => detailSentence(a).map(x => x.text).join('');
+
+  it('states the range and says nothing about the plan when inside it', () => {
+    const facts = seriesFacts([...nights, 48], 5);
+    expect(text({ facts, fmt, nights: 14, needed: 5, lowerIsWorse: true })).toMatch(/^Inside your usual range of \d+ ms to \d+ ms, so it did not lower today’s capacity\.$/);
+  });
+
+  it('only mentions the effect on suggestions when the reading is on the worse side', () => {
+    const low = seriesFacts([...nights, 30], 5);
+    expect(text({ facts: low, fmt, nights: 14, needed: 5, lowerIsWorse: true })).toContain('shows why');
+    expect(text({ facts: low, fmt, nights: 14, needed: 5, lowerIsWorse: false })).not.toContain('shows why');
+  });
+
+  it('says missing or short history plainly', () => {
+    expect(text({ facts: seriesFacts([40, undefined], 5), fmt, nights: 1, needed: 5, lowerIsWorse: true })).toContain('No reading for today');
+    expect(text({ facts: seriesFacts([40, 41, 42], 5), fmt, nights: 3, needed: 5, lowerIsWorse: true })).toContain('Needs 5 earlier days');
   });
 });
