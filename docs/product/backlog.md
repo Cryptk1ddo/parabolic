@@ -127,3 +127,12 @@ The Performance and Recovery tiles are replaced by the six-row list from the Pap
 - Pure and tested: `usualRange`, `seriesFacts`, `detailSentence`.
 - Not built here: pages for Tasks done, Suggestions taken and Estimate accuracy (their rows show no chevron yet), the "Why?" link on the Sleep page, and the Paper line "if it stays high for 3 days Parabolic will propose an easier day": the engine does not do that, so the page does not say it.
 - Needs a visual and motion check on a physical Android device: the draw-in, the scrub gesture (long press 120 ms then drag) and haptics.
+
+## PAR-046: Tasks done, Suggestions taken and Estimate accuracy pages
+The remaining three Insights rows open their pages (`/insight/tasks`, `/insight/suggestions`, `/insight/estimate`, with the selected day passed along), after the Paper frames.
+- **Tasks done**: "3 of 7" today (done of done plus still planned, the same tally as the evening card) or the count for another day; how many were high-value; a week of bars (today is a dashed outline for everything planned, filled to what is done; days that have not happened are flat lines); the list of what was done with the focus time logged and the time. "Counts only. There are no streaks or scores to keep up."
+- **Suggestions taken**: "4 of 5" decided that day, one segment per suggestion (accepted fill in, declined stay grey), and each suggestion with its reason and Accepted or Declined. "Saying no is fine; it never counts against you."
+- **Estimate accuracy**: the average overrun over the last 14 days (the row now uses the same window) and planned against actual for the three tasks that differed most, on one minute scale.
+- Motion follows the Paper "Insights chart motion" frame: bars grow 30 ms apart, segments fill 60 ms apart, planned and actual bars extend 80 ms apart then the difference fades in; Reduce Motion shows them finished.
+- Pure and tested: `doneOn`, `suggestionsOn`, `estimateOver`.
+- Not built: the "Add a buffer" proposal on the Estimate page (nothing in the planner can apply a buffer yet) and the "tap a row to undo" note on Suggestions (rows are not pressable yet). Needs a visual and motion check on a physical Android device.

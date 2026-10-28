@@ -11,7 +11,7 @@ import { InsightRings } from '@/components/insights/rings';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { against, dayStats, insightRings, readinessReason } from '@/state/insights';
+import { against, dayStats, estimateOver, insightRings, readinessReason } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
 import { useEngineInput, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
@@ -61,13 +61,15 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
     const a = against(v, b);
     return a ? (a.word === 'within' ? fine : a.word === 'above' ? 'Above your usual' : 'Below your usual') : `Learning your range, ${days ?? 0} of ${MIN_BASELINE_DAYS} days`;
   };
+  const open = (metric: string) => router.push({ pathname: '/insight/[metric]', params: { metric, day: String(day) } });
+  const est = useMemo(() => estimateOver({ now: input.now, tz, tasks, sessions, days: 14, max: 3 }), [input.now, tz, tasks, sessions]);
   const rows: InsightRowData[] = [
-    { key: 'sleep', title: 'Sleep', reason: word(sleep, base.sleepMin, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentViolet, onPress: () => router.push('/insight/sleep') },
-    { key: 'hrv', title: 'HRV', reason: word(hrv, base.hrvMs, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.path, onPress: () => router.push('/insight/hrv') },
-    { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, base.restingHr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, base.restingHr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentYellow, onPress: () => router.push('/insight/rhr') },
-    { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCyan },
-    { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCyan },
-    { key: 'estimate', title: 'Estimate accuracy', reason: st.avgOverPlan == null ? 'No sessions yet' : st.avgOverPlan > 0 ? 'Tasks run over plan' : st.avgOverPlan < 0 ? 'Tasks finish early' : 'On plan', value: st.avgOverPlan == null ? '—' : `${st.avgOverPlan > 0 ? '+' : ''}${st.avgOverPlan} min`, color: paper.color.accentIndigo },
+    { key: 'sleep', title: 'Sleep', reason: word(sleep, base.sleepMin, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentViolet, onPress: () => open('sleep') },
+    { key: 'hrv', title: 'HRV', reason: word(hrv, base.hrvMs, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.path, onPress: () => open('hrv') },
+    { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, base.restingHr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, base.restingHr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentYellow, onPress: () => open('rhr') },
+    { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCyan, onPress: () => open('tasks') },
+    { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCyan, onPress: () => open('suggestions') },
+    { key: 'estimate', title: 'Estimate accuracy', reason: est.avgOverPlan == null ? 'No sessions yet' : est.avgOverPlan > 0 ? 'Tasks run over plan, 2 weeks' : est.avgOverPlan < 0 ? 'Tasks finish early, 2 weeks' : 'On plan, 2 weeks', value: est.avgOverPlan == null ? '—' : `${est.avgOverPlan > 0 ? '+' : ''}${est.avgOverPlan} min`, color: paper.color.accentIndigo, onPress: () => open('estimate') },
   ];
 
   return (

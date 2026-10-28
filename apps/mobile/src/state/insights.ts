@@ -1,5 +1,5 @@
 /** Numbers for the Insights screen. Pure; built only from what the app recorded on that day. */
-import { dayDiff, formatDuration, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { addDays, dayDiff, formatDuration, formatHM, startOfDay, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
 
 export interface DayStats {
   completed: number;
@@ -173,4 +173,51 @@ export function detailSentence(a: { facts: SeriesFacts; fmt(v: number): string; 
   const word = facts.where === 'above' ? 'Above' : 'Below';
   const counted = (facts.where === 'below') === a.lowerIsWorse;
   return [{ text: `${word} your usual range of ` }, { text: span, strong: true }, { text: counted ? '. Parabolic takes it into account and shows why in each suggestion.' : '.' }];
+}
+
+export interface DoneItem { id: string; title: string; at: Instant; /** Focused minutes logged for it that day, if any. */ minutes: number | null }
+
+/** Tasks completed on `day`, earliest first, with the focus time logged for each. */
+export function doneOn(a: { day: Instant; tz: string; tasks: Task[]; sessions: FocusSession[] }): DoneItem[] {
+  const on = (t: Instant | undefined) => t != null && dayDiff(a.day, t, a.tz) === 0;
+  return a.tasks
+    .filter(t => t.status === 'done' && on(t.completedAt))
+    .map(t => {
+      const logged = a.sessions.filter(s => s.taskId === t.id && s.id !== 'seed-session' && on(s.startedAt));
+      return { id: t.id, title: t.title, at: t.completedAt!, minutes: logged.length ? logged.reduce((n, s) => n + s.activeMin, 0) : null };
+    })
+    .sort((x, y) => x.at - y.at);
+}
+
+export interface SuggestionItem { id: string; title: string; reason: string; accepted: boolean }
+
+/** Suggestions the person decided on `day`, in the order they decided. Declining is listed like accepting, never counted against them. */
+export function suggestionsOn(a: { day: Instant; tz: string; tasks: Task[]; recs: Recommendation[] }): SuggestionItem[] {
+  return a.recs
+    .filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && r.decidedAt != null && dayDiff(a.day, r.decidedAt, a.tz) === 0)
+    .sort((x, y) => x.decidedAt! - y.decidedAt!)
+    .map(r => {
+      const name = a.tasks.find(t => t.id === r.taskId)?.title ?? 'A task';
+      const title = r.kind === 'start_now' ? `Start ${name}`
+        : r.kind === 'defer_to_tomorrow' ? `Move ${name} to tomorrow`
+        : r.proposedStart != null ? `Move ${name} to ${formatHM(r.proposedStart, a.tz)}` : `Move ${name}`;
+      return { id: r.id, title, reason: r.reason, accepted: r.decision === 'approved' };
+    });
+}
+
+export interface EstimateRow { taskId: string; title: string; plannedMin: number; actualMin: number; diff: number }
+
+/** Planned against actual focus time over the last `days` days: the average overrun and the tasks that differed most. */
+export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number; max: number }): { avgOverPlan: number | null; rows: EstimateRow[] } {
+  const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
+  const ss = a.sessions.filter(s => s.id !== 'seed-session' && s.plannedMin > 0 && s.startedAt >= from && s.startedAt <= a.now);
+  if (!ss.length) return { avgOverPlan: null, rows: [] };
+  const byTask = new Map<string, { plannedMin: number; actualMin: number }>();
+  for (const s of ss) {
+    const cur = byTask.get(s.taskId) ?? { plannedMin: 0, actualMin: 0 };
+    byTask.set(s.taskId, { plannedMin: cur.plannedMin + s.plannedMin, actualMin: cur.actualMin + s.activeMin });
+  }
+  const rows = [...byTask].map(([taskId, v]) => ({ taskId, title: a.tasks.find(t => t.id === taskId)?.title ?? 'A task', ...v, diff: v.actualMin - v.plannedMin }))
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)).slice(0, a.max);
+  return { avgOverPlan: Math.round(ss.reduce((n, s) => n + (s.activeMin - s.plannedMin), 0) / ss.length), rows };
 }

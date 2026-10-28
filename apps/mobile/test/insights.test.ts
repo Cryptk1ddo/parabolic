@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayStats, insightRings, detailSentence, readinessReason, seriesFacts, usualRange } from '../src/state/insights';
+import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, detailSentence, readinessReason, seriesFacts, usualRange } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -134,5 +134,39 @@ describe('detailSentence', () => {
   it('says missing or short history plainly', () => {
     expect(text({ facts: seriesFacts([40, undefined], 5), fmt, nights: 1, needed: 5, lowerIsWorse: true })).toContain('No reading for today');
     expect(text({ facts: seriesFacts([40, 41, 42], 5), fmt, nights: 3, needed: 5, lowerIsWorse: true })).toContain('Needs 5 earlier days');
+  });
+});
+
+describe('doneOn, suggestionsOn, estimateOver', () => {
+  const at = (min: number) => DAY + min * MINUTE;
+
+  it('lists the day\'s completed tasks in order with the focus time logged for each', () => {
+    const tasks = [task('late', { status: 'done', completedAt: at(90) }), task('early', { status: 'done', completedAt: at(10) }), task('other', { status: 'done', completedAt: DAY - 30 * 60 * MINUTE })];
+    const sessions = [{ ...ses('s1', 25, 25, at(0)), taskId: 'early' }] as FocusSession[];
+    expect(doneOn({ day: DAY, tz: TZ, tasks, sessions })).toEqual([
+      { id: 'early', title: 'early', at: at(10), minutes: 25 },
+      { id: 'late', title: 'late', at: at(90), minutes: null },
+    ]);
+  });
+
+  it('lists decided suggestions with their reasons, declined ones included', () => {
+    const tasks = [task('a', { title: 'Draft report' })];
+    const recs = [
+      { ...rec('1', 'dismissed', at(20)), kind: 'move', proposedStart: at(120), reason: 'You kept it', taskId: 'a' },
+      { ...rec('2', 'approved', at(5)), kind: 'start_now', reason: 'Fits your energy', taskId: 'a' },
+      { ...rec('3', undefined), kind: 'move', taskId: 'a' },
+    ] as Recommendation[];
+    const out = suggestionsOn({ day: DAY, tz: TZ, tasks, recs });
+    expect(out.map(o => [o.title.startsWith('Start') ? 'start' : 'move', o.accepted, o.reason])).toEqual([['start', true, 'Fits your energy'], ['move', false, 'You kept it']]);
+  });
+
+  it('averages the overrun over the window and ranks tasks by how far they differed', () => {
+    const tasks = [task('a', { title: 'Write' }), task('b', { title: 'Invoice' })];
+    const mk = (id: string, taskId: string, active: number, planned: number, min: number) => ({ ...ses(id, active, planned, at(min)), taskId, plannedMin: planned }) as FocusSession;
+    const sessions = [mk('s1', 'a', 55, 45, 0), mk('s2', 'b', 10, 10, 5), mk('old', 'a', 99, 10, -30 * 24 * 60)];
+    const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14, max: 3 });
+    expect(r.avgOverPlan).toBe(5);
+    expect(r.rows.map(x => [x.title, x.diff])).toEqual([['Write', 10], ['Invoice', 0]]);
+    expect(estimateOver({ now: at(600), tz: TZ, tasks, sessions: [], days: 14, max: 3 })).toEqual({ avgOverPlan: null, rows: [] });
   });
 });
