@@ -33,12 +33,15 @@ export function MainPager() {
   const [page, setPage] = useState<number>(PAGE.home);
   const collapse = useSharedValue(0);
   const weekLock = useSharedValue(0); // 1 while a finger is on the calendar card
-  const ignore = useSharedValue(0); // the current pager drag began on the card
+  const ignore = useSharedValue(0); // the current pager drag began on the card, or Home is showing Yesterday or Today
+  const vpos = useSharedValue(1); // Home's vertical page: 0 Yesterday, 1 Home, 2 Today
+  const [vpage, setVPage] = useState(1);
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
   const path = usePathname();
 
   const goTo = (n: number) => {
+    if (vpage !== 1) { vpos.set(withSpring(1, spring.settle)); setVPage(1); }
     pos.set(withSpring(n, spring.settle));
     if (n !== page) haptic.tick();
     setPage(n);
@@ -53,7 +56,7 @@ export function MainPager() {
     failOffsetY: [-10, 10],
     onActivate: () => {
       'worklet';
-      ignore.set(weekLock.get());
+      ignore.set(weekLock.get() || Math.abs(vpos.get() - 1) > 0.02 ? 1 : 0);
       start.value = pos.value;
     },
     onUpdate: e => {
@@ -87,10 +90,10 @@ export function MainPager() {
   }), []);
 
   useEffect(() => {
-    if (page === PAGE.home || Platform.OS === 'web') return;
+    if ((page === PAGE.home && vpage === 1) || Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { goTo(PAGE.home); return true; });
     return () => sub.remove();
-  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, vpage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
   const insightsPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.insights, W));
@@ -118,7 +121,7 @@ export function MainPager() {
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.track, { width: W * 3 }, track]}>
             <Animated.View style={[{ width: W }, insightsPage]}><InsightsPage pos={pos} /></Animated.View>
-            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} onPage={goTo} /></Animated.View>
+            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} onVPage={setVPage} onPage={goTo} /></Animated.View>
             <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} /></Animated.View>
           </Animated.View>
         </GestureDetector>

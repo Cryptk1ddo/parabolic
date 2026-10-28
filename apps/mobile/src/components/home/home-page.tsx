@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -14,13 +15,14 @@ import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
 import { ActivityStack, OpenActivity, StateChips } from './activity';
 import { EveningCard } from './evening';
+import { TodayPage, YesterdayPage, useEdgeScroll, type Edge } from './vertical-pages';
 import { useEveningSummary } from '@/state/evening';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
-import { haptic } from '@/design/motion';
+import { haptic, spring } from '@/design/motion';
 import { buildActivity } from '@/state/activity';
 import { useWeather, useWeatherRefresh } from '@/state/weather';
 import type { Forecast, Place } from '@/weather/types';
@@ -29,7 +31,11 @@ import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /** The day's brief: the middle page of the main pager. */
-export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<number>; lock: SharedValue<number>; onPage(n: number): void }) {
+export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
+  collapse: SharedValue<number>; lock: SharedValue<number>;
+  /** The vertical page: 0 Yesterday, 1 Home, 2 Today; fractional while dragging. Owned by the pager so it can leave sideways swiping to Home. */
+  vpos: SharedValue<number>; onVPage(n: number): void; onPage(n: number): void;
+}) {
   const insets = useSafeAreaInsets();
   const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
@@ -47,8 +53,62 @@ export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<num
   const evening = useEveningSummary();
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
+  // The vertical pager: Yesterday above, Home, Today below. A drag is the pager's only at an edge of the page's own scroll.
+  const { height: H } = useWindowDimensions();
+  const homeEdge = useEdge();
+  const todayEdge = useEdge();
+  const yesterdayEdge = useEdge();
+  const homeScroll = useEdgeScroll(homeEdge, scrollY);
+  const [warm, setWarm] = useState(false);
+  const startV = useSharedValue(1);
+  const sx = useSharedValue(0);
+  const sy = useSharedValue(0);
+  const goV = (n: number) => { haptic.tick(); setWarm(true); vpos.set(withSpring(n, spring.settle)); onVPage(n); };
+  const vpan = usePanGesture({
+    manualActivation: true,
+    onTouchesDown: e => {
+      'worklet';
+      const t = e.allTouches[0];
+      if (t) { sx.set(t.x); sy.set(t.y); }
+    },
+    onTouchesMove: e => {
+      'worklet';
+      const t = e.allTouches[0];
+      if (!t || e.numberOfTouches !== 1 || lock.get()) { GestureStateManager.fail(e.handlerTag); return; }
+      const dx = t.x - sx.get();
+      const dy = t.y - sy.get();
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { GestureStateManager.fail(e.handlerTag); return; }
+      if (Math.abs(dy) < 14) return;
+      const at = Math.round(vpos.get());
+      const mine = at === 1 ? (dy > 0 ? homeEdge.top.get() === 1 : homeEdge.bottom.get() === 1)
+        : at === 2 ? dy > 0 && todayEdge.top.get() === 1
+        : dy < 0 && yesterdayEdge.bottom.get() === 1;
+      if (mine) GestureStateManager.activate(e.handlerTag);
+      else GestureStateManager.fail(e.handlerTag);
+    },
+    onActivate: () => {
+      'worklet';
+      startV.set(vpos.get());
+      scheduleOnRN(setWarm, true);
+    },
+    onUpdate: e => {
+      'worklet';
+      const s = startV.get();
+      vpos.set(Math.max(Math.max(0, s - 1), Math.min(Math.min(2, s + 1), s - e.translationY / H)));
+    },
+    onDeactivate: e => {
+      'worklet';
+      const s = startV.get();
+      let n = Math.round(vpos.get());
+      if (e.velocityY < -450) n = Math.min(2, Math.floor(s) + 1);
+      if (e.velocityY > 450) n = Math.max(0, Math.ceil(s) - 1);
+      n = Math.max(Math.max(0, Math.round(s) - 1), Math.min(Math.min(2, Math.round(s) + 1), n));
+      vpos.set(withSpring(n, spring.settle));
+      scheduleOnRN(onVPage, n);
+    },
+  });
+  const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
   const [stuck, setStuck] = useState(false);
-  const onScroll = useAnimatedScrollHandler(e => { scrollY.set(e.contentOffset.y); });
   useAnimatedReaction(() => scrollY.get() > 70, (now, prev) => { if (now !== prev) scheduleOnRN(setStuck, now); });
   const sticky = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.get(), [40, 90], [0, 1], Extrapolation.CLAMP),
@@ -63,9 +123,14 @@ export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<num
   const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
 
   return (
+    <GestureDetector gesture={vpan}>
+      <View style={styles.root}>
+        <Animated.View style={[{ height: H * 3 }, track]}>
+          <View style={{ height: H }}>{warm && <YesterdayPage edge={yesterdayEdge} />}</View>
+          <View style={{ height: H }}>
     <View style={styles.screen}>
       <GlowBackground tone={tone} />
-      <Animated.ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
+      <Animated.ScrollView {...homeScroll} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); onPage(PAGE.insights); }} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
@@ -114,11 +179,48 @@ export function HomePage({ collapse, lock, onPage }: { collapse: SharedValue<num
         </Pressable>
       </Animated.View>
     </View>
+          </View>
+          <View style={{ height: H }}>{warm && <TodayPage edge={todayEdge} />}</View>
+        </Animated.View>
+        <VerticalRail vpos={vpos} onGo={goV} />
+      </View>
+    </GestureDetector>
   );
 }
 
+/** Three dots at the right edge: Yesterday, Home, Today. The current one stretches; tapping one goes there. */
+function VerticalRail({ vpos, onGo }: { vpos: SharedValue<number>; onGo(n: number): void }) {
+  const names = ['Yesterday', 'Home', 'Today'];
+  const dot = (i: number) => useAnimatedStyle(() => ({ // eslint-disable-line react-hooks/rules-of-hooks
+    height: interpolate(Math.abs(vpos.get() - i), [0, 1], [16, 5], Extrapolation.CLAMP),
+    opacity: interpolate(Math.abs(vpos.get() - i), [0, 1], [0.95, 0.3], Extrapolation.CLAMP),
+  }));
+  const d0 = dot(0);
+  const d1 = dot(1);
+  const d2 = dot(2);
+  return (
+    <View pointerEvents="box-none" style={styles.rail}>
+      {[d0, d1, d2].map((st, i) => (
+        <Pressable key={names[i]} accessibilityRole="button" accessibilityLabel={`Go to ${names[i]}`} hitSlop={{ left: 14, right: 8, top: 2, bottom: 2 }} onPress={() => onGo(i)} style={styles.railHit}>
+          <Animated.View style={[styles.railDot, st]} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function useEdge(): Edge {
+  const top = useSharedValue(1);
+  const bottom = useSharedValue(1);
+  return useMemo(() => ({ top, bottom }), [top, bottom]);
+}
+
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: home.color.base, overflow: 'hidden' },
   screen: { flex: 1, backgroundColor: home.color.base, overflow: 'hidden' },
+  rail: { position: 'absolute', right: 2, top: 0, bottom: 0, width: 14, justifyContent: 'center', alignItems: 'center' },
+  railHit: { width: 14, height: 22, alignItems: 'center', justifyContent: 'center' },
+  railDot: { width: 4, borderRadius: 2, backgroundColor: paper.color.textPrimary },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: home.layout.gaugeLeft, paddingRight: home.layout.sideInset, height: 46 },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginLeft: home.layout.gaugeToDate, flex: 1 },
   avatar: {
