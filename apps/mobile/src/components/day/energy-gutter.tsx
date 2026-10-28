@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { EnergyCurve } from '@parabolic/scheduler';
 import { day } from '@/design/day-tokens';
+import { paper } from '@/design/paper-tokens';
 
 /** Mix two #RRGGBB colours. */
 function mix(a: string, b: string, t: number) {
@@ -12,8 +13,8 @@ function mix(a: string, b: string, t: number) {
 
 /** Relative energy 0…1 → colour: amber at the day's low, yellow mid, green at the peak. */
 export function energyColor(rel: number) {
-  const c = day.color;
-  return rel < 0.5 ? mix(c.energyLow, c.energyMid, rel / 0.5) : mix(c.energyMid, c.energyHigh, (rel - 0.5) / 0.5);
+  const c = paper.color;
+  return rel < 0.5 ? mix(c.accentYellow, c.accentCyan, rel / 0.5) : mix(c.accentCyan, c.path, (rel - 0.5) / 0.5);
 }
 
 /**
@@ -49,7 +50,7 @@ export const EnergyGutter = memo(function EnergyGutter({ curve, yOf, height }: {
     path += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
     const st = pts.filter((_, i) => i % 2 === 0).map(p => ({
       offset: Math.max(0, Math.min(1, p.y / height)),
-      color: p.asleep ? day.color.energyAsleep : energyColor(p.rel),
+      color: p.asleep ? paper.color.accentViolet : energyColor(p.rel),
       opacity: p.asleep ? 0.55 : 1,
     }));
     return { d: path, stops: st };

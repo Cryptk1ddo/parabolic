@@ -136,11 +136,11 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
           <CapacityGauge value={ranking.capacity.value} onPress={() => onPage(PAGE.insights)} />
           <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
             onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }} style={styles.date}>
-            <Text style={[home.type.date, { color: home.color.textDate, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
-            <Text style={[home.type.month, { color: home.color.textMonth }]}>{MONTH_NAMES[w.month - 1]}</Text>
+            <Text style={[home.type.date, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
+            <Text style={[home.type.month, { color: paper.color.textSecondary }]}>{MONTH_NAMES[w.month - 1]}</Text>
           </Press>
           <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.avatar}>
-            <Text style={[home.type.avatar, { color: home.color.avatarText }]}>D</Text>
+            <Text style={[home.type.avatar, { color: paper.color.textPrimary }]}>D</Text>
           </Press>
         </View>
 
@@ -211,16 +211,16 @@ function useEdge(): Edge {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: home.color.base, overflow: 'hidden' },
-  screen: { flex: 1, backgroundColor: home.color.base, overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   rail: { position: 'absolute', right: 2, top: 0, bottom: 0, width: 14, justifyContent: 'center', alignItems: 'center' },
   railHit: { width: 14, height: 22, alignItems: 'center', justifyContent: 'center' },
   railDot: { width: 4, borderRadius: 2, backgroundColor: paper.color.textPrimary },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: home.layout.gaugeLeft, paddingRight: home.layout.sideInset, height: 46 },
   date: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginLeft: home.layout.gaugeToDate, flex: 1 },
   avatar: {
-    width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: home.color.avatar,
-    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline,
+    width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: paper.color.avatar,
+    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline,
   },
   weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 22, minHeight: 44 },
   cityButton: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginLeft: 19, marginTop: 14, minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
@@ -228,12 +228,12 @@ const styles = StyleSheet.create({
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
   sticky: {
     position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: home.layout.sideInset, paddingBottom: 12,
-    backgroundColor: paper.color.bgFade, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: home.color.hairline,
+    backgroundColor: paper.color.bgFade, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.hairline,
   },
   stickyDate: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   stickyDay: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
   stickyMonth: { color: paper.color.textSecondary, fontSize: 15, fontWeight: '700' },
-  miniAvatar: { width: 32, height: 32, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline, alignItems: 'center', justifyContent: 'center' },
+  miniAvatar: { width: 32, height: 32, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline, alignItems: 'center', justifyContent: 'center' },
   miniAvatarText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
@@ -257,11 +257,11 @@ function WeatherRow({ place, forecast, status, night, rainy }: { place: Place | 
       onPress={open} to={0.97} style={styles.weather}>
       {cond === 'rain' ? <RainGlyph size={size} /> : cond === 'cloud' ? <CloudGlyph size={size} /> : night ? <MoonGlyph size={size} /> : <SunGlyph size={size} />}
       {forecast
-        ? <Text style={[home.type.temperature, { color: home.color.text }]}>{Math.round(forecast.current.tempC)}°</Text>
-        : <Text style={[home.type.location, { color: home.color.textLocation }]}>{status === 'error' ? 'Forecast unavailable' : 'Loading forecast'}</Text>}
+        ? <Text style={[home.type.temperature, { color: paper.color.textPrimary }]}>{Math.round(forecast.current.tempC)}°</Text>
+        : <Text style={[home.type.location, { color: paper.color.textTertiary }]}>{status === 'error' ? 'Forecast unavailable' : 'Loading forecast'}</Text>}
       <View style={styles.place}>
         <LocationGlyph />
-        <Text style={[home.type.location, { color: home.color.textLocation }]}>{place.name}</Text>
+        <Text style={[home.type.location, { color: paper.color.textTertiary }]}>{place.name}</Text>
       </View>
     </Press>
   );

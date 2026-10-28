@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type Te
 import { router } from 'expo-router';
 import Animated, { useAnimatedProps, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { HIT, color, radius, space } from './tokens';
+import { HIT, radius, space } from './tokens';
 import { paper } from './paper-tokens';
 import { haptic, spring } from './motion';
 import { Press } from '@/components/press';
@@ -23,7 +23,7 @@ const variants: Record<Variant, TextStyle> = {
   numeral: { fontSize: 48, fontWeight: '700', letterSpacing: -1.9, fontVariant: ['tabular-nums'] },
 };
 
-export function T({ v = 'body', c = color.text, style, ...rest }: TextProps & { v?: Variant; c?: string }) {
+export function T({ v = 'body', c = paper.color.textPrimary, style, ...rest }: TextProps & { v?: Variant; c?: string }) {
   return <Text {...rest} style={[variants[v], { color: c }, style]} />;
 }
 
@@ -65,7 +65,7 @@ const PATHS: Record<string, string> = {
   info: 'M12 11v5.5M12 7.8v.2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z',
 };
 
-export function Icon({ n, s = 20, c = color.text, w = 1.6 }: { n: keyof typeof PATHS | string; s?: number; c?: string; w?: number }) {
+export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 1.6 }: { n: keyof typeof PATHS | string; s?: number; c?: string; w?: number }) {
   const filled = n === 'play';
   return (
     <Svg width={s} height={s} viewBox="0 0 24 24" fill="none">
@@ -81,7 +81,7 @@ export function Button({
   label, icon, kind = 'primary', onPress, style, compact, accessibilityLabel, disabled,
 }: { label: string; icon?: string; kind?: BtnKind; onPress: () => void; style?: StyleProp<ViewStyle>; compact?: boolean; accessibilityLabel?: string; disabled?: boolean }) {
   const primary = kind === 'primary';
-  const fg = primary ? color.emberInk : kind === 'danger' ? color.danger : color.text;
+  const fg = primary ? paper.color.bg : kind === 'danger' ? paper.color.danger : paper.color.textPrimary;
   return (
     <Press
       accessibilityRole="button"
@@ -107,7 +107,7 @@ export function Button({
   );
 }
 
-export function IconButton({ icon, label, onPress, size = 18, tint = color.textSecondary }: { icon: string; label: string; onPress: () => void; size?: number; tint?: string }) {
+export function IconButton({ icon, label, onPress, size = 18, tint = paper.color.textSecondary }: { icon: string; label: string; onPress: () => void; size?: number; tint?: string }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={() => { haptic.tap(); onPress(); }} style={styles.iconBtn}>
       <Icon n={icon} s={size} c={tint} />
@@ -127,7 +127,7 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
         return (
           <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
             style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
-            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 13 }, { color: on ? color.bg : color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
+            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 13 }, { color: on ? paper.color.bg : paper.color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
           </Press>
         );
       })}
@@ -140,7 +140,7 @@ export function Chip({ label, on, onPress, dot }: { label: string; on: boolean; 
     <Press accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); onPress(); }}
       style={[styles.chip, on && styles.chipOn]}>
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
-      <Text style={[styles.chipLabel, { color: color.text }, on && { fontWeight: '700' }]}>{label}</Text>
+      <Text style={[styles.chipLabel, { color: paper.color.textPrimary }, on && { fontWeight: '700' }]}>{label}</Text>
     </Press>
   );
 }
@@ -149,14 +149,14 @@ export function Chip({ label, on, onPress, dot }: { label: string; on: boolean; 
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export function Ring({ value, size = 42, stroke = 2.5, tone = color.ember, label }: { value: number; size?: number; stroke?: number; tone?: string; label?: ReactNode }) {
+export function Ring({ value, size = 42, stroke = 2.5, tone = paper.color.accentCyan, label }: { value: number; size?: number; stroke?: number; tone?: string; label?: ReactNode }) {
   const r = (size - stroke) / 2 - 0.5;
   const c = 2 * Math.PI * r;
   const props = useAnimatedProps(() => ({ strokeDashoffset: withSpring(c * (1 - Math.max(0, Math.min(100, value)) / 100), spring.gauge) }), [value, c]);
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color.hairlineStrong} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={paper.color.surfaceChip} strokeWidth={stroke} fill="none" />
         <AnimatedCircle cx={size / 2} cy={size / 2} r={r} stroke={tone} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={`${c} ${c}`} animatedProps={props} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
@@ -168,7 +168,7 @@ export function Ring({ value, size = 42, stroke = 2.5, tone = color.ember, label
 export function DemandBars({ level }: { level: 1 | 2 | 3 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12, marginRight: 6 }}>
-      {[1, 2, 3].map(i => <View key={i} style={{ width: 3, height: 3 + i * 3, borderRadius: 1, backgroundColor: i <= level ? color.text : color.textTertiary }} />)}
+      {[1, 2, 3].map(i => <View key={i} style={{ width: 3, height: 3 + i * 3, borderRadius: 1, backgroundColor: i <= level ? paper.color.textPrimary : paper.color.textTertiary }} />)}
     </View>
   );
 }
@@ -176,18 +176,28 @@ export function DemandBars({ level }: { level: 1 | 2 | 3 }) {
 export function DemoBadge({ label = 'Demo data' }: { label?: string }) {
   return (
     <View style={styles.demo}>
-      <T v="eyebrow" c={color.amber} style={{ fontSize: 11 }}>{label}</T>
+      <T v="eyebrow" c={paper.color.accentYellow} style={{ fontSize: 11 }}>{label}</T>
     </View>
   );
 }
 
 export function Hairline({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: color.hairlineStrong }, style]} />;
+  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip }, style]} />;
 }
 
 /** The one surface: glass fill, hairline edge, 30 pt corners. Everything that groups content sits on this. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.panel, style]}>{children}</View>;
+}
+
+/** The 40 pt icon tile of the activity stack, with an optional round badge at its corner. Home and the vertical pages share it. */
+export function IconTile({ icon, bg, fg, badge }: { icon: string; bg: string; fg: string; badge?: string }) {
+  return (
+    <View style={styles.tileWrap}>
+      <View style={[styles.tile, { backgroundColor: bg }]}><Icon n={icon} s={20} c={fg} w={2} /></View>
+      {badge ? <View style={styles.tileBadge}><Icon n={badge} s={11} c={paper.color.bg} w={2.6} /></View> : null}
+    </View>
+  );
 }
 
 /* ---------- Navigation ---------- */
@@ -293,17 +303,17 @@ const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 56, borderRadius: 999, paddingHorizontal: space.xl },
   btnCompact: { minHeight: 44, paddingHorizontal: 16 },
   btnPrimary: { backgroundColor: paper.color.textPrimary },
-  btnSecondary: { backgroundColor: color.hairline },
-  btnDanger: { backgroundColor: color.hairline },
+  btnSecondary: { backgroundColor: paper.color.surfaceChip },
+  btnDanger: { backgroundColor: paper.color.surfaceChip },
   btnLabel: { fontSize: 15, fontWeight: '700' },
   btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 15 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', padding: 3, backgroundColor: color.hairline, borderRadius: 999, gap: 2 },
+  seg: { flexDirection: 'row', padding: 3, backgroundColor: paper.color.surfaceChip, borderRadius: 999, gap: 2 },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   segOn: { backgroundColor: paper.color.textPrimary },
   segLabel: { fontSize: 13 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: color.hairline, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  chipOn: { backgroundColor: color.hairlineFocus, borderColor: color.ember },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCyan },
   chipLabel: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
@@ -324,5 +334,8 @@ const styles = StyleSheet.create({
   rowSub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
   rowActionBox: { minHeight: HIT, minWidth: HIT, alignItems: 'flex-end', justifyContent: 'center' },
   rowAction: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
-  panel: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.hairline, padding: 20, gap: 14 },
+  tileWrap: { width: 44, height: 44 },
+  tile: { width: 40, height: 40, marginLeft: 4, marginTop: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileBadge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
+  panel: { backgroundColor: paper.color.surfaceGlass, borderRadius: radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 14 },
 });

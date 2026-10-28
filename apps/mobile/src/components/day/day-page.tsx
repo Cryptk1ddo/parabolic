@@ -36,7 +36,6 @@ const L = day.layout;
 const ZOOM_MIN = 0.6;
 const ZOOM_MAX = 3.2;
 const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
-const C = day.color;
 
 /** 12-hour clock as in the mockup: "2:45" for chips, "2 PM" for the hour rail. */
 const clock12 = (t: Instant, tz: string) => {
@@ -230,9 +229,9 @@ export function DayPage({ active }: { active: boolean }) {
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                 <Defs>
                   <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={C.energyAsleep} stopOpacity={0} />
-                    <Stop offset="0.45" stopColor={C.sunMid} stopOpacity={0.85} />
-                    <Stop offset="1" stopColor={C.sun} stopOpacity={1} />
+                    <Stop offset="0" stopColor={paper.color.accentViolet} stopOpacity={0} />
+                    <Stop offset="0.45" stopColor={paper.color.sunMid} stopOpacity={0.85} />
+                    <Stop offset="1" stopColor={paper.color.accentYellow} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
                 <Rect x={0} y={0} width="100%" height="100%" rx={L.gutter / 2} fill="url(#sun)" />
@@ -442,7 +441,7 @@ function Buffer({ top, height }: { top: number; height: number }) {
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
           <Pattern id="stripes" width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-            <Line x1={0} y1={0} x2={0} y2={8} stroke={C.bufferStripe} strokeWidth={3} />
+            <Line x1={0} y1={0} x2={0} y2={8} stroke={paper.color.bufferStripe} strokeWidth={3} />
           </Pattern>
         </Defs>
         <Rect x={0} y={0} width="100%" height="100%" fill="url(#stripes)" />
@@ -487,8 +486,8 @@ function NowLine({ y }: { y: number }) {
       <Svg width="100%" height={12} style={{ flex: 1 }}>
         <Defs>
           <LinearGradient id="nowfade" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={C.now} stopOpacity={1} />
-            <Stop offset="1" stopColor={C.now} stopOpacity={0} />
+            <Stop offset="0" stopColor={paper.color.danger} stopOpacity={1} />
+            <Stop offset="1" stopColor={paper.color.danger} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect x={0} y={5.25} width="100%" height={1.5} fill="url(#nowfade)" />
@@ -503,9 +502,9 @@ const styles = StyleSheet.create({
   halfText: { fontSize: 11, opacity: 0.6 },
   halfLine: { opacity: 0.4 },
   hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
-  hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.blockLeft - L.hourLabelLeft - 6, textAlign: 'right', top: -8, color: C.hourText, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.blockLeft - L.hourLabelLeft - 6, textAlign: 'right', top: -8, color: paper.color.textSecondary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hourSuffix: { fontSize: 11, fontWeight: '700' },
-  hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: C.hourLine },
+  hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: paper.color.surfaceBadge },
   sun: { position: 'absolute', left: 0, width: L.gutter, overflow: 'hidden', borderRadius: L.gutter / 2, alignItems: 'center', justifyContent: 'flex-end' },
   sunIcon: { marginBottom: 7 },
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
@@ -518,13 +517,13 @@ const styles = StyleSheet.create({
   pastVeil: { backgroundColor: paper.color.bg, opacity: 0.45, borderRadius: L.blockRadius },
   marker: { position: 'absolute', left: 0, width: 22, height: 22, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
-  blockTitle: { color: C.title, fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
+  blockTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
   blockTitleShort: { fontSize: 13 },
   ghost: { position: 'absolute', left: L.blockLeft, right: L.blockRight, borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: paper.color.tileAdded, paddingHorizontal: 16, justifyContent: 'center' },
   ghostText: { color: paper.color.accentCyan, fontSize: 13, fontWeight: '700' },
   blockIcon: { position: 'absolute', right: 16 },
   buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
-  bufferText: { color: C.bufferText, fontSize: 13, fontWeight: '400' },
+  bufferText: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '400' },
   chip: {
     position: 'absolute', left: 6, height: L.chipHeight, borderRadius: L.chipHeight / 2, borderWidth: 1,
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, zIndex: 2,
@@ -532,5 +531,5 @@ const styles = StyleSheet.create({
   chipTime: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   chipLabel: { fontSize: 13, fontWeight: '700' },
   now: { position: 'absolute', left: L.blockLeft, right: 0, height: 12, flexDirection: 'row', alignItems: 'center', zIndex: 3 },
-  nowCap: { width: 2.5, height: 12, borderRadius: 1, backgroundColor: C.now },
+  nowCap: { width: 2.5, height: 12, borderRadius: 1, backgroundColor: paper.color.danger },
 });

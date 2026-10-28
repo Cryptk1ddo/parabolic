@@ -1,9 +1,8 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
 
 type G = { size?: number; color?: string };
-const C = day.color.icon;
+const C = paper.color.textSecondary;
 
 /** High-demand block: deep work, meetings. */
 export function BoltGlyph({ size = 18, color = C }: G) {
@@ -34,7 +33,7 @@ export function WalkGlyph({ size = 18, color = C }: G) {
   );
 }
 
-export function StackGlyph({ size = 12, color = day.color.bufferText }: G) {
+export function StackGlyph({ size = 12, color = paper.color.textTertiary }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M12 4l8 4-8 4-8-4zM4 12.5l8 4 8-4M4 16.5l8 4 8-4" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
@@ -42,7 +41,7 @@ export function StackGlyph({ size = 12, color = day.color.bufferText }: G) {
   );
 }
 
-export function CheckSmallGlyph({ size = 14, color = day.color.energyHigh }: G) {
+export function CheckSmallGlyph({ size = 14, color = paper.color.path }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M5 12.5l4.2 4.2L19 7" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />

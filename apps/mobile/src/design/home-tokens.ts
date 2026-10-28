@@ -4,37 +4,6 @@
  * should be replaced by its variables, keeping the same names.
  */
 export const home = {
-  color: {
-    base: '#04090B',
-    glowTeal: '#2A93CC', // brightest top glow, sampled #037685 near x = 320, y = 60
-    glowTealMid: '#124767',
-    glowBlue: '#0A2A3A', // second glow band, sampled at y ≈ 210
-    glowBlueLow: '#07191F',
-    text: '#F4FCFF',
-    textDate: '#F4FCFF', // "20"
-    textMonth: '#9FB6BE', // "October"
-    textMuted: '#9FB6BE', // greeting connective words
-    textLocation: '#7F9AA3',
-    card: 'rgba(7,18,22,0.62)', // derived: #042337 behind → #031724 on card
-    cellSelected: '#24363D', // opaque: a translucent fill picks up the teal glow; mockup is neutral #353B3F–#3F4549
-    dayMuted: 'rgba(214,247,255,0.28)', // other-month days, #354149
-    handle: 'rgba(214,247,255,0.6)', // #9B9EA0
-    dotOn: '#F4FCFF',
-    dotOff: 'rgba(214,247,255,0.28)', // #383C3F
-    hairline: 'rgba(214,247,255,0.12)',
-    avatar: '#0F2A31',
-    avatarText: '#F4FCFF',
-    gaugeOn: '#35E6F5', // sampled #00FF04 / #01FF1E
-    gaugeMid: '#FFB347',
-    gaugeLow: '#FF7D6E',
-    gaugeOff: '#16272D',
-    gaugeCore: '#10242B',
-    gaugeText: '#F4FCFF',
-    fab: '#F4FCFF',
-    fabPlus: '#04090B',
-    fabWarm: '#35E6F5', // ring and glow, top-left (#91501C at the glow edge)
-    fabCool: '#3DEBB0', // ring and glow, bottom-right (#3B8472 below the button)
-  },
   /** Aurora by time of day (Paper "Home v2 / Colour system"): [bright, mid, deep, low]. */
   aurora: {
     morning: ['#2A93CC', '#124767', '#0A2A3A', '#07191F'],

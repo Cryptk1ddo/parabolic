@@ -19,12 +19,12 @@ export function CaptureButton({ onPress, rotate, label = 'Add something' }: {
   const d = home.layout.fab;
   const glyph = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.min(1, Math.max(0, rotate?.get() ?? 0)) * 45}deg` }] }));
   return (
-    <Press to={0.94} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: d, height: d, borderRadius: d / 2, alignItems: 'center', justifyContent: 'center', shadowColor: home.color.fabWarm, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+    <Press to={0.94} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: d, height: d, borderRadius: d / 2, alignItems: 'center', justifyContent: 'center', shadowColor: paper.color.accentCyan, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
       <Svg width={d} height={d} style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id="fab" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={home.color.fabWarm} />
-            <Stop offset="1" stopColor={home.color.fabCool} />
+            <Stop offset="0" stopColor={paper.color.accentCyan} />
+            <Stop offset="1" stopColor={paper.color.path} />
           </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={d} height={d} rx={d / 2} fill="url(#fab)" />

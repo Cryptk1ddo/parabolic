@@ -9,7 +9,7 @@ import { dailySeries, proposeMove, slotsFor } from '@parabolic/scheduler';
 import { GlowBackground } from './glow-background';
 import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
-import { Icon } from '@/design/primitives';
+import { IconTile } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { useDayPlan, useEngineInput, useRanking } from '@/state/engine';
@@ -54,7 +54,7 @@ function Sentence({ parts }: { parts: Part[] }) {
 function TileRow({ icon, bg, fg, label, children, onPress, note }: { icon: string; bg: string; fg: string; label: string; children: React.ReactNode; onPress?: () => void; note?: React.ReactNode }) {
   const body = (
     <>
-      <View style={[styles.tile, { backgroundColor: bg }]}><Icon n={icon} s={22} c={fg} w={1.8} /></View>
+      <IconTile icon={icon} bg={bg} fg={fg} />
       <Text style={styles.rowText}>{children}</Text>
     </>
   );
@@ -213,11 +213,10 @@ export function YesterdayPage({ edge }: { edge: Edge }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   body: { paddingHorizontal: home.layout.sideInset, paddingBottom: 150 },
-  sentence: { color: home.color.textMuted, ...home.type.greeting },
+  sentence: { color: paper.color.textSecondary, ...home.type.greeting },
   strong: { color: C.textPrimary, fontWeight: '800' },
   list: { gap: 20, marginTop: 30 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
-  tile: { width: 40, height: 40, marginLeft: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, color: C.textSecondary, fontSize: 17, lineHeight: 22 },
   gapText: { color: C.textTertiary, fontSize: 15, lineHeight: 20, paddingLeft: 56, marginVertical: -6 },
   pill: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center', marginTop: 20 },

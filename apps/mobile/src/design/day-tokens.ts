@@ -3,32 +3,6 @@
  * Replace with Figma variables once the file is connected; keep the names.
  */
 export const day = {
-  color: {
-    bg: '#04090B',
-    pill: 'rgba(7,18,22,0.86)',
-    menuButton: '#16272D',
-    daySelected: '#24363D',
-    todayDot: '#FF7D6E',
-    dayLetter: '#9FB6BE',
-    dayNumber: '#F4FCFF',
-    ringOn: '#3DEBB0',
-    ringTrack: '#16272D',
-    hourText: '#9FB6BE',
-    hourLine: '#10242B',
-    title: '#F4FCFF',
-    icon: '#9FB6BE',
-    bufferText: '#7F9AA3',
-    bufferStripe: 'rgba(214,247,255,0.05)',
-    now: '#FF7D6E',
-    sunTop: 'rgba(165,139,255,0)',
-    sunMid: '#6A5FB0',
-    sun: '#FFB347',
-    // Energy colours, low → high, and the asleep tint.
-    energyAsleep: '#A58BFF',
-    energyLow: '#FFB347',
-    energyMid: '#35E6F5',
-    energyHigh: '#3DEBB0',
-  },
   /** Block fills, left → right gradient. Chosen by what the block asks of you. */
   block: {
     high: ['#14285C', '#1B3A7E'], // deep work, meetings: bolt

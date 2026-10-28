@@ -84,7 +84,7 @@ export function FabMenu({ actions, blurTarget, inset }: {
       width: interpolate(g, [0, 1], [fab, PANEL_W]),
       height: interpolate(g, [0, 1], [fab, panelH]),
       borderRadius: interpolate(g, [0, 1], [fab / 2, PANEL_RADIUS], 'clamp'),
-      backgroundColor: interpolateColor(Math.min(1, Math.max(0, g)), [0, 0.4], [home.color.fabCool, paper.color.menu]),
+      backgroundColor: interpolateColor(Math.min(1, Math.max(0, g)), [0, 0.4], [paper.color.path, paper.color.menu]),
       opacity: interpolate(g, [0, 0.05], [0, 1], 'clamp'),
     };
   });

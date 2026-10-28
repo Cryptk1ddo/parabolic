@@ -13,7 +13,7 @@ import { Press } from '@/components/press';
 import { BackButton, Icon, IconButton, Ring } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { color } from '@/design/tokens';
+
 import { usePendingAdjustments, useRanking } from '@/state/engine';
 import { VISIBLE_AFTER, pendingTitle, rowNote, whyLines } from '@/state/next-actions';
 import { useStore } from '@/state/store';
@@ -59,7 +59,7 @@ export default function FeedScreen() {
       <View style={styles.bar}>
         <BackButton />
         <View style={styles.barRight}>
-          <IconButton icon="plus" label="Capture a task" tint={color.text} onPress={() => router.push('/capture')} />
+          <IconButton icon="plus" label="Capture a task" tint={paper.color.textPrimary} onPress={() => router.push('/capture')} />
           <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
             onPress={() => { haptic.tap(); requestPage(PAGE.insights); router.back(); }} style={styles.ready}>
             <Ring value={ranking.capacity.value} />

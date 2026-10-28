@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/design/primitives';
-import { color } from '@/design/tokens';
+
 import { haptic } from '@/design/motion';
 import { useStore } from '@/state/store';
 import { paper } from '@/design/paper-tokens';
@@ -27,7 +27,7 @@ export function ToastHost() {
       {toast.undo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={styles.undo}
           onPress={() => { toast.undo?.(); clear(); haptic.tap(); }}>
-          <Icon n="undo" s={14} c={color.ember} w={2} />
+          <Icon n="undo" s={14} c={paper.color.accentCyan} w={2} />
           <Text style={styles.undoLabel}>Undo</Text>
         </Pressable>
       )}
@@ -37,11 +37,11 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   toast: {
-    position: 'absolute', left: 14, right: 14, backgroundColor: paper.color.menu, borderWidth: 1, borderColor: color.hairline, borderRadius: 999,
+    position: 'absolute', left: 14, right: 14, backgroundColor: paper.color.menu, borderWidth: 1, borderColor: paper.color.surfaceChip, borderRadius: 999,
     paddingVertical: 10, paddingLeft: 20, paddingRight: 10, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12,
     shadowColor: paper.color.shadow, shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 12,
   },
-  msg: { flex: 1, color: color.text, fontSize: 15, fontWeight: '700', lineHeight: 18 },
+  msg: { flex: 1, color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', lineHeight: 18 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 999 },
-  undoLabel: { color: color.ember, fontWeight: '700', fontSize: 15 },
+  undoLabel: { color: paper.color.accentCyan, fontWeight: '700', fontSize: 15 },
 });

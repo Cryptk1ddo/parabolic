@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
-import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 
 /** Glyphs drawn to match the mockup. Replace with exported Figma icons when the file is connected. */
@@ -86,7 +85,7 @@ export function CheckGlyph({ size = 25, color = paper.color.textPrimary }: { siz
   );
 }
 
-export function PlusGlyph({ size = 20, color = home.color.fabPlus }: { size?: number; color?: string }) {
+export function PlusGlyph({ size = 20, color = paper.color.bg }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 20 20">
       <Path d="M10 1.5v17M1.5 10h17" stroke={color} strokeWidth={2.6} strokeLinecap="round" />

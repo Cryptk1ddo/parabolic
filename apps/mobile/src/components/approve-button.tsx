@@ -2,8 +2,9 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Icon, T } from '@/design/primitives';
-import { color } from '@/design/tokens';
+
 import { haptic, spring } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
 
 /** How long the confirmed state is held before the sheet closes. */
 const HOLD_MS = 600;
@@ -25,15 +26,15 @@ export function ApproveButton({ onApprove, onDone }: { onApprove: () => boolean;
     setTimeout(onDone, HOLD_MS);
   };
 
-  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(cooled.get(), [0, 1], [color.amber, color.sage]) }));
+  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(cooled.get(), [0, 1], [paper.color.accentYellow, paper.color.path]) }));
   const label = useAnimatedStyle(() => ({ opacity: 1 - cooled.get() }));
   const tick = useAnimatedStyle(() => ({ opacity: cooled.get(), transform: [{ scale: 0.6 + 0.4 * cooled.get() }] }));
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Approve move" onPress={press}>
       <Animated.View style={[styles.btn, bg]}>
-        <Animated.View style={label}><T v="body" c={color.bg} style={styles.text}>Approve move</T></Animated.View>
-        <Animated.View style={[styles.tick, tick]}><Icon n="check" s={20} c={color.bg} w={2.6} /></Animated.View>
+        <Animated.View style={label}><T v="body" c={paper.color.bg} style={styles.text}>Approve move</T></Animated.View>
+        <Animated.View style={[styles.tick, tick]}><Icon n="check" s={20} c={paper.color.bg} w={2.6} /></Animated.View>
       </Animated.View>
     </Pressable>
   );

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
+import { paper } from '@/design/paper-tokens';
 import {
   MONTH_NAMES, WEEKDAY_SHORT, dayDiff, minuteOfDay, startOfDay, toWall,
   type FixedEvent, type Instant, type Task,
@@ -92,8 +93,8 @@ export function Greeting({ day, now, timeZone, summary, onEvents, onTasks }: {
 }
 
 const Line = ({ children }: { children: ReactNode }) => <View style={styles.line}>{children}</View>;
-const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: home.color.textMuted }]}>{children}</Text>;
-const Strong = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: home.color.text }]}>{children}</Text>;
+const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textSecondary }]}>{children}</Text>;
+const Strong = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textPrimary }]}>{children}</Text>;
 const Link = ({ children, onPress, label }: { children: ReactNode; onPress(): void; label: string }) => (
   <Press onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={styles.link}>
     {children}

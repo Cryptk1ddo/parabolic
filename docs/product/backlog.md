@@ -225,3 +225,10 @@ Screens used about 20 font sizes and about 25 corner radii. They now use a fixed
 - **Guard:** `test/scale.test.ts` fails if a screen adds a font size or radius outside the scale.
 - **Visible changes:** body and row text that was 14 or 16 is 15; small captions that were 12 are 13; the Home card corner went from 26 to 30. Nothing should move by more than 2 pt. Not verified on a device (needs a physical Android check, especially Home, Timeline blocks and Insights, where text sits in fixed-height boxes).
 - **Not done (step 3):** merge `tokens.ts`, `home-tokens.ts` and `day-tokens.ts` into the Paper tokens, and fold the tile rows (Insights, vertical Home pages) into one shared row.
+
+## PAR-058: One colour set, one icon tile (step 3 of UI standardisation)
+- **One colour source:** `paper.color` in `src/design/paper-tokens.ts` now holds every colour. The `color` sets in `tokens.ts`, `home-tokens.ts` and `day-tokens.ts` are gone: 72 names collapsed into the existing Paper names where the value was the same, and 18 values that only the old sets had (the Home card, selected cell, gauge track and so on) were added to `paper.color`. Those three files keep what is not a colour: spacing, layout measurements, the aurora and block gradients, event-marker chips.
+- **Same look:** every replaced name has the same value, so nothing should change colour. The one judgement call: where two names shared a value (for example the FAB fill and primary text, both `#F4FCFF`) the text name is used outside the FAB.
+- **One icon tile:** `IconTile` in `primitives.tsx` (40 pt tile, 12 pt corners, optional round badge) replaces the two copies in the Home activity stack and the vertical pages. On the vertical pages the icon is now 20 pt, as in the stack (it was 22).
+- **Left separate on purpose:** Insights rows (title, reason, trend line, value) and Delegate rows (glyph, title, text action) are different shapes, not copies.
+- Not verified on a device. Needs a physical Android check of Home, the vertical pages and the Day screen's energy gutter.

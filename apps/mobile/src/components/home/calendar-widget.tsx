@@ -7,9 +7,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { WEEKDAY_SHORT, addDays, addMonths, monthGrid, rowOf, startOfDay, type DayCell, type Instant } from '@parabolic/shared';
 import { home } from '@/design/home-tokens';
 import { haptic, spring } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
 
 const L = home.layout;
-const C = home.color;
 
 export interface CalendarWidgetProps {
   selected: Instant;
@@ -143,14 +143,14 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
       {week.map(c => {
         const selected = c.day === sel0;
         const isToday = c.day === today0;
-        const tint = c.inMonth ? C.text : C.dayMuted;
+        const tint = c.inMonth ? paper.color.textPrimary : paper.color.dayMuted;
         const ratio = loads.get(c.day);
-        const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? C.gaugeMid : C.gaugeOn;
+        const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? paper.color.accentYellow : paper.color.accentCyan;
         return (
           <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={`${c.date}${isToday ? ', today' : ''}`} onPress={() => onSelect(c.day)} style={styles.cellHit}>
-            <View style={[styles.cell, selected && { backgroundColor: C.cellSelected }]}>
-              <Text style={[home.type.weekday, { color: selected || isToday ? C.gaugeOn : C.textLocation }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
+            <View style={[styles.cell, selected && { backgroundColor: paper.color.cellSelected }]}>
+              <Text style={[home.type.weekday, { color: selected || isToday ? paper.color.accentCyan : paper.color.textTertiary }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
               <Text style={[home.type.dayNumber, { color: tint, fontWeight: '800', fontVariant: ['tabular-nums'] }]}>{c.date}</Text>
               <View style={[styles.bar, { backgroundColor: barColor ?? 'transparent', opacity: ratio == null ? 0 : Math.max(0.35, Math.min(1, ratio)) }]} />
             </View>
@@ -162,11 +162,11 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
 });
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: L.sideInset, backgroundColor: C.card, borderRadius: L.cardRadius, overflow: 'hidden', paddingVertical: L.cardPadV, borderWidth: 1, borderColor: C.hairline },
+  card: { marginHorizontal: L.sideInset, backgroundColor: paper.color.card, borderRadius: L.cardRadius, overflow: 'hidden', paddingVertical: L.cardPadV, borderWidth: 1, borderColor: paper.color.hairline },
   row: { height: L.row, flexDirection: 'row' },
   cellHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cell: { width: L.cellW, height: L.cellH, borderRadius: L.cellRadius, alignItems: 'center', justifyContent: 'center', gap: 2 },
   bar: { width: 16, height: 3, borderRadius: 2 },
   handleHit: { alignSelf: 'center', paddingTop: L.cardToHandle, width: L.handleW + 20, alignItems: 'center' },
-  handle: { width: L.handleW, height: L.handleH, borderRadius: L.handleH / 2, backgroundColor: C.handle },
+  handle: { width: L.handleW, height: L.handleH, borderRadius: L.handleH / 2, backgroundColor: paper.color.handle },
 });

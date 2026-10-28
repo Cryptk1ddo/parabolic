@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
-import { Icon } from '@/design/primitives';
+import { Icon, IconTile } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import type { ActivityItem } from '@/state/activity';
@@ -48,12 +48,7 @@ export function ActivityStack({ items }: { items: ActivityItem[] }) {
         const faded = it.kind === 'upcoming' || (items.length > 1 && i === items.length - 1 && !items.some(x => x.kind === 'upcoming'));
         return (
           <View key={it.id} style={[styles.row, faded && { opacity: 0.5 }]} accessible accessibilityLabel={`${it.title} ${it.detail}`}>
-            <View style={styles.tileWrap}>
-              <View style={[styles.tile, { backgroundColor: t.bg }]}>
-                <Icon n={ICON[it.kind]} s={20} c={t.fg} w={2} />
-              </View>
-              {it.kind !== 'upcoming' && <View style={styles.badge}><Icon n={t.badge} s={11} c={paper.color.bg} w={2.6} /></View>}
-            </View>
+            <IconTile icon={ICON[it.kind]} bg={t.bg} fg={t.fg} badge={it.kind !== 'upcoming' ? t.badge : undefined} />
             {it.kind === 'upcoming' ? (
               <View style={{ flex: 1 }}>
                 <Text style={styles.text} numberOfLines={1}>
@@ -95,9 +90,6 @@ const styles = StyleSheet.create({
   chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   stack: { gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  tileWrap: { width: 44, height: 44 },
-  tile: { width: 40, height: 40, marginLeft: 4, marginTop: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', left: -4, top: -2, width: 20, height: 20, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, fontSize: 17, lineHeight: 23 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
   muted: { color: paper.color.textSecondary, fontWeight: '400' },

@@ -3,24 +3,24 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/components/toast';
 import { paper } from '@/design/paper-tokens';
-import { color } from '@/design/tokens';
+
 import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
 import { useDeviceClock } from '@/state/clock';
 
 const theme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: color.bg, card: color.bg, text: color.text, border: color.hairline, primary: color.ember },
+  colors: { ...DarkTheme.colors, background: paper.color.bg, card: paper.color.bg, text: paper.color.textPrimary, border: paper.color.surfaceChip, primary: paper.color.accentCyan },
 };
 
 export default function RootLayout() {
   useDeviceClock();
   useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: paper.color.bg }}>
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: paper.color.bg } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="feed" />

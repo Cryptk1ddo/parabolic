@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   todayWash: { backgroundColor: paper.color.surfaceChip, borderRadius: 12, opacity: 0.5 },
   blk: { position: 'absolute', left: 2, right: 2, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4, overflow: 'hidden' },
   blkPlanned: { borderWidth: 1, borderColor: paper.color.surfaceSelected },
-  blkText: { color: day.color.title, fontSize: 11, fontWeight: '700', lineHeight: 13 },
+  blkText: { color: paper.color.textPrimary, fontSize: 11, fontWeight: '700', lineHeight: 13 },
   card: { backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip, borderRadius: paper.radius.lg + 4, padding: 16, gap: 10 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   caps: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', letterSpacing: 1 },

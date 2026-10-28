@@ -12,7 +12,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** The arc's colours by level: strong is cyan to aqua, steady amber, low coral to amber. */
 export function gaugeColors(v: number): [string, string] {
-  return v >= 65 ? [home.color.gaugeOn, paper.color.path] : v >= 50 ? [home.color.gaugeMid, '#FFD98A'] : [home.color.gaugeLow, home.color.gaugeMid];
+  return v >= 65 ? [paper.color.accentCyan, paper.color.path] : v >= 50 ? [paper.color.accentYellow, '#FFD98A'] : [paper.color.danger, paper.color.accentYellow];
 }
 
 /** The level colour on its own, for other screens that draw readiness (Insights). */
@@ -89,14 +89,14 @@ export function CapacityGauge({ value, onPress, size = home.layout.gauge }: { va
             <Stop offset="1" stopColor={to} />
           </LinearGradient>
         </Defs>
-        <Circle cx={c} cy={c} r={r - stroke / 2 - 1.5} fill={home.color.gaugeCore} />
-        <Circle cx={c} cy={c} r={r} fill="none" stroke={home.color.gaugeOff} strokeWidth={stroke} />
+        <Circle cx={c} cy={c} r={r - stroke / 2 - 1.5} fill={paper.color.surfaceBadge} />
+        <Circle cx={c} cy={c} r={r} fill="none" stroke={paper.color.gaugeOff} strokeWidth={stroke} />
         <AnimatedCircle cx={c} cy={c} r={r} fill="none" stroke={`url(#g${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circ}
           animatedProps={arc} rotation={-90} origin={`${c}, ${c}`} />
         <AnimatedCircle fill={from} animatedProps={halo} />
-        <AnimatedCircle r={stroke * 0.55} fill={home.color.gaugeText} animatedProps={head} />
+        <AnimatedCircle r={stroke * 0.55} fill={paper.color.textPrimary} animatedProps={head} />
       </Svg>
-      <Text style={[home.type.gauge, { color: home.color.gaugeText, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33 }]}>{shown}</Text>
+      <Text style={[home.type.gauge, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33 }]}>{shown}</Text>
     </Press>
   );
 }

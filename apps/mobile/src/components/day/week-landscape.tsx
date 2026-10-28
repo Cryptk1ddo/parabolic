@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   col: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: paper.color.surfaceChip },
   blk: { position: 'absolute', left: 3, right: 3, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3, overflow: 'hidden' },
   blkPlanned: { borderWidth: 1, borderColor: paper.color.surfaceSelected },
-  blkText: { color: day.color.title, fontSize: 11, fontWeight: '700', lineHeight: 13 },
+  blkText: { color: paper.color.textPrimary, fontSize: 11, fontWeight: '700', lineHeight: 13 },
   now: { position: 'absolute', right: 0, flexDirection: 'row', alignItems: 'center', height: 2 },
   nowDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: paper.color.accentCyan, marginRight: -2 },
   nowLine: { flex: 1, height: 2, backgroundColor: paper.color.accentCyan },

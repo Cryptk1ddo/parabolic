@@ -3,31 +3,6 @@
  * Colours come from the Paper system (paper-tokens.ts); the names stay so older screens keep working.
  */
 import { Platform } from 'react-native';
-import { paper } from './paper-tokens';
-
-export const color = {
-  bg: paper.color.bg,
-  surface: paper.color.surfaceGlass,
-  elevated: paper.color.menu,
-  raised: '#142329',
-  control: '#1B2D33',
-  text: paper.color.textPrimary,
-  textSecondary: paper.color.textSecondary,
-  textTertiary: paper.color.textTertiary,
-  hairline: paper.color.surfaceChip,
-  hairlineStrong: paper.color.surfaceChip,
-  hairlineFocus: paper.color.surfaceSelected,
-  // "ember" and "sage" are kept as names; in the Paper system they are the cyan accent and the green.
-  ember: paper.color.accentCyan,
-  emberInk: paper.color.bg,
-  emberDim: paper.color.intelFill,
-  emberLine: paper.color.intelLine,
-  sage: paper.color.path,
-  sageDim: paper.color.pathFill,
-  sageLine: '#3DEBB066',
-  amber: paper.color.accentYellow,
-  danger: paper.color.danger,
-} as const;
 
 export const projectHue: Record<string, string> = {
   studio: '#35E6F5',
