@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { type SharedValue } from 'react-native-reanimated';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,6 +17,7 @@ import { EveningCard } from './evening';
 import { useEveningSummary } from '@/state/evening';
 import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
+import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { buildActivity } from '@/state/activity';
 import { usePendingAdjustments, useRanking } from '@/state/engine';
@@ -35,6 +37,15 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
   const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending }), [now, tz, tasks, sessions, recs, pending]);
   const ranking = useRanking();
   const evening = useEveningSummary();
+  // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
+  const scrollY = useSharedValue(0);
+  const [stuck, setStuck] = useState(false);
+  const onScroll = useAnimatedScrollHandler(e => { scrollY.set(e.contentOffset.y); });
+  useAnimatedReaction(() => scrollY.get() > 70, (now, prev) => { if (now !== prev) scheduleOnRN(setStuck, now); });
+  const sticky = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.get(), [40, 90], [0, 1], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(scrollY.get(), [40, 90], [-10, 0], Extrapolation.CLAMP) }],
+  }));
   const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
   const w = toWall(selected, tz);
   const m = minuteOfDay(now, tz);
@@ -46,7 +57,7 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
   return (
     <View style={styles.screen}>
       <GlowBackground tone={tone} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
+      <Animated.ScrollView showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <View style={styles.header}>
           <CapacityGauge value={ranking.capacity.value} onPress={() => { haptic.tap(); onPage(PAGE.insights); }} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
@@ -85,7 +96,22 @@ export function HomePage({ collapse, onPage }: { collapse: SharedValue<number>; 
             ? <EveningCard s={evening} onTomorrow={() => { selectDay(evening.tomorrow); onPage(PAGE.timeline); }} />
             : <OpenActivity />}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Animated.View pointerEvents={stuck ? 'auto' : 'none'} style={[styles.sticky, { paddingTop: insets.top + 8 }, sticky]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(ranking.capacity.value)} of 100. Open insights.`} hitSlop={6}
+          onPress={() => { haptic.tap(); onPage(PAGE.insights); }} style={styles.miniGauge}>
+          <Text style={styles.miniGaugeText}>{Math.round(ranking.capacity.value)}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate}
+          onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }}>
+          <Text style={styles.stickyDay}>{w.day}</Text>
+          <Text style={styles.stickyMonth}>{MONTH_NAMES[w.month - 1]}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.miniAvatar}>
+          <Text style={styles.miniAvatarText}>D</Text>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -100,6 +126,17 @@ const styles = StyleSheet.create({
   },
   weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 22 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
+  sticky: {
+    position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: home.layout.sideInset, paddingBottom: 12,
+    backgroundColor: paper.color.bgFade, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: home.color.hairline,
+  },
+  miniGauge: { width: 32, height: 32, borderRadius: 16, backgroundColor: paper.color.surfaceBadge, alignItems: 'center', justifyContent: 'center' },
+  miniGaugeText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  stickyDate: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  stickyDay: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
+  stickyMonth: { color: paper.color.textSecondary, fontSize: 16, fontWeight: '700' },
+  miniAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline, alignItems: 'center', justifyContent: 'center' },
+  miniAvatarText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '700' },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
 });

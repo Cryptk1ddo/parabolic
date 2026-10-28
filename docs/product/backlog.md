@@ -90,3 +90,6 @@ Each row has a coloured tile by kind (moved indigo, needs approval amber, everyt
 
 ## PAR-038: Evening Home (summary and tomorrow preview)
 From 18:00 the state chips and "Open Activity" give way to the evening card: three tiles (tasks done of tasks done plus still planned today, focused time today, when your day ends per Settings) and a "Tomorrow preview" row with the count of items already planned tomorrow, which opens tomorrow on the Timeline. The Paper design says "Bed by"; the app has no sleep target, so the tile says "Day ends" and shows the Settings value. Nothing is invented. Needs a visual check on a physical Android device (use the demo clock to reach the evening).
+
+## PAR-039: Scrolled Home header
+Past about 70 pt of scroll, a compact bar fades in over the top of Home: readiness (opens Insights), the date (tap for today) and the avatar. It replaces the full header the way the "Home v2 / 3 Scrolled" frame shows. The bar does not take touches until it is visible. Needs a visual check on a physical Android device.
