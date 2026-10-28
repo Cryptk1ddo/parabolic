@@ -1,6 +1,6 @@
 /**
  * Paper tokens: the Home v2 system (tinted ink, cyan/aqua/indigo/violet/amber, three weights 400/700/800) from the "Parabolic App" Paper file.
- * Mirrors the file's design tokens (hash 925ffe9f). Regenerate when that hash changes.
+ * Mirrors the file's design tokens (hash b08e6da0). Regenerate when that hash changes.
  *
  * Used by the feed card, feed background and Focus screen. `tokens.ts`, `home-tokens.ts` and
  * `day-tokens.ts` stay the source for the other screens; adopting this layer is a per-screen change.
