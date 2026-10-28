@@ -73,7 +73,7 @@ function CapacityChart({ pts, nowH }: { pts: [number, number][]; nowH: number })
         </G>
       ))}
       {[6, 9, 12, 15, 18, 21].map(h => <SvgText key={h} x={sx(h)} y={H - 2} fill={paper.color.textTertiary} fontSize={9} textAnchor="middle">{h}</SvgText>)}
-      <Path d={`${d} L ${sx(23)} ${sy(0)} L ${sx(6)} ${sy(0)} Z`} fill={'#00E5FF26'} />
+      <Path d={`${d} L ${sx(23)} ${sy(0)} L ${sx(6)} ${sy(0)} Z`} fill={paper.color.intelFill} />
       <Path d={d} stroke={paper.color.accentCyan} strokeWidth={1.8} fill="none" />
       {nowH >= 6 && nowH <= 23 && (
         <>

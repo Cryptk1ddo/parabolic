@@ -6,6 +6,7 @@ import { Icon } from '@/design/primitives';
 import { color } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { useStore } from '@/state/store';
+import { paper } from '@/design/paper-tokens';
 
 /** One toast at a time. Undoable actions stay visible longer. */
 export function ToastHost() {
@@ -36,9 +37,9 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   toast: {
-    position: 'absolute', left: 14, right: 14, backgroundColor: '#1F1F21', borderWidth: 1, borderColor: color.hairline, borderRadius: 999,
+    position: 'absolute', left: 14, right: 14, backgroundColor: paper.color.menu, borderWidth: 1, borderColor: color.hairline, borderRadius: 999,
     paddingVertical: 10, paddingLeft: 20, paddingRight: 10, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12,
-    shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 12,
+    shadowColor: paper.color.shadow, shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 12,
   },
   msg: { flex: 1, color: color.text, fontSize: 14, fontWeight: '700', lineHeight: 18 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 22 },

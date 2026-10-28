@@ -202,7 +202,7 @@ export function DayPage({ active }: { active: boolean }) {
                 </Defs>
                 <Rect x={0} y={0} width="100%" height="100%" rx={L.sunWidth / 2} fill="url(#sun)" />
               </Svg>
-              <View style={styles.sunIcon}><SunGlyph size={16} color="#1A1A1A" /></View>
+              <View style={styles.sunIcon}><SunGlyph size={16} color={paper.color.bg} /></View>
             </Pressable>
           )}
 
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     position: 'absolute', left: 6, height: L.chipHeight, borderRadius: L.chipHeight / 2, borderWidth: 1,
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, zIndex: 2,
   },
-  chipTime: { color: '#E8E8E8', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  chipTime: { color: paper.color.textPrimary, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   chipLabel: { fontSize: 12.5, fontWeight: '700' },
   now: { position: 'absolute', left: L.blockLeft, right: 0, height: 12, flexDirection: 'row', alignItems: 'center', zIndex: 3 },
   nowCap: { width: 2.5, height: 12, borderRadius: 1, backgroundColor: C.now },

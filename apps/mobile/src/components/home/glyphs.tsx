@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { home } from '@/design/home-tokens';
+import { paper } from '@/design/paper-tokens';
 
 /** Glyphs drawn to match the mockup. Replace with exported Figma icons when the file is connected. */
 
-export function SunGlyph({ size = 35, color = '#FFFFFF' }: { size?: number; color?: string }) {
+export function SunGlyph({ size = 35, color = paper.color.textPrimary }: { size?: number; color?: string }) {
   const c = 12;
   const rays = Array.from({ length: 8 }).map((_, i) => {
     const a = (i * Math.PI) / 4;
@@ -18,7 +19,7 @@ export function SunGlyph({ size = 35, color = '#FFFFFF' }: { size?: number; colo
   );
 }
 
-export function LocationGlyph({ size = 14, color = '#888888' }: { size?: number; color?: string }) {
+export function LocationGlyph({ size = 14, color = paper.color.textTertiary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M20.5 3.5L3.8 10.6c-.7.3-.6 1.3.1 1.5l6.6 1.5 1.5 6.6c.2.7 1.2.8 1.5.1L20.5 3.5z" fill={color} />
@@ -27,7 +28,7 @@ export function LocationGlyph({ size = 14, color = '#888888' }: { size?: number;
 }
 
 /** Rounded calendar square with the count inside, as in "[2] events". */
-export function CountGlyph({ n, width = 30, height = 29, color = '#FFFFFF' }: { n: number; width?: number; height?: number; color?: string }) {
+export function CountGlyph({ n, width = 30, height = 29, color = paper.color.textPrimary }: { n: number; width?: number; height?: number; color?: string }) {
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={width} height={height} viewBox="1 1.5 22 21" preserveAspectRatio="none" style={{ position: 'absolute', width, height }}>
@@ -40,7 +41,7 @@ export function CountGlyph({ n, width = 30, height = 29, color = '#FFFFFF' }: { 
 }
 
 /** Person inside a viewfinder frame: meetings. */
-export function MeetingGlyph({ size = 27, color = '#FFFFFF' }: { size?: number; color?: string }) {
+export function MeetingGlyph({ size = 27, color = paper.color.textPrimary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="2 2 20 20" style={{ width: size, height: size }}>
       <Path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"
@@ -51,7 +52,7 @@ export function MeetingGlyph({ size = 27, color = '#FFFFFF' }: { size?: number; 
   );
 }
 
-export function CheckGlyph({ size = 25, color = '#FFFFFF' }: { size?: number; color?: string }) {
+export function CheckGlyph({ size = 25, color = paper.color.textPrimary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="2 2 20 20" style={{ width: size, height: size }}>
       <Rect x={3} y={3} width={18} height={18} rx={4} stroke={color} strokeWidth={2} fill="none" />

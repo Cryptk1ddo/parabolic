@@ -40,6 +40,8 @@ export const paper = {
     sheet: '#0A1519',
     menu: '#0F1D22',
     scrim: '#000000A6',
+    scrimSoft: '#00000052', // behind the FAB menu
+    shadow: '#000000',
     intelFill: '#35E6F526', // "Why this, why now?" fill
     intelLine: '#35E6F54D', // "Why this, why now?" border
     priorityFill: '#FFB34726',

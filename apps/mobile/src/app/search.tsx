@@ -95,7 +95,7 @@ export default function SearchScreen() {
             <Text style={styles.emptyTitle}>No matches for “{q.trim()}”</Text>
             <Text style={styles.emptySub}>Nothing in your tasks, events, settings or screens. Check the spelling, or try fewer letters.</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Add as a task" onPress={() => { haptic.tap(); router.replace(`/capture?title=${encodeURIComponent(q.trim())}` as Href); }} style={styles.emptyRow}>
-              <View style={[styles.rowIcon, { backgroundColor: '#FFFFFF' }]}><Icon n="plus" s={16} c={paper.color.bg} w={2.4} /></View>
+              <View style={[styles.rowIcon, { backgroundColor: paper.color.fabFill }]}><Icon n="plus" s={16} c={paper.color.bg} w={2.4} /></View>
               <Text style={styles.rowTitle}>Add “{q.trim()}” as a task</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} style={styles.emptyRow}>
@@ -113,7 +113,7 @@ export default function SearchScreen() {
               <View style={styles.between}><Text style={styles.caps}>{GROUP_LABEL[g].toUpperCase()}</Text><Text style={styles.count}>{rows.length}</Text></View>
               {rows.map(h => (
                 <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={`${h.title}. ${h.subtitle}${h.trailing ? `. ${h.trailing}` : ''}`} onPress={() => go(h)} style={({ pressed }) => [styles.row, pressed && { opacity: paper.opacity.pressed }]}>
-                  <View style={[styles.rowIcon, g === 'actions' && { backgroundColor: '#FFFFFF' }]}><Icon n={GROUP_ICON[g]} s={16} c={g === 'actions' ? paper.color.bg : paper.color.textPrimary} w={g === 'actions' ? 2.4 : 1.8} /></View>
+                  <View style={[styles.rowIcon, g === 'actions' && { backgroundColor: paper.color.fabFill }]}><Icon n={GROUP_ICON[g]} s={16} c={g === 'actions' ? paper.color.bg : paper.color.textPrimary} w={g === 'actions' ? 2.4 : 1.8} /></View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.rowTitle} numberOfLines={1}>{highlight(h)}</Text>
                     <Text style={styles.rowSub} numberOfLines={1}>{h.subtitle}</Text>

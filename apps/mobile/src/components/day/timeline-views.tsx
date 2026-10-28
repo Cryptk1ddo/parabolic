@@ -11,7 +11,7 @@ import type { DayItem } from '@/state/timeline';
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const dotColor = (i: DayItem) => (i.fixed ? '#9A9A9E' : i.tone === 'physical' ? '#9DB82E' : '#3DB9B3');
+const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : i.tone === 'physical' ? paper.color.accentYellow : paper.color.accentCyan);
 const fill = (i: DayItem) => day.block[i.tone][1];
 
 /** Rows of hour lines and labels for a window of the day, `perHour` points tall per hour. */

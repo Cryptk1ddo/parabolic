@@ -1,5 +1,6 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { day } from '@/design/day-tokens';
+import { paper } from '@/design/paper-tokens';
 
 type G = { size?: number; color?: string };
 const C = day.color.icon;
@@ -49,7 +50,7 @@ export function CheckSmallGlyph({ size = 14, color = day.color.energyHigh }: G) 
   );
 }
 
-export function MenuGlyph({ size = 18, color = '#F2F2F2' }: G) {
+export function MenuGlyph({ size = 18, color = paper.color.textPrimary }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Rect x={4} y={7.2} width={16} height={2.6} rx={1.3} fill={color} />

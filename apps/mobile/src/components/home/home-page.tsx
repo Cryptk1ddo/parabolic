@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   date: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginLeft: home.layout.gaugeToDate, flex: 1 },
   avatar: {
     width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: home.color.avatar,
-    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(214,247,255,0.14)',
+    alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: home.color.hairline,
   },
   below: { paddingHorizontal: home.layout.sideInset, marginTop: 18, gap: 20 },
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 22 },

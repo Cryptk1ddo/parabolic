@@ -78,3 +78,6 @@ Pinch on the Day view scales the hour grid from 0.6x to 3.2x of the base density
 
 ## PAR-034: Auto-scroll while dragging a task
 Dragging a task block within 80 pt of the top or bottom of the Day grid scrolls the grid, faster nearer the edge (up to 14 pt per 16 ms). The block stays under the finger, so its snapped 15-minute offset includes the scroll travel, and the drop time is computed from both. Needs a check on a physical Android device.
+
+## PAR-035: Remove hard-coded colours from screens and components
+`app/` and `components/` held 17 literal colours (glyph defaults, the FAB menu and toast surfaces, shadows, scrim, the month-view dots, the insights chart fill, search icon tiles). They now read from `paper-tokens.ts` and `home-tokens.ts`; `scrimSoft` and `shadow` are new tokens. Month-view dots follow the v2 palette: fixed events grey, physical blocks amber, other tasks cyan. No behaviour change. Needs a visual check on a physical Android device (dots, toast, FAB menu).

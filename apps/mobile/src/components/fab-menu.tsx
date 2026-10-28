@@ -23,7 +23,7 @@ const GAP = 8; // between sub-modals, and between the first one and the FAB
 const CARD_H = 64;
 const SIDE = 16;
 const CARD_RADIUS = 22;
-const CARD_BG = '#1F1F21';
+const CARD_BG = paper.color.menu;
 
 /**
  * Floating action button with three sub-modals. Opening blurs everything behind,
@@ -82,7 +82,7 @@ export function FabMenu({ actions, glow, blurTarget }: {
           <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => hide()} style={StyleSheet.absoluteFill}>
             <BlurView intensity={65} tint="dark" style={StyleSheet.absoluteFill}
               {...(Platform.OS === 'android' && blurTarget ? { blurTarget, blurMethod: 'dimezisBlurViewSdk31Plus' as const } : {})} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.32)' }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: paper.color.scrimSoft }]} />
           </Pressable>
         </Animated.View>
       )}
@@ -141,10 +141,10 @@ function MorphCard({ action, progress, from, to, onPress }: {
 const styles = StyleSheet.create({
   card: {
     position: 'absolute', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
-    shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10,
+    shadowColor: paper.color.shadow, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10,
   },
   cardContent: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 12 },
   cardIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  cardTitle: { color: paper.color.textPrimary, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   cardSub: { color: paper.color.textSecondary, fontSize: 13, marginTop: 2 },
 });
