@@ -129,3 +129,10 @@ describe('read-only health', () => {
     expect(perms.filter(p => p.includes('.health.') && !p.includes('.health.READ_'))).toEqual([]);
   });
 });
+
+describe('health and check-ins stay on the phone', () => {
+  it('turns off Android cloud backup of app data', () => {
+    const app = JSON.parse(readFileSync(join(__dirname, '../app.json'), 'utf8'));
+    expect(app.expo.android.allowBackup).toBe(false);
+  });
+});

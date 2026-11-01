@@ -338,3 +338,10 @@ All-day events used to be left out, so the planner would fill an out-of-office d
 - **On the Timeline:** the Day view shows "All day · Out of office" above the grid instead of a block filling it (also in 3 days and Week, which build on the same items). Nothing is planned in that time.
 - **Not here:** showing free all-day events (birthdays, holidays) as labels; iOS all-day dates (HealthKit and iOS are deferred), which may need different date reading.
 - Needs a physical Android check: an out-of-office event in Google Calendar, with nothing planned that day and the line above the grid.
+
+## PAR-065: No cloud backup of app data; recover from an unreadable database
+Found in a review of the storage code.
+- **Privacy:** Android Auto Backup was on (Expo's default), so the database, including check-ins and notes, would have been copied to the person's Google Drive backup. It was encrypted and the key is never backed up, but AGENTS.md rule 7 says this data is not sent to any server. `app.json` now sets `android.allowBackup: false`, and a test guards it.
+- **Stuck in memory mode:** if the database file ever outlived its key (Keystore keys are never restored, for example after a phone restore from an older backup), the app made a new key, could not read the file, and stayed in "nothing is saved" on every launch. Now, when the key is new and the old file will not open, a fresh file is started under a new name, remembered in secure storage. The unreadable file is left untouched, not deleted. A failure to read the key still throws, and never makes a new one.
+- **Needs human review (AGENTS.md: native config):** `android.allowBackup: false`. It also means a phone switch does not carry Parabolic's data over; Export is the way to move it.
+- Needs a physical Android check: a normal relaunch keeps data (the file name lookup), and Settings → Apps → Parabolic → Clear storage gives a clean first launch.
