@@ -7,6 +7,7 @@ import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { buildOnboarding } from './onboarding';
+import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
 import type { Kept } from './persistence';
 import type { TimelineView } from './timeline';
 import {
@@ -63,8 +64,12 @@ interface Actions {
   snooze(id: Id, minutes: number): void;
   toggleStep(id: Id, stepId: Id): void;
   addTask(task: Task): void;
-  /** Undo for a just-added task. Nothing else removes tasks yet (PAR-013). */
+  /** Undo for a just-added task, without a toast. */
   removeTask(id: Id): void;
+  /** A direct edit. Returns what is wrong instead of saving, or null once saved (with Undo). */
+  editTask(id: Id, edit: TaskEdit): string | null;
+  /** Deletes the task, with Undo; no other task is left waiting on it. Its sessions stay in the history. */
+  deleteTask(id: Id): void;
   /** A time block the user made: a fixed event that lives in Parabolic only (source 'parabolic'). The calendar is never written. */
   addEvent(event: FixedEvent): void;
   /** Replaces the event with the same id. */
@@ -218,6 +223,28 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   removeTask(id) {
     set(s => ({ tasks: s.tasks.filter(t => t.id !== id), skipped: s.skipped.filter(x => x !== id) }));
+  },
+
+  editTask(id, edit) {
+    const s = get();
+    const task = s.tasks.find(t => t.id === id);
+    if (!task) return 'This task no longer exists.';
+    const problem = editProblem(task, edit, s.tasks);
+    if (problem) return problem;
+    const prev = s.tasks;
+    const r = applyEdit(task, edit, { bias: s.bias, events: s.events, tasks: s.tasks, now: s.now });
+    set({ tasks: prev.map(t => (t.id === id ? r.task : t)), skipped: [] });
+    get().showToast(r.unplanned ? 'Saved. The new length didn’t fit its planned time, so it is unplanned.' : 'Changes saved', () => set({ tasks: prev }));
+    return null;
+  },
+
+  deleteTask(id) {
+    const s = get();
+    const task = s.tasks.find(t => t.id === id);
+    if (!task) return;
+    const prev = s.tasks;
+    set({ tasks: withoutTask(prev, id, s.now), skipped: s.skipped.filter(x => x !== id) });
+    get().showToast(`Deleted · ${task.title}`, () => set({ tasks: prev }));
   },
 
   finishSession(session) {

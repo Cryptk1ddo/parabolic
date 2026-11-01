@@ -139,6 +139,10 @@ export default function TaskSheet() {
               <Button kind="secondary" label="Move to a later time" onPress={() => router.setParams({ later: '1' })} />
             </View>
           )}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button kind="secondary" label="Edit" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/task-edit', params: { id: task.id } })} />
+            <Button kind="danger" label="Delete" style={{ flex: 1 }} onPress={() => { useStore.getState().deleteTask(task.id); router.back(); }} />
+          </View>
         </>
       )}
     </Sheet>

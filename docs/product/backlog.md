@@ -28,7 +28,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-012 · Natural-language capture (6h).** Port the web prototype's rule parser into `packages/capture` (pure, zone-aware, tested), feeding the existing structured form as an editable preview. Acceptance: 25 table-driven tests incl. "before Friday", "tomorrow for an hour", DST weekend.
 
-**PAR-013 · Task CRUD (8h).** Edit, delete (with undo), recurring blocks (daily/weekly, RRULE subset), dependency picker. Acceptance: recurrence expands correctly across the 25 Oct DST change.
+**PAR-013 · Task CRUD (8h).** ✅ edit and delete, CI green; recurrence deferred; on-device check pending. Edit, delete (with undo), recurring blocks (daily/weekly, RRULE subset), dependency picker. Acceptance: recurrence expands correctly across the 25 Oct DST change.
 
 **PAR-014 · Card → focus morph (8h).** Shared transition from the card's bounds to full-screen focus using Reanimated layout animations; falls back to fade under Reduce Motion. Acceptance: no layout jump on Android; 0 dropped frames on a Pixel 6a.
 
@@ -284,3 +284,9 @@ A new install starts empty: no tasks, projects, events, health readings or check
 - **Read-only, enforced:** a test fails if `src/` or `packages/` calls any calendar write function or imports the default `expo-calendar` entry; `app.json` blocks `android.permission.WRITE_CALENDAR`, which the plugin would otherwise add.
 - **Needs human review (AGENTS.md):** new dependency `expo-calendar ~58.0.6` (SDK-bundled); `app.json` plugin `expo-calendar` with the iOS purpose string "Parabolic reads your events to find free time and plan around them. It never adds, changes or deletes events." and no reminders permission; `android.blockedPermissions: [WRITE_CALENDAR]`. New development build needed.
 - Needs a physical Android check: the permission prompt from onboarding and from Profile, a recurring meeting, an event moved in Google Calendar showing up after returning to the app, and Android's "Don't allow" path.
+
+## PAR-013: Edit and delete tasks
+The task sheet has Edit and Delete. Edit (`/task-edit`) changes the title, notes, estimate, due day, effort, project and what the task is waiting on; Save shows "Changes saved" with Undo. Delete shows "Deleted · <title>" with Undo; both undos restore the exact previous tasks.
+- **Rules (pure, `state/task-edit.ts`, tested):** the estimate stays derived (the base you set × the learned bias for its kind; an untouched length keeps the learned estimate); "Waiting on" offers only open tasks that would not make a loop at any depth; a planned time that the new length would push into a fixed event or another planned task is dropped, and the toast says so, so nothing ever overlaps protected time; a deleted task is removed from every other task's "waiting on". Its focus sessions stay in the history.
+- **Not here:** recurring tasks (the data model puts recurrence in Sprint 2; it needs its own design for how repeats interact with learning and undo), steps editing, archiving.
+- Needs a physical Android check: the edit sheet with the keyboard up, long titles in the Waiting on chips, and Undo after delete from Home's Today page.
