@@ -5,12 +5,17 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 | Entity | Key fields | Stored where | Synced |
 | --- | --- | --- | --- |
 | `Task` | importance, urgency, estimateMin, baseEstimateMin, demand, kind, deadline, dependsOn, status, scheduledAt, snoozedUntil, skipCount | SQLCipher | yes (ADR 0002) |
-| `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back | no |
+| `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back. Time blocks made in Parabolic (source `parabolic`) are kept in SQLCipher | no |
+| `Project` | name, goal | SQLCipher | yes (ADR 0002) |
 | `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart | SQLCipher | yes |
 | `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
 | `HealthSample` | metric, value, unit, source, start, end, quality | SQLCipher; idempotent on (source, metric, start, end) | **never** |
 | `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |
+| Settings | `EngineSettings`, estimate bias, onboarding done, view choices; key-value `meta` table | SQLCipher | no |
 | `Consent` | permission, purpose, version, grantedAt, revokedAt | SQLCipher | no |
+
+## Storage
+`packages/database`: one table per entity holding the record as JSON under its id, plus identity columns and a unique key on `health_samples`. Migrations run in order by `PRAGMA user_version`. The app opens it with SQLCipher and a 32-byte key in `expo-secure-store`; `apps/mobile/src/state/persistence.ts` writes every store change in one transaction.
 
 ## Invariants (enforced by tests)
 - `estimateMin` is always derived from `baseEstimateMin` × a bounded per-kind bias in [0.7, 1.6]; learning never compounds.

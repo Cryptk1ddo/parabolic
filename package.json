@@ -11,7 +11,7 @@
     "android": "npm run android -w @parabolic/mobile",
     "ios": "npm run ios -w @parabolic/mobile",
     "web": "npm run web -w @parabolic/mobile",
-    "typecheck": "tsc -b packages/shared packages/scheduler packages/fixtures && npm run typecheck -w @parabolic/mobile",
+    "typecheck": "tsc -b packages/shared packages/scheduler packages/fixtures packages/database && npm run typecheck -w @parabolic/mobile",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "npm run lint -w @parabolic/mobile",
@@ -23,6 +23,6 @@
     "vitest": "^3.2.4"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   }
 }
