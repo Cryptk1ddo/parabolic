@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, detailSentence, readinessReason, seriesFacts, usualRange } from '../src/state/insights';
+import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, detailSentence, readinessReason, seriesFacts, sourceName, usualRange } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -167,6 +167,24 @@ describe('doneOn, suggestionsOn, estimateOver', () => {
     const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14, max: 3 });
     expect(r.avgOverPlan).toBe(5);
     expect(r.rows.map(x => [x.title, x.diff])).toEqual([['Write', 10], ['Invoice', 0]]);
-    expect(estimateOver({ now: at(600), tz: TZ, tasks, sessions: [], days: 14, max: 3 })).toEqual({ avgOverPlan: null, rows: [] });
+    expect(r.sessions).toBe(2);
+    expect(estimateOver({ now: at(600), tz: TZ, tasks, sessions: [], days: 14, max: 3 })).toEqual({ avgOverPlan: null, sessions: 0, byKind: [], rows: [] });
+  });
+
+  it('breaks accuracy down by kind of work, and says when a kind has too few sessions', () => {
+    const tasks = [task('d', { kind: 'deep' }), task('m', { kind: 'admin' })];
+    const mk = (id: string, taskId: string, active: number, planned: number, min: number) => ({ ...ses(id, active, planned, at(min)), taskId, plannedMin: planned }) as FocusSession;
+    const sessions = [mk('1', 'd', 60, 45, 0), mk('2', 'd', 50, 45, 60), mk('3', 'd', 40, 45, 120), mk('4', 'm', 20, 15, 180)];
+    const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14, max: 3 });
+    expect(r.byKind).toEqual([{ kind: 'deep', sessions: 3, avgOverPlan: 5 }, { kind: 'admin', sessions: 1, avgOverPlan: null }]);
+  });
+});
+
+describe('health sources', () => {
+  it('are named by their app', () => {
+    expect(sourceName('health_connect:com.ouraring.oura')).toBe('Oura');
+    expect(sourceName('health_connect:com.sec.android.app.shealth')).toBe('Samsung Health');
+    expect(sourceName('health_connect:com.example.newwatch')).toBe('com.example.newwatch');
+    expect(sourceName('demo')).toBe('Demo data');
   });
 });

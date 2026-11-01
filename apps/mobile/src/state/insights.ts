@@ -1,5 +1,5 @@
 /** Numbers for the Insights screen. Pure; built only from what the app recorded on that day. */
-import { addDays, dayDiff, formatDuration, formatHM, startOfDay, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { addDays, dayDiff, formatDuration, formatHM, startOfDay, type FocusSession, type Instant, type Recommendation, type Task, type WorkKind } from '@parabolic/shared';
 
 export interface DayStats {
   completed: number;
@@ -206,12 +206,41 @@ export function suggestionsOn(a: { day: Instant; tz: string; tasks: Task[]; recs
 }
 
 export interface EstimateRow { taskId: string; title: string; plannedMin: number; actualMin: number; diff: number }
+export interface KindAccuracy { kind: WorkKind; sessions: number; avgOverPlan: number | null }
 
-/** Planned against actual focus time over the last `days` days: the average overrun and the tasks that differed most. */
-export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number; max: number }): { avgOverPlan: number | null; rows: EstimateRow[] } {
+/** The app a health reading came from, by its Android package or source id; unknown ones show as given. */
+const SOURCE_APPS: Record<string, string> = {
+  'com.ouraring.oura': 'Oura', 'com.google.android.apps.fitness': 'Google Fit', 'com.fitbit.FitbitMobile': 'Fitbit',
+  'com.sec.android.app.shealth': 'Samsung Health', 'com.samsung.android.app.health': 'Samsung Health', 'com.garmin.android.apps.connectmobile': 'Garmin Connect',
+  'com.whoop.android': 'WHOOP', 'com.google.android.apps.healthdata': 'Health Connect', 'com.withings.wiscale2': 'Withings', 'com.polar.polarflow': 'Polar Flow',
+  'com.xiaomi.wearable': 'Mi Fitness', 'com.huami.watch.hmwatchmanager': 'Zepp', 'manual': 'Entered by you', 'demo': 'Demo data',
+};
+export function sourceName(source: string): string {
+  const id = source.replace(/^[^:]*:/, '');
+  return SOURCE_APPS[id] ?? SOURCE_APPS[source] ?? id;
+}
+
+/** A kind needs this many sessions before its average is shown; fewer say "too few to say". */
+export const KIND_MIN_SESSIONS = 3;
+
+/**
+ * Planned against actual focus time over the last `days` days: the average overrun, how many sessions it rests on,
+ * the same per kind of work, and the tasks that differed most.
+ */
+export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number; max: number }): {
+  avgOverPlan: number | null; sessions: number; byKind: KindAccuracy[]; rows: EstimateRow[];
+} {
   const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
   const ss = a.sessions.filter(s => s.id !== 'seed-session' && s.plannedMin > 0 && s.startedAt >= from && s.startedAt <= a.now);
-  if (!ss.length) return { avgOverPlan: null, rows: [] };
+  if (!ss.length) return { avgOverPlan: null, sessions: 0, byKind: [], rows: [] };
+  const kinds = new Map<WorkKind, number[]>();
+  for (const s of ss) {
+    const kind = a.tasks.find(t => t.id === s.taskId)?.kind;
+    if (kind) kinds.set(kind, [...(kinds.get(kind) ?? []), s.activeMin - s.plannedMin]);
+  }
+  const byKind = [...kinds].map(([kind, d]) => ({
+    kind, sessions: d.length, avgOverPlan: d.length >= KIND_MIN_SESSIONS ? Math.round(d.reduce((n, x) => n + x, 0) / d.length) : null,
+  })).sort((x, y) => y.sessions - x.sessions);
   const byTask = new Map<string, { plannedMin: number; actualMin: number }>();
   for (const s of ss) {
     const cur = byTask.get(s.taskId) ?? { plannedMin: 0, actualMin: 0 };
@@ -219,5 +248,5 @@ export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessi
   }
   const rows = [...byTask].map(([taskId, v]) => ({ taskId, title: a.tasks.find(t => t.id === taskId)?.title ?? 'A task', ...v, diff: v.actualMin - v.plannedMin }))
     .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)).slice(0, a.max);
-  return { avgOverPlan: Math.round(ss.reduce((n, s) => n + (s.activeMin - s.plannedMin), 0) / ss.length), rows };
+  return { avgOverPlan: Math.round(ss.reduce((n, s) => n + (s.activeMin - s.plannedMin), 0) / ss.length), sessions: ss.length, byKind, rows };
 }

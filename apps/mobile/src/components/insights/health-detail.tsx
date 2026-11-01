@@ -7,7 +7,7 @@ import { HealthChart } from './health-chart';
 import { Note } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
-import { detailSentence, seriesFacts } from '@/state/insights';
+import { detailSentence, seriesFacts, sourceName } from '@/state/insights';
 import { useStore } from '@/state/store';
 
 const NIGHTS = 14;
@@ -85,7 +85,7 @@ function detailRows(metric: string, cfg: Config, facts: ReturnType<typeof series
     if (facts.lowest) rows.push(['Shortest of 14 nights', `${cfg.fmt(facts.lowest.value)}, ${dayLabel(facts.lowest.index).split(' ')[0]}`]);
   } else if (metric === 'hrv') {
     if (facts.lowest) rows.push(['Lowest in 14 nights', `${cfg.fmt(facts.lowest.value)}, ${dayLabel(facts.lowest.index).split(' ')[0]}`]);
-    if (sample) rows.push(['Source', sample.source.replace(/^[^:]*:/, '')]);
+    if (sample) rows.push(['Source', sourceName(sample.source)]);
   } else {
     if (facts.change != null) rows.push(['Change over 14 days', Math.abs(facts.change) < 1 ? 'Steady' : `${facts.change > 0 ? 'Up' : 'Down'} ${Math.round(Math.abs(facts.change))} bpm`]);
     if (facts.range) rows.push(['Days above range', String(facts.daysAbove), facts.daysAbove > 0 ? paper.color.accentYellow : undefined]);

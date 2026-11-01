@@ -70,7 +70,7 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
     { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, base.restingHr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, base.restingHr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentYellow, onPress: () => open('rhr') },
     { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCyan, onPress: () => open('tasks') },
     { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCyan, onPress: () => open('suggestions') },
-    { key: 'estimate', title: 'Estimate accuracy', reason: est.avgOverPlan == null ? 'No sessions yet' : est.avgOverPlan > 0 ? 'Tasks run over plan, 2 weeks' : est.avgOverPlan < 0 ? 'Tasks finish early, 2 weeks' : 'On plan, 2 weeks', value: est.avgOverPlan == null ? '—' : `${est.avgOverPlan > 0 ? '+' : ''}${est.avgOverPlan} min`, color: paper.color.accentIndigo, onPress: () => open('estimate') },
+    { key: 'estimate', title: 'Estimate accuracy', reason: est.avgOverPlan == null ? 'No sessions yet' : `${est.avgOverPlan > 0 ? 'Run over plan' : est.avgOverPlan < 0 ? 'Finish early' : 'On plan'}, ${est.sessions} session${est.sessions === 1 ? '' : 's'}`, value: est.avgOverPlan == null ? '—' : `${est.avgOverPlan > 0 ? '+' : ''}${est.avgOverPlan} min`, color: paper.color.accentIndigo, onPress: () => open('estimate') },
   ];
 
   return (

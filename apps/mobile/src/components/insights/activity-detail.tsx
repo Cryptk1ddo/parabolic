@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
-import { WEEKDAY_LETTERS_MON, formatDuration, formatHM, startOfDay, type Instant } from '@parabolic/shared';
-import { Icon, Note } from '@/design/primitives';
+import { WEEKDAY_LETTERS_MON, formatDuration, formatHM, startOfDay, type Instant, type WorkKind } from '@parabolic/shared';
+import { Icon, LedgerRow, Note } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { Screen } from '@/components/screen';
 import { PlanActualBars, Segments, WeekBars } from './activity-charts';
 import { useEveningSummary } from '@/state/evening';
-import { dayStats, doneOn, estimateOver, suggestionsOn } from '@/state/insights';
+import { KIND_MIN_SESSIONS, dayStats, doneOn, estimateOver, suggestionsOn } from '@/state/insights';
 import { useStore } from '@/state/store';
 import { viewDays } from '@/state/timeline';
 
@@ -90,6 +90,7 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
     <Screen title="Estimate accuracy">
       <Text style={styles.lead}>Last 2 weeks</Text>
       <Text style={styles.value} accessibilityRole="header">{avg == null ? '—' : `${avg > 0 ? '+' : ''}${avg} min`}</Text>
+      {est.sessions > 0 && <Text style={styles.lead}>From {est.sessions} focus session{est.sessions === 1 ? '' : 's'}</Text>}
       <Text style={styles.sentence}>
         {avg == null ? 'No focus sessions yet, so there is nothing to compare.'
           : avg === 0 ? 'Tasks took about as long as planned.'
@@ -101,10 +102,21 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
           <PlanActualBars rows={est.rows} width={w} />
         </>
       )}
+      {est.byKind.length > 0 && (
+        <View>
+          <Text style={styles.h}>By kind of work</Text>
+          {est.byKind.map(k => (
+            <LedgerRow key={k.kind} lane={k.avgOverPlan == null ? '—' : `${k.avgOverPlan > 0 ? '+' : ''}${k.avgOverPlan}m`} laneWidth={60} title={KIND_NAME[k.kind]}
+              detail={`${k.sessions} session${k.sessions === 1 ? '' : 's'}${k.avgOverPlan == null ? `, too few to say (needs ${KIND_MIN_SESSIONS})` : ''}`} />
+          ))}
+        </View>
+      )}
       <Note>Estimates come from your own sessions. Nothing here changes your plan.</Note>
     </Screen>
   );
 }
+
+const KIND_NAME: Record<WorkKind, string> = { deep: 'Deep work', creative: 'Creative', admin: 'Admin', comms: 'Messages and calls', physical: 'Physical', learning: 'Learning' };
 
 const styles = StyleSheet.create({
   lead: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },

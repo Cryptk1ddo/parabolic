@@ -34,7 +34,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-015 · Daily check-in (4h).** ✅ code, CI green; on-device check pending. Energy and fatigue sliders once per day, plus free-text notes (ADR 0005). Feeds `SubjectiveReport`. Acceptance: no-device mode reaches medium confidence after check-in.
 
-**PAR-016 · Insights from stored history (8h).** 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
+**PAR-016 · Insights from stored history (8h).** ✅ mostly (see the PAR-016 note below); time-to-start not built. 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
 
 **PAR-017 · Export and delete (4h).** ✅ code, CI green; on-device check pending. JSON export via share sheet; delete-everything with typed confirmation. Acceptance: post-delete launch is indistinguishable from first launch.
 
@@ -345,3 +345,10 @@ Found in a review of the storage code.
 - **Stuck in memory mode:** if the database file ever outlived its key (Keystore keys are never restored, for example after a phone restore from an older backup), the app made a new key, could not read the file, and stayed in "nothing is saved" on every launch. Now, when the key is new and the old file will not open, a fresh file is started under a new name, remembered in secure storage. The unreadable file is left untouched, not deleted. A failure to read the key still throws, and never makes a new one.
 - **Needs human review (AGENTS.md: native config):** `android.allowBackup: false`. It also means a phone switch does not carry Parabolic's data over; Export is the way to move it.
 - Needs a physical Android check: a normal relaunch keeps data (the file name lookup), and Settings → Apps → Parabolic → Clear storage gives a clean first launch.
+
+## PAR-016: Insights from stored history (finishing)
+With persistence in place, Insights already reads real history: focus over 7 days, planned against actual, estimate accuracy over 14 days and suggestions taken (PAR-044 to PAR-046). This change fills what PAR-016 asked for and was missing:
+- **Sample sizes:** the Estimate accuracy page says "From N focus sessions", and its Insights row reads "Run over plan, 4 sessions" instead of "2 weeks".
+- **Accuracy by kind of work:** a "By kind of work" list (Deep work, Admin, Messages and calls...) with the average overrun and the number of sessions; a kind with fewer than 3 sessions says "too few to say" instead of showing a number.
+- **Health sources by name:** detail pages show "Oura", "Samsung Health", "Fitbit" and so on instead of the Android package name; unknown apps still show the package.
+- **Not built:** time-to-start (how long a planned task waits before a session begins); it needs a decision on what counts as "planned" for tasks the planner places but the person never approved. No physiological correlations are shown, as before.
