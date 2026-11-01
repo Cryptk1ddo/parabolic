@@ -32,7 +32,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-014 · Card → focus morph (8h).** Shared transition from the card's bounds to full-screen focus using Reanimated layout animations; falls back to fade under Reduce Motion. Acceptance: no layout jump on Android; 0 dropped frames on a Pixel 6a.
 
-**PAR-015 · Daily check-in (4h).** Energy and fatigue sliders once per day, plus free-text notes (ADR 0005). Feeds `SubjectiveReport`. Acceptance: no-device mode reaches medium confidence after check-in.
+**PAR-015 · Daily check-in (4h).** ✅ code, CI green; on-device check pending. Energy and fatigue sliders once per day, plus free-text notes (ADR 0005). Feeds `SubjectiveReport`. Acceptance: no-device mode reaches medium confidence after check-in.
 
 **PAR-016 · Insights from stored history (8h).** 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
 
@@ -247,3 +247,11 @@ Designed in Paper first ("Round 5 / Home · ledger feed, solid pill", "Round 5 /
 - **Ring:** on Android the glow layer sat in normal layout flow, so it pushed the number below the circle and the ring looked broken. The glow is now absolute and the number sits in its own centred layer (`capacity-gauge.tsx`).
 - **Vertical pages:** each page carried its own aurora and background, so mid-swipe the page edge showed as a hard line, with Home's own black lower half (its aurora fades to black) above it. Now one aurora sits behind all three pages (Home's by time of day, crossfading to the evening tone towards Yesterday and the morning tone towards Today), the pages are transparent, and each page's content fades as it leaves and arrives (linear in distance, replacing the on/off gate). The neighbouring pages are also built 1.2 s after Home appears, so the first swipe never meets an empty page.
 - Not verified on a device after this change. Needs another look at the same swipes on the phone.
+
+## PAR-015: Daily check-in
+A new sheet, `/check-in`: two five-step answers, Energy (Drained to Great) and Tiredness (None to Heavy), plus optional notes (ADR 0005: notes are the only free text; no intervention, compound or dose fields). The steps map to 10, 30, 50, 70 and 90 on the 0-100 scale the capacity model already reads. One report per local day: checking in again replaces today's, and the sheet opens prefilled with it. Above the pinned action the sheet shows what readiness would become and its confidence before saving, so the effect is explained. Saving shows "Check-in saved" with Undo, which restores the previous reports exactly.
+- **Where it opens:** a "How are you today?" row leads Home's activity feed until today's check-in exists (tap to open), and Health has "Check in for today" / "Update today's check-in" under the capacity breakdown.
+- **Pure and tested:** `state/check-in.ts` (`todaysCheckIn`, `recordCheckIn`, `nearestLevel`, `canSave`), with a DST test for the local day; a test shows a no-wearable day going from low to medium confidence after a check-in (the acceptance criterion).
+- **Sliders became five steps:** the backlog said sliders; there is no slider in the shared set and adding one is a new dependency. Five labelled steps (the shared `Segmented`) are quicker to answer and read better to a screen reader. Easy to change if the device check says otherwise.
+- **Privacy:** reports and notes live in the store with the rest of the demo state (in memory until PAR-009). The engine never reads the notes. Nothing is sent anywhere.
+- Not verified on a device. Needs a physical Android check: five labels fitting the segmented control on a narrow screen, the notes field above the keyboard in the form sheet, and the Home row's tap.

@@ -2,11 +2,12 @@
  * What happened today, newest first, for the Home activity stack. Built only from
  * things the app has actually recorded; nothing is invented.
  */
-import { dayDiff, formatHM, type FixedEvent, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { dayDiff, formatHM, type FixedEvent, type FocusSession, type Instant, type Recommendation, type SubjectiveReport, type Task } from '@parabolic/shared';
+import { todaysCheckIn } from './check-in';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin';
   title: string;
   detail: string;
   /** A second, quieter line (the upcoming event's source). */
@@ -22,11 +23,16 @@ export function buildActivity(a: {
   rain?: { title: string; detail: string };
   /** Fixed events; the next one still to come today ends the list, faded, as in Home v2. */
   events?: FixedEvent[];
+  /** Self-reports; with none recorded today, a check-in prompt leads the list. Leave out to skip the prompt. */
+  reports?: SubjectiveReport[];
 }): ActivityItem[] {
   const { now, tz, tasks, sessions, recs, pending, rain } = a;
   const today = (t: Instant | undefined) => t != null && dayDiff(now, t, tz) === 0 && t <= now + 60_000;
   const byId = new Map(tasks.map(t => [t.id, t]));
   const out: ActivityItem[] = [];
+  if (a.reports && !todaysCheckIn(a.reports, now, tz)) {
+    out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in: energy and tiredness. Takes ten seconds', at: now + 2 });
+  }
   if (rain) out.push({ id: 'rain', kind: 'rain', title: rain.title, detail: rain.detail, at: now + 1 });
 
   for (const r of pending) {

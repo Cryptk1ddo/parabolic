@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
+import { recordCheckIn, type CheckInInput } from './check-in';
 import { buildOnboarding } from './onboarding';
 import type { TimelineView } from './timeline';
 import {
@@ -70,6 +71,8 @@ interface Actions {
   updateEvent(event: FixedEvent): void;
   removeEvent(id: Id): void;
   finishSession(session: FocusSession): void;
+  /** Today's check-in; replaces an earlier one from the same day. Undo restores the reports exactly. */
+  saveCheckIn(input: CheckInInput): void;
   decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
   setScenario(s: Scenario): void;
   setAdaptToHealth(on: boolean): void;
@@ -197,6 +200,14 @@ export const useStore = create<AppStore>()((set, get) => ({
       now: s.clockMode === 'demo' ? Math.max(s.now, session.endedAt) : s.now,
       skipped: [],
     });
+  },
+
+  saveCheckIn(input) {
+    const s = get();
+    if (input.energy == null && input.fatigue == null) return;
+    const prev = s.reports;
+    set({ reports: recordCheckIn(prev, input, s.now, s.settings.timeZone, `checkin:${s.now}`), skipped: [] });
+    get().showToast('Check-in saved', () => set({ reports: prev }));
   },
 
   decideRecommendation(rec, decision) {

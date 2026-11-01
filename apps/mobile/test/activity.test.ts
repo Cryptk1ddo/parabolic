@@ -62,3 +62,16 @@ describe('buildActivity', () => {
     expect(buildActivity({ ...base, events: [ev('Later', 200)] })[0]).toMatchObject({ kind: 'upcoming', detail: expect.stringMatching(/^at \d\d:\d\d$/) });
   });
 });
+
+describe('check-in prompt', () => {
+  it('leads the list until today’s check-in is recorded', () => {
+    const items = buildActivity({ ...base, tasks: [task('a', { status: 'done', completedAt: NOW - 20 * MINUTE })], reports: [] });
+    expect(items[0]!.kind).toBe('checkin');
+    const after = buildActivity({ ...base, reports: [{ id: 'r', recordedAt: NOW - 60 * MINUTE, energy: 60 }] });
+    expect(after.some(i => i.kind === 'checkin')).toBe(false);
+  });
+
+  it('is left out when reports are not passed', () => {
+    expect(buildActivity(base)).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { formatHM, type Recommendation } from '@parabolic/shared';
 import { MIN_BASELINE_DAYS, computeBaseline } from '@parabolic/scheduler';
@@ -7,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput, usePendingAdjustments } from '@/state/engine';
+import { todaysCheckIn } from '@/state/check-in';
 import { useStore } from '@/state/store';
 
 const METRICS = [
@@ -20,6 +22,7 @@ export default function HealthScreen() {
   const pending = usePendingAdjustments();
   const scenario = useStore(s => s.scenario);
   const samples = useStore(s => s.samples);
+  const reports = useStore(s => s.reports);
   const setAdapt = useStore(s => s.setAdaptToHealth);
   const decideRec = useStore(s => s.decideRecommendation);
   const toast = useStore(s => s.showToast);
@@ -53,6 +56,8 @@ export default function HealthScreen() {
           <Part label="Readiness" value={cap.readiness} />
         </View>
         {cap.missing.length > 0 && <Note>Not available: {cap.missing.join(', ')}. Missing signals count as neutral, never as poor.</Note>}
+        <Button compact kind="secondary" icon="plus" label={todaysCheckIn(reports, input.now, tz) ? 'Update today’s check-in' : 'Check in for today'}
+          onPress={() => router.push('/check-in')} />
       </Card>
 
       <Card>

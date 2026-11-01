@@ -141,3 +141,24 @@ describe('events made in the app', () => {
     expect(useStore.getState().events).toHaveLength(before);
   });
 });
+
+describe('daily check-in', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('replaces today’s report, and undo restores the reports exactly', () => {
+    useStore.getState().saveCheckIn({ energy: 30, fatigue: 70, notes: 'short night' });
+    const first = useStore.getState().reports;
+    useStore.getState().saveCheckIn({ energy: 50 });
+    const s = useStore.getState();
+    expect(s.reports).toHaveLength(first.length);
+    expect(s.reports.at(-1)).toEqual({ id: expect.any(String), recordedAt: s.now, energy: 50 });
+    s.toast?.undo?.();
+    expect(useStore.getState().reports).toBe(first);
+  });
+
+  it('saves nothing without an answer', () => {
+    const before = useStore.getState().reports;
+    useStore.getState().saveCheckIn({ notes: 'only a note' });
+    expect(useStore.getState().reports).toBe(before);
+  });
+});

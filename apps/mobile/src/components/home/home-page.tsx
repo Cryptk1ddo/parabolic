@@ -35,8 +35,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   vpos: SharedValue<number>; onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, events, tasks, sessions, recs, selected, selectDay } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, selected: s.selectedDay, selectDay: s.selectDay,
+  const { now, tz, events, tasks, sessions, recs, reports, selected, selectDay } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, selected: s.selectedDay, selectDay: s.selectDay,
   })));
   useWeatherRefresh();
   const { place, forecast, weatherStatus } = useWeather(useShallow(s => ({ place: s.place, forecast: s.forecast, weatherStatus: s.status })));
@@ -46,7 +46,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   }, [forecast, now, tz]);
   const loads = useDayLoads(selected, tz);
   const pending = usePendingAdjustments();
-  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events }), [now, tz, tasks, sessions, recs, pending, rain, events]);
+  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports }), [now, tz, tasks, sessions, recs, pending, rain, events, reports]);
   const ranking = useRanking();
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
