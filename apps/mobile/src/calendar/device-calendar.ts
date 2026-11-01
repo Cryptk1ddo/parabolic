@@ -7,9 +7,9 @@ import { Platform } from 'react-native';
 import {
   EntityTypes, getCalendarPermissionsAsync, getCalendarsAsync, getEventsAsync, requestCalendarPermissionsAsync, type PermissionResponse,
 } from 'expo-calendar/legacy';
-import type { CalendarInfo, CalendarProvider, PermissionState } from '@parabolic/shared';
+import type { CalendarInfo, CalendarProvider, FixedEvent, Id, PermissionState, TimeRange } from '@parabolic/shared';
 import { useStore } from '@/state/store';
-import { toFixedEvents } from './map';
+import { toDayLabels, toFixedEvents } from './map';
 
 function state(p: PermissionResponse): PermissionState {
   if (p.granted) return 'granted';
@@ -18,7 +18,11 @@ function state(p: PermissionResponse): PermissionState {
 }
 
 /** `tz` gives the zone all-day events are placed in (the person's settings). */
-export const createDeviceCalendar = (tz: () => string): CalendarProvider => ({
+export interface DeviceCalendar extends CalendarProvider {
+  read(range: TimeRange, calendarIds: Id[]): Promise<{ events: FixedEvent[]; labels: FixedEvent[] }>;
+}
+
+export const createDeviceCalendar = (tz: () => string): DeviceCalendar => ({
   id: 'device_calendar',
   async permission() {
     if (Platform.OS === 'web') return 'restricted';
@@ -36,12 +40,16 @@ export const createDeviceCalendar = (tz: () => string): CalendarProvider => ({
       .sort((a, b) => (a.accountName ?? '').localeCompare(b.accountName ?? '') || a.title.localeCompare(b.title));
   },
   async events(range, calendarIds) {
-    if (!calendarIds.length) return [];
-    const raw = await getEventsAsync(calendarIds, new Date(range.start), new Date(range.end));
-    return toFixedEvents(raw.map(e => ({
+    return (await this.read(range, calendarIds)).events;
+  },
+  /** One read giving both the protected time and the day labels. */
+  async read(range, calendarIds) {
+    if (!calendarIds.length) return { events: [], labels: [] };
+    const raw = (await getEventsAsync(calendarIds, new Date(range.start), new Date(range.end))).map(e => ({
       id: e.id, calendarId: e.calendarId, title: e.title, startDate: e.startDate, endDate: e.endDate, allDay: e.allDay, status: e.status,
       availability: e.availability, location: e.location,
-    })), tz());
+    }));
+    return { events: toFixedEvents(raw, tz()), labels: toDayLabels(raw, tz()) };
   },
 });
 

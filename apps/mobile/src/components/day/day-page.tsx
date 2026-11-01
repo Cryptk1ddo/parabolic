@@ -50,8 +50,8 @@ type Item = DayItem;
 /** Screen 2 of 2: the selected day as a timeline beside the energy curve. */
 export function DayPage({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, workdayStart, workdayEnd, tasks, events, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, workdayStart: s.settings.workdayStart, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, events: s.events,
+  const { now, tz, workdayStart, workdayEnd, tasks, events, dayLabels, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, workdayStart: s.settings.workdayStart, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, events: s.events, dayLabels: s.dayLabels,
     sessions: s.sessions, selected: s.selectedDay, selectDay: s.selectDay, view: s.timelineView, setView: s.setTimelineView,
     showEnergy: s.showEnergy, setShowEnergy: s.setShowEnergy,
   })));
@@ -70,7 +70,9 @@ export function DayPage({ active }: { active: boolean }) {
   const isToday = startOfDay(now, tz) === d0;
 
   const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
+  // Busy ones (out of office) block the day; labels (birthdays, holidays) only say what the day is.
   const allDay = useMemo(() => allDayOn(events, d0, d1), [events, d0, d1]);
+  const labels = useMemo(() => allDayOn(dayLabels, d0, d1), [dayLabels, d0, d1]);
 
   const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
 
@@ -217,10 +219,15 @@ export function DayPage({ active }: { active: boolean }) {
   const dayScroll = (
     <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; scrollSV.set(e.nativeEvent.contentOffset.y); }}
       contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
-      {allDay.length > 0 && (
-        <View style={styles.allDay} accessible accessibilityLabel={`All day: ${allDay.map(e => e.title).join(', ')}. Nothing is planned in this time.`}>
+      {allDay.length + labels.length > 0 && (
+        <View style={styles.allDay} accessible
+          accessibilityLabel={`All day: ${[...allDay, ...labels].map(e => e.title).join(', ')}.${allDay.length ? ' Nothing is planned on this day.' : ''}`}>
           <Text style={styles.allDayLane}>All day</Text>
-          <Text style={styles.allDayTitle} numberOfLines={2}>{allDay.map(e => e.title).join(' · ')}</Text>
+          <Text style={styles.allDayTitle} numberOfLines={2}>
+            {allDay.map(e => e.title).join(' · ')}
+            {allDay.length > 0 && labels.length > 0 ? ' · ' : ''}
+            <Text style={styles.allDayLabel}>{labels.map(e => e.title).join(' · ')}</Text>
+          </Text>
         </View>
       )}
       <View style={{ height: contentH }}>
@@ -508,6 +515,7 @@ const styles = StyleSheet.create({
   allDay: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginHorizontal: 16, marginBottom: 8, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   allDayLane: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', width: 52 },
   allDayTitle: { flex: 1, color: paper.color.textSecondary, fontSize: 15, fontWeight: '700' },
+  allDayLabel: { fontWeight: '400' },
   fill: { flex: 1 },
   halfText: { fontSize: 11, opacity: 0.6 },
   halfLine: { opacity: 0.4 },

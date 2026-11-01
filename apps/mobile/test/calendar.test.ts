@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fromWall, type FixedEvent } from '@parabolic/shared';
-import { eventKind, readWindow, toFixedEvent, toFixedEvents, type DeviceEvent } from '../src/calendar/map';
+import { eventKind, readWindow, toDayLabels, toFixedEvent, toFixedEvents, type DeviceEvent } from '../src/calendar/map';
 import { useStore } from '../src/state/store';
 
 const TZ = 'Europe/Rome';
@@ -40,6 +40,16 @@ describe('device events as protected time', () => {
     // In New York the same stored dates still mean 2 and 3 November, not 1 and 2.
     const ny = toFixedEvent(ev({ allDay: true, availability: 'busy', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-04T00:00:00.000Z' }), 'America/New_York');
     expect(ny).toMatchObject({ start: fromWall(2026, 11, 2, 0, 0, 'America/New_York'), end: fromWall(2026, 11, 4, 0, 0, 'America/New_York') });
+  });
+
+  it('keep free all-day events as day labels, never as protected time', () => {
+    const birthday = ev({ id: 'b', title: 'Ana’s birthday', allDay: true, availability: 'free', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-03T00:00:00.000Z' });
+    const ooo = ev({ id: 'o', title: 'Out of office', allDay: true, availability: 'busy', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-03T00:00:00.000Z' });
+    const meeting = ev();
+    expect(toFixedEvents([birthday, ooo, meeting], TZ).map(e => e.title)).toEqual(['Out of office', 'Design review']);
+    expect(toDayLabels([birthday, ooo, meeting, birthday], TZ)).toEqual([
+      { id: `label:b:${fromWall(2026, 11, 2, 0, 0, TZ)}`, title: 'Ana’s birthday', start: fromWall(2026, 11, 2, 0, 0, TZ), end: fromWall(2026, 11, 3, 0, 0, TZ), source: 'device_calendar', calendarId: 'work', kind: 'other', allDay: true },
+    ]);
   });
 
   it('cover a whole 25-hour day when an all-day event falls on the clock change', () => {
@@ -83,6 +93,13 @@ describe('calendar events in the store', () => {
     expect(useStore.getState().events).toEqual([own, cal]);
     useStore.getState().setCalendarEvents([]);
     expect(useStore.getState().events).toEqual([own]);
+  });
+
+  it('keep day labels apart from the events the planner sees', () => {
+    const label = { ...cal, id: 'label:x', allDay: true };
+    useStore.getState().setCalendarEvents([cal], [label]);
+    expect(useStore.getState().events).toEqual([cal]);
+    expect(useStore.getState().dayLabels).toEqual([label]);
   });
 
   it('are ignored in demo mode', () => {

@@ -75,6 +75,28 @@ export function toFixedEvent(e: DeviceEvent, tz: string): FixedEvent | null {
   };
 }
 
+/**
+ * All-day events that are not busy (birthdays, public holidays): shown as a label on their day, never handed to the
+ * planner, so they can never block or move anything.
+ */
+export function toDayLabel(e: DeviceEvent, tz: string): FixedEvent | null {
+  if (!e.allDay || e.availability?.toLowerCase() === 'busy') return null;
+  if (e.status?.toUpperCase() === 'CANCELED' || e.status?.toUpperCase() === 'CANCELLED') return null;
+  const span = allDaySpan(e.startDate, e.endDate, tz);
+  if (!span) return null;
+  return { id: `label:${e.id}:${span.start}`, title: e.title.trim() || 'All day', ...span, source: 'device_calendar', calendarId: e.calendarId, kind: 'other', allDay: true };
+}
+
+export function toDayLabels(events: DeviceEvent[], tz: string): FixedEvent[] {
+  const seen = new Set<string>();
+  const out: FixedEvent[] = [];
+  for (const e of events) {
+    const l = toDayLabel(e, tz);
+    if (l && !seen.has(l.id)) { seen.add(l.id); out.push(l); }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 export function toFixedEvents(events: DeviceEvent[], tz: string): FixedEvent[] {
   const seen = new Set<string>();
   const out: FixedEvent[] = [];

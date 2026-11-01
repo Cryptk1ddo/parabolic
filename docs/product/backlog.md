@@ -359,3 +359,8 @@ Estimate accuracy gains "Starting planned work": "You usually start **8 min late
 - **Data:** a focus session now keeps that time as `FocusSession.plannedStart`, captured when Focus opens (finishing clears the task's planned time). Sessions saved before this change have none and are not counted. data-model.md is updated.
 - Tested: only sessions with a set time count, the median, early starts read as negative, too few under three.
 
+## PAR-066: Birthdays and holidays as day labels
+Free all-day calendar events (birthdays, public holidays, anything not marked busy) now show on their day, in the same "All day" line above the Day grid as out-of-office days, in a lighter weight: "All day · Out of office · Ana's birthday". They are kept in a separate `dayLabels` list that the planner never sees, so they cannot block, move or overlap anything; the scheduler is unchanged. One calendar read gives both lists. Like other calendar data they are read fresh and never saved or exported.
+- Tested: a free all-day event becomes a label and not an event, a busy one the reverse, duplicates collapse, and the store keeps the two lists apart.
+- Needs a physical Android check: a Google Calendar holiday calendar and a birthday showing on the right day.
+

@@ -55,6 +55,8 @@ interface Data {
   /** Skipped in this browsing session; skipping lowers rank, it never hides permanently. */
   skipped: Id[];
   toast: Toast | null;
+  /** Free all-day calendar events (birthdays, holidays): shown on their day, never given to the planner. Not saved. */
+  dayLabels: FixedEvent[];
   /** The day shown on Home and Day; shared so both screens stay in sync. */
   selectedDay: Instant;
 }
@@ -121,7 +123,7 @@ interface Actions {
   /** Replaces the health readings with a fresh read. Ignored in demo mode or without consent. */
   setHealthSamples(samples: HealthSample[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
-  setCalendarEvents(events: FixedEvent[]): void;
+  setCalendarEvents(events: FixedEvent[], labels?: FixedEvent[]): void;
 }
 
 /** `loading` until the database has opened; `encrypted` once changes are saved; `memory` when it could not open and nothing is kept. */
@@ -147,7 +149,7 @@ function empty(): Data {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
     projects: [], tasks: [], events: [], samples: [], reports: [], sessions: [], recommendations: [],
-    bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0,
+    bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
 
@@ -176,6 +178,7 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
     skipped: [],
     toast: null,
     selectedDay: w.day0,
+    dayLabels: [],
   };
 }
 
@@ -447,7 +450,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   setHealthSamples(samples) {
     set(s => (s.demo || !s.healthConsent || s.healthConsent.revokedAt != null ? {} : { samples }));
   },
-  setCalendarEvents(events) {
-    set(s => (s.demo ? {} : { events: [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')] }));
+  setCalendarEvents(events, labels = []) {
+    set(s => (s.demo ? {} : { events: [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')], dayLabels: labels }));
   },
 }));

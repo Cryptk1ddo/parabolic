@@ -22,8 +22,8 @@ export async function refreshCalendar(): Promise<void> {
     ids = (await deviceCalendar.listCalendars()).map(c => c.id);
     useStore.getState().setCalendarIds(ids);
   }
-  const events = await deviceCalendar.events(readWindow(Date.now(), s.settings.timeZone), ids);
-  useStore.getState().setCalendarEvents(events);
+  const { events, labels } = await deviceCalendar.read(readWindow(Date.now(), s.settings.timeZone), ids);
+  useStore.getState().setCalendarEvents(events, labels);
 }
 
 export function useCalendarSync(): void {
