@@ -21,6 +21,7 @@ export default function HealthScreen() {
   const input = useEngineInput();
   const pending = usePendingAdjustments();
   const scenario = useStore(s => s.scenario);
+  const demo = useStore(s => s.demo);
   const samples = useStore(s => s.samples);
   const reports = useStore(s => s.reports);
   const setAdapt = useStore(s => s.setAdaptToHealth);
@@ -86,7 +87,7 @@ export default function HealthScreen() {
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Caps>Your baselines</Caps>
-          <Tag label={scenario === 'no_wearable' ? 'No wearable' : 'Simulated · no wearable'} />
+          <Tag label={!demo || scenario === 'no_wearable' ? 'No wearable' : 'Demo data'} />
         </View>
         {METRICS.map(m => {
           const days = Math.min(baseline.days[m.key] ?? 0, MIN_BASELINE_DAYS);
@@ -100,7 +101,7 @@ export default function HealthScreen() {
             </View>
           );
         })}
-        <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. No Apple Health, Health Connect or wearable is connected; all values are simulated.</Note>
+        <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. {demo ? 'Demo data: all values are made up.' : 'No health source is connected yet, so your check-in and calendar set your capacity.'}</Note>
       </Card>
     </Screen>
   );

@@ -12,6 +12,7 @@ import { useStore } from '@/state/store';
 export default function InsightsToday() {
   const sessions = useStore(s => s.sessions);
   const tasks = useStore(s => s.tasks);
+  const demo = useStore(s => s.demo);
   const input = useEngineInput();
   const tz = input.settings.timeZone;
   const d0 = startOfDay(input.now, tz);
@@ -27,7 +28,7 @@ export default function InsightsToday() {
     <Screen title="Today">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={styles.sub}>For learning, not scoring.</Text>
-        <Tag label="Demo data" />
+        {demo && <Tag label="Demo data" />}
       </View>
       <Card>
         <View style={styles.between}>

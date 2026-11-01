@@ -27,6 +27,8 @@ export default function SettingsScreen() {
   const setClockMode = useStore(s => s.setClockMode);
   const shiftClock = useStore(s => s.shiftClock);
   const reset = useStore(s => s.reset);
+  const demo = useStore(s => s.demo);
+  const setDemo = useStore(s => s.setDemo);
   const restart = useStore(s => s.restartOnboarding);
   const toast = useStore(s => s.showToast);
 
@@ -56,9 +58,13 @@ export default function SettingsScreen() {
 
       <Card>
         <View style={styles.between}>
-          <Caps>Demo data</Caps>
-          <Tag label="Simulated" />
+          <Caps>Developer</Caps>
+          {demo && <Tag label="Demo data" />}
         </View>
+        <Toggle label="Demo data" hint={demo ? 'On: a made-up day. Nothing you do here is saved; your own data comes back when you turn this off.' : 'Off: your own tasks and calendar.'}
+          value={demo} onChange={v => { setDemo(v); toast(v ? 'Showing demo data' : 'Back to your own data'); }} />
+        {demo && <>
+        <Hairline />
         <View style={styles.chips} accessibilityRole="radiogroup">
           {SCENARIOS.map(o => (
             <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: scenario === o.value }} accessibilityLabel={`Scenario: ${o.label}`}
@@ -81,10 +87,11 @@ export default function SettingsScreen() {
             <IconButton icon="right" label="30 minutes later" tint={paper.color.textPrimary} onPress={() => shiftClock(30)} />
           </View>
         )}
+        <Button kind="secondary" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
+        </>}
       </Card>
 
       <Button kind="secondary" label="Replay setup" onPress={() => { restart(); router.replace('/onboarding'); }} />
-      <Button kind="danger" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
       <Note>Export and delete-everything arrive with the encrypted database (PAR-008, PAR-017). Parabolic Alpha 0.1.</Note>
     </Screen>
   );

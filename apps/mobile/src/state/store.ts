@@ -10,7 +10,7 @@ import { buildOnboarding } from './onboarding';
 import type { Kept } from './persistence';
 import type { TimelineView } from './timeline';
 import {
-  MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
+  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
   type SubjectiveReport, type Task,
 } from '@parabolic/shared';
@@ -34,6 +34,8 @@ export interface Toast {
 }
 
 interface Data {
+  /** A made-up world to explore (fixtures). Never saved; the person's own data comes back when it is turned off. */
+  demo: boolean;
   scenario: Scenario;
   clockMode: ClockMode;
   now: Instant;
@@ -94,7 +96,10 @@ interface Actions {
   showToast(message: string, undo?: () => void): void;
   clearToast(): void;
   selectDay(day: Instant): void;
+  /** Demo mode with a fresh demo world (Settings → Developer). Also what the tests start from. */
   reset(): void;
+  /** On: swap in the demo world without saving it. Off: back to the person's own data (persistence reloads it). */
+  setDemo(on: boolean): void;
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
   hydrate(saved: Partial<Kept>): void;
   setStorage(storage: Storage): void;
@@ -106,10 +111,24 @@ export type Storage = 'loading' | 'encrypted' | 'memory';
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
 export type AppStore = Data & Actions & { storage: Storage; onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
+/** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
+function empty(): Data {
+  const now = Date.now();
+  const timeZone = deviceTimeZone();
+  const day0 = startOfDay(now, timeZone);
+  return {
+    demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
+    settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
+    projects: [], tasks: [], events: [], samples: [], reports: [], sessions: [], recommendations: [],
+    bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0,
+  };
+}
+
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
   const w = demoWorld(ref, { timeZone: deviceTimeZone(), scenario, clock: '10:40', adaptToHealth });
   return {
+    demo: true,
     scenario,
     clockMode,
     now: clockMode === 'device' ? ref : w.now,
@@ -136,7 +155,7 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
 let toastSeq = 0;
 
 export const useStore = create<AppStore>()((set, get) => ({
-  ...initial(),
+  ...empty(),
   storage: 'loading',
   onboarded: false,
   timelineView: 'day',
@@ -326,17 +345,18 @@ export const useStore = create<AppStore>()((set, get) => ({
     set(initial('typical', undefined, get().clockMode));
   },
 
+  setDemo(on) {
+    if (on === get().demo) return;
+    set(on ? initial() : empty());
+  },
+
   hydrate(saved) {
     const s = get();
-    const scenario = saved.scenario ?? s.scenario;
-    const adapt = saved.settings?.adaptToHealth ?? s.settings.adaptToHealth;
-    const fresh = initial(scenario, adapt, s.clockMode);
     set({
       ...saved,
-      scenario,
       // The zone follows the phone, so day boundaries match `day0` after travel.
       settings: { ...(saved.settings ?? s.settings), timeZone: s.settings.timeZone },
-      samples: fresh.samples,
+      // Calendar events and health readings come from their providers, not from the database.
       events: [...s.events.filter(e => e.source !== 'parabolic'), ...(saved.events ?? [])],
       skipped: [],
     });

@@ -4,7 +4,8 @@
  * which holds exactly what was saved, and a toast says the change was undone.
  *
  * Kept: tasks, sessions, check-ins, decisions, projects, the person's own time blocks and their settings.
- * Not kept: calendar events and health readings, which stand in for providers and are read fresh on every launch.
+ * Not kept: calendar events and health readings, which come from their providers on every launch, and anything
+ * done in demo mode. Turning demo mode off reloads the person's own data.
  */
 import type { StoreApi } from 'zustand';
 import { applyChanges, createRepositories, diffById, isEmpty, migrate, type Changes, type SqlDriver } from '@parabolic/database';
@@ -12,7 +13,7 @@ import type { FixedEvent } from '@parabolic/shared';
 import type { AppStore } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'scenario', 'timelineView', 'showEnergy', 'recentSearches'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'timelineView', 'showEnergy', 'recentSearches'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | MetaKey>;
 
@@ -80,7 +81,8 @@ export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver
   let queue: Promise<void> = Promise.resolve();
   let failed = false;
   const unsubscribe = store.subscribe((next, prev) => {
-    if (quiet) return;
+    if (quiet || next.demo) return;
+    if (prev.demo) { queue = queue.then(fill).then(() => undefined); return; }
     const c = changesBetween(prev, next);
     if (isEmpty(c)) return;
     queue = queue.then(() => applyChanges(db, c)).catch(() => {

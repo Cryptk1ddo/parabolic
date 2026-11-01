@@ -19,6 +19,7 @@ export default function YouScreen() {
   const open = input.tasks.filter(t => t.status === 'todo' || t.status === 'in_progress').length;
   const projects = useStore(s => s.projects.length);
   const scenario = useStore(s => s.scenario);
+  const demo = useStore(s => s.demo);
 
   return (
     <Screen title="Profile">
@@ -42,9 +43,9 @@ export default function YouScreen() {
       <Card style={styles.menu}>
         <MenuRow icon="target" title="Objectives" sub={`${projects} projects · ${open} open tasks`} href="/objectives" />
         <Hairline />
-        <MenuRow icon="pulse" title="Health intelligence" sub={scenario === 'no_wearable' ? 'No device · self-report only' : 'No wearable · simulated signals'} href="/health" />
+        <MenuRow icon="pulse" title="Health intelligence" sub={!demo || scenario === 'no_wearable' ? 'No device · check-in and calendar' : 'Demo data · made-up signals'} href="/health" />
         <Hairline />
-        <MenuRow icon="sliders" title="Settings" sub="Workday, clock, demo data" href="/settings" />
+        <MenuRow icon="sliders" title="Settings" sub="Workday, setup, developer" href="/settings" />
       </Card>
 
       <View style={styles.lockRow}>

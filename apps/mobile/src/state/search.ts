@@ -42,8 +42,8 @@ export const SETTINGS: SettingItem[] = [
   { title: 'Day ends', subtitle: 'Settings → Workday', keywords: 'workday evening hours', href: '/settings', value: s => hhmm(s.workdayEnd) },
   { title: 'Shortest opening', subtitle: 'Settings → Workday', keywords: 'gap window minimum', href: '/settings', value: s => `${s.minWindowMin} min` },
   { title: 'Time zone', subtitle: 'Settings · follows your phone', keywords: 'clock region', href: '/settings', value: s => s.timeZone },
-  { title: 'Demo clock', subtitle: 'Settings → Demo data', keywords: 'time simulate', href: '/settings' },
-  { title: 'Demo scenario', subtitle: 'Settings → Demo data', keywords: 'typical rested short sleep no device', href: '/settings' },
+  { title: 'Demo clock', subtitle: 'Settings → Developer', keywords: 'time simulate', href: '/settings' },
+  { title: 'Demo data', subtitle: 'Settings → Developer', keywords: 'typical rested short sleep no device', href: '/settings' },
   { title: 'Adapt to health signals', subtitle: 'Health intelligence', keywords: 'wearable sleep hrv', href: '/health' },
   { title: 'Replay setup', subtitle: 'Settings', keywords: 'onboarding intro welcome', href: '/settings' },
 ];

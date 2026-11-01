@@ -22,7 +22,7 @@ import { useStore } from '@/state/store';
  * Only what the app recorded; missing readings say "no data" and never lower your capacity.
  */
 export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
-  const { tasks, sessions, recs, samples, reports } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports })));
+  const { tasks, sessions, recs, samples, reports, demo } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports, demo: s.demo })));
   const input = useEngineInput();
   const cap = useRanking().capacity;
   const capacity = cap.value;
@@ -97,7 +97,7 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
       <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
         <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCyan} w={2.4} />
       </Press>
-      <Note>Health data stays on this device. All readings here are simulated until a wearable is connected.</Note>
+      <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : 'No health source is connected yet.'}</Note>
     </Screen>
   );
 }

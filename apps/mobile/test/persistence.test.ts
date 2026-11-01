@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINUTE, type FixedEvent } from '@parabolic/shared';
 import type { SqlDriver } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
@@ -13,14 +13,16 @@ const attached: Persistence[] = [];
 const tempFile = () => { const d = mkdtempSync(join(tmpdir(), 'parabolic-app-')); dirs.push(d); return join(d, 'app.db'); };
 const attach = async (db: SqlDriver) => { const p = await attachPersistence(useStore, db); attached.push(p); return p; };
 
-beforeEach(() => { useStore.getState().reset(); useStore.setState({ onboarded: false, toast: null }); });
+// The demo world, treated as the person's own data (demo mode is never saved; see the last tests).
+const ownData = () => { useStore.getState().reset(); useStore.setState({ demo: false, onboarded: false, toast: null }); };
+beforeEach(ownData);
 afterEach(() => {
   while (attached.length) attached.pop()!.stop();
   while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
 });
 
 /** Closes the app: the store goes back to a fresh launch, and only the file remains. */
-const relaunch = () => { while (attached.length) attached.pop()!.stop(); useStore.getState().reset(); useStore.setState({ onboarded: false, toast: null }); };
+const relaunch = () => { while (attached.length) attached.pop()!.stop(); ownData(); };
 
 describe('persistence', () => {
   it('keeps tasks, sessions, decisions, check-ins and settings after a relaunch', async () => {
@@ -93,5 +95,38 @@ describe('persistence', () => {
     const c = changesBetween(s, next);
     expect(Object.values(c.docs).every(d => !d!.upserts.length && !d!.removes.length)).toBe(true);
     expect(c.meta).toEqual({});
+  });
+
+  it('saves nothing done in demo mode, and brings the person’s data back after it', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const mine = useStore.getState().tasks.find(t => t.status === 'todo')!;
+    useStore.getState().setDemo(true);
+    expect(useStore.getState().demo).toBe(true);
+    useStore.getState().complete(useStore.getState().tasks.find(t => t.status === 'todo')!.id);
+    useStore.getState().saveCheckIn({ energy: 10 });
+    await p.flush();
+    useStore.getState().setDemo(false);
+    await p.flush();
+    const back = useStore.getState();
+    expect(back.demo).toBe(false);
+    expect(back.tasks.find(t => t.id === mine.id)?.status).toBe('todo');
+    expect(back.reports.some(r => r.energy === 10)).toBe(false);
+  });
+});
+
+describe('first launch', () => {
+  it('starts empty, outside demo mode, with health signals off', async () => {
+    vi.resetModules();
+    const { useStore: fresh } = await import('../src/state/store');
+    const s = fresh.getState();
+    expect(s.demo).toBe(false);
+    expect(s.tasks).toEqual([]);
+    expect(s.projects).toEqual([]);
+    expect(s.events).toEqual([]);
+    expect(s.samples).toEqual([]);
+    expect(s.reports).toEqual([]);
+    expect(s.settings.adaptToHealth).toBe(false);
+    expect(s.onboarded).toBe(false);
   });
 });

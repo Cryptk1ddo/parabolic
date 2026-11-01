@@ -19,6 +19,8 @@ const EXAMPLES = [
   { text: 'Buy milk', note: 'No details is fine. Parabolic suggests a time.' },
 ];
 const LENGTHS = [10, 15, 25, 30, 45, 60, 90, 120, 180];
+/** Where a task goes before any project exists. Not a stored project; screens show it as "Task". */
+const INBOX = 'inbox';
 type DeadlineKey = 'none' | 'today' | 'tomorrow' | 'week';
 
 /**
@@ -55,13 +57,15 @@ export default function Capture() {
     [typed, minutes, deadline.at, deadline.label, near, input.events, input.tasks, input.settings, input.now],
   );
   const selected = placed ? Math.min(choice, placed.options.length) : 0;
+  // The project last worked on, else the first one; with no projects yet the task goes to the inbox.
+  const defaultProject = projects.find(p => p.id === input.lastProjectId)?.id ?? projects[0]?.id ?? INBOX;
   const set = (t: string) => { setText(t); setError(''); setChoice(0); };
 
   const add = () => {
     if (!typed || !placed) { setError('Give it a short title, for example “Draft the pricing page”.'); haptic.warn(); return; }
     const slot = placed.options[selected];
     const now = input.now;
-    const projectId = over.projectId ?? 'parabolic';
+    const projectId = over.projectId ?? defaultProject;
     const demand: Demand = over.demand ?? 'medium';
     const kind: WorkKind = projectId === 'physical' ? 'physical' : demand === 'low' ? 'admin' : 'deep';
     const task: Task = {
@@ -124,11 +128,11 @@ export default function Capture() {
                     ))}
                   </View>
                 </Field>
-                <Field label="Project">
+                {projects.length > 0 && <Field label="Project">
                   <View style={styles.wrap}>
-                    {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={(over.projectId ?? 'parabolic') === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
+                    {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={(over.projectId ?? defaultProject) === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
                   </View>
-                </Field>
+                </Field>}
               </View>
             )}
 
