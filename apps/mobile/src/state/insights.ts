@@ -250,3 +250,29 @@ export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessi
     .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)).slice(0, a.max);
   return { avgOverPlan: Math.round(ss.reduce((n, s) => n + (s.activeMin - s.plannedMin), 0) / ss.length), sessions: ss.length, byKind, rows };
 }
+
+export interface TimeToStart {
+  /** Sessions that began against a start time the person set or approved. */
+  sessions: number;
+  /** Median minutes from that time to the session's start; negative is early. Null under `KIND_MIN_SESSIONS`. */
+  medianMin: number | null;
+  /** How many began within five minutes either side. */
+  onTime: number;
+}
+
+/**
+ * How long planned work waits before it starts, over the last `days` days. Only start times the person set or approved
+ * count (`FocusSession.plannedStart`), never ones the planner chose without them. The median, so one late start does
+ * not swamp the rest.
+ */
+export function timeToStart(a: { now: Instant; tz: string; sessions: FocusSession[]; days: number }): TimeToStart {
+  const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
+  const delays = a.sessions
+    .filter(s => s.plannedStart != null && s.startedAt >= from && s.startedAt <= a.now)
+    .map(s => Math.round((s.startedAt - s.plannedStart!) / 60_000)) // filtered to sessions with a planned start
+    .sort((x, y) => x - y);
+  const n = delays.length;
+  const mid = Math.floor(n / 2);
+  const median = n % 2 ? delays[mid]! : Math.round((delays[mid - 1]! + delays[mid]!) / 2);
+  return { sessions: n, medianMin: n >= KIND_MIN_SESSIONS ? median : null, onTime: delays.filter(d => Math.abs(d) <= 5).length };
+}

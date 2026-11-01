@@ -7,7 +7,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 | `Task` | importance, urgency, estimateMin, baseEstimateMin, demand, kind, deadline, dependsOn, status, scheduledAt, snoozedUntil, skipCount, repeat | SQLCipher | yes (ADR 0002) |
 | `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back. Time blocks made in Parabolic (source `parabolic`) are kept in SQLCipher | no |
 | `Project` | name, goal | SQLCipher | yes (ADR 0002) |
-| `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart | SQLCipher | yes |
+| `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart, plannedStart | SQLCipher | yes |
 | `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
 | `HealthSample` | metric, value, unit, source, start, end, quality | SQLCipher; idempotent on (source, metric, start, end) | **never** |
 | `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |

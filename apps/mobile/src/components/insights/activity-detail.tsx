@@ -7,7 +7,7 @@ import { paper } from '@/design/paper-tokens';
 import { Screen } from '@/components/screen';
 import { PlanActualBars, Segments, WeekBars } from './activity-charts';
 import { useEveningSummary } from '@/state/evening';
-import { KIND_MIN_SESSIONS, dayStats, doneOn, estimateOver, suggestionsOn } from '@/state/insights';
+import { KIND_MIN_SESSIONS, dayStats, doneOn, estimateOver, suggestionsOn, timeToStart } from '@/state/insights';
 import { useStore } from '@/state/store';
 import { viewDays } from '@/state/timeline';
 
@@ -29,6 +29,7 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
   const done = useMemo(() => doneOn({ day: d, tz, tasks, sessions }), [d, tz, tasks, sessions]);
   const log = useMemo(() => suggestionsOn({ day: d, tz, tasks, recs }), [d, tz, tasks, recs]);
   const est = useMemo(() => estimateOver({ now, tz, tasks, sessions, days: 14, max: 3 }), [now, tz, tasks, sessions]);
+  const start = useMemo(() => timeToStart({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
 
   if (metric === 'tasks') {
     const planned = isToday ? Math.max(evening.total, st.completed) : st.completed;
@@ -111,7 +112,17 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
           ))}
         </View>
       )}
-      <Note>Estimates come from your own sessions. Nothing here changes your plan.</Note>
+      {start.sessions > 0 && (
+        <View>
+          <Text style={styles.h}>Starting planned work</Text>
+          <Text style={styles.sentence}>
+            {start.medianMin == null
+              ? `${start.sessions} session${start.sessions === 1 ? '' : 's'} began at a time you set. Too few to say yet (needs ${KIND_MIN_SESSIONS}).`
+              : <>You usually start <Text style={styles.strong}>{Math.abs(start.medianMin) <= 5 ? 'on time' : `${Math.abs(start.medianMin)} min ${start.medianMin > 0 ? 'late' : 'early'}`}</Text>{`, over ${start.sessions} sessions at a time you set; ${start.onTime} within five minutes.`}</>}
+          </Text>
+        </View>
+      )}
+      <Note>Estimates come from your own sessions. Only start times you set or approved count. Nothing here changes your plan.</Note>
     </Screen>
   );
 }

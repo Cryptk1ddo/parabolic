@@ -134,6 +134,8 @@ export interface FocusSession {
   estimateFeel?: EstimateFeel;
   remaining?: string;
   capacityAtStart?: number;
+  /** The task's start time when the session began, if the person had set or approved one (`Task.scheduledAt`). */
+  plannedStart?: Instant;
 }
 
 export type RecommendationKind = 'start_now' | 'move' | 'defer_to_tomorrow';

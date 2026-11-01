@@ -28,6 +28,8 @@ export default function FocusScreen() {
   });
   const input = useEngineInput();
   const capacityAtStart = useMemo(() => input.capacity.at(input.now).value, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Kept from the start: finishing clears the task's planned time, and time-to-start needs it.
+  const [plannedStart] = useState(() => task?.scheduledAt);
 
   const low = capacityAtStart < LOW_CAPACITY_THRESHOLD;
   // A low-energy day starts with a shorter block. You can still change it.
@@ -101,6 +103,7 @@ export default function FocusScreen() {
         startedAt={startedAt}
         interruptions={interruptions}
         capacityAtStart={capacityAtStart}
+        plannedStart={plannedStart}
         onResume={() => { setPhase('run'); setRunning(true); if (elapsedSec >= planned * 60) setPlanned(p => p + 10); }}
       />
     );
@@ -248,7 +251,7 @@ const FOCUS_LABEL = ['', 'Scattered', 'Distracted', 'Steady', 'Focused', 'Locked
 
 function Review(p: {
   taskId: string; title: string; estimate: number; steps: string[]; planned: number; activeMin: number; startedAt: number;
-  interruptions: number; capacityAtStart: number; onResume: () => void;
+  interruptions: number; capacityAtStart: number; plannedStart?: number; onResume: () => void;
 }) {
   const finish = useStore(s => s.finishSession);
   const toast = useStore(s => s.showToast);
@@ -263,6 +266,7 @@ function Review(p: {
       id: `se-${p.taskId}-${p.startedAt}`, taskId: p.taskId, startedAt: p.startedAt, endedAt: p.startedAt + p.activeMin * MINUTE,
       plannedMin: p.planned, activeMin: p.activeMin, interruptions: p.interruptions, outcome, focusRating: focus, estimateFeel: feel,
       remaining: outcome === 'done' ? undefined : remaining.trim() || undefined, capacityAtStart: p.capacityAtStart,
+      ...(p.plannedStart != null ? { plannedStart: p.plannedStart } : {}),
     });
     haptic.success();
     toast(outcome === 'done' ? `Session logged · ${formatDuration(p.activeMin)}. “${p.title}” is complete.` : `Session logged · ${formatDuration(p.activeMin)}. Remaining work re-estimated.`);

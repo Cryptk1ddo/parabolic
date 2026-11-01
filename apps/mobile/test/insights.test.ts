@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, detailSentence, readinessReason, seriesFacts, sourceName, usualRange } from '../src/state/insights';
+import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, detailSentence, readinessReason, seriesFacts, sourceName, timeToStart, usualRange } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -186,5 +186,23 @@ describe('health sources', () => {
     expect(sourceName('health_connect:com.sec.android.app.shealth')).toBe('Samsung Health');
     expect(sourceName('health_connect:com.example.newwatch')).toBe('com.example.newwatch');
     expect(sourceName('demo')).toBe('Demo data');
+  });
+});
+
+describe('time to start', () => {
+  const NOW_ = DAY + 20 * 60 * MINUTE;
+  const s = (id: string, startedMin: number, plannedMin?: number) => ({
+    ...ses(id, 25, 25, DAY + startedMin * MINUTE), ...(plannedMin != null ? { plannedStart: DAY + plannedMin * MINUTE } : {}),
+  }) as FocusSession;
+
+  it('counts only start times the person set, and takes the median', () => {
+    const sessions = [s('a', 9 * 60 + 2, 9 * 60), s('b', 11 * 60 + 40, 11 * 60), s('c', 14 * 60 + 8, 14 * 60), s('free', 16 * 60)];
+    expect(timeToStart({ now: NOW_, tz: TZ, sessions, days: 14 })).toEqual({ sessions: 3, medianMin: 8, onTime: 1 });
+  });
+
+  it('reads early starts as negative, and says too few under three', () => {
+    expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 4, 10 * 60)], days: 14 }))
+      .toEqual({ sessions: 2, medianMin: null, onTime: 1 });
+    expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 6, 10 * 60), s('c', 11 * 60, 11 * 60)], days: 14 }).medianMin).toBe(-6);
   });
 });

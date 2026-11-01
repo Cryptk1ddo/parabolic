@@ -34,7 +34,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-015 · Daily check-in (4h).** ✅ code, CI green; on-device check pending. Energy and fatigue sliders once per day, plus free-text notes (ADR 0005). Feeds `SubjectiveReport`. Acceptance: no-device mode reaches medium confidence after check-in.
 
-**PAR-016 · Insights from stored history (8h).** ✅ mostly (see the PAR-016 note below); time-to-start not built. 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
+**PAR-016 · Insights from stored history (8h).** ✅ code, CI green; on-device check pending (see the PAR-016 notes below). 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
 
 **PAR-017 · Export and delete (4h).** ✅ code, CI green; on-device check pending. JSON export via share sheet; delete-everything with typed confirmation. Acceptance: post-delete launch is indistinguishable from first launch.
 
@@ -352,3 +352,10 @@ With persistence in place, Insights already reads real history: focus over 7 day
 - **Accuracy by kind of work:** a "By kind of work" list (Deep work, Admin, Messages and calls...) with the average overrun and the number of sessions; a kind with fewer than 3 sessions says "too few to say" instead of showing a number.
 - **Health sources by name:** detail pages show "Oura", "Samsung Health", "Fitbit" and so on instead of the Android package name; unknown apps still show the package.
 - **Not built:** time-to-start (how long a planned task waits before a session begins); it needs a decision on what counts as "planned" for tasks the planner places but the person never approved. No physiological correlations are shown, as before.
+
+## PAR-016: Time to start
+Estimate accuracy gains "Starting planned work": "You usually start **8 min late**, over 5 sessions at a time you set; 2 within five minutes." It is the median delay from the start time to the session's real start over 14 days; under 3 sessions it says too few to say.
+- **Definition (my call, easy to change):** only start times the person set or approved count, which is exactly `Task.scheduledAt` (the data model allows it only through an approved recommendation or a direct edit). Times the planner chose on its own do not, so the number never measures the person against a plan they did not agree to.
+- **Data:** a focus session now keeps that time as `FocusSession.plannedStart`, captured when Focus opens (finishing clears the task's planned time). Sessions saved before this change have none and are not counted. data-model.md is updated.
+- Tested: only sessions with a set time count, the median, early starts read as negative, too few under three.
+
