@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router, type Href } from 'expo-router';
 import { dayDiff } from '@parabolic/shared';
@@ -7,7 +7,7 @@ import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
-import { useStore } from '@/state/store';
+import { nameInitial, useStore } from '@/state/store';
 
 export default function YouScreen() {
   const input = useEngineInput();
@@ -20,13 +20,16 @@ export default function YouScreen() {
   const projects = useStore(s => s.projects.length);
   const scenario = useStore(s => s.scenario);
   const demo = useStore(s => s.demo);
+  const name = useStore(s => s.name);
+  const setName = useStore(s => s.setName);
 
   return (
     <Screen title="Profile">
       <View style={styles.who}>
-        <View style={styles.avatar}><T v="title" c={paper.color.textPrimary}>D</T></View>
+        <View style={styles.avatar}>{nameInitial(name) ? <T v="title" c={paper.color.textPrimary}>{nameInitial(name)}</T> : <Icon n="person" s={26} c={paper.color.textSecondary} />}</View>
         <View style={{ gap: 4, flex: 1 }}>
-          <T v="title" c={paper.color.textPrimary} style={paper.type.headline}>Daniel</T>
+          <TextInput defaultValue={name} onEndEditing={e => setName(e.nativeEvent.text)} placeholder="Add your name" placeholderTextColor={paper.color.textTertiary}
+            accessibilityLabel="Your name" returnKeyType="done" maxLength={40} style={[paper.type.headline, styles.name]} />
           <View style={styles.privacy}>
             <View style={styles.dot} />
             <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>Private · everything stays on this phone</T>
@@ -91,6 +94,7 @@ function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub:
 const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
   avatar: { width: 64, height: 64, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  name: { color: paper.color.textPrimary, padding: 0 },
   privacy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: paper.color.path },
   stats: { flexDirection: 'row', paddingHorizontal: 0, paddingVertical: 20, gap: 0 },

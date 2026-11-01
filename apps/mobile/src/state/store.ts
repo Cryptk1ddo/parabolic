@@ -108,6 +108,7 @@ interface Actions {
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
   hydrate(saved: Partial<Kept>): void;
   setStorage(storage: Storage): void;
+  setName(name: string): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
   wipe(): void;
   /** The device calendars whose events count as protected time. */
@@ -130,6 +131,8 @@ export type AppStore = Data & Actions & {
   storage: Storage;
   /** null until the person has chosen; then every calendar starts on. */
   calendarIds: Id[] | null;
+  /** What the person wants to be called; empty until they say. */
+  name: string;
   /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
   healthConsent: Consent | null;
   onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
@@ -175,6 +178,9 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
   };
 }
 
+/** The first letter for the avatar, or an empty string when there is no name (the avatar then shows a person glyph). */
+export const nameInitial = (name: string) => name.trim().charAt(0).toUpperCase();
+
 export const HEALTH_PERMISSION = 'health_connect:read:sleep,hrv,resting_hr,steps';
 export const HEALTH_PURPOSE = 'Adjust how much is planned to your recovery, measured against your own baseline.';
 export const HEALTH_CONSENT_VERSION = '1';
@@ -186,6 +192,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   storage: 'loading',
   calendarIds: null,
   healthConsent: null,
+  name: '',
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
@@ -415,8 +422,11 @@ export const useStore = create<AppStore>()((set, get) => ({
   setStorage(storage) {
     set({ storage });
   },
+  setName(name) {
+    set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
+  },
   wipe() {
-    set({ ...empty(), calendarIds: null, healthConsent: null, onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
+    set({ ...empty(), calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -26,7 +26,7 @@ import { useWeather, useWeatherRefresh } from '@/state/weather';
 import type { Forecast, Place } from '@/weather/types';
 import { conditionOf, rainToday, rainWindows, umbrellaText } from '@/weather/rain';
 import { usePendingAdjustments, useRanking } from '@/state/engine';
-import { useStore } from '@/state/store';
+import { nameInitial, useStore } from '@/state/store';
 
 /** The day's brief: the middle page of the main pager. */
 export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
@@ -35,8 +35,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   vpos: SharedValue<number>; onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, events, tasks, sessions, recs, reports, selected, selectDay } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, selected: s.selectedDay, selectDay: s.selectDay,
+  const { now, tz, events, tasks, sessions, recs, reports, name, selected, selectDay } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, name: s.name, selected: s.selectedDay, selectDay: s.selectDay,
   })));
   useWeatherRefresh();
   const { place, forecast, weatherStatus } = useWeather(useShallow(s => ({ place: s.place, forecast: s.forecast, weatherStatus: s.status })));
@@ -149,7 +149,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
             <Text style={[home.type.month, { color: paper.color.textSecondary }]}>{MONTH_NAMES[w.month - 1]}</Text>
           </Press>
           <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.avatar}>
-            <Text style={[home.type.avatar, { color: paper.color.textPrimary }]}>D</Text>
+            <Avatar name={name} style={[home.type.avatar, { color: paper.color.textPrimary }]} size={20} />
           </Press>
         </View>
 
@@ -179,7 +179,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
           <Text style={styles.stickyMonth}>{MONTH_NAMES[w.month - 1]}</Text>
         </Press>
         <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.miniAvatar}>
-          <Text style={styles.miniAvatarText}>D</Text>
+          <Avatar name={name} style={styles.miniAvatarText} size={15} />
         </Press>
       </Animated.View>
     </View>
@@ -274,4 +274,10 @@ function WeatherRow({ place, forecast, status, night, rainy }: { place: Place | 
       </View>
     </Press>
   );
+}
+
+/** The person's initial, or a plain person glyph until they add a name in Profile. */
+function Avatar({ name, style, size }: { name: string; style: StyleProp<TextStyle>; size: number }) {
+  const letter = nameInitial(name);
+  return letter ? <Text style={style}>{letter}</Text> : <Icon n="person" s={size} c={paper.color.textSecondary} />;
 }

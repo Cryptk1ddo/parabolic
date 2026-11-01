@@ -65,3 +65,19 @@ describe('delete everything', () => {
     expect((await load(db))?.tasks?.map(t => t.title)).toEqual(['Water the plants']);
   });
 });
+
+describe('the person’s name', () => {
+  it('is tidied, kept across a relaunch and removed by delete everything', async () => {
+    useStore.getState().reset();
+    useStore.setState({ demo: false });
+    const db = nodeDriver();
+    const p = await attachPersistence(useStore, db);
+    useStore.getState().setName('  Ada   Lovelace ');
+    await p.flush();
+    expect((await load(db))?.name).toBe('Ada Lovelace');
+    await p.wipe();
+    p.stop();
+    expect(useStore.getState().name).toBe('');
+    expect((await load(db))?.name).toBe('');
+  });
+});
