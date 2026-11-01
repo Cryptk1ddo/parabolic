@@ -43,6 +43,8 @@ export default function YouScreen() {
       <Card style={styles.menu}>
         <MenuRow icon="target" title="Objectives" sub={`${projects} projects · ${open} open tasks`} href="/objectives" />
         <Hairline />
+        <MenuRow icon="calendar" title="Calendars" sub="Events that count as protected time" href="/calendars" />
+        <Hairline />
         <MenuRow icon="pulse" title="Health intelligence" sub={!demo || scenario === 'no_wearable' ? 'No device · check-in and calendar' : 'Demo data · made-up signals'} href="/health" />
         <Hairline />
         <MenuRow icon="sliders" title="Settings" sub="Workday, setup, developer" href="/settings" />

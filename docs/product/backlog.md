@@ -24,7 +24,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-010 · Real clock mode (3h).** ✅ code, CI green; on-device check pending. Replace the demo clock with device time by default; keep demo clock behind a developer toggle. Acceptance: ranking refreshes on app foreground and every 5 min.
 
-**PAR-011 · Expo Calendar provider, read-only (8h).** Implements `CalendarProvider`; calendar picker in You; events become `FixedEvent`. Acceptance: grep shows no `createEventAsync`/`updateEventAsync`/`deleteEventAsync` anywhere; denied permission leaves the app fully usable.
+**PAR-011 · Expo Calendar provider, read-only (8h).** ✅ code, CI green; on-device check pending. Implements `CalendarProvider`; calendar picker in You; events become `FixedEvent`. Acceptance: grep shows no `createEventAsync`/`updateEventAsync`/`deleteEventAsync` anywhere; denied permission leaves the app fully usable.
 
 **PAR-012 · Natural-language capture (6h).** Port the web prototype's rule parser into `packages/capture` (pure, zone-aware, tested), feeding the existing structured form as an editable preview. Acceptance: 25 table-driven tests incl. "before Friday", "tomorrow for an hour", DST weekend.
 
@@ -276,3 +276,11 @@ A new install starts empty: no tasks, projects, events, health readings or check
 - Copy that said "simulated" now says so only in demo mode; otherwise it says no health source is connected and that the check-in and calendar set capacity.
 - Tested: first launch is empty and outside demo mode; the engine ranks, plans and proposes nothing on an empty world but still gives a neutral, low-confidence capacity; Home shows only the check-in prompt; demo-mode changes are never saved and the person's data comes back after.
 - Needs a physical Android check: every screen on a fresh install before onboarding adds anything (Home, Timeline, Insights, Next actions, Search, You), and the demo toggle round trip.
+
+## PAR-011: Device calendar, read-only
+`src/calendar/device-calendar.ts` implements `CalendarProvider` with expo-calendar's read functions (only the `expo-calendar/legacy` getters; the default entry's event objects carry update and delete and are never imported). Events from the chosen calendars, a week back to six weeks ahead, become `FixedEvent`s with source `device_calendar`: re-read on launch, on returning to the foreground, every five minutes and when the choice changes, and never saved (the persistence layer keeps only Parabolic's own time blocks).
+- **Where:** Profile → Calendars (allow access, open phone settings when denied, a toggle per calendar; every visible calendar starts on), and the onboarding calendar step now has "Connect calendar" and "Not now". Denied or restricted access leaves the app working as before.
+- **Mapping (pure, tested):** cancelled, zero-length and all-day events are left out (an all-day birthday would otherwise block the whole day; showing day labels is a follow-up); each occurrence of a repeating event is kept once; untitled events read "Busy"; the kind (meeting, training, other) is guessed from the title, which only affects meeting load.
+- **Read-only, enforced:** a test fails if `src/` or `packages/` calls any calendar write function or imports the default `expo-calendar` entry; `app.json` blocks `android.permission.WRITE_CALENDAR`, which the plugin would otherwise add.
+- **Needs human review (AGENTS.md):** new dependency `expo-calendar ~58.0.6` (SDK-bundled); `app.json` plugin `expo-calendar` with the iOS purpose string "Parabolic reads your events to find free time and plan around them. It never adds, changes or deletes events." and no reminders permission; `android.blockedPermissions: [WRITE_CALENDAR]`. New development build needed.
+- Needs a physical Android check: the permission prompt from onboarding and from Profile, a recurring meeting, an event moved in Google Calendar showing up after returning to the app, and Android's "Don't allow" path.

@@ -10,6 +10,7 @@
     "@parabolic/shared": "0.1.0",
     "expo": "~58.0.16",
     "expo-blur": "~58.0.5",
+    "expo-calendar": "~58.0.6",
     "expo-constants": "~58.0.12",
     "expo-crypto": "~58.0.7",
     "expo-device": "~58.0.5",

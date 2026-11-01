@@ -8,6 +8,7 @@ import { OnboardingFrame, TextLink } from '@/components/onboarding/kit';
 import { Button, Card, Caps, Note, Stepper, Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
+import { useCalendarAccess } from '@/calendar/use-calendar-access';
 import { useRanking } from '@/state/engine';
 import { AREA_SUGGESTIONS, MAX_AREAS } from '@/state/onboarding';
 import { useStore } from '@/state/store';
@@ -72,7 +73,7 @@ export default function Onboarding() {
       {step === 2 && <Workday onBack={back} onSkip={finish} onNext={next} />}
       {step === 3 && (
         <OnboardingFrame step={3} onBack={back} onSkip={finish} title="Fit around your meetings." subtitle="Parabolic reads your calendar to find real free time, and never changes it."
-          footer={<><Button label="Continue" onPress={next} /><Note>Calendar access arrives in a later release (PAR-011). Demo events are used for now.</Note></>}>
+          footer={<CalendarFooter onNext={next} />}>
           <Card>
             <Caps>Example morning</Caps>
             <View style={styles.strip}>
@@ -296,3 +297,15 @@ const styles = StyleSheet.create({
   track: { height: 10, borderRadius: 5, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
   trackFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5, backgroundColor: paper.color.accentCyan },
 });
+
+/** Ask for calendar access, or carry on without it: the app works the same, just without your meetings. */
+function CalendarFooter({ onNext }: { onNext: () => void }) {
+  const { permission, request } = useCalendarAccess();
+  if (permission === 'granted') return <><Button label="Continue" onPress={onNext} /><Note>Calendar connected. Choose calendars later in Profile → Calendars.</Note></>;
+  return (
+    <>
+      <Button label="Connect calendar" onPress={async () => { await request(); onNext(); }} />
+      <TextLink label="Not now" onPress={onNext} />
+    </>
+  );
+}

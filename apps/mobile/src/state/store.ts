@@ -103,13 +103,21 @@ interface Actions {
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
   hydrate(saved: Partial<Kept>): void;
   setStorage(storage: Storage): void;
+  /** The device calendars whose events count as protected time. */
+  setCalendarIds(ids: Id[]): void;
+  /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
+  setCalendarEvents(events: FixedEvent[]): void;
 }
 
 /** `loading` until the database has opened; `encrypted` once changes are saved; `memory` when it could not open and nothing is kept. */
 export type Storage = 'loading' | 'encrypted' | 'memory';
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
-export type AppStore = Data & Actions & { storage: Storage; onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
+export type AppStore = Data & Actions & {
+  storage: Storage;
+  /** null until the person has chosen; then every calendar starts on. */
+  calendarIds: Id[] | null;
+  onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
 function empty(): Data {
@@ -157,6 +165,7 @@ let toastSeq = 0;
 export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
   storage: 'loading',
+  calendarIds: null,
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
@@ -363,5 +372,11 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
   setStorage(storage) {
     set({ storage });
+  },
+  setCalendarIds(ids) {
+    set({ calendarIds: [...new Set(ids)], skipped: [] });
+  },
+  setCalendarEvents(events) {
+    set(s => (s.demo ? {} : { events: [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')] }));
   },
 }));
