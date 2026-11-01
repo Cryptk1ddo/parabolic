@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+import { Linking, View } from 'react-native';
+import type { HealthPermission, ProviderAvailability } from '@parabolic/shared';
+import { Button, Card, Caps, Hairline, Note, T } from '@/design/primitives';
+import { Screen } from '@/components/screen';
+import { haptic } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
+import { health, refreshHealth } from '@/health/use-health-sync';
+import { READ_METRICS, type ReadMetric } from '@/health/health-connect-map';
+import { useStore } from '@/state/store';
+
+/** Why each reading is asked for, shown before the system dialog and again here at any time (PAR-022). */
+const WHY: Record<ReadMetric, { title: string; why: string }> = {
+  sleep_duration: { title: 'Sleep', why: 'How long you slept last night, against your usual range.' },
+  hrv_rmssd: { title: 'Heart-rate variability', why: 'A recovery signal, compared only with your own baseline.' },
+  resting_hr: { title: 'Resting heart rate', why: 'A strain signal, compared only with your own baseline.' },
+  steps: { title: 'Steps', why: 'Movement so far today; a small nudge either way.' },
+};
+const PLAY_STORE = 'market://details?id=com.google.android.apps.healthdata';
+
+/** Connect Health Connect, see what is read and why, and disconnect. Also the privacy rationale Health Connect links to. */
+export default function HealthConnectScreen() {
+  const consent = useStore(s => s.healthConsent);
+  const demo = useStore(s => s.demo);
+  const connect = useStore(s => s.connectHealth);
+  const disconnect = useStore(s => s.disconnectHealth);
+  const toast = useStore(s => s.showToast);
+  const [availability, setAvailability] = useState<ProviderAvailability | null>(null);
+  const [perms, setPerms] = useState<HealthPermission[]>([]);
+  const [busy, setBusy] = useState(false);
+  const connected = consent != null && consent.revokedAt == null;
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const a = await health.availability().catch((): ProviderAvailability => 'unavailable');
+      const p = a === 'available' ? await health.permissions(READ_METRICS).catch(() => []) : [];
+      if (live) { setAvailability(a); setPerms(p); }
+    })();
+    return () => { live = false; };
+  }, [connected]);
+
+  const ask = async () => {
+    setBusy(true);
+    try {
+      const p = await health.requestPermissions(READ_METRICS);
+      setPerms(p);
+      if (p.some(x => x.state === 'granted')) {
+        connect(Date.now());
+        haptic.success();
+        toast('Health Connect connected. Health signals are on.');
+        await refreshHealth().catch(() => undefined);
+      } else {
+        toast('Nothing was shared. Parabolic works the same with your check-in.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  const drop = async () => {
+    setBusy(true);
+    await health.disconnect();
+    disconnect(Date.now());
+    setBusy(false);
+    toast('Disconnected. Health readings were removed from Parabolic.');
+  };
+  const granted = (m: ReadMetric) => perms.find(p => p.metric === m)?.state === 'granted';
+
+  return (
+    <Screen title="Health Connect">
+      {demo && <Note>Demo data is on, so made-up readings are shown instead.</Note>}
+      <Card>
+        <Caps>What Parabolic reads</Caps>
+        {READ_METRICS.map((m, i) => (
+          <View key={m} style={{ gap: 4 }}>
+            {i > 0 && <Hairline style={{ marginBottom: 8 }} />}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+              <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '700' }}>{WHY[m].title}</T>
+              {connected && <T v="caption" c={granted(m) ? paper.color.accentCyan : paper.color.textTertiary}>{granted(m) ? 'Allowed' : 'Not allowed'}</T>}
+            </View>
+            <T v="caption" c={paper.color.textSecondary}>{WHY[m].why}</T>
+          </View>
+        ))}
+      </Card>
+
+      <Card>
+        <Caps>What it never does</Caps>
+        <T v="body" c={paper.color.textSecondary}>
+          It never writes to Health Connect, never sends a reading off this phone, and never saves readings itself: they are read again from Health Connect each time. Missing data counts as neutral, never as poor. Planning support, not medical advice.
+        </T>
+      </Card>
+
+      {availability === 'needs_install' || availability === 'needs_update' ? (
+        <Button label={availability === 'needs_install' ? 'Get Health Connect' : 'Update Health Connect'} onPress={() => { void Linking.openURL(PLAY_STORE); }} />
+      ) : availability === 'unavailable' ? (
+        <Note>Health Connect isn’t available on this device.</Note>
+      ) : connected ? (
+        <>
+          <Button kind="secondary" label="Choose what to share" onPress={() => health.openSettings()} />
+          <Button kind="danger" label="Disconnect" onPress={drop} disabled={busy} />
+        </>
+      ) : availability === 'available' ? (
+        <Button label="Connect Health Connect" onPress={ask} disabled={busy || demo} />
+      ) : null}
+      {consent?.revokedAt != null && !connected && <Note>Disconnected. Your check-in and calendar set capacity.</Note>}
+    </Screen>
+  );
+}

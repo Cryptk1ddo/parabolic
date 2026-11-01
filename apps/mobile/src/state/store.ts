@@ -13,7 +13,7 @@ import type { TimelineView } from './timeline';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
-  type SubjectiveReport, type Task,
+  type Consent, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
 
 export function deviceTimeZone(): string {
@@ -112,6 +112,12 @@ interface Actions {
   wipe(): void;
   /** The device calendars whose events count as protected time. */
   setCalendarIds(ids: Id[]): void;
+  /** Records consent to read Health Connect and turns health signals on. */
+  connectHealth(at: Instant): void;
+  /** Revokes that consent: the readings are dropped and health signals turn off. */
+  disconnectHealth(at: Instant): void;
+  /** Replaces the health readings with a fresh read. Ignored in demo mode or without consent. */
+  setHealthSamples(samples: HealthSample[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
   setCalendarEvents(events: FixedEvent[]): void;
 }
@@ -124,6 +130,8 @@ export type AppStore = Data & Actions & {
   storage: Storage;
   /** null until the person has chosen; then every calendar starts on. */
   calendarIds: Id[] | null;
+  /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
+  healthConsent: Consent | null;
   onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
@@ -167,12 +175,17 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
   };
 }
 
+export const HEALTH_PERMISSION = 'health_connect:read:sleep,hrv,resting_hr,steps';
+export const HEALTH_PURPOSE = 'Adjust how much is planned to your recovery, measured against your own baseline.';
+export const HEALTH_CONSENT_VERSION = '1';
+
 let toastSeq = 0;
 
 export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
   storage: 'loading',
   calendarIds: null,
+  healthConsent: null,
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
@@ -403,10 +416,25 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ storage });
   },
   wipe() {
-    set({ ...empty(), calendarIds: null, onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
+    set({ ...empty(), calendarIds: null, healthConsent: null, onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });
+  },
+  connectHealth(at) {
+    set(s => ({
+      healthConsent: { permission: HEALTH_PERMISSION, purpose: HEALTH_PURPOSE, version: HEALTH_CONSENT_VERSION, grantedAt: at },
+      settings: { ...s.settings, adaptToHealth: true }, skipped: [],
+    }));
+  },
+  disconnectHealth(at) {
+    set(s => ({
+      healthConsent: s.healthConsent ? { ...s.healthConsent, revokedAt: at } : null,
+      samples: s.demo ? s.samples : [], settings: { ...s.settings, adaptToHealth: false }, skipped: [],
+    }));
+  },
+  setHealthSamples(samples) {
+    set(s => (s.demo || !s.healthConsent || s.healthConsent.revokedAt != null ? {} : { samples }));
   },
   setCalendarEvents(events) {
     set(s => (s.demo ? {} : { events: [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')] }));

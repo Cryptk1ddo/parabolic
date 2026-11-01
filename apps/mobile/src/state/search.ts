@@ -44,6 +44,7 @@ export const SETTINGS: SettingItem[] = [
   { title: 'Time zone', subtitle: 'Settings · follows your phone', keywords: 'clock region', href: '/settings', value: s => s.timeZone },
   { title: 'Export my data', subtitle: 'Profile → Your data', keywords: 'export download backup json privacy', href: '/data' },
   { title: 'Delete everything', subtitle: 'Profile → Your data', keywords: 'delete erase remove reset privacy account', href: '/data' },
+  { title: 'Health Connect', subtitle: 'Profile → Health', keywords: 'health sleep hrv heart rate steps oura wearable connect', href: '/health-connect' },
   { title: 'Calendars', subtitle: 'Profile → Calendars', keywords: 'calendar google events permission meetings', href: '/calendars' },
   { title: 'Demo clock', subtitle: 'Settings → Developer', keywords: 'time simulate', href: '/settings' },
   { title: 'Demo data', subtitle: 'Settings → Developer', keywords: 'typical rested short sleep no device', href: '/settings' },

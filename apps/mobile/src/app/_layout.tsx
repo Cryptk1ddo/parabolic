@@ -13,6 +13,7 @@ import { useDeviceClock } from '@/state/clock';
 import { useStore } from '@/state/store';
 import { useStorage } from '@/storage/use-storage';
 import { useCalendarSync } from '@/calendar/use-calendar-sync';
+import { useHealthSync } from '@/health/use-health-sync';
 
 // Held until saved data has loaded (see useStorage).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -25,6 +26,7 @@ const theme = {
 export default function RootLayout() {
   useStorage();
   useCalendarSync();
+  useHealthSync();
   useDeviceClock();
   useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
   const loading = useStore(s => s.storage === 'loading');
@@ -48,6 +50,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="calendars" />
           <Stack.Screen name="data" />
+          <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'fullScreenModal', animation: stackAnimation.focus, gestureEnabled: false }} />
           <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />

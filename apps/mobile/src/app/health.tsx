@@ -22,6 +22,8 @@ export default function HealthScreen() {
   const pending = usePendingAdjustments();
   const scenario = useStore(s => s.scenario);
   const demo = useStore(s => s.demo);
+  const consent = useStore(s => s.healthConsent);
+  const connected = consent != null && consent.revokedAt == null;
   const samples = useStore(s => s.samples);
   const reports = useStore(s => s.reports);
   const setAdapt = useStore(s => s.setAdaptToHealth);
@@ -62,6 +64,16 @@ export default function HealthScreen() {
       </Card>
 
       <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '700' }}>Health Connect</T>
+            <T v="caption" c={paper.color.textSecondary}>{connected ? 'Connected · sleep, HRV, resting heart rate, steps' : 'Not connected · optional'}</T>
+          </View>
+          <Button compact kind="secondary" label={connected ? 'Manage' : 'Connect'} onPress={() => router.push('/health-connect')} />
+        </View>
+      </Card>
+
+      <Card>
         <Toggle label="Adapt to health signals" hint="Off: only your calendar and how you feel count." value={input.settings.adaptToHealth} onChange={setAdapt} />
       </Card>
 
@@ -87,7 +99,7 @@ export default function HealthScreen() {
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Caps>Your baselines</Caps>
-          <Tag label={!demo || scenario === 'no_wearable' ? 'No wearable' : 'Demo data'} />
+          <Tag label={demo ? (scenario === 'no_wearable' ? 'No wearable' : 'Demo data') : connected ? 'Health Connect' : 'Not connected'} />
         </View>
         {METRICS.map(m => {
           const days = Math.min(baseline.days[m.key] ?? 0, MIN_BASELINE_DAYS);
@@ -101,7 +113,7 @@ export default function HealthScreen() {
             </View>
           );
         })}
-        <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. {demo ? 'Demo data: all values are made up.' : 'No health source is connected yet, so your check-in and calendar set your capacity.'}</Note>
+        <Note>Signals count only against your own baseline, after {MIN_BASELINE_DAYS} days. Missing data is neutral, never poor. {demo ? 'Demo data: all values are made up.' : connected ? 'Readings come from Health Connect and stay on this phone.' : 'No health source is connected, so your check-in and calendar set your capacity.'}</Note>
       </Card>
     </Screen>
   );

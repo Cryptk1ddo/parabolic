@@ -22,6 +22,12 @@
       "package": "studio.dfrnt.parabolic",
       "blockedPermissions": [
         "android.permission.WRITE_CALENDAR"
+      ],
+      "permissions": [
+        "android.permission.health.READ_HEART_RATE_VARIABILITY",
+        "android.permission.health.READ_RESTING_HEART_RATE",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_STEPS"
       ]
     },
     "web": {
@@ -50,6 +56,15 @@
         {
           "calendarPermission": "Parabolic reads your events to find free time and plan around them. It never adds, changes or deletes events.",
           "remindersPermission": false
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

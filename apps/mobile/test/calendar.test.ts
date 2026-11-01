@@ -94,3 +94,19 @@ describe('read-only calendar', () => {
     expect(app.expo.android.blockedPermissions).toContain('android.permission.WRITE_CALENDAR');
   });
 });
+
+describe('read-only health', () => {
+  const files = (dir: string): string[] => readdirSync(dir).flatMap(f => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.(ts|tsx)$/.test(p) ? [p] : [];
+  });
+
+  it('never writes to or deletes from Health Connect', () => {
+    const src = files(join(__dirname, '../src'));
+    const writes = /\b(insertRecords|deleteRecordsByUuids|deleteRecordsByTimeRange)\b/;
+    expect(src.filter(f => writes.test(readFileSync(f, 'utf8')))).toEqual([]);
+    const app = JSON.parse(readFileSync(join(__dirname, '../app.json'), 'utf8'));
+    const perms: string[] = app.expo.android.permissions ?? [];
+    expect(perms.filter(p => p.includes('.health.') && !p.includes('.health.READ_'))).toEqual([]);
+  });
+});

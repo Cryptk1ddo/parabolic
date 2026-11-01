@@ -97,7 +97,7 @@ export function InsightsPage({ pos }: { pos: SharedValue<number> }) {
       <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
         <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCyan} w={2.4} />
       </Press>
-      <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : 'No health source is connected yet.'}</Note>
+      <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : samples.length ? 'Readings come from Health Connect.' : 'No health readings yet. Connect Health Connect in Profile → Health.'}</Note>
     </Screen>
   );
 }
