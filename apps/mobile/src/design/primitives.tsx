@@ -126,7 +126,8 @@ export function Segmented<V extends string>({ value, options, onChange, label, s
       {options.map(o => {
         const on = o.value === value;
         return (
-          <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic.tick(); onChange(o.value); }}
+          // The pill is 44 pt; the slop brings each segment's touch area up to it (AGENTS.md: ≥ 44 pt targets).
+          <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} hitSlop={{ top: small ? 7 : 3, bottom: small ? 7 : 3 }} onPress={() => { haptic.tick(); onChange(o.value); }}
             style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
             <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 13 }, { color: on ? paper.color.bg : paper.color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
           </Press>
@@ -210,7 +211,7 @@ export function LedgerRow({ lane, title, detail, detailColor, faded, laneWidth =
   );
   const name = label ?? `${lane ? `${lane}, ` : ''}${title}${detail ? `. ${detail}` : ''}`;
   if (!onPress) return <View accessible accessibilityLabel={name}>{body}</View>;
-  return <Press to={0.985} accessibilityRole="button" accessibilityLabel={name} onPress={onPress}>{body}</Press>;
+  return <Press to={0.985} accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={{ minHeight: HIT, justifyContent: 'center' }}>{body}</Press>;
 }
 
 /* ---------- Navigation ---------- */

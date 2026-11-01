@@ -364,3 +364,6 @@ Free all-day calendar events (birthdays, public holidays, anything not marked bu
 - Tested: a free all-day event becomes a label and not an event, a busy one the reverse, duplicates collapse, and the store keeps the two lists apart.
 - Needs a physical Android check: a Google Calendar holiday calendar and a birthday showing on the right day.
 
+
+## PAR-067: 44 pt touch targets on segments and tappable rows
+Segmented control segments were 38 pt tall (30 in the small variant) inside a 44 pt pill; they now have hit slop up to 44, with no visual change. Tappable ledger rows (Home's check-in row, Today page rows) have a 44 pt minimum height. Found while checking the new check-in and edit sheets against AGENTS.md.
