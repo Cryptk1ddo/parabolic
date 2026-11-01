@@ -1,0 +1,97 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MINUTE, type FixedEvent } from '@parabolic/shared';
+import type { SqlDriver } from '@parabolic/database';
+import { nodeDriver } from '../../../packages/database/test/node-driver';
+import { attachPersistence, changesBetween, type Persistence } from '../src/state/persistence';
+import { useStore } from '../src/state/store';
+
+const dirs: string[] = [];
+const attached: Persistence[] = [];
+const tempFile = () => { const d = mkdtempSync(join(tmpdir(), 'parabolic-app-')); dirs.push(d); return join(d, 'app.db'); };
+const attach = async (db: SqlDriver) => { const p = await attachPersistence(useStore, db); attached.push(p); return p; };
+
+beforeEach(() => { useStore.getState().reset(); useStore.setState({ onboarded: false, toast: null }); });
+afterEach(() => {
+  while (attached.length) attached.pop()!.stop();
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
+});
+
+/** Closes the app: the store goes back to a fresh launch, and only the file remains. */
+const relaunch = () => { while (attached.length) attached.pop()!.stop(); useStore.getState().reset(); useStore.setState({ onboarded: false, toast: null }); };
+
+describe('persistence', () => {
+  it('keeps tasks, sessions, decisions, check-ins and settings after a relaunch', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const s = useStore.getState();
+    const task = s.tasks.find(t => t.status === 'todo')!;
+    s.complete(task.id);
+    s.saveCheckIn({ energy: 30, fatigue: 70, notes: 'short night' });
+    s.setWorkday(9 * 60, 17 * 60);
+    s.completeOnboarding({ areas: ['Home'], firstTask: 'Water the plants' });
+    s.finishSession({ id: 'kept', taskId: task.id, startedAt: s.now - 30 * MINUTE, endedAt: s.now, plannedMin: 30, activeMin: 28, interruptions: 0, outcome: 'done' });
+    await p.flush();
+    const before = useStore.getState();
+
+    relaunch();
+    expect(useStore.getState().onboarded).toBe(false);
+    await attach(nodeDriver(file));
+    const after = useStore.getState();
+    expect(after.onboarded).toBe(true);
+    expect(after.tasks.find(t => t.id === task.id)?.status).toBe('done');
+    expect(after.tasks.some(t => t.title === 'Water the plants')).toBe(true);
+    expect(after.sessions.map(x => x.id)).toContain('kept');
+    expect(after.reports.at(-1)).toMatchObject({ energy: 30, fatigue: 70, notes: 'short night' });
+    expect(after.settings.workdayStart).toBe(9 * 60);
+    expect(after.projects).toEqual(before.projects);
+    expect(after.bias).toEqual(before.bias);
+    expect([...after.tasks].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...before.tasks].sort((a, b) => a.id.localeCompare(b.id)));
+  });
+
+  it('keeps the person’s own time blocks but reads calendar events fresh', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const now = useStore.getState().now;
+    const block: FixedEvent = { id: 'mine', title: 'Gym', start: now + 60 * MINUTE, end: now + 120 * MINUTE, source: 'parabolic', kind: 'personal' } as FixedEvent;
+    useStore.getState().addEvent(block);
+    await p.flush();
+    const calendar = useStore.getState().events.filter(e => e.source !== 'parabolic').length;
+
+    relaunch();
+    await attach(nodeDriver(file));
+    const events = useStore.getState().events;
+    expect(events.filter(e => e.id === 'mine')).toEqual([block]);
+    expect(events.filter(e => e.source !== 'parabolic')).toHaveLength(calendar);
+  });
+
+  it('undoes a change it could not save, and says so', async () => {
+    const real = nodeDriver();
+    let broken = false;
+    const flaky: SqlDriver = {
+      ...real,
+      run: (sql, params) => (broken ? Promise.reject(new Error('disk full')) : real.run(sql, params)),
+      transaction: work => real.transaction(() => work(flaky)),
+    };
+    const p = await attach(flaky);
+    const id = useStore.getState().tasks.find(t => t.status === 'todo')!.id;
+
+    broken = true;
+    useStore.getState().complete(id);
+    expect(useStore.getState().tasks.find(t => t.id === id)?.status).toBe('done');
+    await p.flush();
+    broken = false;
+    expect(useStore.getState().tasks.find(t => t.id === id)?.status).toBe('todo');
+    expect(useStore.getState().toast?.message).toMatch(/undone/);
+  });
+
+  it('writes nothing for state that is not kept', () => {
+    const s = useStore.getState();
+    const next = { ...s, now: s.now + MINUTE, skipped: ['x'], toast: { id: 1, message: 'hi' }, samples: [] };
+    const c = changesBetween(s, next);
+    expect(Object.values(c.docs).every(d => !d!.upserts.length && !d!.removes.length)).toBe(true);
+    expect(c.meta).toEqual({});
+  });
+});

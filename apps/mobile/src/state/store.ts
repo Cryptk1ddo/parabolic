@@ -1,15 +1,13 @@
 /**
- * App state. In-memory for Sprint 0; PAR-004 moves tasks, sessions and
- * recommendations into the encrypted SQLite repositories behind the same actions.
- *
- * Every mutation goes through an action here, so persistence and sync can be
- * added in one place later.
+ * App state. Every mutation goes through an action here; `persistence.ts` watches the store and writes each change
+ * to the encrypted database, so actions stay synchronous and persistence lives in one place.
  */
 import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { buildOnboarding } from './onboarding';
+import type { Kept } from './persistence';
 import type { TimelineView } from './timeline';
 import {
   MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
@@ -97,10 +95,16 @@ interface Actions {
   clearToast(): void;
   selectDay(day: Instant): void;
   reset(): void;
+  /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
+  hydrate(saved: Partial<Kept>): void;
+  setStorage(storage: Storage): void;
 }
 
-/** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. In memory until PAR-009. */
-export type AppStore = Data & Actions & { onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
+/** `loading` until the database has opened; `encrypted` once changes are saved; `memory` when it could not open and nothing is kept. */
+export type Storage = 'loading' | 'encrypted' | 'memory';
+
+/** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
+export type AppStore = Data & Actions & { storage: Storage; onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
   const ref = Date.now();
@@ -133,6 +137,7 @@ let toastSeq = 0;
 
 export const useStore = create<AppStore>()((set, get) => ({
   ...initial(),
+  storage: 'loading',
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
@@ -319,5 +324,24 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   reset() {
     set(initial('typical', undefined, get().clockMode));
+  },
+
+  hydrate(saved) {
+    const s = get();
+    const scenario = saved.scenario ?? s.scenario;
+    const adapt = saved.settings?.adaptToHealth ?? s.settings.adaptToHealth;
+    const fresh = initial(scenario, adapt, s.clockMode);
+    set({
+      ...saved,
+      scenario,
+      // The zone follows the phone, so day boundaries match `day0` after travel.
+      settings: { ...(saved.settings ?? s.settings), timeZone: s.settings.timeZone },
+      samples: fresh.samples,
+      events: [...s.events.filter(e => e.source !== 'parabolic'), ...(saved.events ?? [])],
+      skipped: [],
+    });
+  },
+  setStorage(storage) {
+    set({ storage });
   },
 }));

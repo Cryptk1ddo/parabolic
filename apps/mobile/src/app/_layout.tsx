@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
+import { View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/components/toast';
@@ -7,6 +10,11 @@ import { paper } from '@/design/paper-tokens';
 import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
 import { useDeviceClock } from '@/state/clock';
+import { useStore } from '@/state/store';
+import { useStorage } from '@/storage/use-storage';
+
+// Held until saved data has loaded (see useStorage).
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const theme = {
   ...DarkTheme,
@@ -14,8 +22,12 @@ const theme = {
 };
 
 export default function RootLayout() {
+  useStorage();
   useDeviceClock();
   useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
+  const loading = useStore(s => s.storage === 'loading');
+  useEffect(() => { if (!loading) void SplashScreen.hideAsync().catch(() => undefined); }, [loading]);
+  if (loading) return <View style={{ flex: 1, backgroundColor: paper.color.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: paper.color.bg }}>
       <ThemeProvider value={theme}>
