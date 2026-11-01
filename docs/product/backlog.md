@@ -26,7 +26,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-011 · Expo Calendar provider, read-only (8h).** ✅ code, CI green; on-device check pending. Implements `CalendarProvider`; calendar picker in You; events become `FixedEvent`. Acceptance: grep shows no `createEventAsync`/`updateEventAsync`/`deleteEventAsync` anywhere; denied permission leaves the app fully usable.
 
-**PAR-012 · Natural-language capture (6h).** Port the web prototype's rule parser into `packages/capture` (pure, zone-aware, tested), feeding the existing structured form as an editable preview. Acceptance: 25 table-driven tests incl. "before Friday", "tomorrow for an hour", DST weekend.
+**PAR-012 · Natural-language capture (6h).** ✅ code, CI green; on-device check pending. Port the web prototype's rule parser into `packages/capture` (pure, zone-aware, tested), feeding the existing structured form as an editable preview. Acceptance: 25 table-driven tests incl. "before Friday", "tomorrow for an hour", DST weekend.
 
 **PAR-013 · Task CRUD (8h).** ✅ edit and delete, CI green; recurrence deferred; on-device check pending. Edit, delete (with undo), recurring blocks (daily/weekly, RRULE subset), dependency picker. Acceptance: recurrence expands correctly across the 25 Oct DST change.
 
@@ -315,3 +315,12 @@ Profile → Your data (also linked from Settings and Search).
 - Profile no longer says "Daniel" to everyone: the name is an editable field ("Add your name"), saved with the rest and cleared by Delete everything. The Home and scrolled-header avatars show its first letter, or a person glyph until there is a name.
 - The weather city is saved in the encrypted database, so the forecast and the umbrella line survive a restart. Only the city (its position rounded to about 11 km, as before) is kept.
 - Tested: the name is tidied, survives a relaunch and is removed by Delete everything.
+
+## PAR-012: Natural-language capture as a pure package
+The sentence parser moved to `packages/capture` (pure, zone-aware, imports only `@parabolic/shared`) and now reads three things apart: how long, by when, and when the person means to do it.
+- **By when:** "by/due/before/until" + today, tonight, tomorrow, a weekday, "next Friday" (next week's), "end of the week", "next week" (its Friday), "this weekend" (Sunday), "in 3 days", "12 Nov", "Dec 1st", "the 15th", with an optional time ("by Friday 15:00", "by 3pm"). No time means 18:00 local. A time already past today ("by 8am" at 09:00) means tomorrow; a date already past this year means next year; impossible dates (31 Feb) stay in the title.
+- **When:** "tomorrow", "tonight" (19:00), "on Friday", "next Monday", "in 3 days", "next week", "at 3" (a bare 1 to 7 is afternoon), "tomorrow at 7am", or a weekday or date ending the sentence ("Lunch with Ana Thursday"). A weekday in the middle of a title stays ("Read Monday notes"). Capture offers its times around that day or time, and the read-back sentence says it ("A 15 min phone call, tomorrow at 15:00, due Friday.").
+- **Changed behaviour:** "Call mum tomorrow" used to keep "tomorrow" in the title; it is now when to do it, and the title is "Call mum".
+- **Lengths:** adds "45m" and "an hour and a half".
+- **Tested:** 54 table-driven cases in `packages/capture/test/parse.test.ts`, including "before Friday", "Tomorrow for an hour: tidy the garage", and the 25 October clock change (a Sunday deadline at 18:00 local, "tomorrow at 9am" on the 25-hour day).
+- Needs a physical Android check: typing a sentence and watching the read-back and offered times update as you type.

@@ -3,90 +3,26 @@
  * the person chooses, and only Add changes the plan.
  */
 import {
-  MINUTE, WEEKDAY_SHORT, addDays, atMinuteOfDay, dayDiff, formatDuration, formatHM, startOfDay, toWall,
+  MINUTE, WEEKDAY_SHORT, dayDiff, formatDuration, formatHM, toWall,
   type EngineSettings, type FixedEvent, type Instant, type Task,
 } from '@parabolic/shared';
 import { allBusy, nearestSlots, workdayBounds } from '@parabolic/scheduler';
 
 export const DEFAULT_ESTIMATE_MIN = 30;
-const MIN_TASK_MIN = 5;
-const MAX_TASK_MIN = 8 * 60;
-/** Deadlines land at the end of the working day the person named. */
-const DEADLINE_HOUR = 18;
 
-export interface Parsed {
-  title: string;
-  /** The length written in the text, or null when there is none (the estimate is then a guess). */
-  minutes: number | null;
-  deadline: Instant | null;
-  /** "today", "tomorrow" or the weekday's name. */
-  deadlineLabel: string | null;
-  call: boolean;
-}
-
-const WEEKDAYS: [RegExp, number][] = [
-  [/^mon/, 1], [/^tue/, 2], [/^wed/, 3], [/^thu/, 4], [/^fri/, 5], [/^sat/, 6], [/^sun/, 0],
-];
-const FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-const HM = /(\d+)\s*h(?:ours?|rs?)?\s*(\d{1,2})\s*(?:m(?:in(?:ute)?s?)?)?\b/i;
-const DUR = /(?:\bfor\s+)?(\d+(?:[.,]\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/i;
-const HALF = /\bhalf an? hour\b/i;
-const HOUR1 = /\ban hour\b/i;
-const DEADLINE = /\b(?:by|due|before)\s+(today|tonight|tomorrow|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|end of (?:the )?week)\b/i;
-
-/** Reads a typed sentence: a length ("15 min", "2 hours", "1h30"), a deadline ("by Friday") and what is left as the title. */
-export function parseCapture(text: string, a: { now: Instant; tz: string }): Parsed {
-  let rest = text;
-  let minutes: number | null = null;
-  const cut = (m: RegExpMatchArray) => { rest = rest.slice(0, m.index) + ' ' + rest.slice((m.index ?? 0) + m[0].length); };
-
-  const hm = rest.match(HM);
-  const dur = rest.match(DUR);
-  const half = rest.match(HALF);
-  const one = rest.match(HOUR1);
-  if (hm) { minutes = Number(hm[1]) * 60 + Number(hm[2]); cut(hm); }
-  else if (dur) {
-    const n = Number(dur[1]!.replace(',', '.'));
-    minutes = Math.round(/^h/i.test(dur[2]!) ? n * 60 : n);
-    cut(dur);
-  } else if (half) { minutes = 30; cut(half); }
-  else if (one) { minutes = 60; cut(one); }
-  if (minutes != null && (minutes < MIN_TASK_MIN || minutes > MAX_TASK_MIN)) minutes = null;
-
-  let deadline: Instant | null = null;
-  let deadlineLabel: string | null = null;
-  const dl = rest.match(DEADLINE);
-  if (dl) {
-    const word = dl[1]!.toLowerCase();
-    const today = startOfDay(a.now, a.tz);
-    let day: Instant | null = null;
-    if (word === 'today' || word === 'tonight') { day = today; deadlineLabel = 'today'; }
-    else if (word === 'tomorrow') { day = addDays(today, 1, a.tz); deadlineLabel = 'tomorrow'; }
-    else {
-      const target = word.startsWith('end') ? 5 : WEEKDAYS.find(([re]) => re.test(word))![1];
-      const ahead = (target - toWall(today, a.tz).weekday + 7) % 7;
-      day = addDays(today, ahead, a.tz);
-      deadlineLabel = ahead === 0 ? 'today' : ahead === 1 ? 'tomorrow' : FULL[target]!;
-    }
-    deadline = atMinuteOfDay(day, DEADLINE_HOUR * 60, a.tz);
-    cut(dl);
-  }
-
-  const title = rest.replace(/\s+/g, ' ').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, '');
-  return { title, minutes, deadline, deadlineLabel, call: /^(call|phone|ring)\b/i.test(title) };
-}
+export { parseCapture, type Parsed } from '@parabolic/capture';
 
 export interface ReadBackPart { text: string; strong?: boolean }
 
-/** "A 15 min phone call, no deadline." One sentence saying how the text was read, so a wrong reading is seen before Add. */
-export function readBack(p: { minutes: number | null; deadlineLabel: string | null; call: boolean }, estimateMin = DEFAULT_ESTIMATE_MIN): ReadBackPart[] {
+/** "A 15 min phone call, tomorrow at 15:00, no deadline." One sentence saying how the text was read, so a wrong reading is seen before Add. */
+export function readBack(p: { minutes: number | null; deadlineLabel: string | null; call: boolean; whenLabel?: string | null }, estimateMin = DEFAULT_ESTIMATE_MIN): ReadBackPart[] {
   const len = formatDuration(p.minutes ?? estimateMin);
   const noun = p.call ? 'phone call' : 'task';
   return [
     { text: /^(8|11|18)/.test(len) ? 'An ' : 'A ' },
     { text: len, strong: true },
     { text: p.minutes == null ? ` ${noun} (a guess), ` : ` ${noun}, ` },
+    ...(p.whenLabel ? [{ text: p.whenLabel, strong: true }, { text: ', ' }] : []),
     p.deadlineLabel ? { text: `due ${p.deadlineLabel}`, strong: true } : { text: 'no deadline', strong: true },
     { text: '.' },
   ];

@@ -30,7 +30,8 @@ describe('parseCapture', () => {
   });
 
   it('does not treat a bare day word as a deadline and ignores silly lengths', () => {
-    expect(parse('Call mum tomorrow')).toMatchObject({ title: 'Call mum tomorrow', deadline: null });
+    // A bare day is when to do it, not a deadline (the parser's own tests cover the wording).
+    expect(parse('Call mum tomorrow')).toMatchObject({ title: 'Call mum', deadline: null, whenLabel: 'tomorrow' });
     expect(parse('Do 2 min of nothing for 900 min').minutes).toBeNull();
     expect(parse('Buy milk')).toMatchObject({ title: 'Buy milk', minutes: null, call: false });
   });
@@ -42,6 +43,7 @@ describe('readBack', () => {
     expect(text(readBack({ minutes: null, deadlineLabel: 'Friday', call: false }))).toBe('A 30 min task (a guess), due Friday.');
     expect(text(readBack({ minutes: 8, deadlineLabel: null, call: false }))).toBe('An 8 min task, no deadline.');
     expect(text(readBack({ minutes: 80, deadlineLabel: null, call: false }))).toMatch(/^A 1h 20m task/);
+    expect(text(readBack({ minutes: 15, deadlineLabel: 'Friday', call: true, whenLabel: 'tomorrow at 15:00' }))).toBe('A 15 min phone call, tomorrow at 15:00, due Friday.');
   });
 });
 
@@ -72,5 +74,11 @@ describe('captureOptions', () => {
     expect(r.heading).toBe('No 3h window in the next 2 days');
     expect(r.options).toHaveLength(1);
     expect(r.options[0]!.title.startsWith('Tomorrow')).toBe(false);
+  });
+
+  it('offers times on the day the sentence names', () => {
+    const p = parse('Water the plants on Friday');
+    const r = opts({ minutes: 15, near: p.when! + settings.workdayStart * 60_000 });
+    expect(r.options[0]!.title).toMatch(/^Fri 08:00, 15 min$/);
   });
 });

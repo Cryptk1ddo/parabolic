@@ -34,7 +34,7 @@ export default function Capture() {
   const toast = useStore(s => s.showToast);
   const input = useEngineInput();
   const { title: titleParam, at } = useLocalSearchParams<{ title?: string; at?: string }>();
-  const near = at != null && Number.isFinite(Number(at)) ? Number(at) : undefined;
+  const tapped = at != null && Number.isFinite(Number(at)) ? Number(at) : undefined;
   const tz = input.settings.timeZone;
 
   const [text, setText] = useState(titleParam ?? '');
@@ -44,6 +44,8 @@ export default function Capture() {
   const [over, setOver] = useState<{ minutes?: number; demand?: Demand; projectId?: string; deadline?: DeadlineKey }>({});
 
   const parsed = useMemo(() => parseCapture(text, { now: input.now, tz }), [text, input.now, tz]);
+  // A time tapped on the Timeline wins; else the day or time written in the sentence; else now.
+  const near = tapped ?? (parsed.when == null ? undefined : parsed.whenHasTime ? parsed.when : atMinuteOfDay(parsed.when, input.settings.workdayStart, tz));
   const minutes = over.minutes ?? parsed.minutes ?? DEFAULT_ESTIMATE_MIN;
   const deadline = useMemo(() => {
     if (over.deadline == null) return { at: parsed.deadline, label: parsed.deadlineLabel };
@@ -105,7 +107,7 @@ export default function Capture() {
         ) : (
           <>
             <Text style={styles.readBack} accessibilityLiveRegion="polite">
-              {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
+              {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call, whenLabel: tapped == null ? parsed.whenLabel : null }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
             </Text>
             <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, deadline and project'} accessibilityState={{ expanded: editing }}
               onPress={() => { haptic.tick(); setEditing(e => !e); }} style={styles.editBtn}>
