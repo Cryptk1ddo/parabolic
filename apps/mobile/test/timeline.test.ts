@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
+import { allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -138,5 +138,19 @@ describe('freeSpot', () => {
   it('returns null when every gap is too small or the band is covered', () => {
     expect(freeSpot([item(17, 20)], T(17), T(20), 30)).toBeNull();
     expect(freeSpot([item(17, 19)], T(17), T(19, 20), 30)).toBeNull();
+  });
+});
+
+describe('all-day events on the Day view', () => {
+  it('sit above the grid instead of filling it', () => {
+    const tz = ROME;
+    const d0 = fromWall(2026, 11, 2, 0, 0, tz);
+    const d1 = fromWall(2026, 11, 3, 0, 0, tz);
+    const ooo = { id: 'ooo', title: 'Out of office', start: d0, end: fromWall(2026, 11, 4, 0, 0, tz), source: 'device_calendar' as const, kind: 'other' as const, allDay: true };
+    const standup = { id: 's', title: 'Standup', start: d0 + 9 * 3600_000, end: d0 + 9.25 * 3600_000, source: 'device_calendar' as const, kind: 'meeting' as const };
+    expect(allDayOn([ooo, standup], d0, d1).map(e => e.id)).toEqual(['ooo']);
+    expect(allDayOn([ooo], d1, fromWall(2026, 11, 4, 0, 0, tz))).toHaveLength(1);
+    const items = buildDayItems({ plan: null, tasks: [], events: [ooo, standup], sessions: [], now: d0, d0, d1 });
+    expect(items.map(i => i.title)).toEqual(['Standup']);
   });
 });

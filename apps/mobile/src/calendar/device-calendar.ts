@@ -8,6 +8,7 @@ import {
   EntityTypes, getCalendarPermissionsAsync, getCalendarsAsync, getEventsAsync, requestCalendarPermissionsAsync, type PermissionResponse,
 } from 'expo-calendar/legacy';
 import type { CalendarInfo, CalendarProvider, PermissionState } from '@parabolic/shared';
+import { useStore } from '@/state/store';
 import { toFixedEvents } from './map';
 
 function state(p: PermissionResponse): PermissionState {
@@ -16,7 +17,8 @@ function state(p: PermissionResponse): PermissionState {
   return 'not_determined';
 }
 
-export const deviceCalendar: CalendarProvider = {
+/** `tz` gives the zone all-day events are placed in (the person's settings). */
+export const createDeviceCalendar = (tz: () => string): CalendarProvider => ({
   id: 'device_calendar',
   async permission() {
     if (Platform.OS === 'web') return 'restricted';
@@ -37,7 +39,10 @@ export const deviceCalendar: CalendarProvider = {
     if (!calendarIds.length) return [];
     const raw = await getEventsAsync(calendarIds, new Date(range.start), new Date(range.end));
     return toFixedEvents(raw.map(e => ({
-      id: e.id, calendarId: e.calendarId, title: e.title, startDate: e.startDate, endDate: e.endDate, allDay: e.allDay, status: e.status, location: e.location,
-    })));
+      id: e.id, calendarId: e.calendarId, title: e.title, startDate: e.startDate, endDate: e.endDate, allDay: e.allDay, status: e.status,
+      availability: e.availability, location: e.location,
+    })), tz());
   },
-};
+});
+
+export const deviceCalendar = createDeviceCalendar(() => useStore.getState().settings.timeZone);

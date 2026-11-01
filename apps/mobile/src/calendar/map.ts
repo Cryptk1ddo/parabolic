@@ -2,7 +2,7 @@
  * Device calendar events as `FixedEvent`s. Pure. Parabolic only reads the calendar: these events are protected time
  * the planner works around, never something it moves (AGENTS.md rule 3).
  */
-import { addDays, startOfDay, type EventKind, type FixedEvent, type Instant } from '@parabolic/shared';
+import { addDays, fromWall, startOfDay, type EventKind, type FixedEvent, type Instant } from '@parabolic/shared';
 
 /** The fields we read from expo-calendar's event; nothing else is kept. */
 export interface DeviceEvent {
@@ -13,6 +13,8 @@ export interface DeviceEvent {
   endDate: string | Date;
   allDay: boolean;
   status?: string;
+  /** 'busy', 'free', 'tentative'; only a busy all-day event blocks the day. */
+  availability?: string;
   location?: string | null;
 }
 
@@ -33,11 +35,33 @@ export function eventKind(title: string): EventKind {
 }
 
 /**
- * One device event as protected time, or null when it should not block the day: cancelled events, all-day
- * events (birthdays, holidays; the MVP does not show day labels yet), and events with no real length.
+ * The local days an all-day event covers. Android stores all-day events at UTC midnight, so the calendar date is read
+ * from the UTC fields and placed at local midnight in `tz`; the end is exclusive (the next day's midnight).
  */
-export function toFixedEvent(e: DeviceEvent): FixedEvent | null {
-  if (e.allDay || e.status?.toUpperCase() === 'CANCELED' || e.status?.toUpperCase() === 'CANCELLED') return null;
+export function allDaySpan(startDate: string | Date, endDate: string | Date, tz: string): { start: Instant; end: Instant } | null {
+  const s = new Date(startDate), e = new Date(endDate);
+  if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime())) return null;
+  const start = fromWall(s.getUTCFullYear(), s.getUTCMonth() + 1, s.getUTCDate(), 0, 0, tz);
+  const atMidnight = e.getUTCHours() === 0 && e.getUTCMinutes() === 0;
+  let end = fromWall(e.getUTCFullYear(), e.getUTCMonth() + 1, e.getUTCDate(), 0, 0, tz);
+  // An inclusive end (23:59 of the last day) or a zero-length one still covers that last day.
+  if (!atMidnight || end <= start) end = addDays(end, 1, tz);
+  return end > start ? { start, end } : null;
+}
+
+/**
+ * One device event as protected time, or null when it should not block the day: cancelled events, events with no
+ * real length, and all-day events that are not marked busy (birthdays, holidays). A busy all-day event (out of office,
+ * a trip) blocks each local day it covers, so nothing is planned on it.
+ */
+export function toFixedEvent(e: DeviceEvent, tz: string): FixedEvent | null {
+  if (e.status?.toUpperCase() === 'CANCELED' || e.status?.toUpperCase() === 'CANCELLED') return null;
+  if (e.allDay) {
+    if (e.availability?.toLowerCase() !== 'busy') return null;
+    const span = allDaySpan(e.startDate, e.endDate, tz);
+    if (!span) return null;
+    return { id: `cal:${e.id}:${span.start}`, title: e.title.trim() || 'Busy', ...span, source: 'device_calendar', calendarId: e.calendarId, kind: 'other', allDay: true };
+  }
   const start = new Date(e.startDate).getTime();
   const end = new Date(e.endDate).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
@@ -51,11 +75,11 @@ export function toFixedEvent(e: DeviceEvent): FixedEvent | null {
   };
 }
 
-export function toFixedEvents(events: DeviceEvent[]): FixedEvent[] {
+export function toFixedEvents(events: DeviceEvent[], tz: string): FixedEvent[] {
   const seen = new Set<string>();
   const out: FixedEvent[] = [];
   for (const e of events) {
-    const f = toFixedEvent(e);
+    const f = toFixedEvent(e, tz);
     if (f && !seen.has(f.id)) { seen.add(f.id); out.push(f); }
   }
   return out.sort((a, b) => a.start - b.start);

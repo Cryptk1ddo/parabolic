@@ -11,30 +11,49 @@ const ev = (extra: Partial<DeviceEvent> = {}): DeviceEvent => ({ id: 'e1', calen
 
 describe('device events as protected time', () => {
   it('become fixed events from the device calendar', () => {
-    expect(toFixedEvent(ev({ location: 'Room 4' }))).toEqual({
+    expect(toFixedEvent(ev({ location: 'Room 4' }), TZ)).toEqual({
       id: `cal:e1:${at(10).getTime()}`, title: 'Design review', detail: 'Room 4', start: at(10).getTime(), end: at(11).getTime(),
       source: 'device_calendar', calendarId: 'work', kind: 'meeting',
     });
   });
 
   it('read ISO strings as well as dates', () => {
-    expect(toFixedEvent(ev({ startDate: at(10).toISOString(), endDate: at(11).toISOString() }))?.start).toBe(at(10).getTime());
+    expect(toFixedEvent(ev({ startDate: at(10).toISOString(), endDate: at(11).toISOString() }), TZ)?.start).toBe(at(10).getTime());
   });
 
   it('leave out cancelled, all-day and zero-length events', () => {
-    expect(toFixedEvent(ev({ status: 'CANCELED' }))).toBeNull();
-    expect(toFixedEvent(ev({ allDay: true }))).toBeNull();
-    expect(toFixedEvent(ev({ endDate: at(10) }))).toBeNull();
-    expect(toFixedEvent(ev({ startDate: 'not a date' }))).toBeNull();
+    expect(toFixedEvent(ev({ status: 'CANCELED' }), TZ)).toBeNull();
+    expect(toFixedEvent(ev({ allDay: true }), TZ)).toBeNull(); // not marked busy: a birthday or a holiday
+    expect(toFixedEvent(ev({ endDate: at(10) }), TZ)).toBeNull();
+    expect(toFixedEvent(ev({ startDate: 'not a date' }), TZ)).toBeNull();
   });
 
   it('keep each occurrence of a repeating event, once, in order', () => {
-    const list = toFixedEvents([ev({ startDate: at(15), endDate: at(16) }), ev(), ev()]);
+    const list = toFixedEvents([ev({ startDate: at(15), endDate: at(16) }), ev(), ev()], TZ);
     expect(list.map(e => e.start)).toEqual([at(10).getTime(), at(15).getTime()]);
   });
 
+  it('block each local day of a busy all-day event, read from its UTC calendar date', () => {
+    // Android: an all-day event from 2 to 3 November is stored as 2 Nov 00:00 UTC to 4 Nov 00:00 UTC.
+    const ooo = toFixedEvent(ev({ title: 'Out of office', allDay: true, availability: 'busy', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-04T00:00:00.000Z' }), TZ);
+    expect(ooo).toMatchObject({ start: fromWall(2026, 11, 2, 0, 0, TZ), end: fromWall(2026, 11, 4, 0, 0, TZ), allDay: true, kind: 'other' });
+    // In New York the same stored dates still mean 2 and 3 November, not 1 and 2.
+    const ny = toFixedEvent(ev({ allDay: true, availability: 'busy', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-04T00:00:00.000Z' }), 'America/New_York');
+    expect(ny).toMatchObject({ start: fromWall(2026, 11, 2, 0, 0, 'America/New_York'), end: fromWall(2026, 11, 4, 0, 0, 'America/New_York') });
+  });
+
+  it('cover a whole 25-hour day when an all-day event falls on the clock change', () => {
+    const e = toFixedEvent(ev({ allDay: true, availability: 'busy', startDate: '2026-10-25T00:00:00.000Z', endDate: '2026-10-26T00:00:00.000Z' }), TZ)!;
+    expect(e.end - e.start).toBe(25 * 3600_000);
+  });
+
+  it('read an inclusive end as covering its last day', () => {
+    const e = toFixedEvent(ev({ allDay: true, availability: 'busy', startDate: '2026-11-02T00:00:00.000Z', endDate: '2026-11-02T23:59:59.000Z' }), TZ)!;
+    expect(e.end).toBe(fromWall(2026, 11, 3, 0, 0, TZ));
+  });
+
   it('name untitled events "Busy"', () => {
-    expect(toFixedEvent(ev({ title: '  ' }))?.title).toBe('Busy');
+    expect(toFixedEvent(ev({ title: '  ' }), TZ)?.title).toBe('Busy');
   });
 
   it('guess the kind from the title', () => {
@@ -55,7 +74,7 @@ describe('device events as protected time', () => {
 describe('calendar events in the store', () => {
   beforeEach(() => { useStore.getState().reset(); useStore.setState({ demo: false, events: [] }); });
   const own: FixedEvent = { id: 'mine', title: 'Gym', start: 1, end: 2, source: 'parabolic', kind: 'training' };
-  const cal = toFixedEvent(ev())!;
+  const cal = toFixedEvent(ev(), TZ)!;
 
   it('replace the last read and keep blocks made in Parabolic', () => {
     useStore.getState().addEvent(own);

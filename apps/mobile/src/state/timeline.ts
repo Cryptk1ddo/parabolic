@@ -61,6 +61,11 @@ const toneForEvent = (e: FixedEvent): Tone => (e.kind === 'meeting' ? 'high' : e
 const iconFor = (tone: Tone): DayItem['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
 
 /** Everything drawn for one day: planned blocks, fixed events, and finished focus sessions. */
+/** All-day events covering any part of the day, for the line above the Day grid. */
+export function allDayOn(events: FixedEvent[], d0: Instant, d1: Instant): FixedEvent[] {
+  return events.filter(e => e.allDay && e.start < d1 && e.end > d0);
+}
+
 export function buildDayItems(a: {
   plan: PlanBlock[] | null; tasks: Task[]; events: FixedEvent[]; sessions: FocusSession[]; now: Instant; d0: Instant; d1: Instant;
 }): DayItem[] {
@@ -72,6 +77,8 @@ export function buildDayItems(a: {
       if (b.type === 'open' || b.type === 'break') continue;
       if (b.type === 'event') {
         const e = events.find(x => x.id === b.eventId);
+        // An all-day event is a line above the grid (`allDayOn`), not a block that fills it.
+        if (e?.allDay) continue;
         const tone = e ? toneForEvent(e) : 'low';
         out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now, eventId: e?.id, editable: e?.source === 'parabolic' });
       } else {
@@ -81,7 +88,7 @@ export function buildDayItems(a: {
       }
     }
   } else {
-    for (const e of events.filter(x => x.start >= d0 && x.start < d1)) {
+    for (const e of events.filter(x => !x.allDay && x.start >= d0 && x.start < d1)) {
       const tone = toneForEvent(e);
       out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true, eventId: e.id, editable: e.source === 'parabolic' });
     }

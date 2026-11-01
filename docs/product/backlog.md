@@ -331,3 +331,10 @@ Daily, weekday and weekly (one day of the week) tasks. Write it ("Stretch every 
 - **Rules:** `nextOccurrence` and `repeatLabel` in `@parabolic/shared` (with a test on the October clock change), `nextInstance` in `state/repeat.ts`, repeat phrases in `@parabolic/capture`; all pure and tested. A weekly repeat named in the sentence starts on its coming day ("Gym every Monday at 7am" first on Monday at 07:00, or today if it is that day and not yet past). `Task.repeat` is a new optional field; data-model.md is updated.
 - **Not here:** "every 2 weeks", monthly, an end date, skipping one occurrence. Editing the rule changes this occurrence and the ones after it.
 - Needs a physical Android check: complete a repeating task from the feed and see tomorrow's on the Timeline; undo it.
+
+## PAR-064: Busy all-day events block the day
+All-day events used to be left out, so the planner would fill an out-of-office day with work. Now an all-day event marked busy (out of office, a trip) blocks every local day it covers; all-day events marked free or tentative (birthdays, public holidays, most shared calendars) still do not.
+- **Dates:** Android stores all-day events at UTC midnight. The calendar date is read from the UTC fields and placed at local midnight in the person's zone, so the event covers the right days in any zone, and a full 25 hours on the October clock change. An inclusive end (23:59) covers its last day. Tested, including New York.
+- **On the Timeline:** the Day view shows "All day · Out of office" above the grid instead of a block filling it (also in 3 days and Week, which build on the same items). Nothing is planned in that time.
+- **Not here:** showing free all-day events (birthdays, holidays) as labels; iOS all-day dates (HealthKit and iOS are deferred), which may need different date reading.
+- Needs a physical Android check: an out-of-office event in Google Calendar, with nothing planned that day and the line above the grid.
