@@ -4,7 +4,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 
 | Entity | Key fields | Stored where | Synced |
 | --- | --- | --- | --- |
-| `Task` | importance, urgency, estimateMin, baseEstimateMin, demand, kind, deadline, dependsOn, status, scheduledAt, snoozedUntil, skipCount | SQLCipher | yes (ADR 0002) |
+| `Task` | importance, urgency, estimateMin, baseEstimateMin, demand, kind, deadline, dependsOn, status, scheduledAt, snoozedUntil, skipCount, repeat | SQLCipher | yes (ADR 0002) |
 | `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back. Time blocks made in Parabolic (source `parabolic`) are kept in SQLCipher | no |
 | `Project` | name, goal | SQLCipher | yes (ADR 0002) |
 | `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart | SQLCipher | yes |
@@ -24,4 +24,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 - A task with open `dependsOn` is never ranked or planned before its blockers.
 
 ## Not in the MVP
-`substances`, `intervention_events` (ADR 0005), recurrence rules for tasks (Sprint 2), collaborative calendars.
+`substances`, `intervention_events` (ADR 0005), collaborative calendars, recurrence beyond daily, weekdays and one weekday a week (no RRULE).
+
+## Repeating tasks
+`Task.repeat` (`every: 'day' | 'weekday' | 'week'`, with `weekday` for weekly). Completing a repeating task creates the next occurrence as a new task (id `<first id>~<day>`), hidden by `snoozedUntil` until its day, keeping the times of day of its deadline and planned start; a planned start that would overlap protected time is dropped. Undoing the completion restores the previous task list exactly, which removes the new occurrence.

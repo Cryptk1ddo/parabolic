@@ -3,8 +3,8 @@
  * the person chooses, and only Add changes the plan.
  */
 import {
-  MINUTE, WEEKDAY_SHORT, dayDiff, formatDuration, formatHM, toWall,
-  type EngineSettings, type FixedEvent, type Instant, type Task,
+  MINUTE, WEEKDAY_SHORT, dayDiff, formatDuration, formatHM, repeatLabel, toWall,
+  type EngineSettings, type Repeat, type FixedEvent, type Instant, type Task,
 } from '@parabolic/shared';
 import { allBusy, nearestSlots, workdayBounds } from '@parabolic/scheduler';
 
@@ -15,14 +15,17 @@ export { parseCapture, type Parsed } from '@parabolic/capture';
 export interface ReadBackPart { text: string; strong?: boolean }
 
 /** "A 15 min phone call, tomorrow at 15:00, no deadline." One sentence saying how the text was read, so a wrong reading is seen before Add. */
-export function readBack(p: { minutes: number | null; deadlineLabel: string | null; call: boolean; whenLabel?: string | null }, estimateMin = DEFAULT_ESTIMATE_MIN): ReadBackPart[] {
+export function readBack(p: { minutes: number | null; deadlineLabel: string | null; call: boolean; whenLabel?: string | null; repeat?: Repeat | null }, estimateMin = DEFAULT_ESTIMATE_MIN): ReadBackPart[] {
   const len = formatDuration(p.minutes ?? estimateMin);
   const noun = p.call ? 'phone call' : 'task';
+  // "Every Monday, starting today". Left out when it only repeats the weekday ("every Monday, starting Monday").
+  const start = p.whenLabel && p.repeat && p.whenLabel !== repeatLabel(p.repeat).replace(/^every /, '') ? `starting ${p.whenLabel}` : null;
   return [
     { text: /^(8|11|18)/.test(len) ? 'An ' : 'A ' },
     { text: len, strong: true },
     { text: p.minutes == null ? ` ${noun} (a guess), ` : ` ${noun}, ` },
-    ...(p.whenLabel ? [{ text: p.whenLabel, strong: true }, { text: ', ' }] : []),
+    ...(p.repeat ? [{ text: repeatLabel(p.repeat), strong: true }, { text: ', ' }] : []),
+    ...(p.repeat ? (start ? [{ text: start, strong: true }, { text: ', ' }] : []) : p.whenLabel ? [{ text: p.whenLabel, strong: true }, { text: ', ' }] : []),
     p.deadlineLabel ? { text: `due ${p.deadlineLabel}`, strong: true } : { text: 'no deadline', strong: true },
     { text: '.' },
   ];

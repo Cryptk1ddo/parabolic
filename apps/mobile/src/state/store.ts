@@ -7,11 +7,12 @@ import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { buildOnboarding } from './onboarding';
+import { withNextOccurrence } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
 import type { Kept } from './persistence';
 import type { TimelineView } from './timeline';
 import {
-  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, isValidTimeZone, minuteOfDay, startOfDay,
+  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
   type Consent, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
@@ -204,11 +205,11 @@ export const useStore = create<AppStore>()((set, get) => ({
     const t = prev.find(x => x.id === id);
     if (!t) return;
     const now = get().now;
-    set({
-      tasks: prev.map(x => (x.id === id ? { ...x, status: 'done', completedAt: now, scheduledAt: undefined, updatedAt: now } : x)),
-      lastProjectId: t.projectId,
-    });
-    get().showToast(`Completed · ${t.title}`, () => set({ tasks: prev }));
+    const done = prev.map(x => (x.id === id ? { ...x, status: 'done' as const, completedAt: now, scheduledAt: undefined, updatedAt: now } : x));
+    const s = get();
+    set({ tasks: withNextOccurrence(done, t, { at: now, settings: s.settings, events: s.events }), lastProjectId: t.projectId });
+    // Undo restores the list exactly, which also takes back the next occurrence.
+    get().showToast(t.repeat ? `Completed · ${t.title}. It comes back ${repeatLabel(t.repeat)}.` : `Completed · ${t.title}`, () => set({ tasks: prev }));
   },
 
   skip(id) {
@@ -274,7 +275,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     const learned = applySession(s.tasks, session, s.bias, session.endedAt);
     const task = s.tasks.find(t => t.id === session.taskId);
     set({
-      tasks: learned.tasks,
+      tasks: withNextOccurrence(learned.tasks, task, { at: session.endedAt, settings: s.settings, events: s.events }),
       bias: learned.bias,
       sessions: [...s.sessions, session],
       lastProjectId: task?.projectId ?? s.lastProjectId,

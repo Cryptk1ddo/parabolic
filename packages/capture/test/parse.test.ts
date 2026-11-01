@@ -111,3 +111,25 @@ describe('calls', () => {
     expect(parse('Write the call script').call).toBe(false);
   });
 });
+
+describe('repeats', () => {
+  it.each([
+    ['Stretch every day', 'Stretch', { every: 'day' }],
+    ['Check email daily, 15 min', 'Check email', { every: 'day' }],
+    ['Stand-up prep every weekday', 'Stand-up prep', { every: 'weekday' }],
+    ['Weekly review', 'review', { every: 'week', weekday: 2 }],
+    ['Gym every Monday at 7am', 'Gym', { every: 'week', weekday: 1 }],
+    ['Call grandma each Sunday', 'Call grandma', { every: 'week', weekday: 0 }],
+    ['Bins out on Thursdays', 'Bins out', { every: 'week', weekday: 4 }],
+    ['Buy milk', 'Buy milk', null],
+  ])('%s', (text, title, repeat) => {
+    expect(parse(text)).toMatchObject({ title, repeat });
+  });
+
+  it('starts a weekly repeat on its coming day, or today when it is that day', () => {
+    expect(parse('Gym every Monday')).toMatchObject({ when: at(10, 26, 0), whenLabel: 'Monday' });
+    expect(parse('Team lunch every Tuesday')).toMatchObject({ when: at(10, 20, 0), whenLabel: 'today' });
+    expect(parse('Gym every Monday at 7am')).toMatchObject({ when: at(10, 26, 7), whenLabel: 'Monday at 07:00', whenHasTime: true });
+    expect(parse('Plan every Tuesday at 8am')).toMatchObject({ when: at(10, 27, 8) }); // today's 08:00 has passed
+  });
+});

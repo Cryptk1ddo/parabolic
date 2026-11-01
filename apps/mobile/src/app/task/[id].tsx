@@ -4,7 +4,7 @@ import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
-import { dayDiff, formatDeadline, formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
+import { dayDiff, formatDeadline, formatDuration, formatHM, repeatLabel, type Recommendation } from '@parabolic/shared';
 import { blockersOf, proposeMove, rankNow, slotAt, slotsFor } from '@parabolic/scheduler';
 import { ApproveButton } from '@/components/approve-button';
 import { Button, Icon, T } from '@/design/primitives';
@@ -95,6 +95,7 @@ export default function TaskSheet() {
             <Cell label="Estimate" value={`${formatDuration(task.estimateMin)}${task.estimateMin !== task.baseEstimateMin ? ` (was ${task.baseEstimateMin})` : ''}`} />
             <Cell label="Due" value={task.deadline != null ? formatDeadline(task.deadline, input.now, tz) : '—'} />
             <Cell label="Demand" value={{ low: 'Light', medium: 'Moderate', high: 'Deep focus' }[task.demand]} />
+            {task.repeat && <Cell label="Repeats" value={repeatLabel(task.repeat).replace(/^every/, 'Every')} />}
             <Cell label="Status" value={{ todo: 'To do', in_progress: 'In progress', done: 'Done', archived: 'Archived' }[task.status]} />
           </View>
           <View style={styles.row}>

@@ -18,6 +18,12 @@ export interface TaskStep {
   done: boolean;
 }
 
+/** How a task repeats. `week` repeats on `weekday` (0 = Sunday); `weekday` means Monday to Friday. */
+export interface Repeat {
+  every: 'day' | 'weekday' | 'week';
+  weekday?: number;
+}
+
 export interface Task {
   id: Id;
   title: string;
@@ -43,6 +49,8 @@ export interface Task {
   steps: TaskStep[];
   skipCount: number;
   snoozedUntil?: Instant;
+  /** Comes back after it is done: the next occurrence is a new task, hidden until its day. */
+  repeat?: Repeat;
   /** A user-approved start time. Only set through an approved recommendation or a direct user edit. */
   scheduledAt?: Instant;
   /** What the user said remains after a partial session. */

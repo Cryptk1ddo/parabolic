@@ -4,7 +4,7 @@
  * planned time that no longer fits is dropped rather than left overlapping a fixed event.
  */
 import { roundTo5, placementConflicts, type EstimateBias } from '@parabolic/scheduler';
-import type { Demand, FixedEvent, Id, Instant, Task } from '@parabolic/shared';
+import type { Demand, FixedEvent, Id, Instant, Repeat, Task } from '@parabolic/shared';
 
 export const TITLE_MIN = 3;
 export const ESTIMATE_MIN = 5;
@@ -18,12 +18,13 @@ export interface TaskEdit {
   demand: Demand;
   projectId: Id;
   dependsOn: Id[];
+  repeat: Repeat | null;
 }
 
 export function editableFrom(t: Task): TaskEdit {
   return {
     title: t.title, description: t.description ?? '', baseEstimateMin: t.baseEstimateMin, deadline: t.deadline ?? null,
-    demand: t.demand, projectId: t.projectId, dependsOn: [...t.dependsOn],
+    demand: t.demand, projectId: t.projectId, dependsOn: [...t.dependsOn], repeat: t.repeat ?? null,
   };
 }
 
@@ -88,6 +89,7 @@ export function applyEdit(task: Task, e: TaskEdit, a: { bias: EstimateBias; even
     updatedAt: a.now,
   };
   if (description) next.description = description; else delete next.description;
+  if (e.repeat) next.repeat = e.repeat; else delete next.repeat;
   return { task: next, unplanned };
 }
 

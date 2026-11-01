@@ -324,3 +324,10 @@ The sentence parser moved to `packages/capture` (pure, zone-aware, imports only 
 - **Lengths:** adds "45m" and "an hour and a half".
 - **Tested:** 54 table-driven cases in `packages/capture/test/parse.test.ts`, including "before Friday", "Tomorrow for an hour: tidy the garage", and the 25 October clock change (a Sunday deadline at 18:00 local, "tomorrow at 9am" on the 25-hour day).
 - Needs a physical Android check: typing a sentence and watching the read-back and offered times update as you type.
+
+## PAR-063: Repeating tasks
+Daily, weekday and weekly (one day of the week) tasks. Write it ("Stretch every day", "Stand-up prep every weekday", "Gym every Monday at 7am", "Bins out on Thursdays", "Weekly review") or set it in Edit → Repeats (Never, Every day, Weekdays, Every <day>). The task sheet shows "Repeats".
+- **How it repeats:** when one is done (ticked or by a finished focus session), the next is created as a new task, hidden until its day, with the same times of day for its deadline and planned start. A planned start that would overlap a fixed event or another planned task is dropped, so a repeat never lands on protected time. It counts from the day it was meant for, so finishing early never makes two for one day. Undo of the completion takes the next one back as well. Steps are unticked, skips reset, waiting-on cleared.
+- **Rules:** `nextOccurrence` and `repeatLabel` in `@parabolic/shared` (with a test on the October clock change), `nextInstance` in `state/repeat.ts`, repeat phrases in `@parabolic/capture`; all pure and tested. A weekly repeat named in the sentence starts on its coming day ("Gym every Monday at 7am" first on Monday at 07:00, or today if it is that day and not yet past). `Task.repeat` is a new optional field; data-model.md is updated.
+- **Not here:** "every 2 weeks", monthly, an end date, skipping one occurrence. Editing the rule changes this occurrence and the ones after it.
+- Needs a physical Android check: complete a repeating task from the feed and see tomorrow's on the Timeline; undo it.

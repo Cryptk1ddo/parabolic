@@ -44,6 +44,8 @@ describe('readBack', () => {
     expect(text(readBack({ minutes: 8, deadlineLabel: null, call: false }))).toBe('An 8 min task, no deadline.');
     expect(text(readBack({ minutes: 80, deadlineLabel: null, call: false }))).toMatch(/^A 1h 20m task/);
     expect(text(readBack({ minutes: 15, deadlineLabel: 'Friday', call: true, whenLabel: 'tomorrow at 15:00' }))).toBe('A 15 min phone call, tomorrow at 15:00, due Friday.');
+    expect(text(readBack({ minutes: 60, deadlineLabel: null, call: false, whenLabel: 'Monday', repeat: { every: 'week', weekday: 1 } }))).toBe('A 1h task, every Monday, no deadline.');
+    expect(text(readBack({ minutes: 15, deadlineLabel: null, call: false, whenLabel: 'today', repeat: { every: 'day' } }))).toBe('A 15 min task, every day, starting today, no deadline.');
   });
 });
 

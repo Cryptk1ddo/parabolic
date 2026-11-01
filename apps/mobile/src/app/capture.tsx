@@ -74,7 +74,7 @@ export default function Capture() {
       id: `c${now}${Math.round(parsed.title.length * 7919)}`, title: parsed.title, projectId, importance: projectId === 'studio' || projectId === 'parabolic' ? 70 : 60,
       urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
       firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Captured by you; not yet linked to a milestone.', steps: [], skipCount: 0,
-      createdAt: now, updatedAt: now, scheduledAt: slot?.start,
+      createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
     };
     addTask(task);
     haptic.success();
@@ -107,7 +107,7 @@ export default function Capture() {
         ) : (
           <>
             <Text style={styles.readBack} accessibilityLiveRegion="polite">
-              {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call, whenLabel: tapped == null ? parsed.whenLabel : null }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
+              {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call, whenLabel: tapped == null ? parsed.whenLabel : null, repeat: parsed.repeat }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
             </Text>
             <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, deadline and project'} accessibilityState={{ expanded: editing }}
               onPress={() => { haptic.tick(); setEditing(e => !e); }} style={styles.editBtn}>

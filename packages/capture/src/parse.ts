@@ -3,7 +3,7 @@
  * left as the title. Pure and zone-aware: every day is a local day in `tz`, so a deadline on the day the clocks change
  * still lands at 18:00 local. Nothing is placed here; the app offers times and the person chooses.
  */
-import { MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatHM, fromWall, startOfDay, toWall, type Instant } from '@parabolic/shared';
+import { MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatHM, fromWall, startOfDay, toWall, type Instant, type Repeat } from '@parabolic/shared';
 
 export interface ParseContext { now: Instant; tz: string }
 
@@ -19,6 +19,8 @@ export interface Parsed {
   whenLabel: string | null;
   /** True when `when` carries a time of day, not only a day. */
   whenHasTime: boolean;
+  /** "every day", "weekdays", "every Monday", "weekly"; null when it happens once. */
+  repeat: Repeat | null;
   call: boolean;
 }
 
@@ -55,6 +57,8 @@ const WHEN_DAY = new RegExp(`\\b(today|tonight|tomorrow|tmrw|next week|this week
 const WHEN_TIME = new RegExp(`\\bat\\s+(${TIME})(?:\\s+(${DAY}))?(?![\\w:])`, 'i');
 /** A bare weekday or date counts as "when" only as the sentence's last words ("Call mum Friday"), never mid-title. */
 const WHEN_TAIL = new RegExp(`(?:^|\\s)((?:${WD})|\\d{1,2}${ORD} (?:${MON})|(?:${MON}) \\d{1,2}${ORD})\\s*$`, 'i');
+
+const REPEAT = new RegExp(`\\b(?:(?:every|each)\\s+(day|weekday|week|${WD})|(daily)|(weekdays)|(weekly)|on\\s+(${WD})s)\\b`, 'i');
 
 /* ---------- Resolving words to local days and times ---------- */
 
@@ -209,10 +213,25 @@ export function parseCapture(text: string, c: ParseContext): Parsed {
     }
   }
 
+  // Repeats: "every Monday", "daily", "weekdays". A weekly task with no day named repeats on the day it is first done.
+  let repeat: Repeat | null = null;
+  let repeatDay: number | null = null;
+  const rp = rest.match(REPEAT);
+  if (rp) {
+    const word = (rp[1] ?? '').toLowerCase();
+    if (word === 'day' || rp[2]) repeat = { every: 'day' };
+    else if (word === 'weekday' || rp[3]) repeat = { every: 'weekday' };
+    else if (word === 'week' || rp[4]) repeat = { every: 'week' };
+    else { repeatDay = weekdayOf(word || rp[5]!); repeat = { every: 'week', weekday: repeatDay }; }
+    cut(rp);
+  }
+
   // When: "tomorrow", "on Friday at 3pm", "at 15:00", or a weekday or date ending the sentence.
   let when: Instant | null = null;
   let whenLabel: string | null = null;
   let whenHasTime = false;
+  let whenMinuteOfDay: number | null = null;
+  let whenDayGiven = false;
   const take = (daySpec: string | undefined, timeSpec: string | undefined, m: RegExpMatchArray): boolean => {
     const day = daySpec ? resolveDay(daySpec, c, 'when') : null;
     const time = timeSpec ? resolveTime(timeSpec) : null;
@@ -224,6 +243,8 @@ export function parseCapture(text: string, c: ParseContext): Parsed {
     if (!day && minute != null && atMinuteOfDay(base, minute, c.tz) <= c.now) base = addDays(base, 1, c.tz);
     when = minute != null ? atMinuteOfDay(base, minute, c.tz) : base;
     whenHasTime = minute != null;
+    whenMinuteOfDay = minute;
+    whenDayGiven = day != null;
     const label = day?.label ?? dayLabel(dayDiff(c.now, base, c.tz), base, c);
     whenLabel = minute != null ? `${label} at ${formatHM(when, c.tz)}` : label;
     cut(m);
@@ -237,11 +258,23 @@ export function parseCapture(text: string, c: ParseContext): Parsed {
     const tail = rest.match(WHEN_TAIL);
     if (tail) take(tail[1], undefined, tail);
   }
+  if (repeat?.every === 'week' && repeat.weekday == null) {
+    repeat = { every: 'week', weekday: toWall(when ?? c.now, c.tz).weekday };
+  }
+  if (repeatDay != null && !whenDayGiven) {
+    // "Gym every Monday (at 7am)": the first one is on the coming Monday; today if it is Monday and not yet past.
+    const today = startOfDay(c.now, c.tz);
+    let ahead = (repeatDay - toWall(today, c.tz).weekday + 7) % 7;
+    if (ahead === 0 && whenMinuteOfDay != null && atMinuteOfDay(today, whenMinuteOfDay, c.tz) <= c.now) ahead = 7;
+    const day = addDays(today, ahead, c.tz);
+    when = whenMinuteOfDay != null ? atMinuteOfDay(day, whenMinuteOfDay, c.tz) : day;
+    whenLabel = whenMinuteOfDay != null ? `${dayLabel(ahead, day, c)} at ${formatHM(when, c.tz)}` : dayLabel(ahead, day, c);
+  }
 
   const title = rest
     .replace(/\s+/g, ' ')
     .replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, '')
     .replace(/\s+(?:on|at|by|for|due)$/i, '')
     .replace(/[\s,;:\-–]+$/g, '');
-  return { title, minutes, deadline, deadlineLabel, when, whenLabel, whenHasTime, call: /^(call|phone|ring)\b/i.test(title) };
+  return { title, minutes, deadline, deadlineLabel, when, whenLabel, whenHasTime, repeat, call: /^(call|phone|ring)\b/i.test(title) };
 }

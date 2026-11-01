@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { addDays, atMinuteOfDay, formatDeadline, formatDuration, startOfDay, type Demand, type Instant } from '@parabolic/shared';
+import { WEEKDAY_SHORT, addDays, atMinuteOfDay, formatDeadline, formatDuration, startOfDay, toWall, type Demand, type Instant, type Repeat } from '@parabolic/shared';
 import { Sheet } from '@/components/sheet';
 import { Chip, Segmented, Stepper } from '@/design/primitives';
 import { haptic } from '@/design/motion';
@@ -34,6 +34,13 @@ export default function TaskEditSheet() {
     { key: 'tomorrow', label: 'Tomorrow', at: day(1) }, { key: 'week', label: 'In a week', at: day(6) },
   ];
   const custom = edit.deadline != null && !deadlines.some(d => d.at === edit.deadline);
+  // Weekly repeats on the day it is planned or due, else today's weekday.
+  const planned = toWall(task.scheduledAt ?? task.deadline ?? now, tz).weekday;
+  const weekday = edit.repeat?.every === 'week' ? edit.repeat.weekday ?? planned : planned;
+  const repeats: { label: string; value: Repeat | null }[] = [
+    { label: 'Never', value: null }, { label: 'Every day', value: { every: 'day' } }, { label: 'Weekdays', value: { every: 'weekday' } },
+    { label: `Every ${WEEKDAY_SHORT[weekday]}`, value: { every: 'week', weekday } },
+  ];
   const step = (d: -1 | 1) => {
     const m = edit.baseEstimateMin;
     const size = m < 60 || (m === 60 && d < 0) ? 5 : 15;
@@ -68,6 +75,12 @@ export default function TaskEditSheet() {
           {deadlines.map(d => <Chip key={d.key} label={d.label} on={edit.deadline === d.at} onPress={() => change({ deadline: d.at })} />)}
         </View>
       </Field>
+      <Field label="Repeats">
+        <View style={styles.wrap}>
+          {repeats.map(r => <Chip key={r.label} label={r.label} on={sameRepeat(edit.repeat, r.value)} onPress={() => change({ repeat: r.value })} />)}
+        </View>
+        {edit.repeat && <Text style={styles.hint}>When it’s done, the next one appears on its day.</Text>}
+      </Field>
       <Field label="Effort">
         <Segmented label="Effort" value={edit.demand} options={DEMANDS} onChange={demand => change({ demand })} />
       </Field>
@@ -92,6 +105,8 @@ export default function TaskEditSheet() {
     </Sheet>
   );
 }
+
+const sameRepeat = (a: Repeat | null, b: Repeat | null) => (a == null || b == null ? a === b : a.every === b.every && (a.every !== 'week' || a.weekday === b.weekday));
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <View style={{ gap: 8 }}><Text style={styles.label}>{label}</Text>{children}</View>;
