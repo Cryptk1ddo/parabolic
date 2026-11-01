@@ -108,6 +108,8 @@ interface Actions {
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
   hydrate(saved: Partial<Kept>): void;
   setStorage(storage: Storage): void;
+  /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
+  wipe(): void;
   /** The device calendars whose events count as protected time. */
   setCalendarIds(ids: Id[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
@@ -399,6 +401,9 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
   setStorage(storage) {
     set({ storage });
+  },
+  wipe() {
+    set({ ...empty(), calendarIds: null, onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

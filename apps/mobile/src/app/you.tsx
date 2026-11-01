@@ -47,6 +47,8 @@ export default function YouScreen() {
         <Hairline />
         <MenuRow icon="pulse" title="Health intelligence" sub={!demo || scenario === 'no_wearable' ? 'No device · check-in and calendar' : 'Demo data · made-up signals'} href="/health" />
         <Hairline />
+        <MenuRow icon="lock" title="Your data" sub="Export or delete everything" href="/data" />
+        <Hairline />
         <MenuRow icon="sliders" title="Settings" sub="Workday, setup, developer" href="/settings" />
       </Card>
 

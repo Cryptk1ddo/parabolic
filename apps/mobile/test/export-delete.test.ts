@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { fromWall } from '@parabolic/shared';
+import { nodeDriver } from '../../../packages/database/test/node-driver';
+import { DELETE_WORD, EXPORT_FORMAT, buildExport, deleteConfirmed, exportFileName } from '../src/state/export';
+import { attachPersistence, load } from '../src/state/persistence';
+import { useStore } from '../src/state/store';
+
+const TZ = 'Europe/Rome';
+
+describe('export', () => {
+  it('holds everything kept, labelled, without calendar events', () => {
+    useStore.getState().reset();
+    useStore.getState().saveCheckIn({ energy: 70, notes: 'fine' });
+    const s = useStore.getState();
+    const out = buildExport(s, s.now, TZ);
+    expect(out.format).toBe(EXPORT_FORMAT);
+    expect(out.version).toBe(1);
+    expect(out.tasks).toBe(s.tasks);
+    expect(out.checkIns.at(-1)).toMatchObject({ energy: 70, notes: 'fine' });
+    expect(out.projects).toBe(s.projects);
+    expect(out.focusSessions).toBe(s.sessions);
+    expect(out.timeBlocks.every(e => e.source === 'parabolic')).toBe(true);
+    expect(JSON.parse(JSON.stringify(out))).toEqual(out);
+  });
+
+  it('names the file by the local date and time', () => {
+    expect(exportFileName(fromWall(2026, 11, 2, 9, 30, TZ), TZ)).toBe('parabolic-export-2026-11-02-0930.json');
+  });
+});
+
+describe('delete everything', () => {
+  it('needs the word typed', () => {
+    expect(deleteConfirmed('')).toBe(false);
+    expect(deleteConfirmed('del')).toBe(false);
+    expect(deleteConfirmed(` ${DELETE_WORD.toUpperCase()} `)).toBe(true);
+  });
+
+  it('leaves a database and a store that look like a first launch', async () => {
+    useStore.getState().reset();
+    useStore.setState({ demo: false, onboarded: true, calendarIds: ['work'], recentSearches: ['gym'] });
+    const db = nodeDriver();
+    const p = await attachPersistence(useStore, db);
+    useStore.getState().saveCheckIn({ energy: 50 });
+    await p.wipe();
+    p.stop();
+
+    const s = useStore.getState();
+    expect(s.tasks).toEqual([]);
+    expect(s.reports).toEqual([]);
+    expect(s.projects).toEqual([]);
+    expect(s.onboarded).toBe(false);
+    expect(s.calendarIds).toBeNull();
+    expect(s.recentSearches).toEqual([]);
+    expect(s.demo).toBe(false);
+    // The database holds what a first launch saves, and nothing from before.
+    const saved = await load(db);
+    expect(saved).toMatchObject({ tasks: [], reports: [], projects: [], sessions: [], recommendations: [], events: [], onboarded: false });
+    expect(saved).not.toHaveProperty('calendarIds');
+
+    // What is set up after the delete survives the next launch.
+    const again = await attachPersistence(useStore, db);
+    useStore.getState().completeOnboarding({ areas: ['Home'], firstTask: 'Water the plants' });
+    await again.flush();
+    again.stop();
+    expect((await load(db))?.tasks?.map(t => t.title)).toEqual(['Water the plants']);
+  });
+});

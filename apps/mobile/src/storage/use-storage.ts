@@ -3,9 +3,19 @@
  * layout keeps the splash screen up, so a saved state never flashes the first-launch screens.
  */
 import { useEffect } from 'react';
-import { attachPersistence } from '@/state/persistence';
+import { attachPersistence, type Persistence } from '@/state/persistence';
 import { useStore } from '@/state/store';
+import { useWeather } from '@/state/weather';
 import { NotEncryptedError, openEncryptedDatabase } from './encrypted-db';
+
+let active: Persistence | null = null;
+
+/** Deletes everything Parabolic keeps: the database (when open), the store and the weather city. */
+export async function deleteAllData(): Promise<void> {
+  if (active) await active.wipe();
+  else useStore.getState().wipe();
+  await useWeather.getState().setPlace(null);
+}
 
 export function useStorage(): void {
   useEffect(() => {
@@ -15,7 +25,8 @@ export function useStorage(): void {
       .then(db => attachPersistence(useStore, db))
       .then(p => {
         if (cancelled) { p.stop(); return; }
-        stop = p.stop;
+        stop = () => { p.stop(); if (active === p) active = null; };
+        active = p;
         useStore.getState().setStorage('encrypted');
       })
       .catch((e: unknown) => {

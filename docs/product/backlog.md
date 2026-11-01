@@ -36,7 +36,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 **PAR-016 · Insights from stored history (8h).** 7-day focus, planned vs actual, estimate accuracy by kind, time-to-start, suggestion acceptance rate. Acceptance: every chart labels its sample size; no physiological correlations shown.
 
-**PAR-017 · Export and delete (4h).** JSON export via share sheet; delete-everything with typed confirmation. Acceptance: post-delete launch is indistinguishable from first launch.
+**PAR-017 · Export and delete (4h).** ✅ code, CI green; on-device check pending. JSON export via share sheet; delete-everything with typed confirmation. Acceptance: post-delete launch is indistinguishable from first launch.
 
 **PAR-018 · Focus screen in the Paper design (5h).** Restyle `app/focus/[id].tsx` (run, paused, review) to the "5 · Focus loop" frames in the Paper file using `design/paper-tokens.ts`, and end the review with an "Up next" card showing the next ranked task and its `reason`, with "Start next" and "Back to the feed". Out of scope: session data model, review questions (kept: outcome, focus, estimate feel), the card→focus morph (PAR-014), the 3-2-1 start countdown, low-energy variant logic. Acceptance: `npm run ci` green; no hard-coded colours added; every control has role, label and ≥ 44 pt target; the "Up next" card never shows a task without its reason; checked on the Pixel (human step).
 
@@ -290,3 +290,11 @@ The task sheet has Edit and Delete. Edit (`/task-edit`) changes the title, notes
 - **Rules (pure, `state/task-edit.ts`, tested):** the estimate stays derived (the base you set × the learned bias for its kind; an untouched length keeps the learned estimate); "Waiting on" offers only open tasks that would not make a loop at any depth; a planned time that the new length would push into a fixed event or another planned task is dropped, and the toast says so, so nothing ever overlaps protected time; a deleted task is removed from every other task's "waiting on". Its focus sessions stay in the history.
 - **Not here:** recurring tasks (the data model puts recurrence in Sprint 2; it needs its own design for how repeats interact with learning and undo), steps editing, archiving.
 - Needs a physical Android check: the edit sheet with the keyboard up, long titles in the Waiting on chips, and Undo after delete from Home's Today page.
+
+## PAR-017: Export and delete everything
+Profile → Your data (also linked from Settings and Search).
+- **Export:** one JSON file (`parabolic-export-YYYY-MM-DD-HHMM.json`, format `parabolic-export`, version 1) with settings, estimate bias, projects, tasks, focus sessions, check-ins with notes, decisions, own time blocks, chosen calendars and health samples. Calendar events are left out; they belong to the calendar. The file is written to the app cache (earlier exports there are removed first) and handed to the share sheet: Parabolic sends it nowhere, the person chooses. The screen says the file includes check-ins.
+- **Delete everything:** type "delete" to enable the button. It waits for pending writes, empties every table, resets the store to a first launch (not onboarded, no calendars chosen, no searches), clears the weather city, saves that fresh state, and returns to onboarding. The calendar is not touched. Both are off in demo mode.
+- **Tested:** export contents and file name; the typed confirmation; after a delete the store and the database match a first launch, and what is set up afterwards survives the next launch.
+- **Needs human review (AGENTS.md: export and delete flows, new dependencies):** `expo-sharing ~58.0.20` and `expo-file-system ~58.0.10` (SDK-bundled). The `expo-sharing` config plugin, which `expo install` adds, is left out on purpose: it only sets up receiving shares from other apps. The encryption key stays in secure storage after a delete (the emptied database still uses it).
+- Needs a physical Android check: the share sheet (save to Files, send to Drive), the keyboard over the confirm field, and that a cold start after delete shows onboarding.

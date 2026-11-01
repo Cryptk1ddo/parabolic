@@ -47,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="health" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="calendars" />
+          <Stack.Screen name="data" />
           <Stack.Screen name="objectives" />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'fullScreenModal', animation: stackAnimation.focus, gestureEnabled: false }} />
           <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />

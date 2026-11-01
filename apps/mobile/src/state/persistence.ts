@@ -8,7 +8,7 @@
  * done in demo mode. Turning demo mode off reloads the person's own data.
  */
 import type { StoreApi } from 'zustand';
-import { applyChanges, createRepositories, diffById, isEmpty, migrate, type Changes, type SqlDriver } from '@parabolic/database';
+import { applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, type Changes, type SqlDriver } from '@parabolic/database';
 import type { FixedEvent } from '@parabolic/shared';
 import type { AppStore } from './store';
 
@@ -53,13 +53,16 @@ export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
     repos.tasks.list(), repos.sessions.list(), repos.reports.list(), repos.recommendations.list(), repos.projects.list(), repos.events.list(),
   ]);
   const out: Partial<Kept> = { tasks, sessions, reports, recommendations, projects, events };
-  for (const k of META_KEYS) if (k in meta) (out as Record<string, unknown>)[k] = meta[k] ?? undefined;
+  // An empty value (saved as null) is left out, so the store keeps its own default for it.
+  for (const k of META_KEYS) if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];
   return out;
 }
 
 export interface Persistence {
   /** Resolves when every write so far has finished (or failed and been rolled back). */
   flush(): Promise<void>;
+  /** Empties the database and the store, after any pending writes, then saves the fresh first-launch state. */
+  wipe(): Promise<void>;
   stop(): void;
 }
 
@@ -99,6 +102,17 @@ export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver
   });
   return {
     async flush() { for (let last; last !== queue;) { last = queue; await queue; } },
+    wipe() {
+      const done = queue.then(async () => {
+        await clearAll(db);
+        quiet = true;
+        try { store.getState().wipe(); } finally { quiet = false; }
+        // Saved like a first launch, so what the person sets up next is loaded on the next launch.
+        await applyChanges(db, everything(store.getState()));
+      });
+      queue = done.catch(() => undefined);
+      return done;
+    },
     stop: unsubscribe,
   };
 }

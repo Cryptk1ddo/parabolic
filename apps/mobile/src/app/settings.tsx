@@ -92,7 +92,8 @@ export default function SettingsScreen() {
       </Card>
 
       <Button kind="secondary" label="Replay setup" onPress={() => { restart(); router.replace('/onboarding'); }} />
-      <Note>Export and delete-everything arrive with the encrypted database (PAR-008, PAR-017). Parabolic Alpha 0.1.</Note>
+      <Button kind="secondary" label="Export or delete your data" onPress={() => router.push('/data')} />
+      <Note>Parabolic Alpha 0.1. Everything is stored encrypted on this phone.</Note>
     </Screen>
   );
 }
