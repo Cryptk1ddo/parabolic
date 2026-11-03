@@ -111,7 +111,10 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   });
   const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
   // One aurora sits behind all three pages; each page's content fades as it leaves and arrives, so no page edge is ever seen.
-  const fade = (i: number) => ({ opacity: Math.max(0, Math.min(1, 1 - Math.abs(vpos.get() - i))) });
+  const fade = (i: number) => {
+    'worklet';
+    return { opacity: Math.max(0, Math.min(1, 1 - Math.abs(vpos.get() - i))) };
+  };
   const aboveSlot = useAnimatedStyle(() => fade(0));
   const homeSlot = useAnimatedStyle(() => fade(1));
   const belowSlot = useAnimatedStyle(() => fade(2));

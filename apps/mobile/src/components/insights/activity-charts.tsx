@@ -82,7 +82,10 @@ function Segment({ i, t, accepted }: { i: number; t: SharedValue<number>; accept
 export function PlanActualBars({ rows, width }: { rows: EstimateRow[]; width: number }) {
   const t = useDrawClock(rows.length * 160 + 900);
   const top = Math.max(15, Math.ceil(Math.max(...rows.map(r => Math.max(r.plannedMin, r.actualMin))) / 15) * 15);
-  const px = (min: number) => (min / top) * width;
+  const px = (min: number) => {
+    'worklet';
+    return (min / top) * width;
+  };
   const ticks = Array.from({ length: top / 15 + 1 }, (_, i) => i * 15);
   return (
     <View style={{ width }}>
