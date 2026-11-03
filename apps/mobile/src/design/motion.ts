@@ -15,6 +15,8 @@ export const spring = {
   surface: { damping: 30, stiffness: 210, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Shape morphs (FAB → sub-modal): quick, a touch of overshoot, no wobble. */
   morph: { damping: 24, stiffness: 300, mass: 0.85, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** The FAB stretching into its primary action (Paper: "Round 6 / FAB hand-off · motion"): about 4 pt of overshoot, then still. */
+  handoff: { damping: 22, stiffness: 260, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Progress values: rings and bars. */
   gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
 } as const;
@@ -22,6 +24,20 @@ export const spring = {
 /** Horizontal distance (pt) a card must travel to commit a swipe. */
 export const SWIPE_COMMIT = 110;
 export const SWIPE_VELOCITY = 700;
+
+/**
+ * Press-and-hold on the quick-actions button, tuned in the FAB hold lab prototype.
+ * A release before `commitMs` is a tap. After commit, keeping still on the button for `talkAfterMs` starts talking.
+ */
+export const hold = {
+  chargeFromMs: 200,
+  commitMs: 450,
+  talkAfterMs: 580,
+  /** Slide this far left while talking to cancel. */
+  cancelSlidePt: 80,
+  /** Peak opacity of the charge halo and the talking glow. */
+  glow: 0.9,
+} as const;
 
 /** Delay between sub-modals as they leave or return to the FAB. */
 export const MORPH_STAGGER_MS = 45;

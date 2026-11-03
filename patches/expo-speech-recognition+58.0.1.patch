@@ -1,0 +1,18 @@
+diff --git a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
+index 4a0604a..de16b3d 100644
+--- a/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
++++ b/node_modules/expo-speech-recognition/android/src/main/java/expo/modules/speechrecognition/ExpoSpeechService.kt
+@@ -85,9 +85,10 @@ class ExpoSpeechService(
+         }
+     }
+ 
+-    private fun log(message: String) {
+-        Log.d("ExpoSpeechService", message)
+-    }
++    // Parabolic: silenced. These messages include partial and final transcripts, and AGENTS.md rule 7
++    // keeps anything a person says out of logs, logcat included.
++    @Suppress("UNUSED_PARAMETER")
++    private fun log(message: String) {}
+ 
+     private fun createSpeechRecognizer(options: SpeechRecognitionOptions): SpeechRecognizer? {
+         val value =

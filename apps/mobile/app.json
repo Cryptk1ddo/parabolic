@@ -67,6 +67,17 @@
             "minSdkVersion": 26
           }
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Parabolic listens while you hold the plus, so you can add a task by voice. Speech is recognised on this device and the audio is not kept.",
+          "speechRecognitionPermission": "Parabolic turns what you say into a task title on this device. Nothing you say is sent anywhere.",
+          "androidSpeechServicePackages": [
+            "com.google.android.as",
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
       ]
     ],
     "experiments": {

@@ -16,9 +16,11 @@
     "test:watch": "vitest",
     "lint": "npm run lint -w @parabolic/mobile",
     "bundle:check": "npm run bundle:check -w @parabolic/mobile",
-    "ci": "npm run typecheck && npm run lint && npm run test && npm run bundle:check"
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run bundle:check",
+    "postinstall": "patch-package"
   },
   "devDependencies": {
+    "patch-package": "^8.0.1",
     "typescript": "~6.0.3",
     "vitest": "^3.2.4"
   },

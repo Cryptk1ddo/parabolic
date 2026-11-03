@@ -136,7 +136,8 @@ export function MainPager() {
         </GestureDetector>
       )}
       {!landscape && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
-      <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined} />
+      <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined}
+        onDictated={title => router.push({ pathname: '/capture', params: { title } })} />
     </View>
   );
 }
