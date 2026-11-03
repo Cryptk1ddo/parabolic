@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View, useWindowDimensions, type HostInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { router, usePathname } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
 import { HomePage } from './home/home-page';
 import { InsightsPage } from './insights-page';
-import { PAGE } from './pages';
+import { EDGE_ONLY_PAGES, EDGE_WIDTH, PAGE, homeEdge } from './pages';
+import { HEADER_HEIGHT } from './day/timeline-header';
 import { PagerIndicator } from './pager-indicator';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -22,7 +24,8 @@ import { useStore } from '@/state/store';
 /**
  * The two main screens side by side: Home (the brief) and Day (timeline + energy).
  * A horizontal pan pages between them; it fails on vertical movement, so the Home
- * calendar's collapse drag and the Day timeline's scroll keep working.
+ * calendar's collapse drag and the Day timeline's scroll keep working. On the Timeline
+ * a sideways swipe changes the days instead, and only a swipe from the left edge pages back.
  */
 export function MainPager() {
   const { width: W, height: H } = useWindowDimensions();
@@ -38,6 +41,7 @@ export function MainPager() {
   const blurTarget = useRef<HostInstance | null>(null);
   const top = useRanking().ranked[0];
   const path = usePathname();
+  const insets = useSafeAreaInsets();
 
   const goTo = (n: number) => {
     if (vpage !== 1) { vpos.set(withSpring(1, spring.settle)); setVPage(1); }
@@ -49,8 +53,10 @@ export function MainPager() {
   // Landscape is allowed only on the Timeline, and only while nothing is pushed over it. It shows the week.
   useOrientationPolicy(path === '/' && page === PAGE.timeline);
 
-  const pan = usePanGesture({
-    enabled: !landscape,
+  // Pages with their own sideways swipes hand the pager only an edge strip (see EDGE_ONLY_PAGES).
+  const edgeOnly = EDGE_ONLY_PAGES.has(page);
+  const pagerPan = (enabled: boolean): PanGestureConfig => ({
+    enabled,
     activeOffsetX: [-14, 14],
     failOffsetY: [-10, 10],
     onActivate: () => {
@@ -77,6 +83,8 @@ export function MainPager() {
       scheduleOnRN(setPage, n);
     },
   });
+  const pan = usePanGesture(pagerPan(!landscape && !edgeOnly));
+  const edgePan = usePanGesture(pagerPan(!landscape && edgeOnly));
 
   // Search (and anything else) can ask for a page; the pager moves once and clears the request.
   const goRef = useRef(goTo);
@@ -121,6 +129,12 @@ export function MainPager() {
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
+      {!landscape && edgeOnly && (
+        // Starts under the header so the chips and arrows there stay tappable.
+        <GestureDetector gesture={edgePan}>
+          <View style={[styles.edge, { top: insets.top + HEADER_HEIGHT, [homeEdge(page)]: 0 }]} />
+        </GestureDetector>
+      )}
       {!landscape && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
       <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined} />
     </View>
@@ -130,4 +144,5 @@ export function MainPager() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   track: { flex: 1, flexDirection: 'row' },
+  edge: { position: 'absolute', bottom: 0, width: EDGE_WIDTH },
 });

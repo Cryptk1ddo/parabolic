@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
+import { allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -37,6 +37,11 @@ describe('arrows', () => {
     expect(wall(shiftSelected('month', at(1, 31), 1, ROME))).toMatchObject({ month: 2, day: 28 });
   });
 
+  it('move a quarter and keep the day of the month', () => {
+    expect(wall(shiftSelected('quarter', at(10, 20), 1, ROME))).toMatchObject({ year: 2027, month: 1, day: 20, hour: 0 });
+    expect(wall(shiftSelected('quarter', at(5, 31), -1, ROME))).toMatchObject({ month: 2, day: 28 });
+  });
+
   it('cross the DST change by wall-clock days', () => {
     const next = shiftSelected('three', at(10, 24), 1, ROME);
     expect(wall(next)).toMatchObject({ month: 10, day: 27, hour: 0 });
@@ -50,6 +55,14 @@ describe('titles', () => {
     expect(viewTitle('three', tue, ROME)).toEqual({ big: '20–22', small: 'October' });
     expect(viewTitle('week', tue, ROME)).toEqual({ big: '19–25', small: 'October' });
     expect(viewTitle('month', tue, ROME)).toEqual({ big: 'Oct', small: '2026' });
+    expect(viewTitle('quarter', tue, ROME)).toEqual({ big: 'Q4', small: '2026' });
+    expect(viewTitle('quarter', at(1, 1), ROME)).toEqual({ big: 'Q1', small: '2026' });
+  });
+
+  it('give a quarter as the local first days of its three months, across DST', () => {
+    const q = quarterMonths(at(3, 30), ROME); // the spring-forward change is on 29 March
+    expect(q.map(d => [wall(d).month, wall(d).day, wall(d).hour])).toEqual([[1, 1, 0], [2, 1, 0], [3, 1, 0]]);
+    expect(quarterMonths(at(12, 31), ROME).map(d => wall(d).month)).toEqual([10, 11, 12]);
   });
 
   it('name both months when a range crosses a month end', () => {

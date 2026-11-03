@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
 import Animated, { FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture, usePinchGesture } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -18,7 +18,7 @@ import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 import { useDayBudget, useDayPlan, useEngineInput, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
-import { BUSY_RATIO, VIEW_OPTIONS, allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
+import { BUSY_RATIO, VIEW_OPTIONS, allDayOn, quarterMonths, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
@@ -26,7 +26,7 @@ import { PAGE } from '@/components/pages';
 import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
 import { EnergyGutter } from './energy-gutter';
 import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
-import { MonthView, ThreeDayView, WeekView, type DayData } from './timeline-views';
+import { MonthView, QuarterView, ThreeDayView, WeekView, type DayData } from './timeline-views';
 import { ViewMenu } from './view-menu';
 import { WeekLandscape } from './week-landscape';
 
@@ -122,6 +122,7 @@ export function DayPage({ active }: { active: boolean }) {
     scroller.current?.scrollTo({ y: Math.max(0, a.minutes * ppm + headerSpace - a.focalY), animated: false });
   }, [ppm, headerSpace]);
   const pinch = usePinchGesture({
+    enabled: view === 'day',
     onActivate: () => {
       'worklet';
       baseZoom.set(zoomSV.get());
@@ -145,7 +146,11 @@ export function DayPage({ active }: { active: boolean }) {
   // Turned on its side, every view becomes the week (and returns to the chosen view upright).
   const dataView: TimelineView = landscape ? 'week' : view;
   const grid = useMemo(() => (dataView === 'month' ? monthGrid(selected, tz) : null), [dataView, selected, tz]);
-  const rangeDays = useMemo(() => (grid ? grid.weeks.flat().map(c => c.day) : viewDays(dataView, selected, tz)), [grid, dataView, selected, tz]);
+  const rangeDays = useMemo(() => {
+    if (grid) return grid.weeks.flat().map(c => c.day);
+    if (dataView === 'quarter') return quarterMonths(selected, tz).flatMap(m => monthGrid(m, tz).weeks.flat().filter(c => c.inMonth).map(c => c.day));
+    return viewDays(dataView, selected, tz);
+  }, [grid, dataView, selected, tz]);
   const plans = useRangePlans(rangeDays);
   const perDay: DayData[] = useMemo(() => (dataView === 'day' ? [] : rangeDays.map((d, i) => {
     const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
@@ -159,14 +164,16 @@ export function DayPage({ active }: { active: boolean }) {
   const selWall = toWall(selected, tz);
   const viewLabel = dataView === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === dataView)!.label;
   const busyDays = grid ? perDay.filter((d, i) => grid.weeks.flat()[i]!.inMonth && d.ratio >= BUSY_RATIO).length : 0;
-  const summary = dataView === 'month'
-    ? `${busyDays} busy day${busyDays === 1 ? '' : 's'}`
+  const busyInQuarter = dataView === 'quarter' ? perDay.filter(d => d.ratio >= BUSY_RATIO).length : 0;
+  const summary = dataView === 'month' || dataView === 'quarter'
+    ? `${dataView === 'month' ? busyDays : busyInQuarter} busy day${(dataView === 'month' ? busyDays : busyInQuarter) === 1 ? '' : 's'}`
     : `${formatDuration(Math.round(dataView === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
   const hints = useMemo(() => ({
     day: `${WEEKDAY_SHORT[selWall.weekday]} ${selWall.day}`,
     three: `${viewTitle('three', selected, tz).big} ${viewTitle('three', selected, tz).small}`,
     week: `${viewTitle('week', selected, tz).big} ${viewTitle('week', selected, tz).small}`,
     month: `${viewTitle('month', selected, tz).big} ${viewTitle('month', selected, tz).small}`,
+    quarter: `${viewTitle('quarter', selected, tz).big} ${viewTitle('quarter', selected, tz).small}`,
   } satisfies Record<TimelineView, string>), [selected, tz, selWall.weekday, selWall.day]);
   const openDay = (d: Instant) => { selectDay(d); setView('day'); };
 
@@ -211,9 +218,30 @@ export function DayPage({ active }: { active: boolean }) {
     enter.set(0);
     enter.set(withSpring(1, spring.settle));
   }, [selected, dataView, enter, slideDir]);
+  // Swipe sideways to move by the view's own step: a day, three days, a week, a month or a quarter.
+  // The content follows the finger at half speed; past the threshold it lets go and the next range slides in.
+  const swipeX = useSharedValue(0);
+  const step = useCallback((dir: -1 | 1) => { haptic.tick(); selectDay(shiftSelected(view, selected, dir, tz)); }, [view, selected, tz, selectDay]);
+  const swipe = usePanGesture({
+    enabled: !landscape && !dragging && !menuOpen,
+    activeOffsetX: [-14, 14],
+    failOffsetY: [-10, 10],
+    onUpdate: e => {
+      'worklet';
+      swipeX.set(e.translationX * 0.5);
+    },
+    onDeactivate: e => {
+      'worklet';
+      const dir = e.translationX < -SWIPE_DISTANCE || e.velocityX < -SWIPE_VELOCITY ? 1 : e.translationX > SWIPE_DISTANCE || e.velocityX > SWIPE_VELOCITY ? -1 : 0;
+      if (dir === 0) { swipeX.set(withSpring(0, spring.settle)); return; }
+      swipeX.set(0);
+      scheduleOnRN(step, dir);
+    },
+  });
+  const gestures = useSimultaneousGestures(pinch, swipe);
   const swap = useAnimatedStyle(() => ({
     opacity: Math.min(1, 0.35 + 0.65 * enter.get()),
-    transform: [{ translateX: slideDir.get() * 28 * (1 - enter.get()) }, { translateY: slideDir.get() === 0 ? 10 * (1 - enter.get()) : 0 }],
+    transform: [{ translateX: swipeX.get() + slideDir.get() * 28 * (1 - enter.get()) }, { translateY: slideDir.get() === 0 ? 10 * (1 - enter.get()) : 0 }],
   }));
 
   const dayScroll = (
@@ -274,6 +302,7 @@ export function DayPage({ active }: { active: boolean }) {
       {view === 'three' && <ThreeDayView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} onOpenDay={openDay} />}
       {view === 'week' && <WeekView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} budgetMin={budgetMin} onOpenDay={openDay} />}
       {view === 'month' && <MonthView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onSelect={selectDay} onOpenDay={openDay} />}
+      {view === 'quarter' && <QuarterView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onOpenDay={openDay} />}
     </ScrollView>
   );
 
@@ -293,9 +322,11 @@ export function DayPage({ active }: { active: boolean }) {
 
   return (
     <View style={styles.screen}>
-      <Animated.View style={[styles.fill, swap]}>
-        {view === 'day' ? <GestureDetector gesture={pinch}><View style={styles.fill}>{dayScroll}</View></GestureDetector> : views}
-      </Animated.View>
+      <GestureDetector gesture={gestures}>
+        <Animated.View style={[styles.fill, swap]}>
+          {view === 'day' ? dayScroll : views}
+        </Animated.View>
+      </GestureDetector>
 
       <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
         menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
@@ -332,6 +363,10 @@ const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; 
     </View>
   );
 });
+
+/** A sideways swipe changes the range once it travels this far (pt) or is flicked this fast (pt/s). */
+const SWIPE_DISTANCE = 70;
+const SWIPE_VELOCITY = 450;
 
 const SNAP_MIN = 15;
 const AUTO_SCROLL_MAX = 14; // px per 16 ms tick at the very edge

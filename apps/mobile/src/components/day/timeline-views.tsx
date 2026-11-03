@@ -1,13 +1,13 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  MINUTE, WEEKDAY_LETTERS_MON, formatDuration, monthGrid, startOfDay, toWall, type Instant,
+  MINUTE, MONTH_NAMES, WEEKDAY_LETTERS_MON, formatDuration, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
-import type { DayItem } from '@/state/timeline';
+import { BUSY_RATIO, quarterMonths, type DayItem } from '@/state/timeline';
 
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
@@ -173,7 +173,53 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
   );
 });
 
+/** Three months at a glance: each day shaded by how full it is, outlined when it is over capacity. Tap a day to open it. */
+export const QuarterView = memo(function QuarterView({ selected, byDay, tz, now, top, bottom, onOpenDay }: {
+  selected: Instant; byDay: Map<Instant, DayData>; tz: string; now: Instant; top: number; bottom: number; onOpenDay(d: Instant): void;
+}) {
+  const today = startOfDay(now, tz);
+  return (
+    <View style={{ paddingTop: top, paddingBottom: bottom, paddingHorizontal: 20, gap: 18 }}>
+      {quarterMonths(selected, tz).map(m => {
+        const grid = monthGrid(m, tz);
+        const busy = grid.weeks.flat().filter(c => c.inMonth && (byDay.get(c.day)?.ratio ?? 0) >= BUSY_RATIO).length;
+        return (
+          <View key={m}>
+            <View style={styles.between}>
+              <Text style={styles.cardTitle}>{MONTH_NAMES[grid.month - 1]}</Text>
+              <Text style={styles.hint}>{busy} busy day{busy === 1 ? '' : 's'}</Text>
+            </View>
+            <View style={[styles.gridRow, { marginTop: 6 }]}>{WEEKDAY_LETTERS_MON.map((l, i) => <Text key={i} style={styles.gridLetter}>{l}</Text>)}</View>
+            {grid.weeks.map((week, r) => (
+              <View key={r} style={styles.gridRow}>
+                {week.map(c => {
+                  if (!c.inMonth) return <View key={c.day} style={styles.qCell} />;
+                  const d = byDay.get(c.day);
+                  const ratio = d?.ratio ?? 0;
+                  const isToday = c.day === today;
+                  return (
+                    <Press key={c.day} accessibilityRole="button"
+                      accessibilityLabel={`${MONTH_NAMES[grid.month - 1]} ${c.date}${isToday ? ', today' : ''}, ${d?.items.length ?? 0} items${ratio > 1 ? ', over capacity' : ''}. Open this day.`}
+                      onPress={() => { haptic.tick(); onOpenDay(c.day); }}
+                      style={[styles.qCell, d && d.items.length > 0 && styles.qCellSome, ratio >= BUSY_RATIO && styles.qCellBusy, ratio > 1 && styles.cellOver]}>
+                      <Text style={[styles.qText, isToday && { color: paper.color.accentCyan }]}>{c.date}</Text>
+                    </Press>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+});
+
 const styles = StyleSheet.create({
+  qCell: { flex: 1, height: 44, marginHorizontal: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  qCellSome: { backgroundColor: paper.color.surfaceChip },
+  qCellBusy: { backgroundColor: paper.color.surfaceSelected },
+  qText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cols: { flexDirection: 'row', gap: 6 },
   rail: { width: 26 },
   hourRow: { position: 'absolute', left: 0, right: 0, height: 0, width: 400 },

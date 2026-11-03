@@ -3,21 +3,22 @@
  * items and load the views draw. Pure, so the rules are testable and the views stay thin.
  */
 import {
-  MINUTE, MONTH_NAMES, addDays, addMonths, mondayColumn, startOfDay, toWall,
+  MINUTE, MONTH_NAMES, addDays, addMonths, fromWall, mondayColumn, startOfDay, toWall,
   type FixedEvent, type FocusSession, type Instant, type Task,
 } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 
-export type TimelineView = 'day' | 'three' | 'week' | 'month';
+export type TimelineView = 'day' | 'three' | 'week' | 'month' | 'quarter';
 
 export const VIEW_OPTIONS: { value: TimelineView; label: string }[] = [
   { value: 'day', label: 'Today' },
   { value: 'three', label: '3 days' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
+  { value: 'quarter', label: 'Quarter' },
 ];
 
-/** The days a view shows, as local midnights. Month is drawn from `monthGrid`, so it returns just the day. */
+/** The days a view shows, as local midnights. Month and Quarter are drawn from `monthGrid`, so they return just the day. */
 export function viewDays(mode: TimelineView, selected: Instant, tz: string): Instant[] {
   const d = startOfDay(selected, tz);
   if (mode === 'three') return [0, 1, 2].map(i => addDays(d, i, tz));
@@ -28,9 +29,17 @@ export function viewDays(mode: TimelineView, selected: Instant, tz: string): Ins
   return [d];
 }
 
-/** Where the arrows go: one day, three days, a week or a month at a time. */
+/** The calendar quarter holding the day: its three months, each as the local midnight of its first day. */
+export function quarterMonths(selected: Instant, tz: string): Instant[] {
+  const w = toWall(selected, tz);
+  const first = fromWall(w.year, w.month - ((w.month - 1) % 3), 1, 0, 0, tz);
+  return [0, 1, 2].map(i => addMonths(first, i, tz));
+}
+
+/** Where the arrows and swipes go: one day, three days, a week, a month or a quarter at a time. */
 export function shiftSelected(mode: TimelineView, selected: Instant, dir: -1 | 1, tz: string): Instant {
   if (mode === 'month') return addMonths(selected, dir, tz);
+  if (mode === 'quarter') return addMonths(selected, dir * 3, tz);
   const step = mode === 'day' ? 1 : mode === 'three' ? 3 : 7;
   return addDays(startOfDay(selected, tz), dir * step, tz);
 }
@@ -42,6 +51,7 @@ export function viewTitle(mode: TimelineView, selected: Instant, tz: string): { 
   const days = viewDays(mode, selected, tz);
   const first = toWall(days[0]!, tz);
   if (mode === 'month') return { big: MON(first.month).slice(0, 3), small: String(first.year) };
+  if (mode === 'quarter') return { big: `Q${Math.floor((first.month - 1) / 3) + 1}`, small: String(first.year) };
   if (days.length === 1) return { big: String(first.day), small: MON(first.month) };
   const last = toWall(days[days.length - 1]!, tz);
   if (last.month === first.month) return { big: `${first.day}–${last.day}`, small: MON(first.month) };
