@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MINUTE, atMinuteOfDay, minuteOfDay, type Confidence } from '@parabolic/shared';
-import { READINESS_SCENARIOS, buildWorld, type ReadinessExpect, type WorldSpec } from '@parabolic/fixtures';
-import { createCapacityModel, type CapacityModel } from '../src';
+import { RANKING_SCENARIOS, READINESS_SCENARIOS, buildWorld, type RankingExpect, type ReadinessExpect, type WorldSpec } from '@parabolic/fixtures';
+import { createCapacityModel, dailyBudget, planDays, rankNow, type CapacityModel } from '../src';
 
 const modelFor = (spec: WorldSpec): { model: CapacityModel; now: number; tz: string } => {
   const w = buildWorld(spec);
@@ -46,5 +46,44 @@ describe('readiness scenarios', () => {
   for (const s of READINESS_SCENARIOS) {
     if (s.todo) it.todo(`${s.name} (${s.todo})`);
     else it(s.name, () => check(s.world, s.expect));
+  }
+});
+
+function checkRanking(world: WorldSpec, e: RankingExpect) {
+  const w = buildWorld(world);
+  const input = {
+    now: w.now, settings: w.settings, tasks: w.tasks, events: w.events,
+    capacity: createCapacityModel({ samples: w.samples, reports: w.reports, events: w.events, settings: w.settings, asOf: w.now }),
+  };
+  const r = rankNow(input);
+  const ranked = r.ranked.map(x => x.task.id);
+  // Rule 5: no ranked task without its reason, in every scenario.
+  for (const x of r.ranked) expect(x.reason.trim(), `reason for ${x.task.id}`).not.toBe('');
+  if (e.first) expect(ranked[0]).toBe(e.first);
+  for (const [a, b] of e.before ?? []) {
+    expect(ranked).toContain(a);
+    expect(ranked).toContain(b);
+    expect(ranked.indexOf(a), `${a} before ${b}`).toBeLessThan(ranked.indexOf(b));
+  }
+  for (const id of e.notRanked ?? []) expect(ranked).not.toContain(id);
+  for (const id of e.blocked ?? []) expect(r.blocked.map(x => x.task.id)).toContain(id);
+  for (const id of e.deferred ?? []) expect(r.deferred.map(x => x.task.id)).toContain(id);
+  for (const { task, text } of e.reasonIncludes ?? []) expect(r.ranked.find(x => x.task.id === task)?.reason).toContain(text);
+  if (e.capacityConfidence) expect(r.capacity.confidence).toBe(e.capacityConfidence);
+  if (e.plannedToday || e.notPlannedToday) {
+    const planned = (planDays(input, 1, { budgetMin: dailyBudget(r.capacity.readiness) })[0] ?? []).flatMap(b => (b.taskId ? [b.taskId] : []));
+    for (const id of e.plannedToday ?? []) expect(planned).toContain(id);
+    for (const id of e.notPlannedToday ?? []) expect(planned).not.toContain(id);
+  }
+}
+
+describe('ranking scenarios', () => {
+  it('has unique scenario names', () => {
+    const names = RANKING_SCENARIOS.map(s => s.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+  for (const s of RANKING_SCENARIOS) {
+    if (s.todo) it.todo(`${s.name} (${s.todo})`);
+    else it(s.name, () => checkRanking(s.world, s.expect));
   }
 });
