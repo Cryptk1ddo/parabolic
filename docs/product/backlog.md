@@ -367,3 +367,16 @@ Free all-day calendar events (birthdays, public holidays, anything not marked bu
 
 ## PAR-067: 44 pt touch targets on segments and tappable rows
 Segmented control segments were 38 pt tall (30 in the small variant) inside a 44 pt pill; they now have hit slop up to 44, with no visual change. Tappable ledger rows (Home's check-in row, Today page rows) have a 44 pt minimum height. Found while checking the new check-in and edit sheets against AGENTS.md.
+
+## PAR-073: Research register
+Every number in the capacity model now points to a written source. `docs/research/` holds 29 entries in 8 files (HRV, sleep, circadian, illness, light, calibration, heuristics, Ray Peat hypotheses). Each says what it claims, which constants it sets, where it comes from and how Parabolic uses it. Each has a tier: **research** (published findings), **heuristic** (a product choice, labelled as such) or **hypothesis** (untested; may only define a feature that starts at weight 0, and names the mainstream view beside it).
+- The 7 exported constants in `capacity.ts` carry `// research: <id>` tags (comments only; no behaviour change). A test fails when a constant in `capacity.ts`, `src/signals/` or `src/readiness/` has no tag, a tag names a missing entry, or an entry is malformed.
+- **Needs human review:** all 29 entries are `Verified: no`. Their citations were drafted from memory; a person reads each source, corrects it, adds the DOI and sets `Verified: yes` (process in `docs/research/README.md`). The Peat entries still need the specific newsletter or book. Readiness components (spec work item 6) should not merge before their entries are verified.
+- No UI change, so the physical Android check does not apply.
+
+## PAR-074: Scenario suite
+A labelled suite of what "right" means, for readiness and ranking: `npm run scenarios` prints it as a table. Scenarios are small deterministic worlds (nights with HRV and resting HR, a check-in, tasks, events) built by `buildWorld` in `packages/fixtures/src/scenarios/`, with partial expectations (directions, orders, confidence, reasons), never exact numbers.
+- **Readiness, 16 scenarios:** 8 pass on today's model (short night, missing HRV is neutral and less confident, no wearable reads 65, large HRV drop, night-owl peak, the 25 Oct clock change, check-in). 8 are todos naming the work item that will meet them: sleep debt and sleep need (item 6), the HRV noise band (item 6), the strain flag (item 8), device change and outlier rejection (item 4).
+- **Ranking, 12 scenarios:** all pass (deadline today, light work at low capacity, blocked, unblocking, snoozed, done, short opening, deep work on a strong morning, the clock change day, no wearable, approved time kept, long deep task left out of a low day). Every ranked task in every scenario must have a reason (rule 5).
+- No triaged scenarios: everything expected to pass today does. One plan scenario was corrected before it ran: "missing HRV is neutral" now compares against HRV exactly at baseline, since against an above-baseline night it tested the wrong thing.
+- No behaviour or UI change, so the physical Android check does not apply.
