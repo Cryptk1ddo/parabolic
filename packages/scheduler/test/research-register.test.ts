@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadRegister, parseRegister } from './research/register';
+import { readFileSync } from 'node:fs';
+import { REPO_ROOT, TAGGED_SOURCES, findTags, loadRegister, parseRegister } from './research/register';
 
 const entry = (id: string, extra: Record<string, string> = {}, omit: string[] = []) => {
   const fields: Record<string, string> = {
@@ -57,5 +58,41 @@ describe('research register in this repository', () => {
     expect(entries).toHaveLength(29);
     const unverified = entries.filter(e => !e.verified).length;
     console.info(`Research register: ${unverified} of ${entries.length} entries not yet verified by a person.`);
+  });
+});
+
+describe('research tags on constants', () => {
+  it('finds a tag on the same line', () => {
+    expect(findTags('export const A = 1; // research: hrv.swc')).toEqual([{ constant: 'A', line: 1, ids: ['hrv.swc'] }]);
+  });
+
+  it('finds a tag in the JSDoc block above', () => {
+    const src = ['/**', ' * Sleep inertia depth. research: circ.inertia', ' */', 'export const B = 2;'].join('\n');
+    expect(findTags(src)).toEqual([{ constant: 'B', line: 4, ids: ['circ.inertia'] }]);
+  });
+
+  it('reads several ids', () => {
+    expect(findTags('// research: a.b, c.d\nexport const C = 3;')[0]?.ids).toEqual(['a.b', 'c.d']);
+  });
+
+  it('reports an untagged constant', () => {
+    expect(findTags('// research: a.b\n\nexport const D = 4;')).toEqual([{ constant: 'D', line: 3, ids: [] }]);
+  });
+
+  it('ignores lower-case and non-exported constants', () => {
+    expect(findTags('export const helper = 1;\nconst CIRCADIAN = [];')).toEqual([]);
+  });
+
+  it('tags every capacity constant with a known register entry', () => {
+    const known = new Set(loadRegister().entries.map(e => e.id));
+    const problems: string[] = [];
+    expect(TAGGED_SOURCES).toContain('packages/scheduler/src/capacity.ts');
+    for (const file of TAGGED_SOURCES) {
+      for (const t of findTags(readFileSync(REPO_ROOT + file, 'utf8'))) {
+        if (!t.ids.length) problems.push(`${file}:${t.line} ${t.constant} has no research tag`);
+        for (const id of t.ids) if (!known.has(id)) problems.push(`${file}:${t.line} ${t.constant} names unknown entry ${id}`);
+      }
+    }
+    expect(problems).toEqual([]);
   });
 });

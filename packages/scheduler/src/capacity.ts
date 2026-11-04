@@ -62,8 +62,8 @@ export interface CapacityModel {
   at(t: Instant): CapacityEstimate;
 }
 
-export const MIN_BASELINE_DAYS = 5;
-export const NEUTRAL_READINESS = 65;
+export const MIN_BASELINE_DAYS = 5; // research: heur.min_baseline_days
+export const NEUTRAL_READINESS = 65; // research: heur.labels
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -152,7 +152,7 @@ export function signalsForDay(samples: HealthSample[], reports: SubjectiveReport
  * late-afternoon second wind, evening decline. A population-shaped prior, shifted to the
  * user's actual wake time and later replaced by their own completion pattern.
  */
-export const REFERENCE_WAKE_HOUR = 7;
+export const REFERENCE_WAKE_HOUR = 7; // research: heur.reference_wake
 const CIRCADIAN: [number, number][] = [
   [0, 0.4], [6, 0.55], [8, 0.8], [10, 1], [12, 0.95], [14, 0.7], [15, 0.68], [16.5, 0.84], [18, 0.86], [20, 0.72], [22, 0.55], [24, 0.42],
 ];
@@ -196,11 +196,11 @@ export function circadian(hour: number): number {
 }
 
 /** Sleep inertia: grogginess after waking that fades with a ~36-minute time constant (≈95% gone after 110 min). */
-export const INERTIA_DEPTH = 0.3;
-export const INERTIA_TAU_MIN = 36;
-export const INERTIA_END_MIN = 110;
+export const INERTIA_DEPTH = 0.3; // research: circ.inertia
+export const INERTIA_TAU_MIN = 36; // research: circ.inertia
+export const INERTIA_END_MIN = 110; // research: circ.inertia
 /** Multiplier while still asleep (before the recorded wake time). */
-export const ASLEEP_FACTOR = 0.55;
+export const ASLEEP_FACTOR = 0.55; // research: heur.asleep_factor
 
 export function inertiaFactor(minutesSinceWake: number): number {
   if (minutesSinceWake < 0) return ASLEEP_FACTOR;

@@ -65,3 +65,56 @@ export function loadRegister(): { entries: RegisterEntry[]; errors: string[] } {
     .map(name => ({ name, text: readFileSync(REGISTER_DIR + name, 'utf8') }));
   return parseRegister(files);
 }
+
+/* ---------- Tags on constants ---------- */
+
+export interface ConstantTag { constant: string; line: number; ids: string[] }
+
+export const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+
+const tagIds = (text: string): string[] => {
+  const m = /research:\s*([a-z0-9_.]+(?:\s*,\s*[a-z0-9_.]+)*)/.exec(text);
+  return m?.[1] ? m[1].split(',').map(s => s.trim()) : [];
+};
+
+/** Every `export const UPPER_CASE` and the research ids tagged on its line or in the comment block directly above it. */
+export function findTags(source: string): ConstantTag[] {
+  const lines = source.split('\n');
+  const out: ConstantTag[] = [];
+  lines.forEach((text, i) => {
+    const m = /^export const ([A-Z][A-Z0-9_]*)\b/.exec(text);
+    if (!m?.[1]) return;
+    const ids = [...tagIds(text.slice(text.indexOf('//') >= 0 ? text.indexOf('//') : text.length))];
+    // Walk up through a contiguous comment block: `//` lines, or one `/** … */` block.
+    let j = i - 1;
+    const above = lines[j]?.trim() ?? '';
+    if (above.endsWith('*/')) {
+      while (j >= 0) {
+        const l = lines[j] ?? '';
+        ids.push(...tagIds(l));
+        if (l.trim().startsWith('/*')) break;
+        j--;
+      }
+    } else {
+      while (j >= 0 && (lines[j] ?? '').trim().startsWith('//')) { ids.push(...tagIds(lines[j] ?? '')); j--; }
+    }
+    out.push({ constant: m[1], line: i + 1, ids });
+  });
+  return out;
+}
+
+const listTs = (dir: string): string[] => {
+  try {
+    return readdirSync(REPO_ROOT + dir, { withFileTypes: true }).flatMap(d =>
+      d.isDirectory() ? listTs(`${dir}/${d.name}`) : d.name.endsWith('.ts') ? [`${dir}/${d.name}`] : []);
+  } catch {
+    return []; // the folder does not exist yet
+  }
+};
+
+/** Source files whose exported constants must carry research tags (spec section 4.2). */
+export const TAGGED_SOURCES: string[] = [
+  'packages/scheduler/src/capacity.ts',
+  ...listTs('packages/scheduler/src/signals'),
+  ...listTs('packages/scheduler/src/readiness'),
+];
