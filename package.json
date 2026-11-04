@@ -14,6 +14,7 @@
     "typecheck": "tsc -b packages/shared packages/scheduler packages/fixtures packages/database packages/capture && npm run typecheck -w @parabolic/mobile",
     "test": "vitest run",
     "test:watch": "vitest",
+    "scenarios": "vitest run packages/scheduler/test/scenarios.test.ts --reporter=verbose",
     "lint": "npm run lint -w @parabolic/mobile",
     "bundle:check": "npm run bundle:check -w @parabolic/mobile",
     "ci": "npm run typecheck && npm run lint && npm run test && npm run bundle:check"
