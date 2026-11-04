@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MINUTE, atMinuteOfDay, minuteOfDay, type Confidence } from '@parabolic/shared';
-import { RANKING_SCENARIOS, READINESS_SCENARIOS, buildWorld, type RankingExpect, type ReadinessExpect, type WorldSpec } from '@parabolic/fixtures';
+import { RANKING_SCENARIOS, READINESS_SCENARIOS, buildWorld, timeAt, type RankingExpect, type ReadinessExpect, type WorldSpec } from '@parabolic/fixtures';
 import { createCapacityModel, dailyBudget, planDays, rankNow, type CapacityModel } from '../src';
 
 const modelFor = (spec: WorldSpec): { model: CapacityModel; now: number; tz: string } => {
@@ -70,10 +70,12 @@ function checkRanking(world: WorldSpec, e: RankingExpect) {
   for (const id of e.deferred ?? []) expect(r.deferred.map(x => x.task.id)).toContain(id);
   for (const { task, text } of e.reasonIncludes ?? []) expect(r.ranked.find(x => x.task.id === task)?.reason).toContain(text);
   if (e.capacityConfidence) expect(r.capacity.confidence).toBe(e.capacityConfidence);
-  if (e.plannedToday || e.notPlannedToday) {
-    const planned = (planDays(input, 1, { budgetMin: dailyBudget(r.capacity.readiness) })[0] ?? []).flatMap(b => (b.taskId ? [b.taskId] : []));
+  if (e.plannedToday || e.notPlannedToday || e.plannedAt) {
+    const blocks = (planDays(input, 1, { budgetMin: dailyBudget(r.capacity.readiness) })[0] ?? []).filter(b => b.taskId != null);
+    const planned = blocks.map(b => b.taskId);
     for (const id of e.plannedToday ?? []) expect(planned).toContain(id);
     for (const id of e.notPlannedToday ?? []) expect(planned).not.toContain(id);
+    for (const { task, at } of e.plannedAt ?? []) expect(blocks.find(b => b.taskId === task)?.start, `${task} at ${at}`).toBe(timeAt(world, at));
   }
 }
 

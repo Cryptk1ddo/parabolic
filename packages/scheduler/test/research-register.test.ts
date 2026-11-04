@@ -79,6 +79,11 @@ describe('research tags on constants', () => {
     expect(findTags('// research: a.b\n\nexport const D = 4;')).toEqual([{ constant: 'D', line: 3, ids: [] }]);
   });
 
+  it('does not inherit a tag across code ending in a block comment', () => {
+    const src = ['/** Other constant. research: z.z */', 'export const Z = 1;', 'const q = 1; /* tmp */', 'export const A = 2;'].join('\n');
+    expect(findTags(src).find(t => t.constant === 'A')?.ids).toEqual([]);
+  });
+
   it('ignores lower-case and non-exported constants', () => {
     expect(findTags('export const helper = 1;\nconst CIRCADIAN = [];')).toEqual([]);
   });

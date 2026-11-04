@@ -18,6 +18,8 @@ export interface RankingExpect {
   first?: string; before?: [string, string][]; notRanked?: string[]; blocked?: string[]; deferred?: string[];
   reasonIncludes?: { task: string; text: string }[]; capacityConfidence?: Confidence;
   plannedToday?: string[]; notPlannedToday?: string[];
+  /** The task's block in today's plan starts at this time ('HH:MM' on the scenario date). */
+  plannedAt?: { task: string; at: string }[];
 }
 
 export interface RankingScenario { name: string; world: WorldSpec; expect: RankingExpect; todo?: string }

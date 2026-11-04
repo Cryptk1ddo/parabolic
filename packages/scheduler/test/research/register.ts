@@ -88,8 +88,10 @@ export function findTags(source: string): ConstantTag[] {
     // Walk up through a contiguous comment block: `//` lines, or one `/** … */` block.
     let j = i - 1;
     const above = lines[j]?.trim() ?? '';
-    if (above.endsWith('*/')) {
-      while (j >= 0) {
+    const isCommentLine = (l: string) => /^(\/\*|\*)/.test(l.trim());
+    if (above.endsWith('*/') && isCommentLine(above)) {
+      // Only lines that are wholly comment belong to the block; stop at any code line.
+      while (j >= 0 && isCommentLine(lines[j] ?? '')) {
         const l = lines[j] ?? '';
         ids.push(...tagIds(l));
         if (l.trim().startsWith('/*')) break;

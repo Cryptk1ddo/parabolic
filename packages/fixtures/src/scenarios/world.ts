@@ -61,6 +61,9 @@ function relative(s: string, date: string, tz: string): Instant {
   return wallAt(date, Number(m[1] ?? 0), m[2], tz);
 }
 
+/** The instant of 'HH:MM' (or 'D+n HH:MM') in a scenario's date and zone. */
+export const timeAt = (spec: WorldSpec, s: string): Instant => relative(s, spec.date, spec.timeZone ?? DEFAULT_ZONE);
+
 /** Deterministic wobble in [-1, 1], the same shape as the demo data. */
 const wobble = (i: number, salt: number) => Math.sin(i * 12.9898 + salt * 78.233) * 0.5 + Math.sin(i * 4.1414 + salt) * 0.5;
 

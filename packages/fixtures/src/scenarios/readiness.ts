@@ -42,7 +42,8 @@ export const READINESS_SCENARIOS: ReadinessScenario[] = [
     world: day([...base(25), ...nights(3, { ...USUAL, source: 'oura' })]), expect: { kind: 'less_confident_than', other: day(base(28)) }, todo: 'item 4: source selection' },
   { name: 'treats an implausible HRV outlier as missing',
     world: day([...base(27), { ...USUAL, hrv: 240 }]), expect: { kind: 'equal_to', other: day([...base(27), { ...USUAL, hrv: null }]) }, todo: 'item 4: quality gates' },
-  { name: 'measures sleep across the autumn clock change',
+  // Night length across the change in epoch time is pinned by the builder test; this checks day grouping on that date.
+  { name: 'groups nights into the right days on the autumn clock change',
     world: day(base(28), { date: '2026-10-25' }), expect: { kind: 'equal_to', other: day(base(28)) } },
   { name: 'reads a low-energy check-in lower than a high one',
     world: day(base(28), { checkIn: { energy: 30, fatigue: 70 } }), expect: { kind: 'lower_than', other: day(base(28), { checkIn: { energy: 85, fatigue: 15 } }) } },
