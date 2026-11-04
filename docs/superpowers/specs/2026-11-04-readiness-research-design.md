@@ -2,7 +2,7 @@
 
 - Status: Draft for human review
 - Date: 2026-11-04
-- Covers: research register (E), scenario suite (A), signal layer (B), readiness model (C), personal calibration (D)
+- Covers: research register (E), scenario suite (A), signal layer (B), readiness model (C), personal calibration (D), hypothesis features (H)
 - Touches reviewed areas (AGENTS.md): capacity formula constants, `packages/shared/src/types.ts` / `contracts.ts`, Health Connect record types and permissions
 
 ## 1. Goal
@@ -18,12 +18,12 @@ We read summaries from Health Connect (and later HealthKit), not raw sensor stre
 
 ### What "right" means (ground truth)
 
-Readiness is judged by how well it predicts **focus-session outcomes** (primary) and agrees with the **morning check-in** (secondary). The scenario suite (A) encodes expected behaviour before any personal data exists; calibration (D) measures the primary target once it does.
+Readiness is judged by how well it predicts **focus-session outcomes** (primary) and agrees with the **morning check-in** (secondary). The scenario suite (A) encodes expected behaviour before any personal data exists; calibration (D, section 8) measures the primary target once it does.
 
 ### Beta constraints
 
 - Device: Pixel phone with a **Fitbit** as the only wearable. Fitbit's HRV is nightly RMSSD, which matches `hrv_rmssd`. No SDNN handling is needed for the beta.
-- **Open item:** which Fitbit data types actually reach Health Connect. Public sources disagree. The owner checks on the device (Health Connect, then Fitbit's data). Optional metrics in section 5.6 depend on this.
+- Respiratory rate, skin temperature and night-time heart rate are in scope (5.6). Which of them Fitbit actually writes to Health Connect is confirmed on the device; a metric that is absent is simply missing (neutral).
 
 ## 2. Non-goals
 
@@ -31,7 +31,7 @@ Readiness is judged by how well it predicts **focus-session outcomes** (primary)
 - No new prompts or questionnaires. Calibration uses check-ins and sessions that already exist.
 - No neural networks and no cloud processing. Everything is pure TypeScript on the device (rules 1 and 7).
 - No scoring of sleep stages in this design. Stage minutes are stored (5.6) and registered as weak evidence only.
-- No intervention, supplement or dose data (rule 8, ADR 0005).
+- No intervention, supplement or dose data (rule 8, ADR 0005). This excludes the diet, thyroid, progesterone and supplement parts of Ray Peat's work; only his measurable physiological ideas are used (section 7).
 - No streaks, readiness goals or score-chasing UI (rule 9).
 - HealthKit (PAR-021) stays deferred; the signal layer is written so SDNN sources can be added later as their own metric, never converted into RMSSD.
 
@@ -43,7 +43,13 @@ Research priors plus bounded personal calibration. The model starts from publish
 
 ### 4.1 Layout
 
-`docs/research/` with one file per topic: `hrv.md`, `sleep.md`, `circadian.md`, `illness.md`, `calibration.md`, `heuristics.md`.
+`docs/research/` with one file per topic: `hrv.md`, `sleep.md`, `circadian.md`, `illness.md`, `light.md`, `calibration.md`, `heuristics.md`, `peat.md`.
+
+Every entry has one evidence tier:
+
+- `research`: published, peer-reviewed findings (meta-analysis, trial, observational, consensus). May set a constant with a non-zero effect.
+- `heuristic`: a product choice with no strong basis. Labelled as such, never given an invented citation.
+- `hypothesis`: an untested claim. May only define a feature whose prior weight is 0 (section 7). Each hypothesis entry also states the mainstream view of the same question, next to it.
 
 Each entry:
 
@@ -83,7 +89,16 @@ Each entry:
 | `circ.chronotype` | phase from habitual sleep midpoint | Roenneberg, Wirz-Justice & Merrow 2003, J Biol Rhythms 18(1):80–90 |
 | `circ.inertia` | existing INERTIA_* constants | Åkerstedt & Folkard 1997, Chronobiol Int 14(2):115–123; Jewett et al. 1999, J Sleep Res |
 | `illness.rhr` | RHR above band for ≥ 2 days | Radin et al. 2020, Lancet Digit Health 2(2):e85–e93; Mishra et al. 2020, Nat Biomed Eng 4:1208–1220 |
+| `illness.temp_resp` | skin temperature and respiratory rate above band as second strain signal | Mishra et al. 2020; Radin et al. 2020 |
+| `circ.car` | cortisol rise 30–45 min after waking is normal (mainstream view beside `peat.stress_rhythm`) | Pruessner et al. 1997, Life Sci 61:2539–2549; Clow et al. 2010, Neurosci Biobehav Rev 35:97–103 |
+| `light.prc` | morning light advances, evening light delays the clock (mainstream view beside `peat.darkness`) | Khalsa et al. 2003, J Physiol 549:945–952; Gooley et al. 2011, J Clin Endocrinol Metab 96:E463–E472 |
+| `light.solar` | sunrise, sunset, day length from coordinates | NOAA solar calculator equations; Meeus 1998, *Astronomical Algorithms* |
 | `calib.brier` | Brier score for model comparison | Brier 1950, Mon Weather Rev 78:1–3 |
+| `peat.warmth` | hypothesis: higher temperature trend = higher metabolic rate | Peat (newsletters, books); tier `hypothesis` |
+| `peat.pulse` | hypothesis: higher resting pulse trend with warmth = higher metabolic rate | Peat; tier `hypothesis` |
+| `peat.breathing` | hypothesis: slower breathing (CO₂ retention) is protective | Peat; tier `hypothesis` |
+| `peat.stress_rhythm` | hypothesis: stress hormones rise in the early-morning hours when metabolism is low | Peat; tier `hypothesis` |
+| `peat.darkness` | hypothesis: darkness and short days act as stressors | Peat; tier `hypothesis` |
 | `heur.meeting_load` | meetingLoadPenalty constants | heuristic |
 | `heur.labels` | capacity label thresholds, NEUTRAL_READINESS = 65 | heuristic |
 | `heur.points` | point magnitudes per component (6.1) | heuristic within research direction |
@@ -142,13 +157,24 @@ From sleep sessions (start, end, minutes asleep) of the primary source:
 
 - `READ_DAYS` and retention cover 60 days.
 - Sleep stage minutes (deep, REM, light, awake) are kept on the sample as optional fields, not discarded. They are not scored.
-- New optional metrics **only if the Fitbit check shows them**: `respiratory_rate` (breaths/min, nightly) and `skin_temp_delta` (°C from the device's own baseline). Each needs a `HealthMetric`, unit, Health Connect read permission and rationale copy.
+- New metrics, each with a `HealthMetric`, unit, Health Connect read permission and rationale copy:
+  - `respiratory_rate` (breaths/min, nightly);
+  - `skin_temp_delta` (°C from the device's own baseline, nightly). This is wrist skin temperature, not core or oral temperature; the register says so;
+  - `heart_rate` read during sleep sessions only, reduced on the phone to two nightly values: `sleep_hr_min` (lowest 5-minute mean) and `sleep_hr_nadir_at` (when it occurred, as a fraction of the night). The raw series is not stored.
+- All three go through the same source selection, quality gates and baselines (5.1–5.3). Plausibility ranges: 6–30 breaths/min, −3 to +3 °C, 30–120 bpm.
+
+### 5.7 Solar features
+
+Pure functions in `packages/scheduler/src/signals/solar.ts` compute sunrise, sunset and day length for a date from the rounded coordinates the weather feature already keeps (`light.solar`). No network call and no new location permission. Without a stored place they are missing. Derived per day:
+
+- `wakeBeforeSunriseMin`: max(0, sunrise − wake);
+- `photoperiodRank` (0–1): the day's length within the year's range at that latitude.
 
 ## 6. Readiness model (C)
 
 ### 6.1 Day-level readiness
 
-`readiness = NEUTRAL_READINESS + Σ wᵢ · pointsᵢ`, clamped 5–100, with `wᵢ = 1` until calibration (D). Each component returns points and a reason fragment. A missing component returns 0 points and adds to `missing`.
+`readiness = NEUTRAL_READINESS + Σ wᵢ · pointsᵢ`, clamped 5–100, with `wᵢ = 1` until calibration (section 8). Each component returns points and a reason fragment. A missing component returns 0 points and adds to `missing`.
 
 | Component | Points | Cap | Register |
 | --- | --- | --- | --- |
@@ -173,7 +199,9 @@ The magnitudes are priors (`heur.points`). Their direction comes from research; 
 
 ### 6.3 Strain flag
 
-Raised when resting HR is `above` its band on ≥ 2 consecutive days **and** HRV `rolling7` is `below` its band. If present, `respiratory_rate` or `skin_temp_delta` above their bands count as a second signal in place of HRV. The flag:
+Raised when resting HR is `above` its band on ≥ 2 consecutive days **and** HRV `rolling7` is `below` its band. `respiratory_rate` or `skin_temp_delta` above their bands count as a second signal in place of HRV (`illness.temp_resp`).
+
+This is about **short-term jumps** (1–3 days against the 60-day baseline). The slow trend of the same signals over weeks is a separate hypothesis feature (section 7) and never raises or clears the flag. A fever is not read as good metabolism. The flag:
 
 - produces a `Recommendation` proposing a lighter day (lower `dailyBudget`, low-demand tasks first). Nothing changes until it is approved; Undo restores the plan exactly (rule 4);
 - uses plain, non-diagnostic copy: "Your resting heart rate has been higher than usual for two days. Lighter work might suit today.";
@@ -193,27 +221,48 @@ Replaces the `CIRCADIAN` table.
 
 `CapacityModel.at(t)` and `CapacityEstimate` keep their fields. New optional fields: `components` (points and reason per component), `strain: boolean`. Ranking, planning and existing UI are unchanged by C.
 
-## 7. Personal calibration (D)
+## 7. Hypothesis features (H)
 
-### 7.1 Data
+Ideas from Ray Peat's work, made testable on one person. Each feature has prior weight **0**: on day 1 it changes nothing. Only calibration (section 8) can give it weight, and only when it improves the held-out Brier score.
 
-- Primary: each finished focus session gives `y = 1` when `outcome === 'done'` and `estimateFeel !== 'longer'`, else `y = 0`. Features: component points at session start, task demand energy minus capacity.
+| Feature | Definition | Register | Mainstream view beside it |
+| --- | --- | --- | --- |
+| Warmth trend | 28-day mean of `skin_temp_delta` minus the previous 28 days | `peat.warmth` | — (skin temperature is a proxy, noted) |
+| Pulse trend | 28-day mean of resting HR minus the previous 28 days, counted only when the warmth trend has the same sign | `peat.pulse` | `rhr.band`: higher than usual is strain |
+| Breathing trend | 28-day mean of `respiratory_rate` minus the previous 28 days | `peat.breathing` | agrees in direction |
+| Early-morning arousal | awake minutes in the last 2 h of the night, plus 1 if wake is ≥ 45 min before the habitual wake; also `sleep_hr_nadir_at` > 0.66 | `peat.stress_rhythm` | `circ.car` |
+| Dark wake | `wakeBeforeSunriseMin` | `peat.darkness` | `light.prc` |
+| Short days | 1 − `photoperiodRank` | `peat.darkness` | seasonal effects |
+
+Rules:
+
+- A feature's sign is learned, not assumed. The prior is centred on 0 with SD 0.25, so it needs consistent evidence to move.
+- At most two hypothesis features carry weight at once, so the model cannot fit noise across all six.
+- Each is shown in Health while it is being tested: "Testing on you: does waking in darkness affect your focus? Not enough data yet." Once it has weight, the reason fragment names it and its register entry, like any other component.
+- Missing data makes the feature missing, never negative (rule 6).
+- A scenario asserts that with all hypothesis weights at 0, readiness equals the model without them.
+
+## 8. Personal calibration (D)
+
+### 8.1 Data
+
+- Primary: each finished focus session gives `y = 1` when `outcome === 'done'` and `estimateFeel !== 'longer'`, else `y = 0`. Features: component points and hypothesis feature values (section 7) at session start, task demand energy minus capacity.
 - Secondary: each check-in's energy, against the readiness computed without the check-in component.
 
-### 7.2 Model
+### 8.2 Model
 
-- Bayesian linear regression with a Gaussian prior centred on wᵢ = 1 (prior SD 0.35), updated in closed form. Deterministic and pure, in `packages/scheduler/src/calibration.ts`.
+- Bayesian linear regression with a Gaussian prior centred on wᵢ = 1 (prior SD 0.35) for research components and on 0 (prior SD 0.25) for hypothesis features (section 7), updated in closed form. Deterministic and pure, in `packages/scheduler/src/calibration.ts`.
 - No proposal before **20 sessions and 10 check-ins**.
-- Each weight is clamped to 0.5–2.0.
+- Each research weight is clamped to 0.5–2.0; each hypothesis weight to −1.0–1.0.
 - Validation: the most recent 20% of sessions are held out. A new weight set is proposed only if its Brier score on them is lower than the current weights' (`calib.brier`).
 - Proposed at most once per week.
 
-### 7.3 Approval and display
+### 8.3 Approval and display
 
 - A card in Health: "Sleep predicts how your focus sessions go more than average. Count it more?" with **Approve** and **Keep as is**. Approval stores the weights; Undo restores the previous set exactly.
 - Health shows "Tuned to you from 34 sessions" and each component's weight against the research default.
 
-## 8. Scenario suite (A)
+## 9. Scenario suite (A)
 
 - Builders in `packages/fixtures/src/scenarios/`: `world({ now, timeZone, nights, hrv, rhr, checkIns, events, tasks })`, with helpers like `nights(7, { asleep: '7h30', onset: '23:30' })` and `shortNights(3, '5h')`.
 - **Ranking scenarios (about 15)** state partial expectations: `first`, `before`, `notPlaced`, `reasonMentions`. Cases include a short window at low capacity, a deadline today, a blocked task, a dense meeting day, the 25 Oct DST day and a no-wearable day.
@@ -221,14 +270,14 @@ Replaces the `CIRCADIAN` table.
 - Expectations the current model cannot meet are `test.todo` until the work item that meets them.
 - `packages/scheduler/test/scenarios.test.ts` runs in CI. `npm run scenarios` prints a pass table, the score any later tuning must improve.
 
-## 9. Error handling
+## 10. Error handling
 
 - Missing permission, missing metric or no data: the component is missing and neutral; confidence drops; never an error (ADR 0004).
 - Clock or time-zone changes: all day boundaries use `@parabolic/shared` helpers with the settings zone; sleep sessions crossing a DST change are measured in epoch ms, never wall-clock hours.
 - Corrupt or extreme values: rejected by quality gates (5.2), reported as missing.
 - Calibration with degenerate data (all successes, all failures): no proposal.
 
-## 10. Testing
+## 11. Testing
 
 - Unit tests per signal rule and component, including boundaries (exactly at SWC, exactly 5 and 14 baseline days).
 - Property test: for any world, removing or corrupting any health sample never lowers capacity below the value without that metric.
@@ -238,7 +287,7 @@ Replaces the `CIRCADIAN` table.
 - Scenario suite (section 8).
 - On-device check on the Pixel with the Fitbit for every work item. Agents cannot do this step; each PR says so.
 
-## 11. Work order
+## 12. Work order
 
 Each is one `PAR-0xx` issue of about 400 changed lines.
 
@@ -246,17 +295,20 @@ Each is one `PAR-0xx` issue of about 400 changed lines.
 2. Scenario suite and `npm run scenarios` (A)
 3. Signals module with no behaviour change; `capacity.ts` reads from it (B)
 4. Source selection, quality gates, robust baselines, sleep features (B)
-5. Health Connect: 60-day retention, sleep stages, optional respiratory rate and skin temperature (B, native, review)
+5. Health Connect: 60-day retention, sleep stages, respiratory rate, skin temperature, night-time heart rate (B, native, review)
 6. Readiness components and confidence (C)
 7. Two-process intraday shape (C)
 8. Strain flag and its recommendation (C)
-9. Calibration engine (D)
-10. Calibration card and Health display (D)
+9. Solar features and hypothesis features at weight 0 (H)
+10. Calibration engine, including hypothesis weights (D)
+11. Calibration card, "Testing on you" rows and Health display (D, H)
 
 Items 1–3 change nothing the person sees.
 
-## 12. Open items
+## 13. Open items
 
-- Fitbit data types present in Health Connect on the beta device (decides 5.6 and part of 6.3).
+- Which of respiratory rate, skin temperature and heart rate Fitbit writes to Health Connect on the beta device (missing ones stay neutral).
+- Every `peat.*` entry needs its specific source (newsletter or book title and year) filled in at verification.
+- Later option, not in this design: the phone's ambient light sensor (Android only, new dependency, reads only while the app is open).
 - Human verification of every register entry before item 6 merges.
 - Review of `types.ts` / `contracts.ts` changes for new metrics and `CapacityEstimate` fields.
