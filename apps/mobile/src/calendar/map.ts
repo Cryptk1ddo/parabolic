@@ -18,15 +18,26 @@ export interface DeviceEvent {
   location?: string | null;
 }
 
+/** Days of calendar history read: as many as the health window, so the links between sleep and work can use them. */
+export const CALENDAR_DAYS_BACK = 60;
+
 /**
- * A week back (for Insights) and up to the end of next quarter, so the Quarter view sees every event in this one and
+ * 60 days back (for Insights) and up to the end of next quarter, so the Quarter view sees every event in this one and
  * the next. Calendar data is not stored.
  */
 export function readWindow(now: Instant, tz: string): { start: Instant; end: Instant } {
   const today = startOfDay(now, tz);
   const w = toWall(today, tz);
   const quarter = fromWall(w.year, w.month - ((w.month - 1) % 3), 1, 0, 0, tz);
-  return { start: addDays(today, -7, tz), end: addMonths(quarter, 6, tz) };
+  return { start: addDays(today, -CALENDAR_DAYS_BACK, tz), end: addMonths(quarter, 6, tz) };
+}
+
+/**
+ * The first day a connected calendar was read for, or null when none is connected. Days before it are unknown, not empty,
+ * so the links between sleep and work do not count them as "no late meeting".
+ */
+export function calendarKnownFrom(now: Instant, tz: string, connected: boolean): Instant | null {
+  return connected ? readWindow(now, tz).start : null;
 }
 
 const MEETING = /\b(meet(ing)?|call|sync|stand-?up|1:1|one[- ]on[- ]one|interview|review|demo|retro|workshop|catch[- ]?up|zoom|teams|webinar)\b/i;

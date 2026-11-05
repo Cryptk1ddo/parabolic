@@ -17,7 +17,14 @@ export type LinkId = 'slept_7h' | 'asleep_before_usual' | 'meeting_after_18' | '
 export type LinkVerdict = 'looks_real' | 'cant_tell' | 'too_few';
 export interface LinkDay { day: Instant; group: 'with' | 'without'; outcome: number }
 /** `meetings` is mean meeting minutes per day; `tasks_planned` is mean tasks done or scheduled per day; `weekends` is the share of Saturdays and Sundays, 0 to 100. */
-export interface LinkOther { factor: 'meetings' | 'tasks_planned' | 'weekends'; withValue: number; withoutValue: number; differs: boolean }
+export interface LinkOther {
+  factor: 'meetings' | 'tasks_planned' | 'weekends';
+  withValue: number;
+  withoutValue: number;
+  differs: boolean;
+  /** False when the factor cannot be compared: for meetings, no calendar was read for the days (the values are then 0 and `differs` is false). */
+  comparable: boolean;
+}
 export interface LinkResult {
   id: LinkId;
   verdict: LinkVerdict;
@@ -85,7 +92,15 @@ export function welchInterval(a: number[], b: number[]): { difference: number; l
   return { difference, lo: difference - margin, hi: difference + margin };
 }
 
-export interface LinksInput { samples: HealthSample[]; sessions: FocusSession[]; tasks: Task[]; events: FixedEvent[]; now: Instant; timeZone: string }
+export interface LinksInput {
+  samples: HealthSample[]; sessions: FocusSession[]; tasks: Task[]; events: FixedEvent[]; now: Instant; timeZone: string;
+  /**
+   * The start of the earliest day a connected calendar was read for, or null when no calendar is connected. Days before it
+   * are unknown, not empty: a day with no meetings on record is only "no meeting" when the calendar could have shown one.
+   * Parabolic's own events never make a day known.
+   */
+  calendarKnownFrom: Instant | null;
+}
 
 /** One comparison point: a day, or for the weekend link a week (keyed by its Monday), with the days it spans. */
 interface Unit { day: number; group: 'with' | 'without'; outcome: number; span: number[] }
@@ -131,19 +146,27 @@ export function computeLinks(a: LinksInput): LinkResult[] {
   };
   const focusedMin = (d: number) => (sessionsOn.get(d) ?? []).reduce((n, s) => n + s.activeMin, 0);
 
+  const calendarKnown = (d: number) => a.calendarKnownFrom != null && dayStart(d) >= a.calendarKnownFrom;
+
   const others = (units: Unit[]): LinkOther[] => {
-    const per = (group: 'with' | 'without', f: (d: number) => number) => {
-      const days = units.filter(u => u.group === group).flatMap(u => u.span);
+    const per = (group: 'with' | 'without', f: (d: number) => number, only: (d: number) => boolean = () => true) => {
+      const days = units.filter(u => u.group === group).flatMap(u => u.span).filter(only);
       return days.length ? mean(days.map(f)) : 0;
     };
+    const daysOf = (group: 'with' | 'without', only: (d: number) => boolean) => units.filter(u => u.group === group).flatMap(u => u.span).filter(only).length;
     const factors: { factor: LinkOther['factor']; f: (d: number) => number }[] = [
       { factor: 'meetings', f: meetingMin },
       { factor: 'tasks_planned', f: tasksOn },
       { factor: 'weekends', f: d => (weekday(d) === 0 || weekday(d) === 6 ? 100 : 0) },
     ];
     return factors.map(({ factor, f }) => {
-      const withValue = per('with', f), withoutValue = per('without', f);
-      return { factor, withValue, withoutValue, differs: Math.abs(withValue - withoutValue) > LINK_OTHER_LIMITS[factor] };
+      // Meetings are only compared over days the calendar covers, and only when both groups have some.
+      if (factor === 'meetings' && (daysOf('with', calendarKnown) === 0 || daysOf('without', calendarKnown) === 0)) {
+        return { factor, withValue: 0, withoutValue: 0, differs: false, comparable: false };
+      }
+      const only = factor === 'meetings' ? calendarKnown : undefined;
+      const withValue = per('with', f, only), withoutValue = per('without', f, only);
+      return { factor, withValue, withoutValue, differs: Math.abs(withValue - withoutValue) > LINK_OTHER_LIMITS[factor], comparable: true };
     });
   };
 
@@ -182,7 +205,8 @@ export function computeLinks(a: LinksInput): LinkResult[] {
     const after = atMinuteOfDay(dayStart(d), LINK_LATE_MEETING_HOUR * 60, tz), end = dayStart(d + 1);
     return meetings.some(e => e.end > after && e.start < end);
   };
-  const meet = daily('meeting_after_18', nights.flatMap(n => (n.day - 1 <= -1 ? [{ day: n.day - 1, with: lateMeeting(n.day - 1), outcome: onsetRel(n) }] : [])));
+  // Only days the calendar covers: before that, or with no calendar, "no meeting on record" is not "no meeting".
+  const meet = daily('meeting_after_18', nights.flatMap(n => (n.day - 1 <= -1 && calendarKnown(n.day - 1) ? [{ day: n.day - 1, with: lateMeeting(n.day - 1), outcome: onsetRel(n) }] : [])));
 
   // 4. HRV above the person's own average that morning -> tasks done that day.
   const baseHrv = computeBaseline(a.samples.filter(s => s.end <= now), now, tz).hrvMs;

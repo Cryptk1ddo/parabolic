@@ -37,7 +37,7 @@ const meeting = (d: number, endHour: number, extra: Partial<FixedEvent> = {}): F
   id: `e${seq++}`, title: 'm', start: atMinuteOfDay(dayStart(d), (endHour - 1) * 60, ROME), end: atMinuteOfDay(dayStart(d), endHour * 60, ROME),
   source: 'parabolic', kind: 'meeting', ...extra,
 });
-const base = { samples: [] as HealthSample[], sessions: [] as FocusSession[], tasks: [task('t')], events: [] as FixedEvent[], now: NOW, timeZone: ROME };
+const base = { samples: [] as HealthSample[], sessions: [] as FocusSession[], tasks: [task('t')], events: [] as FixedEvent[], now: NOW, timeZone: ROME, calendarKnownFrom: dayStart(-60) as number | null };
 const link = (id: LinkId, patch: Partial<typeof base> = {}) => {
   const r = computeLinks({ ...base, ...patch }).find(l => l.id === id);
   if (!r) throw new Error(`no link ${id}`);
@@ -297,6 +297,93 @@ describe('links', () => {
     expect(r.verdict).toBe('looks_real');
     expect(r.difference).toBeGreaterThan(LINK_MIN_EFFECT.hrv_above_average);
     expect(link('hrv_above_average', { samples: samples.slice(0, 6), tasks })).toMatchObject({ verdict: 'too_few', nWith: 0, nWithout: 0 }); // no baseline yet: unknown, not low
+  });
+
+  describe('the late meeting link and what the calendar covers', () => {
+    /** Alternating days from yesterday back: a meeting ending 19:00 on D and a later night ending D + 1, or no meeting and an earlier night. */
+    const meetWorld = (days: number) => {
+      const samples: HealthSample[] = [], events: FixedEvent[] = [];
+      for (let i = 0; i < days; i++) {
+        const d = -(i + 2), late = i % 2 === 0;
+        if (late) events.push(meeting(d, 19));
+        samples.push(night(d + 1, (late ? 420 : 330) + (i % 3) * 5));
+      }
+      return { samples, events };
+    };
+
+    it('finds a later falling asleep after a late meeting', () => {
+      const r = link('meeting_after_18', meetWorld(24));
+      expect(r.nWith).toBe(12);
+      expect(r.nWithout).toBe(12);
+      expect(r.verdict).toBe('looks_real');
+      expect(r.difference).toBeGreaterThan(LINK_MIN_EFFECT.meeting_after_18);
+    });
+
+    it('leaves out days before the calendar was read', () => {
+      // Days -2 to -13 are known, so 6 with and 6 without; the earlier ones may have had meetings nobody could see.
+      const r = link('meeting_after_18', { ...meetWorld(24), calendarKnownFrom: dayStart(-13) });
+      expect(r.nWith).toBe(6);
+      expect(r.nWithout).toBe(6);
+      expect(r.verdict).toBe('too_few');
+      expect(link('meeting_after_18', { ...meetWorld(24), calendarKnownFrom: dayStart(-13) }).days.every(x => x.day >= dayStart(-13))).toBe(true);
+    });
+
+    it('leaves out every day when no calendar is connected', () => {
+      const r = link('meeting_after_18', { ...meetWorld(24), calendarKnownFrom: null });
+      expect(r).toMatchObject({ verdict: 'too_few', nWith: 0, nWithout: 0 });
+    });
+
+    it('does not count a day Parabolic merely has its own events for as known', () => {
+      const own = meetWorld(24).events.map(e => ({ ...e, source: 'parabolic' as const }));
+      expect(link('meeting_after_18', { samples: meetWorld(24).samples, events: own, calendarKnownFrom: null })).toMatchObject({ nWith: 0, nWithout: 0 });
+    });
+
+    it('says the meetings factor cannot be compared without a calendar, and compares it with one', () => {
+      const w = sleepWorld(10, 10, i => 100 + (i % 3), i => 60 + (i % 3));
+      const events = Array.from({ length: 10 }, (_, i) => meeting(-(i + 1), 12, { start: atMinuteOfDay(dayStart(-(i + 1)), 9 * 60, ROME) }));
+      const without = link('slept_7h', { ...w, events, calendarKnownFrom: null }).others.find(o => o.factor === 'meetings');
+      expect(without).toMatchObject({ comparable: false, differs: false });
+      const withCal = link('slept_7h', { ...w, events }).others.find(o => o.factor === 'meetings');
+      expect(withCal).toMatchObject({ comparable: true, differs: true });
+      expect(link('slept_7h', { ...w, events }).others.filter(o => o.factor !== 'meetings').every(o => o.comparable)).toBe(true);
+    });
+
+    it('leaves out a late meeting today', () => {
+      const w = meetWorld(24);
+      expect(link('meeting_after_18', { ...w, events: [...w.events, meeting(0, 19)] })).toEqual(link('meeting_after_18', w));
+    });
+  });
+
+  describe('the weekend link when today is a Monday', () => {
+    const MON = fromWall(2026, 11, 9, 10, 0, ROME);
+    const monToday = startOfDay(MON, ROME);
+    const ds = (d: number) => addDays(monToday, d, ROME);
+    const nightOn = (d: number, rel: number): HealthSample => {
+      const total = 18 * 60 + rel;
+      const start = total < 24 * 60 ? atMinuteOfDay(ds(d - 1), total, ROME) : atMinuteOfDay(ds(d), total - 24 * 60, ROME);
+      return { id: `m${seq++}`, metric: 'sleep_duration', value: 450, unit: 'min', source: 'fitbit', start, end: start + 450 * MINUTE };
+    };
+    const week = (m: number, late: boolean, k: number) => {
+      const samples = [m - 6, m - 5, m - 4, m - 3].map(d => nightOn(d, 300)).concat([m - 2, m - 1].map(d => nightOn(d, late ? 400 : 300)));
+      const start = atMinuteOfDay(ds(m), 10 * 60, ROME);
+      const sessionOn: FocusSession = { ...session(0, 50), startedAt: start, plannedStart: start - ((late ? 20 : 2) + (k % 3)) * MINUTE };
+      return { samples, session: sessionOn };
+    };
+    const world = () => {
+      const samples: HealthSample[] = [], sessions: FocusSession[] = [];
+      for (let k = 1; k <= 8; k++) { const w = week(-7 * k, k % 2 === 0, k); samples.push(...w.samples); sessions.push(w.session); }
+      return { samples, sessions };
+    };
+
+    it('does not count this Monday, which is not finished', () => {
+      const w = world();
+      const today = week(0, true, 9);
+      const without = computeLinks({ ...base, now: MON, ...w }).find(l => l.id === 'weekend_shift')!;
+      const withToday = computeLinks({ ...base, now: MON, samples: [...w.samples, ...today.samples.filter(x => x.end <= MON)], sessions: [...w.sessions, today.session] }).find(l => l.id === 'weekend_shift')!;
+      expect(without.nWith + without.nWithout).toBe(8);
+      expect(withToday.nWith + withToday.nWithout).toBe(8);
+      expect(withToday.days.some(x => x.day === monToday)).toBe(false);
+    });
   });
 
   it('gives the same answer for the same input', () => {

@@ -13,12 +13,12 @@ import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
 import { NIGHTS_SHOWN, nightLabel, nightReadout, signedPoints, sleepPage, type SleepPage } from '@/state/insights-sleep';
-import { linksPage } from '@/state/insights-links';
+import { linksDeeper, linksPage } from '@/state/insights-links';
 import { useLinks } from '@/components/insights/use-links';
 import { useStore } from '@/state/store';
 
 /** Screens reached from the Sleep page. With none, the heading stays hidden. */
-export interface DeeperRow { key: string; title: string; value: string; route: string }
+export interface DeeperRow { key: string; title: string; value: string; route: string; detail?: string }
 
 /** Sleep in detail: last night against your usual times, what it did to today, and what is only being watched. */
 export function SleepDetail() {
@@ -36,9 +36,8 @@ export function SleepDetail() {
   const page = useMemo(() => sleepPage({ samples, now, tz, breakdown }), [samples, now, tz, breakdown]);
   const { results: links } = useLinks();
   const deeper = useMemo<DeeperRow[]>(() => {
-    const p = linksPage(links);
-    const n = p.looksReal.length;
-    return [{ key: 'links', title: 'What goes with your sleep', value: p.state === 'collecting' ? 'Collecting' : n > 0 ? `${n} look${n === 1 ? 's' : ''} real` : 'Nothing clear yet', route: '/insight/links' }];
+    const d = linksDeeper(linksPage(links));
+    return [{ key: 'links', title: 'What goes with your sleep', value: d.value, route: '/insight/links', ...(d.detail ? { detail: d.detail } : {}) }];
   }, [links]);
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
@@ -104,7 +103,7 @@ export function GoDeeper({ rows }: { rows: DeeperRow[] }) {
   return (
     <View style={styles.block}>
       <Text style={styles.heading} accessibilityRole="header">Go deeper</Text>
-      {rows.map(r => <WorkingRow key={r.key} title={r.title} value={r.value} onPress={() => router.push(r.route as never)} />)}
+      {rows.map(r => <WorkingRow key={r.key} title={r.title} value={r.value} {...(r.detail ? { detail: r.detail } : {})} onPress={() => router.push(r.route as never)} />)}
     </View>
   );
 }

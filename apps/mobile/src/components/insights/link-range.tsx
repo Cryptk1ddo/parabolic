@@ -32,7 +32,7 @@ export function LinkRange({ range, solid }: { range: NonNullable<LinkRow['range'
 /** One link on the list: condition and effect, the outcome with day counts, and the range. A link with too few days shows what it still needs. */
 export function LinkListRow({ row, onPress }: { row: LinkRow; onPress(): void }) {
   const real = row.verdict === 'looks_real';
-  const label = `${row.condition}${row.effect ? `: ${row.effect}` : ''}. ${row.detail}. ${row.need ?? `${real ? 'Looks real' : "Can't tell yet"}. Likely range ${row.rangeText}.`} Open the days behind it.`;
+  const label = `${row.condition}${row.effect ? `: ${row.effect}` : ''}. ${row.detail}. ${row.need ?? `${real ? 'Looks real' : "Can't tell yet"}. Likely range ${row.rangeText}.`}${row.confound ? ` ${row.confound}` : ''} Open the days behind it.`;
   return (
     <Press to={0.98} accessibilityRole="button" accessibilityLabel={label} onPress={() => { haptic.tap(); onPress(); }} style={styles.row}>
       <View style={styles.top}>
@@ -41,6 +41,7 @@ export function LinkListRow({ row, onPress }: { row: LinkRow; onPress(): void })
           : <Text style={styles.need}>{row.need}</Text>}
       </View>
       <Text style={styles.detail}>{row.detail}</Text>
+      {row.confound ? <Text style={styles.detail}>{row.confound}</Text> : null}
       {row.range ? <LinkRange range={row.range} solid={real} /> : null}
     </Press>
   );

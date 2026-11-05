@@ -118,6 +118,8 @@ export interface LinkRow {
   range: { lo: number; diff: number; hi: number } | null;
   /** The range as words for a screen reader: "+12 min to +61 min". */
   rangeText: string | null;
+  /** "... so that may explain part of this." when something else differs between the two groups; null otherwise. A link that looks real never shows without it. */
+  confound: string | null;
 }
 export interface CollectingBar { label: string; have: number; need: number }
 export interface CollectingItem { id: LinkId; title: string; bars: CollectingBar[] }
@@ -144,13 +146,22 @@ function needText(r: LinkResult): string {
   return `${Math.min(r.nWith, r.nWithout)} of ${r.needed} days needed`;
 }
 
+/** The factor, other than the one that defines the link, that differs between the two groups; null when none does. */
+function confounder(r: LinkResult): LinkOther | null {
+  return r.others.find(o => o.factor !== DEFS[r.id].defines && o.comparable && o.differs) ?? null;
+}
+function confoundLine(r: LinkResult): string | null {
+  const o = confounder(r);
+  return o ? `${sentence(r, o)}that may explain part of this.` : null;
+}
+
 function row(r: LinkResult): LinkRow {
   const d = DEFS[r.id];
   if (r.verdict === 'too_few' || r.difference == null || r.lo == null || r.hi == null) {
-    return { id: r.id, verdict: r.verdict, condition: d.condition, outcome: d.outcome, effect: null, counts: null, detail: d.outcome, need: needText(r), range: null, rangeText: null };
+    return { id: r.id, verdict: r.verdict, condition: d.condition, outcome: d.outcome, effect: null, counts: null, detail: d.outcome, need: needText(r), range: null, rangeText: null, confound: null };
   }
   const counts = `${r.nWith} ${unitWord(r.id, r.nWith)} against ${r.nWithout}`;
-  return { id: r.id, verdict: r.verdict, condition: d.condition, outcome: d.outcome, effect: effectText(r.id, r.difference), counts, detail: `${d.outcome} · ${counts}`, need: null, range: { lo: r.lo, diff: r.difference, hi: r.hi }, rangeText: `${effectText(r.id, r.lo)} to ${effectText(r.id, r.hi)}` };
+  return { id: r.id, verdict: r.verdict, condition: d.condition, outcome: d.outcome, effect: effectText(r.id, r.difference), counts, detail: `${d.outcome} · ${counts}`, need: null, range: { lo: r.lo, diff: r.difference, hi: r.hi }, rangeText: `${effectText(r.id, r.lo)} to ${effectText(r.id, r.hi)}`, confound: confoundLine(r) };
 }
 
 /** How clearly a looks-real link stands off no difference: the near end of its range, in units of the smallest effect worth calling real. */
@@ -177,7 +188,8 @@ function bars(r: LinkResult): CollectingBar[] {
 /** The links page: the clearest link as the headline, then the links by how far they can be trusted. */
 export function linksPage(results: LinkResult[]): LinksPage {
   const real = results.filter(r => r.verdict === 'looks_real').sort((a, b) => clarity(b) - clarity(a));
-  const lead = real[0] ?? null;
+  // Prefer the clearest link nothing else explains. If only confounded links look real, one may lead, with the line.
+  const lead = real.find(r => confounder(r) == null) ?? real[0] ?? null;
   const cant = results.filter(r => r.verdict === 'cant_tell');
   const few = results.filter(r => r.verdict === 'too_few');
   const state = results.every(r => r.verdict === 'too_few') ? 'collecting' : 'ready';
@@ -189,7 +201,8 @@ export function linksPage(results: LinkResult[]): LinksPage {
   } else if (lead && lead.difference != null) {
     const n = Math.abs(lead.difference);
     statement = DEFS[lead.id].headline(DEFS[lead.id].unit === 'tasks' ? tasksText(n) : String(Math.round(n)), lead.difference > 0);
-    reason = [{ text: 'The clearest link so far between ' }, { text: 'your sleep and your work', strong: true }, { text: ". It goes with it; it doesn't prove sleep caused it." }];
+    const line = confoundLine(lead);
+    reason = [{ text: 'The clearest link so far between ' }, { text: 'your sleep and your work', strong: true }, { text: `. It goes with it; it doesn't prove sleep caused it.${line ? ` ${line}` : ''}` }];
   } else {
     statement = 'Nothing clear yet';
     reason = [{ text: "No link stands out from chance yet. That doesn't mean there isn't one." }];
@@ -206,7 +219,7 @@ export function linkRangeScale(lo: number, diff: number, hi: number): { min: num
   return { min, max, place: v => (v - min) / (max - min) };
 }
 
-export interface OtherRow { factor: LinkOther['factor']; title: string; detail: string; differs: boolean; label: 'Similar' | 'Differs' }
+export interface OtherRow { factor: LinkOther['factor']; title: string; detail: string; differs: boolean; label: 'Similar' | 'Differs' | "Can't compare" }
 export interface LinkDetail {
   statement: string;
   reason: ReasonPart[];
@@ -218,6 +231,7 @@ export interface LinkDetail {
 const FACTOR_TITLE: Record<LinkOther['factor'], string> = { meetings: 'Meetings that day', tasks_planned: 'Days planned', weekends: 'Weekends' };
 
 function otherRow(r: LinkResult, o: LinkOther): OtherRow {
+  if (!o.comparable) return { factor: o.factor, title: FACTOR_TITLE[o.factor], detail: 'No calendar was read for these days', differs: false, label: "Can't compare" };
   const tasks = (n: number) => { const v = Math.round(n * 10) / 10; return `${v} ${v === 1 ? 'task' : 'tasks'}`; };
   const count = (pct: number, n: number) => `${Math.round((pct / 100) * n)} of ${n}`;
   const detail = o.factor === 'meetings' ? `${minutesText(o.withValue)} against ${minutesText(o.withoutValue)}`
@@ -261,7 +275,7 @@ export function linkDetail(r: LinkResult): LinkDetail {
   const reason: ReasonPart[] = [{ text: 'Your best estimate is ' }, { text: best, strong: true }, { text: tail }];
 
   const shown = r.others.filter(o => o.factor !== d.defines);
-  const named = shown.find(o => o.differs);
+  const named = shown.find(o => o.comparable && o.differs);
   const othersParts: ReasonPart[] = named ? [{ text: sentence(r, named) }, { text: 'that may explain part of this', strong: true }, { text: '.' }] : [];
   return {
     statement, reason,
@@ -291,4 +305,12 @@ export function groupLabels(id: LinkId): { withLabel: string; withoutLabel: stri
 }
 export const linkTitle = (id: LinkId) => DEFS[id].condition;
 export const linkLead = (id: LinkId) => DEFS[id].lead;
-export const linkUnit = (id: LinkId) => DEFS[id].per;
+
+/** The "What goes with your sleep" row on the Sleep page. A link that looks real is never counted without its explanation line. */
+export function linksDeeper(p: LinksPage): { value: string; detail?: string } {
+  if (p.state === 'collecting') return { value: 'Collecting' };
+  const n = p.looksReal.length;
+  if (n === 0) return { value: 'Nothing clear yet' };
+  const lines = p.looksReal.filter(r => r.confound != null).map(r => `${r.condition}: ${r.confound}`);
+  return { value: `${n} look${n === 1 ? 's' : ''} real`, ...(lines.length ? { detail: lines.join(' ') } : {}) };
+}

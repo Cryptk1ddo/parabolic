@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fromWall, type FixedEvent } from '@parabolic/shared';
-import { eventKind, readWindow, toDayLabels, toFixedEvent, toFixedEvents, type DeviceEvent } from '../src/calendar/map';
+import { calendarKnownFrom, eventKind, readWindow, toDayLabels, toFixedEvent, toFixedEvents, type DeviceEvent } from '../src/calendar/map';
 import { useStore } from '../src/state/store';
 
 const TZ = 'Europe/Rome';
@@ -73,12 +73,20 @@ describe('device events as protected time', () => {
     expect(eventKind('Dentist')).toBe('other');
   });
 
-  it('read a week back and to the end of next quarter, by local days across DST', () => {
+  it('read 60 days back and to the end of next quarter, by local days across DST', () => {
     const now = fromWall(2026, 10, 20, 9, 0, TZ); // the clocks change on 25 Oct
     const w = readWindow(now, TZ);
-    expect(w.start).toBe(fromWall(2026, 10, 13, 0, 0, TZ));
+    expect(w.start).toBe(fromWall(2026, 8, 21, 0, 0, TZ));
     expect(w.end).toBe(fromWall(2027, 4, 1, 0, 0, TZ));
     expect(readWindow(fromWall(2026, 12, 31, 23, 0, TZ), TZ).end).toBe(fromWall(2027, 4, 1, 0, 0, TZ));
+  });
+});
+
+describe('what the calendar covers', () => {
+  const now = fromWall(2026, 10, 20, 9, 0, TZ);
+  it('starts where the read starts, only when a calendar is connected', () => {
+    expect(calendarKnownFrom(now, TZ, true)).toBe(readWindow(now, TZ).start);
+    expect(calendarKnownFrom(now, TZ, false)).toBeNull();
   });
 });
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fromWall } from '@parabolic/shared';
 import type { LinkDay, LinkId, LinkOther, LinkResult } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { LINKS_FOOT, LINK_FOOT, COLLECTING_FOOT, linkDayReadout, linkDetail, linkRangeScale, linksPage, type LinkRow } from '../src/state/insights-links';
+import { LINKS_FOOT, LINK_FOOT, COLLECTING_FOOT, linkDayReadout, linkDetail, linkRangeScale, linksDeeper, linksPage, type LinkRow } from '../src/state/insights-links';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -21,7 +21,7 @@ const withDays = (): LinkDay[] => [
   { day: day(20), group: 'with', outcome: 150 }, { day: day(21), group: 'with', outcome: 134 },
   { day: day(22), group: 'without', outcome: 104 }, { day: day(23), group: 'without', outcome: 0 },
 ];
-const other = (factor: LinkOther['factor'], withValue: number, withoutValue: number, differs: boolean): LinkOther => ({ factor, withValue, withoutValue, differs });
+const other = (factor: LinkOther['factor'], withValue: number, withoutValue: number, differs: boolean, comparable = true): LinkOther => ({ factor, withValue, withoutValue, differs, comparable });
 
 const all: LinkResult[] = [
   slept(),
@@ -111,6 +111,48 @@ describe('the links page', () => {
     expect(LINKS_FOOT).toBe("Only from what's already on this phone. Worked out here and never sent anywhere. Nothing here changes your plan.");
     expect(COLLECTING_FOOT).toBe('The list of links is fixed in advance, so the app never hunts through your data for a pattern. Worked out on this phone.');
     expect(LINK_FOOT).toBe("Goes with, doesn't prove. Worked out on this phone and never sent anywhere.");
+  });
+});
+
+describe('a link with another explanation', () => {
+  const LINE = 'More of your long nights fall at the weekend, so that may explain part of this.';
+  const confounded = slept({ difference: 50, lo: 30, hi: 70, others: [other('weekends', 33.3, 8.3, true)] });
+  const clean = result('hrv_above_average', { difference: 0.8, lo: 0.6, hi: 1.0, nWith: 11, nWithout: 10, others: [other('tasks_planned', 5, 5, false)] });
+
+  it('carries the line on its row in the list', () => {
+    const p = linksPage([confounded, clean]);
+    expect(p.looksReal.find(r => r.id === 'slept_7h')?.confound).toBe(LINE);
+    expect(p.looksReal.find(r => r.id === 'hrv_above_average')?.confound).toBeNull();
+  });
+
+  it('leads with the clearest link that has no differing factor', () => {
+    const p = linksPage([confounded, clean]);
+    // slept_7h is the clearer of the two (its near end is 2 times the smallest effect), but something else may explain it.
+    expect(p.lead?.id).toBe('hrv_above_average');
+    expect(p.statement).toBe('You finish 0.8 more tasks on days your HRV is above your average');
+    expect(text(p.reason)).not.toContain('may explain');
+  });
+
+  it('may lead with a confounded link when it is the only one that looks real, and says so in the reason', () => {
+    const p = linksPage([confounded, result('hrv_above_average', { verdict: 'cant_tell', difference: 0.1, lo: -0.5, hi: 0.7 })]);
+    expect(p.lead?.id).toBe('slept_7h');
+    expect(text(p.reason)).toBe(`The clearest link so far between your sleep and your work. It goes with it; it doesn't prove sleep caused it. ${LINE}`);
+  });
+
+  it('does not count the meetings factor when it cannot be compared', () => {
+    const r = slept({ others: [other('meetings', 0, 0, false, false), other('tasks_planned', 5, 5, false)] });
+    const d = linkDetail(r);
+    expect(d.others[0]).toEqual({ factor: 'meetings', title: 'Meetings that day', detail: 'No calendar was read for these days', differs: false, label: "Can't compare" });
+    expect(d.othersLine).toBeNull();
+    expect(linksPage([r]).looksReal[0]?.confound).toBeNull();
+  });
+
+  it('never says a link looks real on the Sleep page without the line', () => {
+    expect(linksDeeper(linksPage([confounded, clean]))).toEqual({ value: '2 look real', detail: `Slept 7 h or more: ${LINE}` });
+    expect(linksDeeper(linksPage([confounded]))).toEqual({ value: '1 looks real', detail: `Slept 7 h or more: ${LINE}` });
+    expect(linksDeeper(linksPage([clean]))).toEqual({ value: '1 looks real' });
+    expect(linksDeeper(linksPage([tooFew('slept_7h', 2, 3), slept({ verdict: 'cant_tell', difference: 1, lo: -5, hi: 7 })]))).toEqual({ value: 'Nothing clear yet' });
+    expect(linksDeeper(linksPage([tooFew('slept_7h', 2, 3)]))).toEqual({ value: 'Collecting' });
   });
 });
 
