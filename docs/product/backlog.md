@@ -377,3 +377,152 @@ Tapping the plus still opens quick actions. Holding it now does more. A ring cha
 - **Needs human review (AGENTS.md):** a new dependency, `expo-speech-recognition` (Expo has no first-party speech module). Its `app.json` plugin adds `RECORD_AUDIO` and the microphone and speech permission text, and lets the app find Android's on-device speech service (`com.google.android.as`). The app still starts on builds without the module; talking then says it is unavailable. Reviewed 2026-11-03: MIT licence, one maintainer, no network or analytics code, and audio isn't kept unless `recordingOptions.persist` (off). Two fixes came out of the review. The Android module wrote every partial and final transcript to logcat through `Log.d`, in release builds too, so `patches/expo-speech-recognition+58.0.1.patch` (applied by `patch-package` on install) silences it, and the version is pinned to match. Android 12 only *prefers* offline recognition, so talking needs Android 13 or later.
 - **Not here:** the Skia visual tier (light sweeping along the screen edge, a ring of light at commit), which would be its own issue with its own dependency review.
 - Needs a new development build, then a physical Android check: hold, slide and let go on each row and the pill; let go outside to cancel; keep still and say a task, and see it in Capture; slide left to cancel; first-time microphone permission ("Hold the plus again to talk"); a language without an on-device pack; TalkBack's "Add a task by voice"; the hold doesn't fight the pager swipe.
+
+## PAR-070: Quick create on the Day grid
+Modelled on Google Calendar's quick create. Tapping an empty spot on the Day grid no longer jumps to the full editor. A draft event appears where you tapped, on the half hour above your finger and an hour long, with a peek sheet under it: a title field ("Add title"), "Tomorrow · 12:30–13:30", Event and Task chips, and Save. The keyboard opens, and the plus and page pill hide while the sheet is up.
+- **Shaping the draft:** drag the draft to move it. Drag the handle at its top-left corner to change the start, or the one at its bottom-right corner to change the end. Both move in quarter hours, with a tick at each step. The grid auto-scrolls near the edges, and the times show in the hour column. While you drag, the sheet folds to one line ("(No title)"); tap that line, or the draft, to bring the sheet back. Tapping another spot, on this day or after swiping to another, moves the draft there and keeps its length and title.
+- **Sheet:** swipe up, or tap the time line, for the full event editor, which opens with the draft's start, end and title. Swipe down to fold it. Task opens Capture with the title and time. Save adds a fixed event with an undo toast. An overlap with a task you approved a time for is refused, as in the full editor.
+- **Closing:** if you typed a title or dragged the time, ✕ or back asks "Discard this event?" (Keep editing / Discard). An untouched draft closes without asking. Google always asks.
+- **Accessibility:** TalkBack actions move the draft 15 minutes, or make it 15 minutes longer or shorter.
+- **Rules:** `state/quick-create.ts` (placing, snapping, keeping the draft inside the day, the sheet line, when to ask), with tests that include the 25-hour day when the clocks go back.
+- Needs a physical Android check: the sheet sits on the keyboard (`useAnimatedKeyboard`) without a double offset; the corner handles are easy to grab; dragging the draft doesn't fight the grid's scroll or the day swipe; back closes the draft before it leaves the Timeline.
+
+## PAR-071: Activity, redesigned as your day around now
+Home's "Open Activity" opened a screen called "Next actions": a big task title with no time attached, a reason, a "Why this, why now?" drawer that also hid Done and Not now, and plain lists for approvals and blocked work. It didn't say when anything would happen, and it didn't show what had happened, which is what the button promised. Paper: "Round 7 / Activity · 1 Now", "2 Why first", "3 Nothing fits".
+- **Day strip:** one bar for today, from the start of the workday (or the first event) to its end, with fixed events, finished tasks, the planned tasks, a pending move (from and to), and a now line. Ticks every three hours.
+- **Earlier today:** what's been done, moved, focused on or added, two rows at first, with "Show all".
+- **Now card:** the top task inside its real window ("Best use of the next 65 min"), with a bar for how much of the window it takes, the time it ends, the spare time, and the event that ends the window. The reason is always shown (rule 5), with up to three factor chips. Start, Done and Later are on the card. "Why first" opens every reason with a bar for how much it counted.
+- **Then, in the gaps:** the next four in time order, each at the time the day plan gives it (the same plan as the Timeline), today's fixed events between them for context, and approvals at the time they'd change. A task with no time today says so and gives its planned day ("Not planned today · Thu 09:00"). The five-item cut stays (rule 9), then "Waiting on something".
+- **Nothing fits:** says so, explains why (capacity when it is low, otherwise the length of the gap), and names the next planned task.
+- **Rules:** `state/activity-day.ts` (strip, window, chips, gap rows), pure and tested, including a strip on the day the clocks go back. No scheduler changes. The engine already plans eight days ahead.
+- Needs a physical Android check: the strip at narrow widths; the strip and rows match the Timeline; Done, Later and Approve toasts with undo; TalkBack reads each row with its time and reason.
+
+## PAR-072: Focus, redesigned as a timer that knows what's next
+Focus opened with three animations at once (the stack's cross-fade, a spring zoom of the whole screen, then a 3·2·1 countdown whose big white button was CANCEL). The timer didn't know what came after it, so a 45-minute block could run into a meeting without a word. The length lived behind a clock icon, and the ×60 demo switch showed for everyone. Paper: "Round 8 / Focus · 1 Starting", "2 Running", "3 Paused", "opening motion".
+- **Dial:** a 60-minute face, like a kitchen timer (120 for longer blocks). A thick arc is the time left. The next fixed event is a mark on the face that moves toward 12 as time passes, so the buffer before it is visible. The centre shows the time left and when it ends. While paused it shows when it would end if you resumed now.
+- **Length:** drag the end of the arc (5-minute steps, held a moment at your estimate and at the next event), or tap a chip: 25 min, Estimate, "Until standup". The line under the dial says how much time is left before the next event, or how far the block would run into it (amber).
+- **Opening:** the route is a transparent modal with no native animation. Ink fades in over the screen you came from, the dial rises from the Start button you tapped, and its arc sweeps to the planned length, with a tick as it lands. Then the details fade up. There is no countdown. "Start now" fills like a fuse for 3 s and starts by itself; dragging the dial or tapping a chip stops the fuse. Closing plays the fade back. With Reduce Motion it appears in place, and the fuse still runs.
+- **Steps:** the current step is large, with a check button. Ticking it moves the next one up.
+- The ×60 demo switch shows only on the demo clock.
+- **Rules:** `state/focus.ts` (face, default length, snaps, drag to minutes, the line under the dial), pure and tested, including an end time across the hour when the clocks go back.
+- Needs a physical Android check: the opening from Activity, Home's review card, the Timeline and task detail; dragging the dial doesn't fight anything; hardware back during and after the opening; the fuse with Reduce Motion on.
+
+## PAR-071: Plan from the 3-day and week views
+The 3-day and week views are now hour grids like the Day view, laid out like Google Calendar: day columns beside one hour rail. The day names sit above, each with its load bar and its first all-day item.
+- **Any three days:** drag the 3-day view sideways and it lands on the nearest column. A slow drag moves one day and a flick up to three, so it can show yesterday, today and tomorrow, or any other three days in a row. The arrows move it a day at a time. The week still turns a week at a time and always starts on Monday, even when a swipe catches it mid-settle.
+- **Pinch:** both grids zoom the hours like the Day view, and share its zoom.
+- **Planning:** tap an empty spot to put a quick-create draft there (PAR-070). It works the same as in the Day view: drag, resize, Save as an event, or Task to open Capture. Tapping another column moves the draft there. Hold a task and drag it to propose a new time, as in the Day view. Tap a block to open it, and a day's name to open that day.
+- **Time:** blocks sit by the wall clock (`wallMinute`), so columns line up on the day the clocks change. Tested on the 25-hour day.
+- **Removed:** the static 3-day and week drawings, including the week's "THIS WEEK" capacity card. Over-capacity days now show a yellow load bar under their date. The landscape week is unchanged and still read-only.
+- **Rules:** `stripSpec`, `stripTarget` and `stripStart` in `state/timeline.ts`, all tested. The column strip is `components/day/column-strip.tsx`.
+- Needs a physical Android check: a sideways drag never fights the vertical scroll or the pinch; the 3-day view lands cleanly on single days; tapping a week column (about 45 pt wide) adds a draft; the draft's corner handles can be grabbed in a week column; holding a task in a column moves it.
+
+## PAR-072: Landscape week fills the screen and can be planned in
+Designed in Paper first: "Timeline / Week · landscape v2 · Pixel 10a" (924 × 412 dp) and "… · adding". The old landscape week was drawn for an 874 × 402 frame. On the Pixel 10a it kept the larger side margin on both sides and left the status bar showing. Each day header took three rows, and only workday hours were drawn.
+- **Full screen:** the status bar is hidden in landscape. A safe margin is kept only on the side that needs it (the camera hole, or the 3-button bar), with a 12 pt minimum. The controls sit in one 40 pt row (readiness, "20–26 Oct", view and load chips, arrows, you). Day names are one line ("Mon 20", today as a cyan pill, an over-capacity day in amber), over a load line. The 24-hour grid runs to the bottom edge under a short fade.
+- **Same grid as portrait:** landscape now uses the week `MultiDayGrid` (PAR-071). Pinch the hours, swipe a week at a time, tap to add, hold a task to move it.
+- **Adding in landscape:** the quick-create sheet becomes one 56 pt row on the keyboard (✕, title, time, Event, Task, Save). The top bar steps aside while you type, and a newly placed draft scrolls to the top of what is left. Title fields no longer open Android's full-screen landscape keyboard (`disableFullscreenUI`).
+- The plus button sits 24 pt from the safe edge and 16 pt from the bottom in landscape.
+- Needs a physical check on the Pixel 10a in both landscape directions, and with 3-button navigation: nothing under the camera hole, no black band, the status bar returns upright, and the draft is visible above the keyboard.
+
+## PAR-073: Smooth rotation into and out of the landscape week
+Turning the phone felt laggy and awkward. Native views resize at once, but React lays out the new orientation a few frames later. In between, Android showed the old layout stretched to the new size (a portrait-width page slid across a wide screen). Then the new layout jumped in, and our own view-switch slide played on top.
+- **Veil:** the pager covers just those frames in the background colour. It goes up on the size change (the first moment JS hears of the turn) and lifts two frames after the new layout is committed. The lift uses `spring.snappy` without overshoot, so it is instant with Reduce Motion. Under Android's own rotation animation, the turn reads as one cross-fade.
+- **Lighter first frame:** the 3-day and week strip draws only the days on screen first. The swipe buffers (two more weeks in landscape) follow 260 ms later, after the veil has lifted, and swiping waits until they are there.
+- **No double animation:** the Timeline's view-switch slide is skipped when the change comes from rotating.
+- Needs a physical check on the Pixel 10a: portrait Day → landscape → portrait, and portrait Week → landscape → portrait, both directions, with Reduce Motion on and off. Look for no stretched frame, no slide after the turn, and a swipe working right after rotating.
+
+## PAR-074: Holding co., the page left of Home
+A top view of the AI-led organisation, from the "Delegate" function. Atlas, the chief of staff, runs teams of agents; you manage outcomes, not agents. Paper: "Holding co. (Delegate) / 1 Live" (screens 2–15 on that page are follow-ups).
+- **Pager:** three pages now, Holding co. · Home · Timeline. The app still opens on Home. The Search pill widens into "Ask Atlas" on Holding co. and opens Delegate; on the Timeline it becomes three dots. Search finds "Holding co.".
+- **Board:** "2 decisions need you. 4 missions running. 1 blocked." Each number is a count of records; zero lines drop out; "Nothing needs you." when all are zero. Under it, when Atlas last reported and "Demo data".
+- **Needs you:** the first waiting decision, with why and whether it can be undone. Approve queues the mission (it has not run yet, and the toast says the agent picks it up on its next report). "Look closer" shows the source and Decline, which cancels the mission. Both toasts undo exactly.
+- **The organisation:** one row per team with its lead, what it last reported in its own words (or "no report yet"), and one mark per open mission: a cyan dot for running, an amber diamond for needs you, a ring for queued, a red cross for blocked. Tap a team to see its agents and what each runs on.
+- **Shipped this week:** completed missions only, with the agent and what was produced.
+- **Honesty:** eight explicit mission states; no percentages, no invented activity; consequential facts carry their source. Nothing is sent anywhere; the org is in-memory demo data behind a `HoldingSource` interface, so a real source (an Orca bridge on the workstation, Hermes) can plug in after an ADR 0006 amendment.
+- **Rules:** `state/holding.ts` (board, team rows, shipped, decide with exact undo, rename), pure and tested.
+- **Not in this change:** the decision sheet, mission detail, agent profile and renaming, org chart, shipped history, loading, offline, add agent, and permissions (Paper screens 3–15).
+- Needs a physical Android check: swiping Holding co. ↔ Home ↔ Timeline, including a flick that never skips Home; the Timeline's edge swipe still returns to Home; hardware back from Holding co.; the pill's morph both ways; TalkBack on team rows and the decision card.
+
+## PAR-075: Profile, redesigned as what the planner knows about you
+Profile (`/you`) and its pages now explain the person to themselves instead of listing links.
+- **Profile:** your initial in the aurora ring and an editable name, with a live privacy line ("not saved, this session only" if the database couldn't open). **Last seven days:** focused time, tasks done and capacity now, seven bars of focused time (today in cyan, a dot per task done) and one sentence ("Tuesday was your most focused day, at 2 h 10 min"). **How Parabolic plans for you:** the assumptions behind every suggestion, each in plain words: the workday on a 24-hour track with a now tick (opens Settings), your pace from the learned estimate bias ("Deep work takes you about 30% longer than you estimate", said only from a 10% difference), and your energy with where it comes from (opens Health). Then **What it plans around** (Objectives with the next task, Calendars "3 of 4 count as protected time · read only", Health "Learning your baseline · 3 of 5 days") and **Privacy and app**, each row with a coloured status dot.
+- **Objectives:** a progress ring per objective, its goal, the next task (nearest deadline, then importance; amber when due within a day; opens the task) and open/done counts.
+- **Calendars:** a read-only summary, calendars grouped by account with their colour and "Protected time" or "Ignored when planning", and what Parabolic does with them (including busy all-day events).
+- **Health intelligence:** capacity in a large ring with its label and confidence, the three parts as small bars (unknown is a dashed empty track and an en dash, never a low bar), approval-only moves ("Approve move"), the Health Connect row and adapt switch, and baseline days as five dots per signal.
+- **Health Connect:** layout only; the connect, permission and disconnect flow is unchanged. Each reading with its icon and Allowed or Off; "What it never does" as a list.
+- **Settings:** the workday as a big range and a track that follows the steppers; Replay setup and Your data as rows; Developer grouped.
+- **Your data:** a count of everything kept (tasks, objectives, sessions, check-ins, decisions, time blocks) above Export and Delete everything; the delete field and button turn red only once "delete" is typed. Flow unchanged.
+- **Rules:** `state/profile.ts` (`weekRhythm`, `learnedEstimates`, `objectiveSummary`), pure and tested, including the end of summer time. New shared parts in `components/profile/`.
+- Needs human review: Health Connect and Your data are consent and delete screens (layout only). Needs a physical Android check: the bars growing in, the workday track following the steppers, TalkBack on every row, and long names and calendar titles.
+
+## PAR-076: Quarter view as a runway to your deadlines
+The Quarter view shaded each day by its planned load, but the planner only lays out about a week, so beyond that the shading showed fixed events only and looked emptier than it was. It now shows what is known that far out (Paper: "Timeline / Quarter v2 · Runway" and "· week opened").
+- **Runway:** free focus time left in the quarter (working hours not taken by fixed events, after now, capped by the daily budget) against the work due by its deadlines, with the days left.
+- **Strip:** the quarter as one run of Monday-to-Sunday weeks; weeks already past fold into "Earlier this quarter". Each day is shaded by how much of its working hours fixed events take, busy all-day events (offsite, holiday) are one dashed span with their name, deadlines are outlined (amber when short of time), and the longest stretch with nothing booked (three days or more) is a green span. Each week shows its free hours on the right, amber when a deadline in it is short.
+- **Deadlines:** checked earliest first, each needing its own work and every earlier deadline's from the same free time. A deadline that does not fit gets a card that explains why ("Offsite takes 3 days before then, so it is 2 h short") with Open task and Open week. Every deadline is listed with its work, the time to spare or short, and a meter. Nothing is moved: the view only explains.
+- **Week:** tap a row to open it in place: free time per day as bars (tap one to open the day), what takes the week, and Open week.
+- The header chip says "1 deadline at risk" or the free hours. The quarter no longer plans each of its 90 days.
+- **Rules:** `state/quarter.ts` (`buildQuarter`, `focusSlices`, `explainRunway`), pure and tested, including the end of summer time on 25 Oct. The view is `components/day/quarter-view.tsx`. The old QuarterView is removed.
+- Differs from Paper: the planner has no weekends, so free time counts every day the same (the design dimmed Saturday and Sunday). Needs a physical Android check: the strip at Pixel 10a width, the week opening and closing, TalkBack on rows and day bars, and a quarter with no deadlines.
+
+## PAR-075: Holding co. detail screens
+Paper: "Holding co. (Delegate)" 3, 4, 5, 6, 10b, 11 and 15. All demo data, nothing sent anywhere.
+- **Decision** (`holding/decision/[id]`, a sheet): who asked and when, then Why, Touches, Cost, Undo (green) and If not, and the evidence it points to. Approve, Ask why (opens Delegate) and Decline. "Look closer" on Holding co. opens it. Approving queues the mission; declining cancels it and files it in history with your verdict. Both undo.
+- **Mission** (`holding/mission/[id]`): its state as one of the eight, what done means, and the plan's steps (done, running, queued) with when and who, never a percentage. Spend is shown as the tool reported it. Cancel mission (undo) and Decide when a decision is waiting, otherwise Ask Atlas.
+- **Agent** (`holding/agent/[id]`): team, what it is for, the mission it is on (step 3 of 4, last word), what it works through, and what it does alone versus asks first. Rename in place, up to 24 characters, with undo. "Give Forge work" opens Delegate.
+- **Permissions** (`holding/permissions/[id]`): Alone, Ask or Never per action, grouped by where it acts, plus a spending limit per mission ($1 steps to $10, then $5). Parabolic's own rules are shown locked: never read health, energy or calendar; always ask before sending, paying, signing or publishing.
+- **Org chart** (`holding/org`, from the button on Holding co.): you, Atlas with its counts, then each team as a card on a spine, every agent with its status dot (offline is a dashed ring). A List view shows the same as an indented list. Tap an agent to open it.
+- **Shipped** (`holding/shipped`, "See all"): the last 30 days grouped by week, filterable by team, including what you declined with your note.
+- **Rules:** `agentStatus`, `currentMission`, `stepLine`, `cancelMission`, `setPermission`, `stepSpend`, `history`, `historyGroups` and `historySummary` in `state/holding.ts`, all tested.
+- **Not yet:** loading and offline (they need a real source), add an agent or team, and Change it on the decision (needs Atlas to reply).
+- Needs a physical Android check: the decision sheet's detents and pinned actions; renaming with the keyboard open; the permission segments at narrow widths; the org chart spine lining up with the cards; TalkBack on each screen.
+
+## PAR-077: Quarter weeks show the focus time left, worked out in the open
+Every week in the Quarter view said about 30 h free. Two reasons: each day's focus time is capped by one daily budget (from today's readiness), so any ordinary week came to 7 × that cap; and the calendar was read only six weeks ahead, so later weeks looked empty.
+- The calendar is now read to the end of next quarter. Days past the read are marked "?" ("Calendar not read this far ahead"), never shown as empty.
+- Deadline work is placed in the earliest focus time before each deadline. Each week shows what is **left** after it, so a week with deadline work drops while a week without keeps its full time. The header chip and the summary say "left" too.
+- The opened week shows the arithmetic: the daily cap and where it comes from, what events and passed time leave, what deadline work takes, and what is left. Each day's bar shows deadline work in its lower part.
+- A later quarter starts fresh: work due before it is not counted against it.
+- Tests: earliest-first placement, the quarter total, unread days, and the read window across the clock change.
+
+## PAR-078: Calendar events open with everything they hold
+Tapping an event from Google Calendar (Gmail), Outlook or any account synced to the phone said "From your calendar. Change it there." It now opens a read-only sheet that reads the event live from the phone's calendar (not stored):
+- Which calendar and account it is from, with its colour; when, how it repeats, and its time zone when it differs from yours.
+- **Join with Google Meet / Zoom / Teams / Webex / …**, found in the location, the URL or the description.
+- The place, opening in Maps.
+- The description as plain text (Google's and Outlook's HTML cleaned up), selectable, with its links listed and openable (web, mail and phone links only).
+- People: organiser, you, then guests by answer (Going, Maybe, No reply, Declined); tap one to write an email.
+- Reminders, and what the planner does with the event.
+- **Open in Calendar** hands over to the phone's calendar app, where it can be changed. Parabolic still never writes to a calendar (the write-guard test is unchanged).
+- From the Timeline (all views) and Home's Today list. Rules in `calendar/details.ts`, tested.
+- Not covered: Google Tasks and Outlook To Do are not in the phone's calendar, so they need a direct account connection, a separate issue (new dependency and OAuth: human review). Needs a physical Android check with a real Google account: a Meet event, a recurring event's occurrence, an event with many guests, a long HTML description, and Open in Calendar.
+
+## Colour direction: planned
+
+Decided on 2026-11-05: cobalt and amber, a sky that follows the day, and bold white line icons with no tiles. Daytime stays cold and metallic. Warmth appears only around sunset. Do these in order. Each one needs `npm run ci` and a check on the Pixel. The on-device check decides whether the deep gradients band.
+
+Approved skies, as `home.aurora` stops `[bright, mid, deep, low]`, drawn by the two glows in `glow-background.tsx`:
+
+| Sky | Sun position (example, 07:00 sunrise and 19:00 sunset) | Stops |
+| --- | --- | --- |
+| First light | Sunrise − 60 min (06:00) | `#8FA8E8` `#3A4FA8` `#161F5C` `#080C28` |
+| Morning | Sunrise + 60 min (08:00) | `#9ADBFF` `#2E8CF0` `#0B3F9E` `#041A45` |
+| Midday | Solar noon (about 13:00) | `#38A8FF` `#0B62E8` `#073A9C` `#031540` |
+| Afternoon | Sunset − 180 min (16:00) | `#6FC4F5` `#1C6FC9` `#0C3F7E` `#051C3A` |
+| Golden hour | Sunset − 60 min (18:00) | `#FFC26B` `#E0662F` `#7A2740` `#2A1030` |
+| Sunset | Sunset (19:00) | `#FF7E5F` `#B83A5E` `#4E1B66` `#1A0C38` |
+| Blue hour | Sunset + 40 min (19:40) | `#4F7DF0` `#1A3FB0` `#0B1F6E` `#040C30` |
+| Night | Sunset + 150 min (21:30), held until first light | `#5B34C9` `#2A1670` `#170B45` `#0A0620` |
+
+**PAR-079 · Cobalt and amber tokens (6h).** Replace the cyan family in `paper-tokens.ts` and `day-tokens.ts`, plus the hard-coded hex values that bypass them (`now-card.tsx`, `capacity-gauge.tsx`, `focus-dial.tsx`, the holding screens). Base `#020408`, amber `#FFB347` unchanged, cool neutrals to match. Amber is used only at full strength: `priorityFill` and `tileNeeds` go, because dark amber turns brown. Highlighted cards keep their diagonal fade, tinted from the blue. Acceptance: no cyan-family value left in `src`; text passes contrast on every card.
+
+**PAR-080 · Bold white line icons, no tiles (4h).** Remove the tinted squares in `feed.tsx`, `review-row.tsx`, `profile/parts.tsx`, `activity-detail.tsx` and `holding/agent/[id].tsx`. Icons are white. `Icon` in `primitives.tsx` defaults to stroke 2.5, lighter explicit `w` values go, and `day-glyphs.tsx` matches. Acceptance: icons stay legible at their smallest size on the Pixel; touch targets stay at 44 pt.
+
+**PAR-081 · Fewer accents (5h).** White, amber and one danger colour carry meaning. Indigo, violet and mint leave the interface, and row colour no longer follows the kind of item. Mint stays only where a chart needs a second series. Acceptance: amber appears only on things that need the person; delete the unused tokens.
+
+**PAR-082 · Sunrise and sunset, worked out on the phone (3h).** A pure function in `packages/shared`: date, latitude and longitude in, sunrise, solar noon and sunset out, as epoch ms. No network, no dependency and no new permission. It uses only the weather city the person already saved, never GPS. Acceptance: tests for known dates and places, a DST change, and polar day and night returning "no sun times".
+
+**PAR-083 · A sky that follows the day (6h).** Blend the skies above by sun position, mixing in OKLab so transitions stay vivid. With no saved city, or with polar day or night, or when a short day puts the positions out of order, use the example schedule on the clock. Every `GlowBackground` follows the current sky: today `home-page.tsx` pins the Today page to `morning` and the Due page to `evening`, and other screens default to `morning`. The sky updates on foreground and on the existing refresh, with no animation of its own. Low capacity stops changing the hue and dims the current sky instead: mix bright 62%, mid 55% and deep 40% toward low, and remove the `dusk` tone. Use `LOW_CAPACITY_THRESHOLD`, where Home has a separate literal 40 (the constant is 45), and do not dim when capacity confidence is low, as the engine already does (hard rule 6). Acceptance: tests for the blend, each fallback, and no dimming at low confidence; on the Pixel, check amber at golden hour and sunset, where it stands out least.
+
+**PAR-084 · Bring Paper in line (2h).** Update the "Parabolic App" Paper tokens and Home frames to the new colours, tiles and skies. Paper draws one diagonal aura and the app draws two radial glows: use the app's. Acceptance: regenerate `paper-tokens.ts` from the new hash with no value changes.
