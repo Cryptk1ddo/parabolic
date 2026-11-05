@@ -390,3 +390,8 @@ Each metric now has one primary source: the one with most days in the last 14. A
 - Two device-change and outlier scenarios moved from todo to passing. 4 new heuristic entries in the register, all `Verified: no`.
 - A new tracker's readings are ignored until it has most days in the last 14 (spec 5.1), so right after a switch those metrics read as missing for about a week.
 - Agents cannot do the Pixel check.
+
+## PAR-077: More from Health Connect
+Parabolic now reads 60 days and three new record types: breathing rate, skin temperature (the mean overnight change at the wrist, in °C from the device's own baseline) and heart rate during sleep. Heart rate is read one night at a time and reduced on the phone to two numbers, the lowest 5-minute mean and when it came as a fraction of the night; the series is dropped. Sleep stage minutes stay on the night's sample. None of this is scored yet, and it goes through the same primary source and quality gates as everything else. Nothing is saved: readings stay in memory, and Health Connect stays where they live.
+- **Needs human review:** three Android permissions (`READ_RESPIRATORY_RATE`, `READ_SKIN_TEMPERATURE`, `READ_HEART_RATE`), and the consent record now names the new readings (version 2). A consent granted before this keeps its old record until the person reconnects.
+- **Needs a physical Android check, which agents cannot do:** rebuild the app, since permissions changed. Turn the three new rows on through "Choose what to share" (already connected) or by connecting afresh. Check that Fitbit writes these types to Health Connect. A type Fitbit does not write simply stays missing.

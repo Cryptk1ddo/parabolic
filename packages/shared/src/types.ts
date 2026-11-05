@@ -82,8 +82,10 @@ export interface Project {
   goal: string;
 }
 
-export type HealthMetric = 'sleep_duration' | 'sleep_consistency' | 'hrv_rmssd' | 'resting_hr' | 'steps';
-export type HealthUnit = 'min' | 'pct' | 'ms' | 'bpm' | 'count';
+export type HealthMetric =
+  | 'sleep_duration' | 'sleep_consistency' | 'hrv_rmssd' | 'resting_hr' | 'steps'
+  | 'respiratory_rate' | 'skin_temp_delta' | 'sleep_hr_min' | 'sleep_hr_nadir_at';
+export type HealthUnit = 'min' | 'pct' | 'ms' | 'bpm' | 'count' | 'brpm' | 'degC' | 'frac';
 
 export const METRIC_UNIT: Record<HealthMetric, HealthUnit> = {
   sleep_duration: 'min',
@@ -91,7 +93,14 @@ export const METRIC_UNIT: Record<HealthMetric, HealthUnit> = {
   hrv_rmssd: 'ms',
   resting_hr: 'bpm',
   steps: 'count',
+  respiratory_rate: 'brpm',
+  skin_temp_delta: 'degC',
+  sleep_hr_min: 'bpm',
+  sleep_hr_nadir_at: 'frac',
 };
+
+/** Minutes per sleep stage for one night. Kept for later analysis; not scored. */
+export interface SleepStageMinutes { deep: number; rem: number; light: number; awake: number }
 
 /** One observation. Source and unit are mandatory so incompatible or duplicate data is never silently merged. */
 export interface HealthSample {
@@ -104,6 +113,8 @@ export interface HealthSample {
   start: Instant;
   end: Instant;
   quality?: 'high' | 'medium' | 'low';
+  /** Sleep sessions only, when the source records stages. */
+  stages?: SleepStageMinutes;
 }
 
 export interface SubjectiveReport {

@@ -15,6 +15,9 @@ const WHY: Record<ReadMetric, { title: string; why: string }> = {
   hrv_rmssd: { title: 'Heart-rate variability', why: 'A recovery signal, compared only with your own baseline.' },
   resting_hr: { title: 'Resting heart rate', why: 'A strain signal, compared only with your own baseline.' },
   steps: { title: 'Steps', why: 'Movement so far today; a small nudge either way.' },
+  respiratory_rate: { title: 'Breathing rate', why: 'Breaths per minute while you sleep, compared only with your own range.' },
+  skin_temp_delta: { title: 'Skin temperature', why: 'How warm your wrist was overnight against your own baseline. It is not a fever reading.' },
+  sleep_hr_min: { title: 'Heart rate during sleep', why: 'Only the lowest point of each night and when it came are kept. The rest is not saved.' },
 };
 const PLAY_STORE = 'market://details?id=com.google.android.apps.healthdata';
 

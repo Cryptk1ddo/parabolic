@@ -13,9 +13,13 @@ export const PLAUSIBLE: Partial<Record<HealthMetric, readonly [number, number]>>
   sleep_duration: [60, 960],
   sleep_consistency: [0, 100],
   steps: [0, 100_000],
+  respiratory_rate: [6, 30],
+  skin_temp_delta: [-3, 3],
+  sleep_hr_min: [30, 120],
+  sleep_hr_nadir_at: [0, 1],
 };
 /** Physiological metrics judged against the person's history; an extreme sleep or step day is often real. research: heur.plausibility */
-export const GATED_METRICS: readonly HealthMetric[] = ['hrv_rmssd', 'resting_hr'];
+export const GATED_METRICS: readonly HealthMetric[] = ['hrv_rmssd', 'resting_hr', 'respiratory_rate', 'skin_temp_delta', 'sleep_hr_min'];
 /** The primary source is the one with most days in this many local days. research: heur.primary_source */
 export const PRIMARY_WINDOW_DAYS = 14;
 /** HRV from a shorter night is not representative. research: heur.hrv_min_sleep */

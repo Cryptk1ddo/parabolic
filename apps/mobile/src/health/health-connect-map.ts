@@ -2,7 +2,7 @@
  * Health Connect records as `HealthSample`s. Pure. Only the fields listed here are read; each sample keeps its
  * source app and unit (ADR 0004). Nothing here leaves the phone.
  */
-import { dayDiff, type HealthMetric, type HealthSample, type Instant } from '@parabolic/shared';
+import { dayDiff, type HealthMetric, type HealthSample, type Instant, type SleepStageMinutes } from '@parabolic/shared';
 
 /** The record types Parabolic reads, one per metric. Sleep consistency is not read: unknown stays neutral. */
 export const RECORD_TYPE = {
@@ -10,18 +10,27 @@ export const RECORD_TYPE = {
   hrv_rmssd: 'HeartRateVariabilityRmssd',
   resting_hr: 'RestingHeartRate',
   steps: 'Steps',
+  respiratory_rate: 'RespiratoryRate',
+  skin_temp_delta: 'SkinTemperature',
+  /** Also yields `sleep_hr_nadir_at`: both come from the same records under one permission. */
+  sleep_hr_min: 'HeartRate',
 } as const satisfies Partial<Record<HealthMetric, string>>;
 export type ReadMetric = keyof typeof RECORD_TYPE;
 export const READ_METRICS = Object.keys(RECORD_TYPE) as ReadMetric[];
 
-/** The days read on each refresh: four weeks for the baseline, plus a week for the charts. */
-export const READ_DAYS = 35;
+/** The days read on each refresh, for the 60-day baseline. Health Connect gives about 30 days before the first grant, and everything after it. */
+export const READ_DAYS = 60;
+/** Night-time heart rate is reduced to the lowest mean over this many minutes. */
+export const SLEEP_HR_WINDOW_MIN = 5;
 
 interface Meta { metadata?: { id?: string; dataOrigin?: string; recordingMethod?: number } }
 export interface SleepRecord extends Meta { startTime: string; endTime: string; stages?: { startTime: string; endTime: string; stage: number }[] }
 export interface StepsRecord extends Meta { startTime: string; endTime: string; count: number }
 export interface HrvRecord extends Meta { time: string; heartRateVariabilityMillis: number }
 export interface RestingRecord extends Meta { time: string; beatsPerMinute: number }
+export interface RespiratoryRecord extends Meta { time: string; rate: number }
+export interface SkinTempRecord extends Meta { startTime: string; endTime: string; deltas: { time: string; delta: { inCelsius: number } }[] }
+export interface HeartRateRecord extends Meta { startTime: string; endTime: string; samples: { time: string; beatsPerMinute: number }[] }
 
 /** Health Connect sleep stages that count as asleep: sleeping, light, deep, REM. Awake and out of bed do not. */
 const ASLEEP = new Set([2, 4, 5, 6]);
@@ -42,6 +51,12 @@ export function minutesAsleep(r: SleepRecord): number {
   return Math.round(Math.max(0, ms(r.endTime) - ms(r.startTime)) / MIN);
 }
 
+/** Minutes per stage. Awake counts awake and awake in bed; out of bed and unspecified sleep belong to no stage here. */
+function stageMinutes(stages: NonNullable<SleepRecord['stages']>): SleepStageMinutes {
+  const of = (...codes: number[]) => Math.round(stages.filter(s => codes.includes(s.stage)).reduce((n, s) => n + Math.max(0, ms(s.endTime) - ms(s.startTime)), 0) / MIN);
+  return { deep: of(5), rem: of(6), light: of(4), awake: of(1, 7) };
+}
+
 /**
  * One sleep sample per source and wake-up day: the longest session, so a nap never stands in for the night.
  * Sessions under 30 minutes asleep are left out.
@@ -56,7 +71,7 @@ export function sleepSamples(records: SleepRecord[], tz: string, ref: Instant): 
     const key = `${source(r)}|${dayDiff(ref, end, tz)}`;
     const prev = best.get(key);
     if (!prev || value > prev.value) {
-      best.set(key, { id: id('sleep', r, start, end), metric: 'sleep_duration', value, unit: 'min', source: source(r), start, end, quality: quality(r, !!r.stages?.length) });
+      best.set(key, { id: id('sleep', r, start, end), metric: 'sleep_duration', value, unit: 'min', source: source(r), start, end, quality: quality(r, !!r.stages?.length), ...(r.stages?.length ? { stages: stageMinutes(r.stages) } : {}) });
     }
   }
   return [...best.values()].sort((a, b) => a.end - b.end);
@@ -76,6 +91,51 @@ export function hrvSamples(records: HrvRecord[]): HealthSample[] {
 
 export function restingSamples(records: RestingRecord[]): HealthSample[] {
   return instant(records, 'resting_hr', 'bpm', r => r.beatsPerMinute, v => v >= 25 && v <= 150);
+}
+
+export function respiratorySamples(records: RespiratoryRecord[]): HealthSample[] {
+  return instant(records, 'respiratory_rate', 'brpm', r => r.rate, v => v > 0 && v < 60);
+}
+
+/** The mean change across the record, in Celsius. The value is relative to the device's own baseline, measured at the wrist. */
+export function skinTempSamples(records: SkinTempRecord[]): HealthSample[] {
+  return records.flatMap(r => {
+    const start = ms(r.startTime), end = ms(r.endTime);
+    const deltas = (r.deltas ?? []).map(d => d.delta?.inCelsius).filter((v): v is number => Number.isFinite(v));
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || !deltas.length) return [];
+    const value = Math.round((deltas.reduce((a, b) => a + b, 0) / deltas.length) * 100) / 100;
+    return [{ id: id('skin_temp_delta', r, start, end), metric: 'skin_temp_delta' as const, value, unit: 'degC' as const, source: source(r), start, end, quality: quality(r) }];
+  });
+}
+
+/**
+ * One night's heart rate reduced to its lowest 5-minute mean and when that came, as a fraction of the night in epoch
+ * time. Uses only the night's own source and only samples inside it; needs 3 samples in a window. The series is dropped.
+ */
+export function nightHeartRate(night: HealthSample, records: HeartRateRecord[]): HealthSample[] {
+  const points = records
+    .filter(r => source(r) === night.source)
+    .flatMap(r => r.samples ?? [])
+    .map(s => ({ t: ms(s.time), bpm: s.beatsPerMinute }))
+    .filter(p => p.t >= night.start && p.t < night.end && Number.isFinite(p.bpm) && p.bpm > 0)
+    .sort((a, b) => a.t - b.t);
+  const width = SLEEP_HR_WINDOW_MIN * MIN;
+  let lowest = Infinity;
+  let lowestAt = 0;
+  let sum = 0;
+  let j = 0;
+  points.forEach((p, i) => {
+    while (j < points.length && (points[j]?.t ?? Infinity) < p.t + width) { sum += points[j]?.bpm ?? 0; j++; }
+    const n = j - i;
+    if (n >= 3 && sum / n < lowest) { lowest = sum / n; lowestAt = p.t; }
+    sum -= p.bpm;
+  });
+  if (lowest === Infinity) return [];
+  const base = { source: night.source, start: night.end, end: night.end, quality: 'medium' as const };
+  return [
+    { ...base, id: `hc:sleep_hr_min:${night.id}`, metric: 'sleep_hr_min', value: Math.round(lowest * 10) / 10, unit: 'bpm' },
+    { ...base, id: `hc:sleep_hr_nadir_at:${night.id}`, metric: 'sleep_hr_nadir_at', value: (lowestAt + width / 2 - night.start) / (night.end - night.start), unit: 'frac' },
+  ];
 }
 
 function instant<R extends Meta & { time: string }>(

@@ -24,6 +24,21 @@ describe('plausibility gate', () => {
   for (const [metric, value, quality] of cases) {
     it(`calls ${metric} ${value} ${quality}`, () => { expect(today(metric, [sample(metric, value)])?.quality).toBe(quality); });
   }
+  const nightly: [HealthMetric, number, 'ok' | 'rejected'][] = [
+    ['respiratory_rate', 5.9, 'rejected'], ['respiratory_rate', 6, 'ok'], ['respiratory_rate', 30, 'ok'], ['respiratory_rate', 30.1, 'rejected'],
+    ['skin_temp_delta', -3.1, 'rejected'], ['skin_temp_delta', -3, 'ok'], ['skin_temp_delta', 3, 'ok'], ['skin_temp_delta', 3.1, 'rejected'],
+    ['sleep_hr_min', 29, 'rejected'], ['sleep_hr_min', 30, 'ok'], ['sleep_hr_min', 120, 'ok'], ['sleep_hr_min', 121, 'rejected'],
+    ['sleep_hr_nadir_at', 0, 'ok'], ['sleep_hr_nadir_at', 1, 'ok'], ['sleep_hr_nadir_at', 1.01, 'rejected'],
+  ];
+  for (const [metric, value, quality] of nightly) {
+    it(`calls ${metric} ${value} ${quality}`, () => { expect(today(metric, [sample(metric, value)])?.quality).toBe(quality); });
+  }
+  it('judges the new nightly readings against the person\'s history', () => {
+    expect(today('respiratory_rate', [...history(20, 'respiratory_rate', 14), sample('respiratory_rate', 28)])?.quality).toBe('rejected');
+    expect(today('sleep_hr_min', [...history(20, 'sleep_hr_min', 50), sample('sleep_hr_min', 100)])?.quality).toBe('rejected');
+    expect(today('skin_temp_delta', [...Array.from({ length: 20 }, (_, i) => sample('skin_temp_delta', 0.1 * Math.sin(i * 1.7), -(i + 1))), sample('skin_temp_delta', 2.5)])?.quality).toBe('rejected');
+    expect(today('sleep_hr_nadir_at', [...history(20, 'sleep_hr_nadir_at', 0.5), sample('sleep_hr_nadir_at', 0.99)])?.quality).toBe('ok');
+  });
   it('rejects non-finite values as missing', () => {
     for (const v of [NaN, Infinity, -Infinity]) {
       const s = [sample('hrv_rmssd', v)];

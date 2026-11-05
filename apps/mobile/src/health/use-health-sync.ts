@@ -1,5 +1,5 @@
 /**
- * Reads the last five weeks from Health Connect into memory: after storage loads, on returning to the foreground,
+ * Reads the last 60 days from Health Connect into memory: after storage loads, on returning to the foreground,
  * and every 30 minutes, while consent is given. Readings are never saved by Parabolic and never leave the phone;
  * Health Connect stays the place they live.
  */
