@@ -92,10 +92,10 @@ Product choices without a strong research basis. They are listed so nobody mista
 
 ## heur.links_sample
 - Tier: heuristic
-- Claim: A link needs enough days (or weeks) in each group before the app says anything about it.
-- Sets: LINK_MIN_DAYS = 8, LINK_MIN_WEEKS = 6
+- Claim: A link needs enough days in each group, or enough weeks in total, before the app says anything about it.
+- Sets: LINK_MIN_DAYS = 8 per group, LINK_MIN_WEEKS = 6 in total with LINK_MIN_WEEKS_SIDE = 2 on each side
 - Source: heuristic
-- How we apply it: under these counts on either side a link reads "Too few to say"; the weekend link needs 6 of the roughly 8 weeks the 60-day Health Connect window holds
+- How we apply it: under 8 days on either side a link reads "Too few to say"; the weekend link needs 6 of the roughly 8 weeks the 60-day Health Connect window holds, with at least 2 on each side
 - Verified: no
 
 ## heur.links_conditions

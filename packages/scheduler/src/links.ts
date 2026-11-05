@@ -33,8 +33,10 @@ export interface LinkResult {
 
 /** Days needed in each group before a daily link says anything. research: heur.links_sample */
 export const LINK_MIN_DAYS = 8;
-/** Weeks needed in each group for the weekend link; the 60-day Health Connect window holds about 8. research: heur.links_sample */
+/** Weeks needed in total for the weekend link (at least `LINK_MIN_WEEKS_SIDE` on each side); the 60-day Health Connect window holds about 8. research: heur.links_sample */
 export const LINK_MIN_WEEKS = 6;
+/** Weeks needed on each side of the weekend link. research: heur.links_sample */
+export const LINK_MIN_WEEKS_SIDE = 2;
 /** Hours asleep that count as "slept 7 h or more". research: heur.links_conditions */
 export const LINK_HOURS_THRESHOLD = 7;
 /** A meeting ending after this local hour counts as a late meeting. research: heur.links_conditions */
@@ -145,12 +147,13 @@ export function computeLinks(a: LinksInput): LinkResult[] {
     });
   };
 
-  const build = (id: LinkId, needed: number, units: Unit[]): LinkResult => {
+  /** A link has enough when each side has `perSide` units and, for weeks, the two sides together have `needed`. */
+  const build = (id: LinkId, needed: number, units: Unit[], perSide = needed): LinkResult => {
     const sorted = [...units].sort((x, y) => x.day - y.day);
     const w = sorted.filter(u => u.group === 'with'), wo = sorted.filter(u => u.group === 'without');
     const days: LinkDay[] = sorted.map(u => ({ day: dayStart(u.day), group: u.group, outcome: u.outcome }));
     const base = { id, nWith: w.length, nWithout: wo.length, needed, days };
-    const interval = w.length >= needed && wo.length >= needed ? welchInterval(w.map(u => u.outcome), wo.map(u => u.outcome)) : null;
+    const interval = w.length >= perSide && wo.length >= perSide && w.length + wo.length >= needed ? welchInterval(w.map(u => u.outcome), wo.map(u => u.outcome)) : null;
     if (!interval) return { ...base, verdict: 'too_few', difference: null, lo: null, hi: null, others: [] };
     const { difference, lo, hi } = interval;
     const real = hi > lo && (lo > 0 || hi < 0) && Math.abs(difference) >= LINK_MIN_EFFECT[id];
@@ -203,7 +206,7 @@ export function computeLinks(a: LinksInput): LinkResult[] {
     const shift = (median(weekendOnsets) ?? 0) - (median(weekdayOnsets) ?? 0);
     weeks.push({ day: m, group: shift > WEEKEND_SHIFT_MIN ? 'with' : 'without', outcome: mean(late), span: Array.from({ length: 7 }, (_, i) => m - 7 + i) });
   }
-  const weekend = build('weekend_shift', LINK_MIN_WEEKS, weeks);
+  const weekend = build('weekend_shift', LINK_MIN_WEEKS, weeks, LINK_MIN_WEEKS_SIDE);
 
   const byId: Record<LinkId, LinkResult> = { slept_7h: slept, asleep_before_usual: early, meeting_after_18: meet, hrv_above_average: hrvLink, weekend_shift: weekend };
   return ORDER.map(id => byId[id]);

@@ -167,22 +167,44 @@ describe('links', () => {
     expect(m).toMatchObject({ withValue: 180, withoutValue: 0, differs: true });
   });
 
-  it('needs 6 weeks for the weekend link', () => {
-    // Three weeks with a late weekend, three without, Monday work starting 10 minutes late or on time.
+  /** One Monday of planned work per week, newest first; `shifted[k]` says whether week k had a late weekend. */
+  const weekWorld = (shifted: boolean[]) => {
     const samples: HealthSample[] = [], sessions: FocusSession[] = [];
-    const mondays = Array.from({ length: 60 }, (_, i) => -(i + 1)).filter(d => toDow(d) === 1).slice(0, 6);
+    const mondays = Array.from({ length: 60 }, (_, i) => -(i + 1)).filter(d => toDow(d) === 1).slice(0, shifted.length);
     mondays.forEach((m, k) => {
-      const shifted = k % 2 === 0;
+      const late = shifted[k] ?? false;
       for (const d of [m - 6, m - 5, m - 4, m - 3]) samples.push(night(d, 300)); // Mon-Thu nights at 23:00
-      for (const d of [m - 2, m - 1]) samples.push(night(d, shifted ? 400 : 300)); // Fri-Sat nights
+      for (const d of [m - 2, m - 1]) samples.push(night(d, late ? 400 : 300)); // Fri-Sat nights, 100 min later in a shifted week
       const start = atMinuteOfDay(dayStart(m), 10 * 60, ROME);
-      sessions.push({ ...session(m, 50), startedAt: start, plannedStart: start - (shifted ? 20 : 2) * MINUTE });
+      sessions.push({ ...session(m, 50), startedAt: start, plannedStart: start - ((late ? 20 : 2) + (k % 3)) * MINUTE });
     });
-    const r = link('weekend_shift', { samples, sessions });
-    expect(r).toMatchObject({ verdict: 'too_few', nWith: 3, nWithout: 3, needed: 6, difference: null });
-    expect(r.days.filter(x => x.group === 'with').every(x => x.outcome === 20)).toBe(true);
-    expect(r.days.filter(x => x.group === 'without').every(x => x.outcome === 2)).toBe(true);
+    return { samples, sessions };
+  };
+
+  it('puts weeks with a late weekend in the shift group and measures Monday lateness', () => {
+    const r = link('weekend_shift', weekWorld([true, false, true, false, true]));
+    expect(r.days.filter(x => x.group === 'with').map(x => x.outcome)).toEqual([21, 22, 20]);
+    expect(r.days.filter(x => x.group === 'without').map(x => x.outcome)).toEqual([2, 3]);
     expect(r.days.every(x => toDow(Math.round((x.day - TODAY) / 86_400_000)) === 1)).toBe(true);
+  });
+
+  it('says too few for the weekend link under 6 weeks in total', () => {
+    const r = link('weekend_shift', weekWorld([true, false, true, false, true]));
+    expect(r).toMatchObject({ verdict: 'too_few', nWith: 3, nWithout: 2, needed: 6, difference: null, lo: null, hi: null });
+  });
+
+  it('says too few for the weekend link when one side has a single week', () => {
+    const r = link('weekend_shift', weekWorld([true, false, false, false, false, false]));
+    expect(r).toMatchObject({ verdict: 'too_few', nWith: 1, nWithout: 5, needed: 6, difference: null });
+  });
+
+  it('reaches a verdict for the weekend link with 6 weeks and 3 on each side', () => {
+    const r = link('weekend_shift', weekWorld([true, false, true, false, true, false]));
+    expect(r).toMatchObject({ nWith: 3, nWithout: 3, needed: 6 });
+    expect(r.verdict).toBe('looks_real'); // late weeks start about 18 minutes later, with a narrow range
+    expect(r.difference).toBeGreaterThan(LINK_MIN_EFFECT.weekend_shift);
+    expect(r.lo).toBeGreaterThan(0);
+    expect(r.others).toHaveLength(3);
   });
 
   it('leaves out days with a missing reading, without treating them as low', () => {
