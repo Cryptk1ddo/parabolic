@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, fromWall, startOfDay, type EstimateDay } from '@parabolic/shared';
-import { createCapacityModel, type EngineInput } from '@parabolic/scheduler';
-import { estimateDayFor, recordTodaysEstimate } from '../src/state/estimate-days';
+import { DEFAULT_SETTINGS, fromWall, startOfDay, type EstimateDay, type Task } from '@parabolic/shared';
+import { createCapacityModel, type EngineInput, type PlanBlock } from '@parabolic/scheduler';
+import { estimateDayFor, plannedCountFor, recordTodaysEstimate } from '../src/state/estimate-days';
 import { useStore } from '../src/state/store';
 
 const TZ = 'Europe/Rome';
@@ -69,5 +69,34 @@ describe('recordTodaysEstimate', () => {
     recordTodaysEstimate(input, 5);
     expect(useStore.getState().estimateDays).toHaveLength(1);
     expect(useStore.getState().estimateDays[0]?.plannedCount).toBe(3);
+  });
+});
+
+describe('plannedCountFor', () => {
+  const task = (id: string, extra: Partial<Task> = {}): Task => ({
+    id, title: id, projectId: 'p', importance: 50, urgency: 50, estimateMin: 30, baseEstimateMin: 30, demand: 'medium', kind: 'deep',
+    dependsOn: [], status: 'todo', steps: [], skipCount: 0, createdAt: 0, updatedAt: 0, ...extra,
+  });
+  const block = (id: string, type: PlanBlock['type']): PlanBlock => ({ id, type, start: 0, end: 1, title: id });
+  const now = at(2026, 11, 2, '21:00');
+  const done = (id: string, completedAt: number) => task(id, { status: 'done', completedAt });
+
+  it('counts tasks left in the plan plus tasks done today, so a 21:00 first open still records the whole day', () => {
+    const input = { ...openedAt(now), tasks: [done('a', at(2026, 11, 2, '09:00')), done('b', at(2026, 11, 2, '11:30')), done('c', at(2026, 11, 2, '15:00')), task('d')] };
+    const plan = [block('d', 'task'), block('brk', 'break'), block('ev', 'event')];
+    expect(plannedCountFor(input, plan)).toBe(4);
+  });
+
+  it('ignores tasks done on other days', () => {
+    const input = { ...openedAt(now), tasks: [done('old', at(2026, 11, 1, '23:30')), done('today', at(2026, 11, 2, '00:10'))] };
+    expect(plannedCountFor(input, [])).toBe(1);
+  });
+
+  it('is what the daily record keeps (the hook only wires these two functions to the plan)', () => {
+    useStore.getState().reset();
+    useStore.setState({ demo: false, storage: 'memory', estimateDays: [] });
+    const input = { ...openedAt(now), tasks: [done('a', at(2026, 11, 2, '09:00')), done('b', at(2026, 11, 2, '11:30')), done('c', at(2026, 11, 2, '15:00')), task('d')] };
+    recordTodaysEstimate(input, plannedCountFor(input, [block('d', 'task')]));
+    expect(useStore.getState().estimateDays[0]?.plannedCount).toBe(4);
   });
 });

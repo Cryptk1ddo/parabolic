@@ -585,5 +585,6 @@ The merge commit `4268543` calls these PAR-085 to PAR-092; they became PAR-101 t
 Starts keeping one `EstimateDay` per day (`id` is the day's start, plus `day`, `readiness`, `estimateAt10`, `plannedCount`) so the Insights estimate check can later compare each morning's estimate with how the day went. It ships early because the record can only collect from the day it exists. `estimateAt10` is the capacity model's value at 10:00 local, so a first open at 21:00 still records the 10:00 number.
 - Stored in a new `estimate_days` table (migration 2; the first migration is untouched), kept by the store, exported (`EXPORT_VERSION` is now 2, new `estimateDays` field), deleted by "Delete everything" and counted on the Your data screen.
 - Written once per day by `useRecordEstimateDay`, never in demo mode and not before saved data has loaded. Derived numbers only; no health reading is stored.
+- `plannedCount` is the tasks left in today's plan plus those already done today, so a late first open does not record a tiny plan.
 - Needs human review: it touches the export and delete flows.
 - Not yet checked on the physical Android device.

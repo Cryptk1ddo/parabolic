@@ -5,7 +5,7 @@
  */
 import { useEffect } from 'react';
 import { atMinuteOfDay, startOfDay, type EstimateDay } from '@parabolic/shared';
-import type { EngineInput } from '@parabolic/scheduler';
+import type { EngineInput, PlanBlock } from '@parabolic/scheduler';
 import { usePlans, useEngineInput } from './engine';
 import { useStore } from './store';
 
@@ -28,6 +28,18 @@ export function estimateDayFor(a: { input: EngineInput; plannedCount: number; ex
   };
 }
 
+/**
+ * The tasks the day held: those still in today's plan plus those already done today. Counting only what is left
+ * would make a late first open look like a tiny plan that was fully done. Pure.
+ */
+export function plannedCountFor(input: EngineInput, todaysPlan: readonly PlanBlock[]): number {
+  const tz = input.settings.timeZone;
+  const day = startOfDay(input.now, tz);
+  const left = todaysPlan.filter(b => b.type === 'task').length;
+  const done = input.tasks.filter(t => t.status === 'done' && t.completedAt != null && startOfDay(t.completedAt, tz) === day).length;
+  return left + done;
+}
+
 /** Saves today's record unless there is one already. Does nothing in demo mode or before saved data has loaded. */
 export function recordTodaysEstimate(input: EngineInput, plannedCount: number): void {
   const s = useStore.getState();
@@ -40,6 +52,6 @@ export function recordTodaysEstimate(input: EngineInput, plannedCount: number): 
 export function useRecordEstimateDay(): void {
   const input = useEngineInput();
   const plans = usePlans();
-  const plannedCount = plans[0]?.filter(b => b.type === 'task').length ?? 0;
+  const plannedCount = plannedCountFor(input, plans[0] ?? []);
   useEffect(() => { recordTodaysEstimate(input, plannedCount); }, [input, plannedCount]);
 }
