@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { decide, demoSource, renameAgent, setPermission, type Decision, type HoldingSource, type Level, type Org } from './holding';
 
 /**
- * The holding company on the phone (PAR-088). In memory, from demo data, until a real `HoldingSource` exists.
+ * The holding company on the phone (PAR-104). In memory, from demo data, until a real `HoldingSource` exists.
  * Every change goes through `decide`, `rename` or `setPermission` in `holding.ts`; `restore` is their undo.
  */
 interface HoldingStore {

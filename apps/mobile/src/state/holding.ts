@@ -1,5 +1,5 @@
 /**
- * The AI-led holding company (PAR-088). Atlas, the chief of staff, runs teams of agents; you approve outcomes.
+ * The AI-led holding company (PAR-104). Atlas, the chief of staff, runs teams of agents; you approve outcomes.
  * Pure: the org is data in, summaries out. Nothing here invents progress. A mission's state is one of eight
  * explicit states, counts are counts of real records, and anything consequential carries its source.
  *
