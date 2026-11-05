@@ -82,7 +82,7 @@ export function SleepDetail() {
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">Counted today</Text>
         {part && !part.missing
-          ? <WorkingRow title="Time asleep" {...(part.facts.baseline != null ? { detail: `Usual ${formatDuration(part.facts.baseline)}` } : {})} value={pts} />
+          ? <WorkingRow title="Time asleep" {...(part.facts.baseline != null ? { detail: part.facts.baselineIsDefault ? 'Against 7 hours until it learns yours' : `Usual ${formatDuration(part.facts.baseline)}` } : {})} value={pts} />
           : <WorkingRow title="Time asleep" detail="Counted as neutral until it arrives" value="No reading" />}
       </View>
       {page.watching.length > 0 && (

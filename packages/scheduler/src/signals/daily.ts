@@ -50,6 +50,37 @@ export function computeBaseline(samples: HealthSample[], now: Instant, timeZone:
   return res;
 }
 
+export interface UsualBand {
+  /** The 10th and 90th percentile of the baseline's days. */
+  lo: number;
+  hi: number;
+  /** The median, the same value `computeBaseline` returns. */
+  centre: number;
+  /** Days that went into it. */
+  days: number;
+}
+
+/** A value `q` of the way through sorted values, interpolating between neighbours. */
+function quantile(sorted: number[], q: number): number {
+  const i = (sorted.length - 1) * q;
+  const f = Math.floor(i);
+  return sorted[f]! + (sorted[Math.min(f + 1, sorted.length - 1)]! - sorted[f]!) * (i - f);
+}
+
+/**
+ * The span a person's readings usually fall in, from exactly the days `computeBaseline` takes its median from (the
+ * 60 days before today that may shape the baseline). Null exactly when the baseline is null, so a page and the model
+ * can never disagree about whether a usual exists.
+ */
+export function usualBand(samples: HealthSample[], metric: HealthMetric, now: Instant, timeZone: string, days = BASELINE_DAYS): UsualBand | null {
+  const vals = [...gatedDaily(samples, metric, now, timeZone)]
+    .filter(([d, g]) => g.inBaseline && d < 0 && d >= -days)
+    .map(([, g]) => g.value)
+    .sort((a, b) => a - b);
+  if (vals.length < MIN_BASELINE_DAYS) return null;
+  return { lo: quantile(vals, 0.1), hi: quantile(vals, 0.9), centre: median(vals)!, days: vals.length };
+}
+
 /**
  * One value per local day for the last `days` days, oldest first and today last; `undefined` where there is
  * no reading. The same de-duplication as the baseline, so a chart never shows a number the model did not use.

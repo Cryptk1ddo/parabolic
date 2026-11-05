@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { METRIC_UNIT, addDays, atMinuteOfDay, fromWall, type HealthMetric, type HealthSample } from '@parabolic/shared';
-import { MAD_TO_SD, mad, median, signalState } from '../src';
+import { MAD_TO_SD, computeBaseline, mad, median, signalState, usualBand } from '../src';
 
 const TZ = 'Europe/Rome';
 const NOW = fromWall(2026, 10, 20, 10, 40, TZ);
@@ -89,5 +89,33 @@ describe('signal state', () => {
     const s = signalState([...rhrBase(20), sample('resting_hr', 56), ...Array.from({ length: 3 }, (_, i) => sample('resting_hr', 90, -(i + 1), 'phone'))], 'resting_hr', NOW, TZ);
     expect(s.source).toBe('fitbit');
     expect(s.baseline.days).toBe(20);
+  });
+});
+
+describe('usualBand', () => {
+  it('is the 10th to 90th percentile of the same 60 days the baseline uses, with the same median', () => {
+    const samples = [...hrvDays(60), sample('hrv_rmssd', 61)];
+    const band = usualBand(samples, 'hrv_rmssd', NOW, TZ)!;
+    const s = signalState(samples, 'hrv_rmssd', NOW, TZ);
+    expect(band.days).toBe(s.baseline.days);
+    expect(band.centre).toBe(computeBaseline(samples, NOW, TZ).hrvMs);
+    const sorted = hrvDays(60).map(x => x.value).sort((a, b) => a - b);
+    expect(band.lo).toBeCloseTo(sorted[5]! + (sorted[6]! - sorted[5]!) * 0.9, 6);
+    expect(band.hi).toBeGreaterThan(band.lo);
+  });
+
+  it('is null exactly when there is no baseline', () => {
+    expect(usualBand(hrvDays(4), 'hrv_rmssd', NOW, TZ)).toBeNull();
+    expect(signalState(hrvDays(4), 'hrv_rmssd', NOW, TZ).baseline.centre).toBeUndefined();
+    expect(usualBand(hrvDays(5), 'hrv_rmssd', NOW, TZ)).not.toBeNull();
+  });
+
+  it('does not let a recent low fortnight redefine usual', () => {
+    const older = Array.from({ length: 40 }, (_, i) => sample('hrv_rmssd', 70 + (i % 3), -(i + 15)));
+    const low = Array.from({ length: 13 }, (_, i) => sample('hrv_rmssd', 45 + (i % 3), -(i + 1)));
+    const band = usualBand([...older, ...low], 'hrv_rmssd', NOW, TZ)!;
+    // Forty of the 53 days are around 70, so the band's top sits there, not around the low fortnight.
+    expect(band.hi).toBeGreaterThanOrEqual(70);
+    expect(band.centre).toBeGreaterThan(60);
   });
 });

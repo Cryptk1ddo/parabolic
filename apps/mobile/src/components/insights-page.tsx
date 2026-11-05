@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
-import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay, usualBand } from '@parabolic/scheduler';
 import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
 import { Note, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
@@ -13,7 +13,7 @@ import { InsightRows, type InsightRowData } from '@/components/insights/rows';
 import { InsightRings } from '@/components/insights/rings';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { against, dayStats, estimateOver, insightRings, readinessReason } from '@/state/insights';
+import { against, dayStats, estimateOver, insightRings, readinessReason, signalWord } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
 import { useEngineInput, useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
@@ -43,6 +43,12 @@ export function InsightsPage({ pos, onClose, bare = false }: {
   const sig = useMemo(() => signalsForDay(samples, reports, input.now, tz), [samples, reports, input.now, tz]);
   const base = useMemo(() => computeBaseline(samples, input.now, tz), [samples, input.now, tz]);
   const adapt = input.settings.adaptToHealth;
+  // One usual range per signal, from the 60 days the model's baseline uses; the rows and the signal pages both read it.
+  const bands = useMemo(() => ({
+    sleep: usualBand(samples, 'sleep_duration', input.now, tz),
+    hrv: usualBand(samples, 'hrv_rmssd', input.now, tz),
+    rhr: usualBand(samples, 'resting_hr', input.now, tz),
+  }), [samples, input.now, tz]);
 
   const sleep = isToday && adapt ? sig.sleepMin : undefined;
   const hrv = isToday && adapt ? sig.hrvMs : undefined;
@@ -50,12 +56,12 @@ export function InsightsPage({ pos, onClose, bare = false }: {
   const nights = base.days.sleep_duration ?? 0;
   const known = isToday && adapt && cap.recovery != null;
   const rings = insightRings({
-    capacity: { value: capacity, label: cap.label, recovery: cap.recovery }, sleepMin: sleep, sleepAgainst: against(sleep, base.sleepMin)?.word ?? null,
+    capacity: { value: capacity, label: cap.label, recovery: cap.recovery }, sleepMin: sleep, sleepAgainst: against(sleep, bands.sleep)?.word ?? null,
     nights, needed: MIN_BASELINE_DAYS, focusMin: st.focusMin, plannedMin: st.plannedMin, adapt, isToday,
   });
   const reason = readinessReason({
     value: capacity, known, adapt, isToday, nights, needed: MIN_BASELINE_DAYS,
-    sleep: against(sleep, base.sleepMin)?.word ?? null, hrv: against(hrv, base.hrvMs)?.word ?? null, rhr: against(rhr, base.restingHr)?.word ?? null,
+    sleep: against(sleep, bands.sleep)?.word ?? null, hrv: against(hrv, bands.hrv)?.word ?? null, rhr: against(rhr, bands.rhr)?.word ?? null,
   });
 
   const weekStats = useMemo(() => week.map(d => dayStats({ day: d, tz, tasks, sessions, recs })), [week, tz, tasks, sessions, recs]);
@@ -65,17 +71,13 @@ export function InsightsPage({ pos, onClose, bare = false }: {
     rhr: dailySeries(samples, 'resting_hr', tz, input.now, 7),
   }), [samples, tz, input.now]);
   const waiting = adapt ? 'Waiting for data' : 'Signals off';
-  const word = (v: number | undefined, b: number | undefined, days: number | undefined, fine: string) => {
-    if (v == null) return adapt ? 'No reading yet' : 'Health signals are off';
-    const a = against(v, b);
-    return a ? (a.word === 'within' ? fine : a.word === 'above' ? 'Above your usual' : 'Below your usual') : `Learning your range, ${days ?? 0} of ${MIN_BASELINE_DAYS} days`;
-  };
+  const word = (v: number | undefined, band: typeof bands.sleep, days: number | undefined, fine: string) => signalWord({ value: v, band, days, adapt, fine });
   const open = (metric: string) => router.push({ pathname: '/insight/[metric]', params: { metric, day: String(day) } });
   const est = useMemo(() => estimateOver({ now: input.now, tz, tasks, sessions, days: 14 }), [input.now, tz, tasks, sessions]);
   const rows: InsightRowData[] = [
-    { key: 'sleep', title: 'Sleep', reason: word(sleep, base.sleepMin, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentCobalt, onPress: () => open('sleep') },
-    { key: 'hrv', title: 'HRV', reason: word(hrv, base.hrvMs, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.accentCobalt, onPress: () => open('hrv') },
-    { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, base.restingHr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, base.restingHr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentCobalt, onPress: () => open('rhr') },
+    { key: 'sleep', title: 'Sleep', reason: word(sleep, bands.sleep, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentCobalt, onPress: () => open('sleep') },
+    { key: 'hrv', title: 'HRV', reason: word(hrv, bands.hrv, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.accentCobalt, onPress: () => open('hrv') },
+    { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, bands.rhr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, bands.rhr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentCobalt, onPress: () => open('rhr') },
     { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCobalt, onPress: () => open('tasks') },
     { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCobalt, onPress: () => open('suggestions') },
     { key: 'estimate', title: 'Estimate accuracy', reason: est.avgOverPlan == null ? 'No sessions yet' : `${est.avgOverPlan > 0 ? 'Run over plan' : est.avgOverPlan < 0 ? 'Finish early' : 'On plan'}, ${est.sessions} session${est.sessions === 1 ? '' : 's'}`, value: est.avgOverPlan == null ? '—' : `${est.avgOverPlan > 0 ? '+' : ''}${est.avgOverPlan} min`, color: paper.color.accentCobalt, onPress: () => open('estimate') },

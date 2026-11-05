@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixedEvent } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
+import { against, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -33,18 +33,33 @@ describe('dayStats', () => {
 });
 
 describe('against', () => {
-  it('says nothing without a baseline or a reading', () => {
-    expect(against(undefined, 400)).toBeNull();
-    expect(against(400, undefined)).toBeNull();
+  const band = { lo: 380, hi: 470 };
+
+  it('says nothing without a band or a reading', () => {
+    expect(against(undefined, band)).toBeNull();
+    expect(against(400, null)).toBeNull();
   });
 
-  it('places the reading against the personal baseline with a neutral word', () => {
-    expect(against(430, 430)!.pos).toBeCloseTo(0.5, 5);
-    expect(against(430, 430)!.word).toBe('within');
-    expect(against(520, 430)!.word).toBe('above');
-    expect(against(330, 430)!.word).toBe('below');
-    expect(against(2000, 430)!.pos).toBe(1);
-    expect(against(1, 430)!.pos).toBe(0);
+  it('places the reading against the personal band with a neutral word', () => {
+    expect(against(430, band)!.word).toBe('within');
+    expect(against(380, band)!.word).toBe('within');
+    expect(against(470, band)!.word).toBe('within');
+    expect(against(520, band)!.word).toBe('above');
+    expect(against(330, band)!.word).toBe('below');
+  });
+});
+
+describe('signalWord (the words on the main Insights rows)', () => {
+  const band = { lo: 44, hi: 56, centre: 50, days: 20 };
+  it('uses the same band the signal pages use', () => {
+    expect(signalWord({ value: 40, band, days: 20, adapt: true, fine: 'Steady' })).toBe('Below your usual');
+    expect(signalWord({ value: 60, band, days: 20, adapt: true, fine: 'Steady' })).toBe('Above your usual');
+    expect(signalWord({ value: 50, band, days: 20, adapt: true, fine: 'Steady' })).toBe('Steady');
+  });
+  it('says learning only when there is no band, and unknown when there is no reading', () => {
+    expect(signalWord({ value: 50, band: null, days: 3, adapt: true, fine: 'Steady' })).toBe('Learning your range, 3 of 5 days');
+    expect(signalWord({ value: undefined, band, days: 20, adapt: true, fine: 'Steady' })).toBe('No reading yet');
+    expect(signalWord({ value: undefined, band, days: 20, adapt: false, fine: 'Steady' })).toBe('Health signals are off');
   });
 });
 

@@ -55,6 +55,29 @@ describe('partExplanation', () => {
   });
 });
 
+describe('readings without a baseline, and sleep against 7 hours', () => {
+  const learning = part('hrv', 0, { missing: true, facts: { learning: true, value: 52, daysSoFar: 3 } });
+  it('says learning with how many days it has, not "No reading"', () => {
+    const rows = bridgeRows({ ...none, parts: none.parts.map(p => (p.key === 'hrv' ? learning : p)) }, 'body');
+    const hrv = rows.find(r => r.key === 'body')!.children!.find(k => k.key === 'hrv')!;
+    expect(hrv).toMatchObject({ detail: 'Learning, 3 of 5', value: 0, missing: true });
+    expect(partExplanation(learning)).toBe("Your HRV was 52 ms. It is still learning what's usual for you, 3 of 5 days so far, so it counts as neutral and does not change your capacity.");
+    expect(partExplanation(part('resting_hr', 0, { missing: true, facts: { learning: true, value: 60, daysSoFar: 1 } })))
+      .toBe("Your resting heart rate was 60 bpm. It is still learning what's usual for you, 1 of 5 days so far, so it counts as neutral and does not change your capacity.");
+  });
+  it('still says no reading when there is no reading', () => {
+    expect(bridgeRows(none, 'body').find(r => r.key === 'body')!.children!.find(k => k.key === 'hrv')!.detail).toBe('No reading');
+  });
+  const byDefault = part('sleep', -4, { facts: { value: 392, baseline: 420, weight: 0.5, baselineIsDefault: true } });
+  it('writes "against 7 hours" and never "usual" while sleep has no baseline of its own', () => {
+    expect(partExplanation(byDefault)).toBe('You slept 6h 32m. Sleep counts against 7 hours until it learns yours, so it moved today by −4.');
+    const rows = bridgeRows({ ...example, parts: example.parts.map(p => (p.key === 'sleep' ? byDefault : p)) }, 'body');
+    const sleep = rows.find(r => r.key === 'body')!.children!.find(k => k.key === 'sleep')!;
+    expect(sleep.detail).toBe('Against 7 hours until it learns yours');
+    expect(`${partExplanation(byDefault)} ${sleep.detail}`).not.toMatch(/usual/i);
+  });
+});
+
 describe('bridgeRows', () => {
   it('opens with the body folded, and the rows add up', () => {
     const rows = bridgeRows(example, null);

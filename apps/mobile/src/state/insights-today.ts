@@ -3,7 +3,7 @@
  * Every number is read from `CapacityBreakdown`, the same parts the model's own value is made of.
  */
 import { formatDuration, formatHM, fromWall, minuteOfDay, toWall, type Instant } from '@parabolic/shared';
-import type { CapacityBreakdown, CapacityPart, CapacityPartKey } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, type CapacityBreakdown, type CapacityPart, type CapacityPartKey } from '@parabolic/scheduler';
 import type { ReasonPart } from './insights';
 
 export interface BestStretch { start: Instant; end: Instant; value: number }
@@ -69,6 +69,10 @@ function over(diff: number, unit: string, usual: string): string {
 export function partExplanation(p: CapacityPart): string {
   const f = p.facts;
   const by = `so it moved today by ${moved(p.shown)}.`;
+  if (p.missing && f.learning && f.value != null) {
+    const [name, unit] = p.key === 'hrv' ? ['Your HRV', 'ms'] : ['Your resting heart rate', 'bpm'];
+    return `${name} was ${Math.round(f.value)} ${unit}. It is still learning what's usual for you, ${f.daysSoFar ?? 0} of ${MIN_BASELINE_DAYS} days so far, so it counts as neutral and does not change your capacity.`;
+  }
   if (p.missing) {
     return p.key === 'check_in'
       ? 'You have not checked in yet. That counts as neutral, so it never lowers your capacity.'
@@ -78,6 +82,7 @@ export function partExplanation(p: CapacityPart): string {
     case 'sleep': {
       if (f.value == null) return `Sleep ${by}`;
       if (f.baseline == null) return `You slept ${formatDuration(f.value)}, ${by}`;
+      if (f.baselineIsDefault) return `You slept ${formatDuration(f.value)}. Sleep counts against 7 hours until it learns yours, ${by}`;
       const d = Math.round(f.value - f.baseline);
       const rel = d === 0 ? `the same as your usual ${formatDuration(f.baseline)}` : `${formatDuration(Math.abs(d))} ${d < 0 ? 'short of' : 'over'} your usual ${formatDuration(f.baseline)}`;
       return `You slept ${formatDuration(f.value)}, ${rel}, ${by}`;
@@ -116,10 +121,11 @@ export function partExplanation(p: CapacityPart): string {
 /** A short second line for a step: what it is against. */
 function shortDetail(p: CapacityPart): string {
   const f = p.facts;
+  if (p.missing && f.learning && f.value != null) return `Learning, ${f.daysSoFar ?? 0} of ${MIN_BASELINE_DAYS}`;
   if (p.missing) return p.key === 'check_in' ? 'Not done yet' : 'No reading';
   const rel = (d: number, unit: string) => (Math.round(d) === 0 ? 'In line with usual' : `${Math.abs(Math.round(d))} ${unit} ${d > 0 ? 'over' : 'under'} usual`);
   switch (p.key) {
-    case 'sleep': return f.value == null || f.baseline == null ? 'Last night' : Math.round(f.value - f.baseline) === 0 ? 'In line with usual' : `${formatDuration(Math.abs(f.value - f.baseline))} ${f.value < f.baseline ? 'short' : 'over'}`;
+    case 'sleep': return f.value == null || f.baseline == null ? 'Last night' : f.baselineIsDefault ? 'Against 7 hours until it learns yours' : Math.round(f.value - f.baseline) === 0 ? 'In line with usual' : `${formatDuration(Math.abs(f.value - f.baseline))} ${f.value < f.baseline ? 'short' : 'over'}`;
     case 'hrv': return f.value == null || f.baseline == null ? 'Today' : rel(f.value - f.baseline, 'ms');
     case 'resting_hr': return f.value == null || f.baseline == null ? 'Today' : rel(f.value - f.baseline, 'bpm');
     case 'sleep_consistency': return f.value == null ? 'Recent nights' : `${Math.round(f.value)} out of 100`;

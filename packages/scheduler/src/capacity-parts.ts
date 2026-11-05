@@ -24,7 +24,15 @@ export interface CapacityPart {
   /** No reading or no baseline: 0 points, drawn dashed. */
   missing: boolean;
   /** What the explanation needs, so text and number cannot disagree. */
-  facts: { value?: number; baseline?: number; energy?: number; fatigue?: number; score?: number; weight?: number; minutesLeft?: number };
+  facts: {
+    value?: number; baseline?: number; energy?: number; fatigue?: number; score?: number; weight?: number; minutesLeft?: number;
+    /** HRV and resting heart rate only: there is a reading but not enough earlier days for a baseline. The part stays missing, at 0 points. */
+    learning?: boolean;
+    /** Earlier days the baseline has so far (with `learning`). */
+    daysSoFar?: number;
+    /** Sleep only: no personal baseline yet, so the model counted it against 7 hours. */
+    baselineIsDefault?: boolean;
+  };
 }
 
 export interface CapacityBreakdown {
@@ -79,10 +87,19 @@ export function capacityParts(input: CapacityInputs, t: Instant): CapacityBreakd
   const parts: CapacityPart[] = [];
   const signalPart = (key: CapacityPartKey): CapacityPart => {
     const step = rec.steps.find(s => s.key === key);
-    if (!step) return { key, points: 0, shown: 0, missing: true, facts: {} };
+    const own = key === 'hrv' ? { reading: signals.hrvMs, days: baseline.days.hrv_rmssd } : key === 'resting_hr' ? { reading: signals.restingHr, days: baseline.days.resting_hr } : null;
+    if (!step) {
+      if (!own) return { key, points: 0, shown: 0, missing: true, facts: {} };
+      // A reading without a baseline is not "no reading": it stays neutral (0 points) but says it is learning.
+      const learning = settings.adaptToHealth && own.reading != null;
+      return { key, points: 0, shown: 0, missing: true, facts: learning ? { learning: true, value: own.reading!, daysSoFar: own.days ?? 0 } : { learning: false } };
+    }
     return {
       key, points: step.delta * weight * regress, shown: 0, missing: false,
-      facts: { value: step.value, ...(step.baseline != null ? { baseline: step.baseline } : {}), weight },
+      facts: {
+        value: step.value, ...(step.baseline != null ? { baseline: step.baseline } : {}), weight,
+        ...(own ? { learning: false } : {}), ...(key === 'sleep' ? { baselineIsDefault: baseline.sleepMin == null } : {}),
+      },
     };
   };
   for (const key of SIGNAL_KEYS) parts.push(signalPart(key));

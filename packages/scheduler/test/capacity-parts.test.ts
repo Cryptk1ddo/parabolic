@@ -197,4 +197,48 @@ describe('capacityParts', () => {
       expect(sumsUp(b)).toBe(b.value);
     }
   });
+
+  describe('readings that have no baseline yet', () => {
+    /** Today's HRV, resting heart rate and sleep, and only `earlier` earlier nights. */
+    const fewNights = (earlier: number): CapacityInputs => {
+      const all = nights({ sleep: 392, hrv: 52, rhr: 59.6, asOf: at('14:00') });
+      const keep = new Set<string>();
+      const days = all.filter(x => x.end < at('00:00')).map(x => startOfDay(x.end, TZ));
+      for (const d of [...new Set(days)].sort((a, b) => b - a).slice(0, earlier)) keep.add(String(d));
+      return { ...noSignals(), samples: all.filter(x => x.end >= at('00:00') || keep.has(String(startOfDay(x.end, TZ)))) };
+    };
+
+    it('says it is learning, with the reading and how many days it has, while keeping 0 points and missing', () => {
+      const b = capacityParts(fewNights(3), at('14:00'));
+      for (const key of ['hrv', 'resting_hr'] as const) {
+        const p = b.parts.find(x => x.key === key)!;
+        expect(p.missing).toBe(true);
+        expect(p.points).toBe(0);
+        expect(p.shown).toBe(0);
+        expect(p.facts).toMatchObject({ learning: true, daysSoFar: 3 });
+      }
+      expect(b.parts.find(x => x.key === 'hrv')?.facts.value).toBe(52);
+      expect(b.parts.find(x => x.key === 'resting_hr')?.facts.value).toBe(59.6);
+    });
+
+    it('is not learning once the baseline exists, and not learning with no reading at all', () => {
+      const b = capacityParts(worked(), at('14:00'));
+      expect(b.parts.find(x => x.key === 'hrv')?.facts.learning).toBe(false);
+      const none = capacityParts(noSignals(), at('14:00'));
+      expect(none.parts.find(x => x.key === 'hrv')?.facts.learning).toBe(false);
+      expect(none.parts.find(x => x.key === 'hrv')?.facts.value).toBeUndefined();
+    });
+
+    it('marks sleep counted against 7 hours until a baseline exists', () => {
+      const early = capacityParts(fewNights(2), at('14:00')).parts.find(x => x.key === 'sleep')!;
+      expect(early.facts).toMatchObject({ value: 392, baseline: 420, baselineIsDefault: true });
+      expect(capacityParts(worked(), at('14:00')).parts.find(x => x.key === 'sleep')?.facts).toMatchObject({ baseline: 432, baselineIsDefault: false });
+    });
+
+    it('does not change what the model computes', () => {
+      const input = fewNights(3);
+      const b = capacityParts(input, at('14:00'));
+      expect(b.value).toBe(createCapacityModel(input).at(at('14:00')).value);
+    });
+  });
 });

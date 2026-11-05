@@ -4,9 +4,9 @@
  * The range, the usual value, the run of days and the sentence all read the same series the chart draws. Both signals
  * are only ever compared with the person's own history (AGENTS.md rule 6).
  */
-import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalState, type CapacityBreakdown } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalState, usualBand, type CapacityBreakdown } from '@parabolic/scheduler';
 import type { HealthSample, Instant } from '@parabolic/shared';
-import { usualRange, type ReasonPart } from './insights';
+import { against, type ReasonPart } from './insights';
 import { points } from './insights-sleep';
 
 /** Earlier readings needed before the usual range is shown. */
@@ -16,7 +16,7 @@ export type SignalMetric = 'hrv_rmssd' | 'resting_hr';
 export const SIGNAL_DAYS = 14;
 
 export interface SignalPage {
-  /** `none` when there is no reading at all, `learning` under `MIN_BASELINE_DAYS` earlier readings. */
+  /** `none` when there is no reading at all and no baseline; `learning` only when the baseline is missing (under `MIN_BASELINE_DAYS` earlier days), the same condition the model uses. */
   state: 'ok' | 'learning' | 'none';
   /** The last 14 days, oldest first; `undefined` where there is no reading. The last entry is today. */
   series: (number | undefined)[];
@@ -29,7 +29,7 @@ export interface SignalPage {
   verdict: ReasonPart[];
   /** Points today's reading adds to capacity (negative when it cost points); 0 while learning or with no reading. */
   points: number;
-  /** Earlier readings in the 14 days, for "3 of 5 nights". */
+  /** Earlier days the baseline has so far (up to 60 days back), for "3 of 5 nights". */
   nightsSoFar: number;
   /** Days with a reading that sit over `usual` by at least one whole unit. */
   daysOver: number;
@@ -86,16 +86,17 @@ export function signalPage(a: { metric: SignalMetric; samples: HealthSample[]; n
   const unit = UNIT[metric];
   const name = NAME[metric];
   const series = dailySeries(samples, metric, tz, now, SIGNAL_DAYS);
-  const range = usualRange(series, MIN_BASELINE_DAYS);
-  const prior = series.slice(0, -1).filter((v): v is number => v != null);
+  // The usual range comes from the same 60 days as the baseline, so the chart, the words and the model agree.
+  const range = usualBand(samples, metric, now, tz);
   const part = breakdown.parts.find(p => p.key === (metric === 'hrv_rmssd' ? 'hrv' : 'resting_hr'));
   const base = computeBaseline(samples, now, tz);
   // The value the capacity model compared with; the same baseline when today has no reading and the part is missing.
   const baseline = part?.facts.baseline ?? (metric === 'hrv_rmssd' ? base.hrvMs : base.restingHr) ?? null;
   const latest = series[SIGNAL_DAYS - 1];
-  const nightsSoFar = prior.length;
+  const baselineDays = (metric === 'hrv_rmssd' ? base.days.hrv_rmssd : base.days.resting_hr) ?? 0;
+  const nightsSoFar = baselineDays;
   const readings = series.filter(v => v != null).length;
-  const state: SignalPage['state'] = readings === 0 ? 'none' : range && baseline != null ? 'ok' : 'learning';
+  const state: SignalPage['state'] = baseline == null ? (readings === 0 ? 'none' : 'learning') : 'ok';
   const usual = state === 'ok' ? baseline : null;
   const diffs = series.map(v => (v == null || usual == null ? undefined : Math.round(v - usual) || 0));
   let run = 0;
@@ -119,10 +120,13 @@ export function signalPage(a: { metric: SignalMetric; samples: HealthSample[]; n
   } else {
     const d = diffs[SIGNAL_DAYS - 1] ?? 0;
     if (metric === 'hrv_rmssd') {
-      const where = latest > range!.hi ? 'Above' : latest < range!.lo ? 'Below' : 'Inside';
+      const word = against(latest, range)?.word ?? 'within';
+      const where = word === 'above' ? 'Above' : word === 'below' ? 'Below' : 'Inside';
+      // A range statement and an average clause that point opposite ways would contradict each other: say only the range.
+      const clash = (word === 'above' && d < 0) || (word === 'below' && d > 0);
       verdict = [
         { text: `${where} your usual range`, strong: true },
-        { text: d === 0 ? ', and at your average.' : `, and ${Math.abs(d)} ${unit} ${d > 0 ? 'above' : 'below'} your average.` },
+        { text: clash ? '.' : d === 0 ? ', and at your average.' : `, and ${Math.abs(d)} ${unit} ${d > 0 ? 'above' : 'below'} your average.` },
         ...tail(pts),
       ];
     } else {
@@ -133,5 +137,5 @@ export function signalPage(a: { metric: SignalMetric; samples: HealthSample[]; n
       ];
     }
   }
-  return { state, series, range: state === 'ok' ? range : null, usual, diffs, verdict, points: pts, nightsSoFar, daysOver, readings, run, baselineDays: (metric === 'hrv_rmssd' ? base.days.hrv_rmssd : base.days.resting_hr) ?? 0, week };
+  return { state, series, range: state === 'ok' && range ? { lo: range.lo, hi: range.hi } : null, usual, diffs, verdict, points: pts, nightsSoFar, daysOver, readings, run, baselineDays, week };
 }

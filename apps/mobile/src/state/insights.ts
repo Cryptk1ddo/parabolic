@@ -1,6 +1,6 @@
 /** Numbers for the Insights screen. Pure; built only from what the app recorded on that day. */
 import { addDays, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall, type FixedEvent, type FocusSession, type Id, type Instant, type Recommendation, type Task, type WorkKind } from '@parabolic/shared';
-import type { PlanBlock } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, type PlanBlock } from '@parabolic/scheduler';
 import { NEXT_IN_QUEUE } from './next-actions';
 import { KIND_NAME } from './profile';
 
@@ -35,13 +35,22 @@ export function dayStats(a: { day: Instant; tz: string; tasks: Task[]; sessions:
 export type RangeWord = 'within' | 'above' | 'below';
 
 /**
- * Where a reading sits against the user's own baseline, as a 0..1 marker position and a neutral word.
- * No baseline (fewer than the needed days) means no judgement at all: `null`.
+ * Where a reading sits against the user's own usual range (`usualBand`, the 60 days the model's baseline uses).
+ * No band (fewer than the needed days) means no judgement at all: `null`. Inclusive at both ends.
  */
-export function against(value: number | undefined, baseline: number | undefined): { pos: number; word: RangeWord } | null {
-  if (value == null || baseline == null || baseline <= 0) return null;
-  const ratio = value / baseline;
-  return { pos: Math.max(0, Math.min(1, (ratio - 0.7) / 0.6)), word: ratio > 1.1 ? 'above' : ratio < 0.9 ? 'below' : 'within' };
+export function against(value: number | undefined, band: { lo: number; hi: number } | null): { word: RangeWord } | null {
+  if (value == null || band == null) return null;
+  return { word: value > band.hi ? 'above' : value < band.lo ? 'below' : 'within' };
+}
+
+/**
+ * The words on a main Insights row for HRV, resting heart rate and sleep. They come from `against`, the same
+ * function the signal pages use, so a row and its page can never disagree about where today sits.
+ */
+export function signalWord(a: { value: number | undefined; band: { lo: number; hi: number } | null; days: number | undefined; adapt: boolean; fine: string }): string {
+  if (a.value == null) return a.adapt ? 'No reading yet' : 'Health signals are off';
+  const r = against(a.value, a.band);
+  return r ? (r.word === 'within' ? a.fine : r.word === 'above' ? 'Above your usual' : 'Below your usual') : `Learning your range, ${a.days ?? 0} of ${MIN_BASELINE_DAYS} days`;
 }
 
 /** Sleep that fills the Rest ring. A target, not a verdict: the ring only shows how much of it you got. */

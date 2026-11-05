@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, fromWall, type HealthMetric, type HealthSample } from '@parabolic/shared';
-import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
+import { usualBand, type CapacityBreakdown, type CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
+import { signalWord } from '../src/state/insights';
 import { dayWord, linePath, signalPage } from '../src/state/insights-signal';
 
 const TZ = 'Europe/Rome';
@@ -117,6 +118,59 @@ describe('signalPage', () => {
     expect(page.state).toBe('none');
     expect(page.points).toBe(0);
     expect(page.range).toBeNull();
+  });
+});
+
+describe('signalPage with a long history', () => {
+  /** `older` readings 60..21 days back, then `recent` in the last fortnight. */
+  const history = (older: (number | undefined)[], recent: (number | undefined)[]) => [...older, ...recent];
+
+  it('is ok, not learning, with 30 earlier readings and only 4 in the last 14 days', () => {
+    const older = Array.from({ length: 30 }, (_, i) => 48 + (i % 5));
+    const gap = Array.from({ length: 20 }, () => undefined);
+    const samples = days('hrv_rmssd', history([...older, ...gap], [50, 51, 49, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 52]));
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', 3, false, 50) });
+    expect(page.state).toBe('ok');
+    expect(page.range).not.toBeNull();
+    expect(page.points).toBe(3);
+    expect(page.usual).toBe(50);
+    expect(page.baselineDays).toBeGreaterThanOrEqual(30);
+  });
+
+  it('is learning only when the baseline is missing, and counts the days the baseline has', () => {
+    const samples = days('hrv_rmssd', [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 50, 52, 49, 51]);
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', 0, true) });
+    expect(page.state).toBe('learning');
+    expect(page.nightsSoFar).toBe(3);
+  });
+
+  it('judges a low fortnight against the 60-day band, and the main row says the same', () => {
+    // 40 days around 71, then a fortnight around 46. The fortnight is over a fifth of the 60 days, so it is part of
+    // what is usual now. The old row compared with the median alone (+-10%) and said "Below" while the page said "Inside".
+    const older = Array.from({ length: 40 }, (_, i) => 70 + (i % 3));
+    const low = Array.from({ length: 14 }, (_, i) => 45 + (i % 3));
+    const samples = days('hrv_rmssd', [...older, ...low]);
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', -6, false, 71) });
+    expect(page.range!.hi).toBeGreaterThanOrEqual(70);
+    expect(text(page.verdict)).toContain('Inside your usual range');
+    const word = signalWord({ value: page.series[13], band: usualBand(samples, 'hrv_rmssd', now, TZ), days: page.baselineDays, adapt: true, fine: 'Steady' });
+    expect(word).toBe('Steady');
+  });
+
+  it('puts a reading under the whole 60-day band below it on the page and the row alike', () => {
+    const older = Array.from({ length: 40 }, (_, i) => 70 + (i % 3));
+    const samples = days('hrv_rmssd', [...older, ...Array.from({ length: 13 }, (_, i) => 71 + (i % 2)), 40]);
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', -6, false, 71) });
+    expect(text(page.verdict)).toContain('Below your usual range');
+    expect(signalWord({ value: 40, band: usualBand(samples, 'hrv_rmssd', now, TZ), days: 53, adapt: true, fine: 'Steady' })).toBe('Below your usual');
+  });
+
+  it('never pairs a range statement with an average clause that points the other way', () => {
+    const older = Array.from({ length: 40 }, (_, i) => 70 + (i % 3));
+    const samples = days('hrv_rmssd', [...older, ...Array.from({ length: 13 }, () => 71), 45]);
+    // The breakdown's baseline is lower than today's reading, which would say "above your average" beside "below your range".
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', -6, false, 40) });
+    expect(text(page.verdict)).toBe('Below your usual range. That took 6 points off today.');
   });
 });
 

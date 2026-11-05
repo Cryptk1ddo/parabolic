@@ -71,7 +71,9 @@ Phases over time, sleep debt and rhythm, in that order. Each gets its own plan o
 ### 4.3 States
 
 - **No signals:** the bridge starts at 65 and shows dashed "No reading" rows at 0 points, with "Not poor, just unknown" and a Check in button.
-- **Learning:** a signal under `MIN_BASELINE_DAYS` shows its readings and "3 of 5 nights", with no range, and counts 0 points.
+- **Learning:** a signal under `MIN_BASELINE_DAYS` earlier days (the same baseline the model uses, over 60 days) shows its readings and "3 of 5 nights", with no range, and counts 0 points. On the bridge the row stays dashed at 0 and says "Learning, 3 of 5" when there is a reading. With a baseline but few recent readings, a signal shows its number and points; it is learning only when the baseline is missing.
+- **Sleep without a baseline:** sleep counts against 7 hours until a baseline exists, as the model does. The page says "Against 7 hours until it learns yours" and never calls that "your usual".
+- **One usual:** the usual range for HRV, resting heart rate and sleep is the 10th to 90th percentile of the same 60 days as the baseline. The rows on Insights and the pages use that one range, so they say the same thing. A range statement is never followed by an average clause that points the other way.
 - **No phases:** the night shows the session only, says it may include time awake, and says a missing phase is not a poor night.
 - **Signals off:** the existing message.
 - **Too few:** a statistic below its minimum says "Too few to say" and what it needs. It never shows a number.
