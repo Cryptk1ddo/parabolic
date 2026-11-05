@@ -98,7 +98,7 @@ describe('estimateCheck', () => {
     expect(r.matched).toBe(19);
     expect(r.total).toBe(20);
     expect(estimateRowValue(r)).toBe('19 of 20');
-    expect(estimateStatement(r)).toBe('The morning estimate matched 19 of your last 20 days');
+    expect(estimateStatement(r)).toBe('The morning estimate matched 19 of your last 20 recorded days');
   });
 
   it('draws the line fitted on every day', () => {
@@ -108,11 +108,15 @@ describe('estimateCheck', () => {
   });
 
   it('lists the largest misses first, at most two', () => {
-    // Day 15 did 6 of 20 where the line says 15: about -0.45. Day 10 did 16 where it says 10: about +0.3. Day 3 did 5 where it says 3: +0.1.
-    const r = run(twenty({ 15: 6, 10: 16, 3: 5 }));
-    expect(r.misses).toHaveLength(2);
-    expect(r.misses.map(d => d.estimate)).toEqual([75, 50]);
-    expect(Math.abs(r.misses[0]?.residual ?? 0)).toBeGreaterThan(Math.abs(r.misses[1]?.residual ?? 0));
+    // Estimates 5k, share k/20 except: day 5 (estimate 25) did 20 of 20, day 15 (estimate 75) did 6, day 10 (estimate 50) did 18.
+    // Fitted without them, the line is about share = estimate / 100, so the residuals are about +0.73, -0.48 and +0.38,
+    // worked out separately with a throwaway script. The band is 1.28 x the sample sd of all 20 residuals = 0.2956,
+    // so all three are outside it and every other day (|residual| <= 0.154) is inside. Only the two largest are listed.
+    const r = run(twenty({ 5: 20, 15: 6, 10: 18 }));
+    expect(r.days.filter(d => d.matched === false).map(d => d.estimate)).toEqual([25, 50, 75]);
+    expect(r.band).toBeCloseTo(0.2956, 3);
+    expect(r.misses.map(d => d.estimate)).toEqual([25, 75]);
+    expect(r.misses.map(d => d.residual ?? 0)).toEqual([expect.closeTo(0.732, 2), expect.closeTo(-0.481, 2)]);
   });
 
   it('calls every day a match when the spread is zero, without NaN', () => {
@@ -172,7 +176,7 @@ describe('estimateCheck', () => {
       return run({ days, tasks, samples });
     };
     expect(PATTERN_MIN_DAYS).toBe(5);
-    expect(shortDays([2, 4, 6, 8, 10]).pattern).toBe('It tends to underrate you after a short night, when your check-in was good.');
+    expect(shortDays([2, 4, 6, 8, 10]).pattern).toBe('It tends to underrate you after a short night.');
     expect(PATTERN).toBe(shortDays([2, 4, 6, 8, 10]).pattern);
     expect(shortDays([2, 4, 6, 8]).pattern).toBeNull();
   });
@@ -203,9 +207,9 @@ describe('words', () => {
   );
 
   it('states the finding', () => {
-    expect(estimateStatement(ready)).toBe('The morning estimate matched 19 of your last 20 days');
+    expect(estimateStatement(ready)).toBe('The morning estimate matched 19 of your last 20 recorded days');
     expect(text(estimateReason(ready))).toBe('Higher estimates do go with more done.');
-    expect(text(estimateReason({ ...ready, pattern: PATTERN }))).toBe('Higher estimates do go with more done. It tends to underrate you after a short night, when your check-in was good.');
+    expect(text(estimateReason({ ...ready, pattern: PATTERN }))).toBe('Higher estimates do go with more done. It tends to underrate you after a short night.');
     expect(estimateReason({ ...ready, pattern: PATTERN })[1]).toEqual({ text: 'It tends to underrate you after a short night', strong: true });
     expect(text(estimateReason({ ...ready, line: { a: 0.5, b: -0.001 } }))).toBe("Higher estimates haven't gone with more done so far.");
   });
@@ -230,6 +234,7 @@ describe('words', () => {
     expect(collectingFoot()).toBe('This grades the estimate, not you. Saved only on this phone, and included when you export or delete your data.');
     const all = [estimateStatement(ready), text(estimateReason(ready)), text(estimateReason({ ...ready, pattern: PATTERN })), READY_FOOT, collectingFoot(), PATTERN,
       missRow(day(41, 0.2, 6, 7, 350), TZ).title, missRow(day(41, -0.2, 6, 7, 350), TZ).title];
+    expect(all.join(' ')).not.toMatch(/check-?in/i);
     expect(all.join(' ')).not.toMatch(/\b(poor|bad|fail|failed|lazy|worse|worst|weak|behind|disappoint)/i);
   });
 });

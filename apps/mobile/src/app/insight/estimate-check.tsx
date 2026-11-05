@@ -41,7 +41,7 @@ export default function EstimateCheckScreen() {
           title={collecting ? 'Days so far' : 'Estimate against the day'}
           hint="hold to read"
           readout={heldDay ? estimateReadout(heldDay, tz) : ''}
-          lead={collecting ? undefined : `Last ${r.total} days`}
+          lead={collecting ? undefined : `Last ${r.total} recorded days`}
           summary={collecting
             ? `${r.daysSoFar} days so far, each a dot of morning estimate against the share of the plan done. No expected range yet. Use the list for every day.`
             : `${r.total} days. Each dot is a morning estimate against the share of the plan done. ${r.matched} fell inside the expected range. Use the list for every day.`}
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
   miss: { minHeight: 60, justifyContent: 'center' },
-  progress: { flexDirection: 'row', gap: 4 },
-  pip: { flex: 1, height: 6, borderRadius: 3 },
+  progress: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pip: { width: 10, height: 10, borderRadius: 5 },
   pipOn: { backgroundColor: paper.color.accentCobalt },
   pipOff: { backgroundColor: paper.color.surfaceChip },
 });

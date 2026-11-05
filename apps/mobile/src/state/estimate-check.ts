@@ -22,7 +22,7 @@ const SHORT_NIGHT_MIN = 30;
 const FLAT = 1e-9;
 
 export const PATTERN_LEAD = 'It tends to underrate you after a short night';
-export const PATTERN_TAIL = ', when your check-in was good.';
+export const PATTERN_TAIL = '.';
 export const PATTERN = `${PATTERN_LEAD}${PATTERN_TAIL}`;
 
 export interface CheckedDay {
@@ -137,7 +137,7 @@ export const READY_FOOT = 'This grades the estimate, not you. A day with little 
 export const collectingFoot = () => 'This grades the estimate, not you. Saved only on this phone, and included when you export or delete your data.';
 
 export function estimateStatement(r: EstimateCheck): string {
-  return r.state === 'collecting' ? 'Too early to grade the estimate' : `The morning estimate matched ${r.matched} of your last ${r.total} days`;
+  return r.state === 'collecting' ? 'Too early to grade the estimate' : `The morning estimate matched ${r.matched} of your last ${r.total} recorded days`;
 }
 
 export function estimateReason(r: EstimateCheck): ReasonPart[] {
