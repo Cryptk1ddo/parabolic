@@ -109,7 +109,7 @@ function StepRow({ s, last, when }: { s: Step; last: boolean; when(at: number): 
         <Text style={styles.meta}>{detail}</Text>
         {s.artifact ? (
           <View style={styles.artifact}>
-            <Icon n="branch" s={16} c={C.icon} w={1.8} />
+            <Icon n="branch" s={16} c={C.icon} />
             <Text style={[styles.stepTitle, styles.grow]} numberOfLines={1}>{s.artifact.label}</Text>
             <Text style={styles.meta}>{s.artifact.meta}</Text>
           </View>

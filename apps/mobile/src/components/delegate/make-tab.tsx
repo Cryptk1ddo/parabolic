@@ -24,7 +24,7 @@ export function MakeTab({ bottom }: { bottom: number }) {
       <Text style={styles.intro}>Ask for a finished piece of work. It is made when an assistant is connected, and you review it before anything counts.</Text>
       <SectionTitle>Ask for</SectionTitle>
       {KINDS.map((k, i) => (
-        <Row key={k.id} last={i === KINDS.length - 1} label={`${k.title}. ${k.sub}`} lead={<Icon n="make" s={22} c={paper.color.textSecondary} w={1.8} />}
+        <Row key={k.id} last={i === KINDS.length - 1} label={`${k.title}. ${k.sub}`} lead={<Icon n="make" s={22} c={paper.color.textSecondary} />}
           title={k.title} sub={k.sub} action={saved.some(s => s.id === k.id) ? 'Saved' : 'Save request'} onAction={() => { if (!saved.some(s => s.id === k.id)) request(k); }} />
       ))}
       <SectionTitle>Made</SectionTitle>

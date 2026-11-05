@@ -44,15 +44,15 @@ export function TimelineHeader({ top, big, small, readiness, viewLabel, menuOpen
         {energy != null && (
           <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
             onPress={() => { haptic.tick(); onEnergy(); }} style={[styles.chip, energy && styles.chipOn]}>
-            <Icon n="pulse" s={14} c={energy ? paper.color.accentCobalt : paper.color.textSecondary} w={2} />
+            <Icon n="pulse" s={14} c={energy ? paper.color.textPrimary : paper.color.textSecondary} />
             <Text style={[styles.chipText, energy && { color: paper.color.accentCobalt }]}>Energy</Text>
           </Press>
         )}
         <View style={{ flex: 1 }} />
         <Press accessibilityRole="button" accessibilityLabel="Previous" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }}
-          style={[styles.arrow]}><Icon n="left" s={14} c={paper.color.icon} w={2.2} /></Press>
+          style={[styles.arrow]}><Icon n="left" s={14} c={paper.color.icon} /></Press>
         <Press accessibilityRole="button" accessibilityLabel="Next" hitSlop={5} onPress={() => { haptic.tick(); onNext(); }}
-          style={[styles.arrow]}><Icon n="right" s={14} c={paper.color.icon} w={2.2} /></Press>
+          style={[styles.arrow]}><Icon n="right" s={14} c={paper.color.icon} /></Press>
       </View>
     </View>
   );
@@ -63,7 +63,7 @@ function Chevron({ open }: { open: boolean }) {
   const r = useSharedValue(0);
   useEffect(() => { r.set(withSpring(open ? 1 : 0, spring.snappy)); }, [open, r]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.get() * 180}deg` }] }));
-  return <Animated.View style={style}><Icon n="down" s={12} c={paper.color.textPrimary} w={2.6} /></Animated.View>;
+  return <Animated.View style={style}><Icon n="down" s={12} w={2.6} /></Animated.View>;
 }
 
 const styles = StyleSheet.create({

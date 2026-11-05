@@ -39,15 +39,15 @@ export function DelegateScreen() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Press accessibilityRole="button" accessibilityLabel="Back" hitSlop={6} onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }} style={styles.round}>
-          <Icon n="left" s={22} c={paper.color.textPrimary} w={2} />
+          <Icon n="left" s={22} />
         </Press>
         <Press accessibilityRole="button" accessibilityLabel={`Assistant: ${name}. Change.`} accessibilityState={{ expanded: menu }} onPress={() => { haptic.tick(); setMenu(m => !m); }} style={styles.namePill}>
           <Text style={styles.name} numberOfLines={1}>{name}</Text>
-          <View style={{ transform: [{ rotate: menu ? '180deg' : '0deg' }] }}><Icon n="down" s={18} c={paper.color.textPrimary} w={2} /></View>
+          <View style={{ transform: [{ rotate: menu ? '180deg' : '0deg' }] }}><Icon n="down" s={18} /></View>
         </Press>
         <Press accessibilityRole="button" accessibilityLabel="What this assistant can see" hitSlop={6}
           onPress={() => { haptic.tap(); Alert.alert('What it can see', 'Only what you choose per handoff: the task title, notes and deadline, and files you add. Your calendar, meals, energy and health never leave this phone.'); }} style={styles.round}>
-          <Icon n="more" s={22} c={paper.color.textPrimary} w={2} />
+          <Icon n="more" s={22} />
         </Press>
       </View>
 
@@ -81,7 +81,7 @@ export function DelegateScreen() {
                     <Text style={styles.menuName}>{a.name}</Text>
                     <Text style={styles.menuSub}>Not connected</Text>
                   </View>
-                  {on && <Icon n="check" s={16} c={paper.color.accentCobalt} w={2.6} />}
+                  {on && <Icon n="check" s={16} w={2.6} />}
                 </Press>
               );
             })}

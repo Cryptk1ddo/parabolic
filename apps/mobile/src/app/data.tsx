@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
-import { Group, IconTile, Pill, profileText } from '@/components/profile/parts';
+import { Group, IconMark, Pill, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { DELETE_WORD, buildExport, deleteConfirmed, exportFileName } from '@/state/export';
@@ -63,7 +63,7 @@ export default function DataScreen() {
     <Screen title="Your data">
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
-          <IconTile icon="shield" tint="violet" size={44} />
+          <IconMark icon="shield" size={28} />
           <Pill label={demo ? 'Demo data' : storage === 'memory' ? 'Memory only' : 'Encrypted'} tint={demo || storage === 'memory' ? 'amber' : 'violet'} />
         </View>
         <Text style={styles.headline}>Everything Parabolic keeps is on this phone</Text>
@@ -86,7 +86,7 @@ export default function DataScreen() {
 
       <Group title="Export" flush={false}>
         <View style={styles.lead}>
-          <Icon n="download" s={20} c={paper.color.accentViolet} w={2} />
+          <Icon n="download" s={20} />
           <Text style={[profileText.lede, { flex: 1 }]}>One JSON file with all of the above, plus your settings and what the planner has learned.</Text>
         </View>
         <Text style={styles.small}>The file includes your check-ins. Parabolic sends it nowhere; you choose where it goes from the share sheet.</Text>
@@ -95,7 +95,7 @@ export default function DataScreen() {
 
       <Group title="Delete everything" flush={false}>
         <View style={styles.lead}>
-          <Icon n="trash" s={20} c={paper.color.danger} w={2} />
+          <Icon n="trash" s={20} c={paper.color.danger} />
           <Text style={[profileText.lede, { flex: 1 }]}>
             Removes everything Parabolic keeps on this phone{storage === 'memory' ? '' : ', including the encrypted database'}. Your calendar is not touched. <Text style={{ color: paper.color.danger, fontWeight: '700' }}>This can’t be undone.</Text>
           </Text>

@@ -72,7 +72,7 @@ export default function PermissionsScreen() {
       <Text style={styles.group} accessibilityRole="header">Parabolic’s rules · same for every agent</Text>
       {LOCKED_RULES.map((r, i) => (
         <View key={r.label} style={[styles.row, i < LOCKED_RULES.length - 1 && styles.line]} accessible accessibilityLabel={`${r.label}: ${LEVEL_LABEL[r.level]}. Locked`}>
-          <Icon n="lock" s={16} c={C.textTertiary} w={1.8} />
+          <Icon n="lock" s={16} c={C.textTertiary} />
           <Text style={[styles.label, styles.grow, { color: C.textSecondary }]}>{r.label}</Text>
           <Text style={styles.locked}>{LEVEL_LABEL[r.level]}</Text>
         </View>

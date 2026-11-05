@@ -27,7 +27,7 @@ export function ToastHost() {
       {toast.undo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={styles.undo}
           onPress={() => { toast.undo?.(); clear(); haptic.tap(); }}>
-          <Icon n="undo" s={14} c={paper.color.accentCobalt} w={2} />
+          <Icon n="undo" s={14} c={paper.color.accentCobalt} />
           <Text style={styles.undoLabel}>Undo</Text>
         </Pressable>
       )}

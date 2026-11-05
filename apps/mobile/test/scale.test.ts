@@ -17,6 +17,12 @@ describe('colour direction', () => {
   it('uses no cyan-family colour', () => {
     expect(find(/#(35E6F5|00FBFF|00E5FF|D6F7FF|F4FCFF)[0-9A-Fa-f]{0,2}\b|rgba\(214,\s*247,\s*255/gi)).toEqual([]);
   });
+  it('draws no icon lighter than the default weight', () => {
+    expect(find(/<Icon\b[^>]*\bw=\{(?:[01](?:\.\d+)?|2(?:\.[0-4]\d*)?)\}/g)).toEqual([]);
+  });
+  it('puts no tile behind a leading icon', () => {
+    expect(find(/tileMoved|tileAdded|IconTile/g)).toEqual([]);
+  });
   it('uses amber only at full strength, because dark amber turns brown', () => {
     expect(find(/#FFB347[0-9A-Fa-f]{2}\b/gi)).toEqual([]);
   });

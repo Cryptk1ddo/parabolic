@@ -9,7 +9,7 @@ const C = paper.color.textSecondary;
 export function BoltGlyph({ size = 18, color = C }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M13.2 2.8L5.6 13.4h5.6l-1.4 7.8 7.6-10.6h-5.6l1.4-7.8z" stroke={color} strokeWidth={1.7} strokeLinejoin="round" fill="none" />
+      <Path d="M13.2 2.8L5.6 13.4h5.6l-1.4 7.8 7.6-10.6h-5.6l1.4-7.8z" stroke={color} strokeWidth={2.5} strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -18,7 +18,7 @@ export function BoltGlyph({ size = 18, color = C }: G) {
 export function DashedRingGlyph({ size = 16, color = C }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.8} strokeDasharray="2.6 2.6" fill="none" />
+      <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={2.5} strokeDasharray="2.6 2.6" fill="none" />
     </Svg>
   );
 }
@@ -29,7 +29,7 @@ export function WalkGlyph({ size = 18, color = C }: G) {
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Circle cx={13.5} cy={4.2} r={1.8} fill={color} />
       <Path d="M11 21l1.7-5.6 2.6 2.4V21M9 11.5l1.6-3.4 3.1.6 1.8 3 2.4.9M12.7 15.4l1-4.6M10.6 8.1L7.8 9.6 7 12.6"
-        stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -37,7 +37,7 @@ export function WalkGlyph({ size = 18, color = C }: G) {
 export function StackGlyph({ size = 12, color = paper.color.textTertiary }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M12 4l8 4-8 4-8-4zM4 12.5l8 4 8-4M4 16.5l8 4 8-4" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
+      <Path d="M12 4l8 4-8 4-8-4zM4 12.5l8 4 8-4M4 16.5l8 4 8-4" stroke={color} strokeWidth={2.5} strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -45,7 +45,7 @@ export function StackGlyph({ size = 12, color = paper.color.textTertiary }: G) {
 export function CheckSmallGlyph({ size = 14, color = paper.color.path }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M5 12.5l4.2 4.2L19 7" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M5 12.5l4.2 4.2L19 7" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
 }
@@ -87,7 +87,7 @@ export function MarkerGlyph({ kind, size = 11, color }: { kind: 'inertia_end' | 
 export function LockGlyph({ size = 13, color = day.color.lockIcon }: G) {
   return (
     <Svg width={size} height={size * 15 / 13} viewBox="0 0 24 24" fill="none">
-      <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M7.5 10.5h9a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M7.5 10.5h9a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2z" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -96,7 +96,7 @@ export function LockGlyph({ size = 13, color = day.color.lockIcon }: G) {
 export function ForkGlyph({ size = 18, color = paper.color.textPrimary }: G) {
   return (
     <Svg width={size} height={size * 20 / 18} viewBox="0 0 24 24" fill="none">
-      <Path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 3c-2 2-3 5-3 8h3v10" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 3c-2 2-3 5-3 8h3v10" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -105,8 +105,8 @@ export function ForkGlyph({ size = 18, color = paper.color.textPrimary }: G) {
 export function FigureGlyph({ size = 20, color = paper.color.textPrimary }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={5} r={2} stroke={color} strokeWidth={1.8} />
-      <Path d="M5 9h14M12 9v6M9 21l3-6 3 6" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={12} cy={5} r={2} stroke={color} strokeWidth={2.5} />
+      <Path d="M5 9h14M12 9v6M9 21l3-6 3 6" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }

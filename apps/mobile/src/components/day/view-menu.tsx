@@ -34,7 +34,7 @@ export function ViewMenu({ top, value, hints, onSelect, onClose }: {
                 <Text style={styles.label}>{o.label}</Text>
                 <Text style={styles.hint}>{hints[o.value]}</Text>
               </View>
-              {on && <Icon n="check" s={16} c={paper.color.accentCobalt} w={2.6} />}
+              {on && <Icon n="check" s={16} w={2.6} />}
             </Press>
           );
         })}

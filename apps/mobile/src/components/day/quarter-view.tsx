@@ -332,7 +332,7 @@ function ClearRunNote({ run, tz }: { run: { start: Instant; days: number }; tz: 
   const range = rangeText(run.start, addDays(run.start, run.days - 1, tz), tz);
   return (
     <View style={styles.clearNote} accessible accessibilityLabel={`Longest clear run: ${range}. ${run.days} days with nothing booked.`}>
-      <View style={styles.clearIcon}><Icon n="right" s={16} c={paper.color.path} w={2.4} /></View>
+      <View style={styles.clearIcon}><Icon n="right" s={16} /></View>
       <View style={styles.grow}>
         <Text style={styles.deadlineTitle}>Longest clear run: {range}</Text>
         <Text style={styles.soft}>{run.days} days with nothing booked. Good for deep work.</Text>
@@ -405,5 +405,5 @@ const styles = StyleSheet.create({
   meterOpen: { backgroundColor: paper.color.surfaceSelected, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   meterShort: { borderWidth: 1, borderStyle: 'dashed', borderColor: paper.color.accentYellow, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   clearNote: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 20, paddingHorizontal: 4 },
-  clearIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center' },
+  clearIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

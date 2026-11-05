@@ -2,7 +2,7 @@ import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import type { CalendarInfo } from '@parabolic/shared';
 import { Button, Card } from '@/design/primitives';
 import { Screen } from '@/components/screen';
-import { Group, IconTile, Pill, Pledge, profileText } from '@/components/profile/parts';
+import { Group, IconMark, Pill, Pledge, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { useCalendarAccess } from '@/calendar/use-calendar-access';
@@ -27,7 +27,7 @@ export default function CalendarsScreen() {
     <Screen title="Calendars">
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
-          <IconTile icon="calendar" tint="indigo" size={44} />
+          <IconMark icon="calendar" size={28} />
           <Pill label={demo ? 'Demo events' : 'Read only'} tint={demo ? 'amber' : 'indigo'} />
         </View>
         {permission === 'granted' ? (

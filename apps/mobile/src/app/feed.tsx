@@ -128,7 +128,7 @@ export default function ActivityScreen() {
 
         {shift && (
           <Animated.View entering={FadeIn} exiting={FadeOut} layout={layout} style={styles.shift} accessibilityLiveRegion="polite">
-            <Icon n="layers" s={14} c={paper.color.accentCobalt} />
+            <Icon n="layers" s={14} />
             <Text style={styles.shiftText}>{shift}</Text>
           </Animated.View>
         )}
@@ -193,19 +193,13 @@ export default function ActivityScreen() {
   );
 }
 
-const EARLIER_LOOK: Record<string, { icon: string; c: string; bg: string }> = {
-  done: { icon: 'check', c: paper.color.path, bg: paper.color.pathFill },
-  moved: { icon: 'right', c: paper.color.accentIndigo, bg: paper.color.tileMoved },
-  focus: { icon: 'target', c: paper.color.accentCobalt, bg: paper.color.intelFill },
-  added: { icon: 'plus', c: paper.color.accentCobalt, bg: paper.color.tileAdded },
-};
+const EARLIER_ICON: Record<string, string> = { done: 'check', moved: 'right', focus: 'target', added: 'plus' };
 
 function EarlierRow({ item, time }: { item: ActivityItem; time: string }) {
-  const look = EARLIER_LOOK[item.kind] ?? EARLIER_LOOK.done!;
   return (
     <View style={styles.earlier} accessible accessibilityLabel={`${time}. ${item.title}, ${item.detail}.`}>
       <Text style={styles.gutter}>{time}</Text>
-      <View style={[styles.badge, { backgroundColor: look.bg }]}><Icon n={look.icon} s={11} c={look.c} w={3.2} /></View>
+      <View style={styles.badge}><Icon n={EARLIER_ICON[item.kind] ?? 'check'} s={16} /></View>
       <Text style={styles.earlierText} numberOfLines={1}><Text style={styles.earlierTitle}>{item.title}</Text> · {item.detail}</Text>
     </View>
   );
@@ -233,7 +227,7 @@ function Gap({ row, first, note, ctx, onApprove, onDismiss }: {
     return (
       <View style={[styles.approval, !first && styles.rule]}>
         <Text style={[styles.gutter, { color: paper.color.accentYellow, paddingTop: 3 }]}>{row.label}</Text>
-        <View style={[styles.badge, { backgroundColor: paper.color.surfaceBadge, marginTop: 1 }]}><Icon n="right" s={11} c={paper.color.accentYellow} w={3.2} /></View>
+        <View style={[styles.badge, { marginTop: 1 }]}><Icon n="right" s={16} /></View>
         <View style={[styles.flex, { gap: 10 }]}>
           <View style={{ gap: 2 }}>
             <Text style={styles.rowTitle}>{title}?</Text>
@@ -321,7 +315,7 @@ const styles = StyleSheet.create({
   earlierText: { flex: 1, color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   earlierTitle: { color: paper.color.textPrimary, fontWeight: '700' },
   gutter: { width: 44, color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  badge: { width: 20, height: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
   nowText: { fontSize: 13, lineHeight: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   nowLine: { flex: 1, height: 1.5, opacity: 0.5 },

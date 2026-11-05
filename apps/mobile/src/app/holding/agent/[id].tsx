@@ -67,7 +67,7 @@ export default function AgentScreen() {
         <View style={styles.nameRow}>
           <Text style={styles.name} accessibilityRole="header" numberOfLines={1}>{agent.name}</Text>
           <Press accessibilityRole="button" accessibilityLabel={`Rename ${agent.name}`} style={styles.chip} onPress={startRename}>
-            <Icon n="pencil" s={14} c={C.textPrimary} w={2} />
+            <Icon n="pencil" s={14} />
             <Text style={styles.chipLabel}>Rename</Text>
           </Press>
         </View>
@@ -83,7 +83,7 @@ export default function AgentScreen() {
             <Text style={styles.rowTitle} numberOfLines={1}>{m.title}</Text>
             <Text style={styles.meta}>{[STATE_LABEL[m.state], stepLine(m)?.toLowerCase(), m.report ? `last word ${formatHM(m.report.source.at, tz)}` : null].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Icon n="right" s={16} c={C.textTertiary} w={2} />
+          <Icon n="right" s={16} c={C.textTertiary} />
         </Press>
       ) : (
         <View style={styles.mission}><StatusDot s={status} /><Text style={styles.meta}>{STATUS_WORDS[status]} · nothing assigned</Text></View>
@@ -116,7 +116,7 @@ export default function AgentScreen() {
           <Press accessibilityRole="button" accessibilityLabel={`Change what ${agent.name} may do`} style={styles.linkRow}
             onPress={() => { haptic.tap(); router.push({ pathname: '/holding/permissions/[id]', params: { id: agent.id } }); }}>
             <Text style={styles.link}>Change what {agent.name} may do</Text>
-            <Icon n="right" s={16} c={C.accentCobalt} w={2} />
+            <Icon n="right" s={16} c={C.accentCobalt} />
           </Press>
         </>
       ) : null}

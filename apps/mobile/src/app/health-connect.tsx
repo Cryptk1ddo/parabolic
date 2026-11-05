@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { HealthPermission, ProviderAvailability } from '@parabolic/shared';
 import { Button, Card } from '@/design/primitives';
 import { Screen } from '@/components/screen';
-import { Group, IconTile, InfoRow, Pill, Pledge, profileText } from '@/components/profile/parts';
+import { Group, IconMark, InfoRow, Pill, Pledge, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { health, refreshHealth } from '@/health/use-health-sync';
 import { READ_METRICS, type ReadMetric } from '@/health/health-connect-map';
@@ -72,7 +72,7 @@ export default function HealthConnectScreen() {
     <Screen title="Health Connect">
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
-          <IconTile icon="heart" tint="path" size={44} />
+          <IconMark icon="heart" size={28} />
           <Pill label={demo ? 'Demo data' : connected ? 'Connected' : 'Not connected'} tint={demo ? 'amber' : connected ? 'path' : 'plain'} />
         </View>
         <Text style={styles.headline}>{connected ? `Reading ${allowed} of ${READ_METRICS.length} signals` : 'Optional, read only, on this phone'}</Text>
@@ -84,9 +84,9 @@ export default function HealthConnectScreen() {
         {demo && <Text style={styles.demo}>Demo data is on, so made-up readings are shown instead.</Text>}
       </Card>
 
-      <Group title="What Parabolic reads" inset={70}>
+      <Group title="What Parabolic reads" inset={58}>
         {READ_METRICS.map(m => (
-          <InfoRow key={m} icon={WHY[m].icon} tint="path" title={WHY[m].title} detail={WHY[m].why}
+          <InfoRow key={m} icon={WHY[m].icon} title={WHY[m].title} detail={WHY[m].why}
             label={`${WHY[m].title}. ${WHY[m].why}${connected ? (granted(m) ? ' Allowed.' : ' Not allowed.') : ''}`}
             trailing={connected ? <Pill label={granted(m) ? 'Allowed' : 'Off'} tint={granted(m) ? 'path' : 'plain'} /> : undefined} />
         ))}

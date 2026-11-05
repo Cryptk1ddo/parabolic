@@ -496,7 +496,7 @@ function ActionRow({ action, open, order, index, target, focus, slot, onPress }:
         </View>
         <View style={[styles.slot, { width: slot, height: slot }]}>
           <View style={styles.iconDisk}>
-            <Icon n={action.icon} s={20} c={paper.color.icon} w={1.8} />
+            <Icon n={action.icon} s={20} c={paper.color.icon} />
             <Animated.View pointerEvents="none" style={[styles.selRing, ringStyle]} />
           </View>
         </View>

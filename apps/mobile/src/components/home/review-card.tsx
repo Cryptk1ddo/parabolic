@@ -132,7 +132,7 @@ export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, o
                   <Text style={styles.headSub}>{i + 1} of {items.length} to review</Text>
                 </View>
                 <Press to={0.94} accessibilityRole="button" accessibilityLabel="Close review" onPress={() => { haptic.tap(); close(); }} style={styles.close}>
-                  <Icon n="x" s={16} c={paper.color.textPrimary} w={2.2} />
+                  <Icon n="x" s={16} />
                 </Press>
               </View>
 
@@ -140,7 +140,7 @@ export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, o
                 <Text style={styles.task}>{item.task.title}</Text>
                 <View style={styles.times}>
                   {was != null && <Text style={styles.was}>{formatHM(was, tz)}</Text>}
-                  {was != null && start != null && <Icon n="send" s={22} c={tone.ring} w={2.4} />}
+                  {was != null && start != null && <Icon n="send" s={22} />}
                   <Text style={styles.now} accessibilityLabel={startsNow || start == null ? 'Now' : `New time ${formatHM(start, tz)}`}>{startsNow || start == null ? 'Now' : formatHM(start, tz)}</Text>
                 </View>
                 <Text style={styles.meta}>{item.tone === 'start' ? `${formatDuration(item.task.estimateMin)} of focus${startsNow || start == null ? '' : `, ${dayWord(start, now, tz).toLowerCase()} at ${formatHM(start, tz)}`}` : start != null ? `${dayWord(start, now, tz)} · still ${formatDuration(item.task.estimateMin)}` : formatDuration(item.task.estimateMin)}</Text>
@@ -164,7 +164,7 @@ export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, o
                     <Text style={styles.eyebrow}>UP NEXT</Text>
                     <Text style={styles.nextTitle} numberOfLines={1}>{next.task.title}</Text>
                   </View>
-                  <Icon n="right" s={16} c={paper.color.textSecondary} w={2.2} />
+                  <Icon n="right" s={16} c={paper.color.textSecondary} />
                 </Press>
               )}
 

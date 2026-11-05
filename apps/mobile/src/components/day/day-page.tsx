@@ -928,7 +928,7 @@ function RainBand({ m, dur, zoomSV, label, chipTop }: { m: number; dur: number; 
       <View style={styles.rainLine} />
       {chipTop != null && (
         <View style={[styles.rainChip, { top: chipTop }]}>
-          <Icon n="umbrella" s={15} c={paper.color.accentIndigo} w={1.8} />
+          <Icon n="umbrella" s={15} />
           <Text style={styles.rainChipText} numberOfLines={1}>{label} · take an umbrella</Text>
         </View>
       )}
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
   rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 16, backgroundColor: paper.color.accentIndigo + '1F' },
   rainLine: { position: 'absolute', left: -(L.blockLeft - 8) + 2, top: 0, bottom: 0, width: 3, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
-  rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.tileMoved },
+  rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.surfaceBadge },
   rainChipText: { color: paper.color.accentIndigo, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   frame: { position: 'absolute' },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },

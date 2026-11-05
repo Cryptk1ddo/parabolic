@@ -69,7 +69,7 @@ export default function CalendarEventSheet() {
 
       {d?.call && (
         <Press accessibilityRole="link" accessibilityLabel={`Join with ${d.call.service}`} onPress={() => open(d.call!.url)} style={styles.join}>
-          <Icon n="play" s={16} c={paper.color.bg} w={2.4} />
+          <Icon n="play" s={16} c={paper.color.bg} />
           <Text style={styles.joinText}>Join with {d.call.service}</Text>
         </Press>
       )}
@@ -135,7 +135,7 @@ export default function CalendarEventSheet() {
 
       {/* What the planner does with it: every recommendation is explained, so is this. */}
       <View style={styles.planner}>
-        <Icon n="lock" s={16} c={paper.color.accentIndigo} />
+        <Icon n="lock" s={16} />
         <T v="callout" c={paper.color.textSecondary} style={styles.grow}>
           {event.allDay ? 'Busy all day: nothing is planned on these days.'
             : d?.free ? 'Marked as free in your calendar, but Parabolic still keeps this time clear.'

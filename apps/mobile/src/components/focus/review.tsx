@@ -47,7 +47,7 @@ export function Review(p: {
       <ScrollView contentContainerStyle={styles.review} keyboardShouldPersistTaps="handled">
         <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
           <View style={styles.donePill}>
-            <Icon n="check" s={12} c={paper.color.path} w={2.4} />
+            <Icon n="check" s={12} />
             <T v="caption" c={paper.color.path} style={paper.type.caption}>Session complete</T>
           </View>
           <T v="title" style={styles.headline}>{p.activeMin} focused {p.activeMin === 1 ? 'minute' : 'minutes'}.</T>

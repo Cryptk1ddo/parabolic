@@ -78,7 +78,7 @@ function Check({ on, onPress, title, sub, last }: { on: boolean; onPress(): void
 function Locked({ title, sub, last }: { title: string; sub: string; last?: boolean }) {
   return (
     <View accessible accessibilityLabel={`${title}. ${sub}`} style={[styles.row, !last && styles.line]}>
-      <View style={styles.box0}><Icon n="lock" s={18} c={paper.color.textTertiary} w={1.8} /></View>
+      <View style={styles.box0}><Icon n="lock" s={18} c={paper.color.textTertiary} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.rowTitle, { color: paper.color.textSecondary }]}>{title}</Text>
         <Text style={[styles.rowSub, { color: paper.color.textTertiary }]}>{sub}</Text>

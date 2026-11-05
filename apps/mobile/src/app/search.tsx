@@ -65,7 +65,7 @@ export default function SearchScreen() {
       <GlowBackground />
       <View style={styles.top}>
         <View style={styles.field}>
-          <Icon n="search" s={18} c={paper.color.textPrimary} w={2.2} />
+          <Icon n="search" s={18} />
           <TextInput ref={input} value={q} onChangeText={setQ} placeholder="Search tasks, events, settings" placeholderTextColor={paper.color.textTertiary}
             style={styles.input} returnKeyType="search" accessibilityLabel="Search" autoCorrect={false} autoCapitalize="none"
             onSubmitEditing={submit} submitBehavior="submit" />
@@ -133,16 +133,16 @@ export default function SearchScreen() {
             </Text>
             {scope !== 'all' && all > 0 && (
               <Press accessibilityRole="button" accessibilityLabel="Search everything" onPress={() => setScope('all')} style={styles.emptyRow}>
-                <View style={styles.rowIcon}><Icon n="search" s={14} c={paper.color.textPrimary} w={2} /></View>
+                <View style={styles.rowIcon}><Icon n="search" s={14} /></View>
                 <Text style={styles.rowTitle}>Search everything</Text>
               </Press>
             )}
             <Press accessibilityRole="button" accessibilityLabel={`Add ${dq.trim()} as a task`} onPress={() => { haptic.tap(); addRecent(dq); router.replace(`/capture?title=${encodeURIComponent(dq.trim())}` as Href); }} style={styles.emptyRow}>
-              <View style={[styles.rowIcon, { backgroundColor: paper.color.fabFill }]}><Icon n="plus" s={16} c={paper.color.bg} w={2.4} /></View>
+              <View style={[styles.rowIcon, { backgroundColor: paper.color.fabFill }]}><Icon n="plus" s={16} c={paper.color.bg} /></View>
               <Text style={styles.rowTitle} numberOfLines={1}>Add “{dq.trim()}” as a task</Text>
             </Press>
             <Press accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => search('')} style={styles.emptyRow}>
-              <View style={styles.rowIcon}><Icon n="x" s={14} c={paper.color.textPrimary} w={2} /></View>
+              <View style={styles.rowIcon}><Icon n="x" s={14} /></View>
               <Text style={styles.rowTitle}>Clear search</Text>
             </Press>
           </View>
@@ -169,7 +169,7 @@ export default function SearchScreen() {
                     <Text style={styles.rowTitle} numberOfLines={1}>{highlight(h)}</Text>
                     <Text style={styles.rowSub} numberOfLines={1}>{h.subtitle}</Text>
                   </View>
-                  {h.trailing ? <Text style={styles.trail}>{h.trailing}</Text> : <Icon n="right" s={14} c={paper.color.textTertiary} w={2} />}
+                  {h.trailing ? <Text style={styles.trail}>{h.trailing}</Text> : <Icon n="right" s={14} c={paper.color.textTertiary} />}
                 </Press>
               ))}
             </View>
@@ -209,12 +209,12 @@ const styles = StyleSheet.create({
   jumpChip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: paper.color.surfaceChip, justifyContent: 'center' },
   jumpText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
-  rowIcon: { width: 36, height: 36, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   rowSub: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '400' },
   trail: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '400' },
   empty: { alignItems: 'center', gap: 16, paddingTop: 24 },
-  emptyIcon: { width: 64, height: 64, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   emptySub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, textAlign: 'center', maxWidth: 300 },
   emptyRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 20, backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip, paddingHorizontal: 16 },

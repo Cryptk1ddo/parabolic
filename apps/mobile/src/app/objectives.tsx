@@ -33,7 +33,7 @@ export default function ObjectivesScreen() {
         </Text>
       ) : (
         <Card style={styles.empty}>
-          <Icon n="target" s={28} c={paper.color.accentCobalt} />
+          <Icon n="target" s={28} />
           <Text style={styles.name}>No objectives yet</Text>
           <Text style={profileText.lede}>Objectives come from the areas you picked during setup. Each task belongs to one, and ranking weighs how much it moves that objective.</Text>
         </Card>
@@ -67,11 +67,11 @@ function Objective({ s, hue }: { s: ObjectiveSummary; hue: string }) {
             <Text style={styles.nextTitle} numberOfLines={2}>{next.title}</Text>
           </View>
           {s.dueInDays != null && <Text style={[styles.due, urgent && { color: paper.color.accentYellow }]}>{dueWords(s.dueInDays)}</Text>}
-          <Icon n="right" s={16} c={paper.color.textTertiary} w={2} />
+          <Icon n="right" s={16} c={paper.color.textTertiary} />
         </Press>
       ) : (
         <View style={styles.next}>
-          <Icon n="check" s={18} c={paper.color.path} w={2.2} />
+          <Icon n="check" s={18} />
           <Text style={[styles.goal, { flex: 1 }]}>{s.total ? 'Nothing open. Everything here is done.' : 'No tasks yet. Add one with the plus on Home.'}</Text>
         </View>
       )}

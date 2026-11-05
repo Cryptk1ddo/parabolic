@@ -49,7 +49,7 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
           {done.length === 0 && <Text style={[styles.row, styles.muted]}>Nothing yet.</Text>}
           {done.map(x => (
             <View key={x.id} style={styles.row}>
-              <Icon n="check" s={16} c={paper.color.path} w={2.4} />
+              <Icon n="check" s={16} />
               <Text style={styles.rowTitle} numberOfLines={1}>{x.title}</Text>
               <Text style={styles.rowMeta}>{x.minutes != null ? `${formatDuration(x.minutes)} · ` : ''}{formatHM(x.at, tz)}</Text>
             </View>
@@ -71,8 +71,8 @@ export function ActivityDetail({ metric, day }: { metric: Metric; day?: Instant 
           {log.length === 0 && <Text style={[styles.row, styles.muted]}>No suggestions decided yet.</Text>}
           {log.map(x => (
             <View key={x.id} style={[styles.row, { minHeight: 64 }]}>
-              <View style={[styles.badge, !x.accepted && { backgroundColor: paper.color.surfaceChip }]}>
-                <Icon n={x.accepted ? 'check' : 'x'} s={16} c={x.accepted ? paper.color.path : paper.color.textSecondary} w={2.4} />
+              <View style={styles.badge}>
+                <Icon n={x.accepted ? 'check' : 'x'} s={16} c={x.accepted ? paper.color.textPrimary : paper.color.textSecondary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle} numberOfLines={1}>{x.title}</Text>
@@ -141,5 +141,5 @@ const styles = StyleSheet.create({
   rowMeta: { color: paper.color.textSecondary, fontSize: 15, fontVariant: ['tabular-nums'] },
   reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
   muted: { color: paper.color.textTertiary, fontSize: 15 },
-  badge: { width: 36, height: 36, borderRadius: 12, backgroundColor: paper.color.tileAdded, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

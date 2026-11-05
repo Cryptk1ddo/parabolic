@@ -15,7 +15,7 @@ export function ChatTab({ brief, bottom, name }: { brief: BriefLine[]; bottom: n
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: bottom + 92 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.label}>
-          <Icon n="check" s={13} c={paper.color.textSecondary} w={2.4} />
+          <Icon n="check" s={13} c={paper.color.textSecondary} />
           <Text style={styles.labelText}>Morning brief</Text>
         </View>
         {brief.length ? (
@@ -39,7 +39,7 @@ export function ChatTab({ brief, bottom, name }: { brief: BriefLine[]; bottom: n
       <View style={[styles.composer, { bottom: bottom + 92 }]}>
         <Press accessibilityRole="button" accessibilityLabel="Add. Not available until an assistant is connected." hitSlop={8}
           onPress={() => { haptic.warn(); useStore.getState().showToast(`${name} is not connected yet.`); }} style={styles.plus}>
-          <Icon n="plus" s={20} c={paper.color.textTertiary} w={2} />
+          <Icon n="plus" s={20} c={paper.color.textTertiary} />
         </Press>
         <Press accessibilityRole="button" accessibilityLabel={`Message ${name}. Not connected.`} accessibilityState={{ disabled: true }} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
           onPress={() => { haptic.warn(); useStore.getState().showToast(`${name} is not connected yet.`); }}>
@@ -47,11 +47,11 @@ export function ChatTab({ brief, bottom, name }: { brief: BriefLine[]; bottom: n
         </Press>
         <Press accessibilityRole="button" accessibilityLabel="Dictate. Not available until an assistant is connected." hitSlop={6}
           onPress={() => { haptic.tap(); useStore.getState().showToast('Dictation arrives with an assistant.'); }} style={styles.mic}>
-          <Icon n="mic" s={20} c={paper.color.textSecondary} w={1.8} />
+          <Icon n="mic" s={20} c={paper.color.textSecondary} />
         </Press>
         <Press accessibilityRole="button" accessibilityLabel="Talk. Not available until an assistant is connected." to={0.9}
           onPress={() => { haptic.firm(); useStore.getState().showToast('Voice conversation arrives with an assistant.'); }} style={styles.waves}>
-          <Icon n="waves" s={20} c={paper.color.bg} w={2.2} />
+          <Icon n="waves" s={20} c={paper.color.bg} />
         </Press>
       </View>
     </View>

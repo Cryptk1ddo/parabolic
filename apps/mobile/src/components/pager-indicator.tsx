@@ -46,11 +46,11 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onAtlas, onPage }:
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <Animated.View style={[styles.pill, box]}>
         <Animated.View pointerEvents="none" style={[styles.label, label]}>
-          <Icon n="search" s={14} c={paper.color.textPrimary} w={2.4} />
+          <Icon n="search" s={14} />
           <Text style={styles.labelText}>Search</Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.label, atlas]}>
-          <Icon n="spark" s={14} c={paper.color.accentIndigo} w={2.4} />
+          <Icon n="spark" s={14} />
           <Text style={styles.labelText}>Ask Atlas</Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.dots, dots]}>

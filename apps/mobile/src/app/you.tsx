@@ -83,7 +83,7 @@ export default function YouScreen() {
       <Group title="Last seven days" trailing={
         <Press accessibilityRole="button" accessibilityLabel="Open Insights" hitSlop={10} onPress={() => { haptic.tap(); router.push('/insights'); }} style={styles.link}>
           <Text style={styles.linkText}>Insights</Text>
-          <Icon n="right" s={14} c={paper.color.accentCobalt} w={2.2} />
+          <Icon n="right" s={14} c={paper.color.accentCobalt} />
         </Press>
       } flush={false}>
         <View style={styles.figures}>
@@ -111,16 +111,16 @@ export default function YouScreen() {
       </Group>
 
       <Group title="What it plans around">
-        <NavRow icon="target" tint="cyan" title="Objectives" href="/objectives" value={String(projects.length)}
+        <NavRow icon="target" title="Objectives" href="/objectives" value={String(projects.length)}
           status={open ? `${open} open${next ? ` · next: ${next.title}` : ''}` : 'Nothing open'} tone={open ? 'on' : 'off'} />
-        <NavRow icon="calendar" tint="indigo" title="Calendars" href="/calendars" status={calendarStatus[0]} tone={calendarStatus[1]} />
-        <NavRow icon="heart" tint="path" title="Health intelligence" href="/health" status={healthStatus[0]} tone={healthStatus[1]} />
+        <NavRow icon="calendar" title="Calendars" href="/calendars" status={calendarStatus[0]} tone={calendarStatus[1]} />
+        <NavRow icon="heart" title="Health intelligence" href="/health" status={healthStatus[0]} tone={healthStatus[1]} />
       </Group>
 
       <Group title="Privacy and app">
-        <NavRow icon="shield" tint="violet" title="Your data" href="/data"
+        <NavRow icon="shield" title="Your data" href="/data"
           status={storage === 'memory' ? 'Memory only · nothing is saved' : 'Encrypted on this phone · export or delete'} tone={storage === 'memory' ? 'needs' : 'on'} />
-        <NavRow icon="sliders" tint="plain" title="Settings" href="/settings" status={demo ? 'Demo data is on' : 'Workday, setup, developer'} tone={demo ? 'demo' : undefined} />
+        <NavRow icon="sliders" title="Settings" href="/settings" status={demo ? 'Demo data is on' : 'Workday, setup, developer'} tone={demo ? 'demo' : undefined} />
       </Group>
 
       <Card style={styles.footer}>
@@ -135,10 +135,10 @@ export default function YouScreen() {
 function Block({ icon, title, value, hint, onPress, children }: { icon?: string; title: string; value?: string; hint?: string; onPress?(): void; children: ReactNode }) {
   const head = (
     <View style={styles.blockHead}>
-      {icon && <Icon n={icon} s={16} c={paper.color.accentCobalt} w={2} />}
+      {icon && <Icon n={icon} s={16} c={paper.color.accentCobalt} />}
       <Text style={[styles.blockTitle, { flex: 1 }]}>{title}</Text>
       {value ? <Text style={styles.blockValue}>{value}</Text> : null}
-      {onPress && <Icon n="right" s={16} c={paper.color.textTertiary} w={2} />}
+      {onPress && <Icon n="right" s={16} c={paper.color.textTertiary} />}
     </View>
   );
   if (!onPress) return <View style={styles.block} accessible accessibilityLabel={title}>{head}{children}</View>;

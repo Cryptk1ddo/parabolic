@@ -45,9 +45,6 @@ export const paper = {
     shadow: '#000000',
     intelFill: '#38A8FF26', // "Why this, why now?" fill
     intelLine: '#38A8FF4D', // "Why this, why now?" border
-    // Activity feed tiles, by kind (Home v2).
-    tileMoved: '#1E2A52',
-    tileAdded: '#0E2A58',
     // Merged in from the old home and day token sets.
     raised: '#141C2B',
     control: '#1B2536',

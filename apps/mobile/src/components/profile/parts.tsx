@@ -7,7 +7,7 @@ import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { HIT } from '@/design/tokens';
 
-/** The accent an icon tile takes. Each part of the profile keeps one, so the hub and its page match. */
+/** The accent a pill or pledge takes. */
 export type Tint = 'cyan' | 'path' | 'indigo' | 'violet' | 'amber' | 'danger' | 'plain';
 export const TINT: Record<Tint, { ink: string; fill: string }> = {
   cyan: { ink: paper.color.accentCobalt, fill: paper.color.intelFill },
@@ -23,12 +23,9 @@ export const TINT: Record<Tint, { ink: string; fill: string }> = {
 export type Tone = 'on' | 'needs' | 'off' | 'demo';
 const TONE: Record<Tone, string> = { on: paper.color.path, needs: paper.color.accentYellow, off: paper.color.textTertiary, demo: paper.color.accentYellow };
 
-export function IconTile({ icon, tint, size = 40 }: { icon: string; tint: Tint; size?: number }) {
-  return (
-    <View style={[styles.tile, { width: size, height: size, backgroundColor: TINT[tint].fill }]}>
-      <Icon n={icon} s={size * 0.5} c={TINT[tint].ink} w={1.9} />
-    </View>
-  );
+/** A white line icon in a slot two points wider than itself, so rows line up. */
+export function IconMark({ icon, size = 22 }: { icon: string; size?: number }) {
+  return <View style={[styles.mark, { width: size + 2 }]}><Icon n={icon} s={size} /></View>;
 }
 
 export function StatusLine({ tone, children }: { tone?: Tone; children: string }) {
@@ -44,7 +41,7 @@ export function StatusLine({ tone, children }: { tone?: Tone; children: string }
  * A titled group: a small label, then one card of rows with inset hairlines between them.
  * `flush` drops the card padding so rows reach the edges.
  */
-export function Group({ title, trailing, note, children, flush = true, inset = 74 }: { title?: string; trailing?: ReactNode; note?: string; children: ReactNode; flush?: boolean; inset?: number }) {
+export function Group({ title, trailing, note, children, flush = true, inset = 58 }: { title?: string; trailing?: ReactNode; note?: string; children: ReactNode; flush?: boolean; inset?: number }) {
   const items = Children.toArray(children).filter(isValidElement);
   return (
     <View style={{ gap: 8 }}>
@@ -62,29 +59,29 @@ export function Group({ title, trailing, note, children, flush = true, inset = 7
   );
 }
 
-/** A row that opens a page: tinted glyph, title, a live status line, an optional value, a chevron. */
-export function NavRow({ icon, tint, title, status, tone, value, href, onPress }: {
-  icon: string; tint: Tint; title: string; status: string; tone?: Tone; value?: string; href?: Href; onPress?(): void;
+/** A row that opens a page: white glyph, title, a live status line, an optional value, a chevron. */
+export function NavRow({ icon, title, status, tone, value, href, onPress }: {
+  icon: string; title: string; status: string; tone?: Tone; value?: string; href?: Href; onPress?(): void;
 }) {
   return (
     <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${title}${value ? `, ${value}` : ''}. ${status}`}
       onPress={() => { haptic.tap(); if (onPress) onPress(); else if (href) router.push(href); }} style={styles.row}>
-      <IconTile icon={icon} tint={tint} />
+      <IconMark icon={icon} />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
         <StatusLine tone={tone}>{status}</StatusLine>
       </View>
       {value ? <Text style={styles.value} numberOfLines={1}>{value}</Text> : null}
-      <Icon n="right" s={16} c={paper.color.textTertiary} w={2} />
+      <Icon n="right" s={16} c={paper.color.textTertiary} />
     </Press>
   );
 }
 
 /** A still row inside a group: glyph, title, detail, and anything trailing (a switch, a pill, a stepper). */
-export function InfoRow({ icon, tint = 'plain', title, detail, trailing, label }: { icon?: string; tint?: Tint; title: string; detail?: string; trailing?: ReactNode; label?: string }) {
+export function InfoRow({ icon, title, detail, trailing, label }: { icon?: string; title: string; detail?: string; trailing?: ReactNode; label?: string }) {
   return (
     <View style={styles.row} accessible={trailing == null} accessibilityLabel={label ?? `${title}${detail ? `. ${detail}` : ''}`}>
-      {icon && <IconTile icon={icon} tint={tint} size={36} />}
+      {icon && <IconMark icon={icon} />}
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         {detail ? <Text style={styles.detail}>{detail}</Text> : null}
@@ -98,7 +95,7 @@ export function InfoRow({ icon, tint = 'plain', title, detail, trailing, label }
 export function Pledge({ children, icon = 'check', tint = 'path' }: { children: string; icon?: string; tint?: Tint }) {
   return (
     <View style={styles.promise} accessible accessibilityLabel={children}>
-      <View style={styles.promiseMark}><Icon n={icon} s={16} c={TINT[tint].ink} w={2.2} /></View>
+      <View style={styles.promiseMark}><Icon n={icon} s={16} c={tint === 'danger' ? paper.color.danger : paper.color.textPrimary} /></View>
       <Text style={styles.promiseText}>{children}</Text>
     </View>
   );
@@ -132,7 +129,7 @@ export const profileText = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  mark: { alignItems: 'center', justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17, flexShrink: 1 },

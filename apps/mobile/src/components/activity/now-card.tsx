@@ -92,10 +92,10 @@ export function NowCard(p: {
           <Text style={styles.startText} numberOfLines={1}>{p.startLabel}</Text>
         </Press>
         <Press to={0.92} accessibilityRole="button" accessibilityLabel={`Mark ${p.title} done`} onPress={() => { haptic.success(); p.onDone(); }} style={styles.round}>
-          <Icon n="check" s={20} c={paper.color.path} w={2.6} />
+          <Icon n="check" s={20} w={2.6} />
         </Press>
         <Press to={0.92} accessibilityRole="button" accessibilityLabel="Later: ask again in an hour" onPress={() => { haptic.tick(); p.onLater(); }} style={styles.round}>
-          <Icon n="clock" s={20} c={paper.color.textPrimary} w={2.2} />
+          <Icon n="clock" s={20} />
         </Press>
       </View>
     </View>

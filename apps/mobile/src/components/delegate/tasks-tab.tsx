@@ -20,21 +20,21 @@ export function TasksTab({ bottom }: { bottom: number }) {
       <SectionTitle>Handed off</SectionTitle>
       {handoffs.length ? handoffs.map((h, i) => (
         <Row key={h.id} last={i === handoffs.length - 1} label={`${h.title}. Brief saved, not sent.`}
-          lead={<Icon n="clock" s={22} c={paper.color.accentYellow} w={1.8} />}
+          lead={<Icon n="clock" s={22} />}
           title={h.title} sub={`Brief saved · ${AUTONOMY[h.autonomy]} · not sent`} action="Remove" onAction={() => remove(h.id)} />
       )) : <Text style={styles.empty}>Nothing handed off yet.</Text>}
 
       <SectionTitle>Suggested</SectionTitle>
       {list.map(({ task, d }, i) => (
         <Row key={task.id} last={i === list.length - 1} label={`${task.title}. ${d.label}. ${d.reason}`}
-          lead={<Icon n="send" s={22} c={paper.color.textSecondary} w={1.8} />}
+          lead={<Icon n="send" s={22} c={paper.color.textSecondary} />}
           title={task.title} sub={`${d.label}. ${d.reason}`} action="Hand off"
           onAction={() => router.push({ pathname: '/delegate-brief', params: { id: task.id } })} />
       ))}
       {!list.length && <Text style={styles.empty}>No open task fits a handoff right now.</Text>}
 
       <View style={styles.foot}>
-        <Icon n="lock" s={15} c={paper.color.textTertiary} w={2} />
+        <Icon n="lock" s={15} c={paper.color.textTertiary} />
         <Text style={styles.footText}>Meetings and fixed events stay with you. Meals, energy and health never leave this phone.</Text>
       </View>
     </ScrollView>

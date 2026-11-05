@@ -62,9 +62,9 @@ export default function SettingsScreen() {
       </Group>
 
       <Group>
-        <NavRow icon="refresh" tint="cyan" title="Replay setup" status="Pick your areas and first task again. Your data stays."
+        <NavRow icon="refresh" title="Replay setup" status="Pick your areas and first task again. Your data stays."
           onPress={() => { restart(); router.replace('/onboarding'); }} />
-        <NavRow icon="shield" tint="violet" title="Your data" href="/data" status="Export or delete everything" />
+        <NavRow icon="shield" title="Your data" href="/data" status="Export or delete everything" />
       </Group>
 
       <Group title="Developer" trailing={demo ? <Pill label="Demo data on" tint="amber" /> : undefined} flush={false}>

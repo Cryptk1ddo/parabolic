@@ -98,7 +98,7 @@ export default function Onboarding() {
               const on = areas.includes(name);
               return (
                 <Press key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => toggle(name)} style={[styles.chip, on && styles.chipOn]}>
-                  {on && <Icon n="check" s={14} c={paper.color.accentCobalt} w={2.4} />}
+                  {on && <Icon n="check" s={14} />}
                   <T v="body" c={paper.color.textPrimary} style={{ ...paper.type.label, fontWeight: '700' }}>{name}</T>
                 </Press>
               );
@@ -246,7 +246,7 @@ function Promise({ icon, title, text, last }: { icon: string; title: string; tex
   return (
     <>
       <View accessible accessibilityLabel={`${title}. ${text}`} style={styles.promise}>
-        <View style={styles.iconTile}><Icon n={icon} s={20} c={paper.color.textPrimary} /></View>
+        <View style={styles.iconTile}><Icon n={icon} s={20} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <T v="heading" c={paper.color.textPrimary} style={styles.choiceTitle}>{title}</T>
           <T v="callout" c={paper.color.textSecondary} style={styles.choiceText}>{text}</T>
@@ -259,7 +259,7 @@ function Promise({ icon, title, text, last }: { icon: string; title: string; tex
 function Check({ text }: { text: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-      <Icon n="check" s={18} c={paper.color.path} w={2.2} />
+      <Icon n="check" s={18} />
       <T v="body" c={paper.color.textPrimary} style={{ flex: 1, ...paper.type.label, fontWeight: '400', lineHeight: 21 }}>{text}</T>
     </View>
   );
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   tagGreen: { alignSelf: 'flex-start', backgroundColor: paper.color.pathFill, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   tagYellow: { backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   promise: { flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingVertical: 18 },
-  iconTile: { width: 40, height: 40, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   stack: { height: 220, marginTop: 24 },
   ghost: { position: 'absolute', height: 120, borderRadius: paper.radius.xl, backgroundColor: paper.color.surfaceChip, borderWidth: 1, borderColor: paper.color.surfaceSelected },
   previewCard: { position: 'absolute', left: 0, right: 0, top: 44, backgroundColor: paper.color.bgFade },

@@ -64,7 +64,7 @@ function Chart({ org }: { org: Org }) {
       <View style={styles.vline} />
       <View style={styles.atlas} accessible accessibilityLabel={`Atlas, chief of staff. ${b.decisions} need you, ${b.running} running, ${b.blocked} blocked`}>
         <View style={styles.atlasHead}>
-          <Icon n="spark" s={18} c={C.accentIndigo} w={2.2} />
+          <Icon n="spark" s={18} />
           <Text style={styles.atlasName}>Atlas</Text>
           <Text style={styles.atlasRole}>· chief of staff</Text>
         </View>

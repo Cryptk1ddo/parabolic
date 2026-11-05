@@ -78,7 +78,7 @@ const PATHS: Record<string, string> = {
   eye: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
 };
 
-export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 1.6 }: { n: keyof typeof PATHS | string; s?: number; c?: string; w?: number }) {
+export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 2.5 }: { n: keyof typeof PATHS | string; s?: number; c?: string; w?: number }) {
   const filled = n === 'play';
   return (
     <Svg width={s} height={s} viewBox="0 0 24 24" fill="none">
@@ -114,7 +114,7 @@ export function Button({
         disabled && { opacity: 0.5 },
         style,
       ]}>
-      {icon && <Icon n={icon} s={15} c={fg} w={2} />}
+      {icon && <Icon n={icon} s={15} c={fg} />}
       <Text style={[styles.btnLabel, primary && styles.btnLabelPrimary, { color: fg }, compact && { fontSize: 13 }]}>{label}</Text>
     </Press>
   );
@@ -234,7 +234,7 @@ export function BackButton({ label = 'Back', onPress }: { label?: string; onPres
     <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
       onPress={() => { haptic.tap(); if (onPress) onPress(); else if (router.canGoBack()) router.back(); else router.replace('/'); }}
       style={styles.back}>
-      <Icon n="left" s={20} c={paper.color.icon} w={2} />
+      <Icon n="left" s={20} c={paper.color.icon} />
     </Press>
   );
 }
@@ -244,7 +244,7 @@ export function CloseButton({ label = 'Close' }: { label?: string }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
       onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }} style={styles.back}>
-      <Icon n="x" s={18} c={paper.color.icon} w={2} />
+      <Icon n="x" s={18} c={paper.color.icon} />
     </Press>
   );
 }
@@ -303,11 +303,11 @@ export function Stepper({ label, display, onStep }: { label: string; display: st
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={e => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1)}>
       <Press to={0.9} accessibilityRole="button" accessibilityLabel={`${label}, less`} onPress={() => { haptic.tick(); onStep(-1); }} style={styles.stepBtn}>
-        <Icon n="minus" s={16} c={paper.color.textPrimary} w={2} />
+        <Icon n="minus" s={16} />
       </Press>
       <T v="body" c={paper.color.textPrimary} style={styles.stepValue}>{display}</T>
       <Press to={0.9} accessibilityRole="button" accessibilityLabel={`${label}, more`} onPress={() => { haptic.tick(); onStep(1); }} style={styles.stepBtn}>
-        <Icon n="plus" s={16} c={paper.color.textPrimary} w={2} />
+        <Icon n="plus" s={16} />
       </Press>
     </View>
   );

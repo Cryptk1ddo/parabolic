@@ -37,7 +37,7 @@ export default function WeatherCity() {
   return (
     <Sheet title="Weather city" tone="cyan" contentStyle={{ gap: 12 }}>
       <View style={styles.field}>
-        <Icon n="search" s={18} c={paper.color.textPrimary} w={2.2} />
+        <Icon n="search" s={18} />
         <TextInput value={query} onChangeText={setQuery} autoFocus placeholder="Search for a city" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="City" autoCorrect={false} returnKeyType="search" />
       </View>
@@ -49,7 +49,7 @@ export default function WeatherCity() {
         {fresh && result.status === 'done' && result.places.length === 0 && <Text style={styles.hint}>No city found for “{q}”.</Text>}
         {fresh && result.places.map((p, i) => (
           <Press key={`${p.name}${p.lat}${p.lon}${i}`} to={0.98} accessibilityRole="button" accessibilityLabel={`${p.name}${p.detail ? `, ${p.detail}` : ''}`} onPress={() => choose(p)} style={styles.row}>
-            <Icon n="pin" s={18} c={paper.color.textSecondary} w={1.8} />
+            <Icon n="pin" s={18} c={paper.color.textSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{p.name}</Text>
               {p.detail ? <Text style={styles.detail}>{p.detail}</Text> : null}
@@ -58,7 +58,7 @@ export default function WeatherCity() {
         ))}
         {current && q.length < 2 && (
           <Press to={0.98} accessibilityRole="button" accessibilityLabel={`Remove ${current.name}`} onPress={() => choose(null)} style={styles.row}>
-            <Icon n="x" s={18} c={paper.color.danger} w={2} />
+            <Icon n="x" s={18} c={paper.color.danger} />
             <Text style={[styles.name, { color: paper.color.danger }]}>Remove {current.name}</Text>
           </Press>
         )}

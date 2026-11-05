@@ -71,12 +71,12 @@ export default function TaskSheet() {
             return (
               <Press key={s.start} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); setPreview(rec); }}
                 style={[styles.slot, on && { borderColor: paper.color.sageLine, backgroundColor: paper.color.pathFill }]}>
-                <Icon n="calendar" s={16} c={paper.color.path} />
+                <Icon n="calendar" s={16} />
                 <View style={{ flex: 1 }}>
                   <T v="body" style={{ fontWeight: '400' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
                   <T v="caption" c={paper.color.textSecondary}>{formatDuration(s.freeMin)} free · capacity {rec.inputs.capacity} then</T>
                 </View>
-                <Icon n={on ? 'check' : 'right'} s={16} c={on ? paper.color.path : paper.color.textTertiary} />
+                <Icon n={on ? 'check' : 'right'} s={16} c={on ? paper.color.textPrimary : paper.color.textTertiary} />
               </Press>
             );
           })}
@@ -111,7 +111,7 @@ export default function TaskSheet() {
               <T v="eyebrow" c={paper.color.textSecondary}>Steps</T>
               {task.steps.map(s => (
                 <Press key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: s.done }} onPress={() => { haptic.tick(); toggleStep(task.id, s.id); }} style={styles.step}>
-                  <View style={[styles.box, s.done && { backgroundColor: paper.color.path, borderColor: paper.color.path }]}>{s.done && <Icon n="check" s={12} c={paper.color.bg} w={2.4} />}</View>
+                  <View style={[styles.box, s.done && { backgroundColor: paper.color.path, borderColor: paper.color.path }]}>{s.done && <Icon n="check" s={12} c={paper.color.bg} />}</View>
                   <T v="callout" c={s.done ? paper.color.textTertiary : paper.color.textPrimary}>{s.text}</T>
                 </Press>
               ))}

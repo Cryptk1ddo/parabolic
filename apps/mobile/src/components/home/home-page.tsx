@@ -445,7 +445,7 @@ function WeatherRow({ place, forecast, status, night, rainy }: { place: Place | 
   if (!place) {
     return (
       <Press accessibilityRole="button" accessibilityLabel="Add your city for the forecast" onPress={open} style={styles.cityButton}>
-        <Icon n="pin" s={18} c={paper.color.icon} w={1.8} />
+        <Icon n="pin" s={18} c={paper.color.icon} />
         <Text style={styles.cityButtonText}>Add your city for the forecast</Text>
       </Press>
     );

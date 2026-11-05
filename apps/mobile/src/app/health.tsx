@@ -85,9 +85,9 @@ export default function HealthScreen() {
       )}
 
       <Group title="Signals">
-        <NavRow icon="heart" tint="path" title="Health Connect" href="/health-connect"
+        <NavRow icon="heart" title="Health Connect" href="/health-connect"
           status={connected ? 'Connected · sleep, HRV, resting heart rate, steps' : 'Not connected · optional'} tone={connected ? 'on' : 'off'} />
-        <InfoRow icon="pulse" tint="cyan" title="Adapt to health signals"
+        <InfoRow icon="pulse" title="Adapt to health signals"
           detail={input.settings.adaptToHealth ? 'On: a low-recovery day can suggest a lighter plan. You approve each change.' : 'Off: only your calendar and how you feel count.'}
           trailing={<Switch value={input.settings.adaptToHealth} onValueChange={v => { haptic.tick(); setAdapt(v); }} accessibilityLabel="Adapt to health signals"
             trackColor={{ true: paper.color.path, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />} />

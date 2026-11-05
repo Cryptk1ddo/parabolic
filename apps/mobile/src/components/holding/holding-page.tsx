@@ -38,7 +38,7 @@ export function HoldingPage() {
           </View>
           <Press accessibilityRole="button" accessibilityLabel="Who works for you: the org chart" hitSlop={4} style={styles.orgBtn}
             onPress={() => { haptic.tap(); router.push('/holding/org'); }}>
-            <Icon n="org" s={22} c={C.icon} w={1.8} />
+            <Icon n="org" s={22} c={C.icon} />
           </Press>
         </View>
         {org ? <Body org={org} now={now} tz={tz} /> : null}
@@ -109,7 +109,7 @@ function Body({ org, now, tz }: { org: Org; now: number; tz: string }) {
       </View>
 
       <View style={styles.privacy}>
-        <Icon n="lock" s={15} c={C.textTertiary} w={2} />
+        <Icon n="lock" s={15} c={C.textTertiary} />
         <Text style={[styles.meta, styles.grow]}>Agents see only what each brief shares. Your calendar, energy and health stay on this phone.</Text>
       </View>
     </>
@@ -181,7 +181,7 @@ function TeamLine({ org, row, last }: { org: Org; row: TeamRow; last: boolean })
                 <StatusDot s={agentStatus(org, a.id)} />
                 <Text style={[styles.rowSub, styles.agentName, !a.connected && { color: C.textTertiary }]}>{a.name}</Text>
                 <Text style={[styles.rowSub, styles.grow]} numberOfLines={1}>{m ? m.title : `${a.role} · ${a.runsOn}`}</Text>
-                <Icon n="right" s={14} c={C.textTertiary} w={2} />
+                <Icon n="right" s={14} c={C.textTertiary} />
               </Press>
             );
           })}

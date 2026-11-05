@@ -36,7 +36,7 @@ function InsightRow({ r }: { r: InsightRowData }) {
       </View>
       {r.trend && <Sparkline values={r.trend} color={r.color} />}
       <Text style={styles.value} numberOfLines={1}>{r.value}</Text>
-      <View style={styles.chev}>{r.onPress && <Icon n="right" s={14} c={paper.color.textTertiary} w={2} />}</View>
+      <View style={styles.chev}>{r.onPress && <Icon n="right" s={14} c={paper.color.textTertiary} />}</View>
     </>
   );
   if (!r.onPress) return <View style={styles.row} accessible accessibilityLabel={`${r.title}: ${r.value}. ${r.reason}`}>{body}</View>;

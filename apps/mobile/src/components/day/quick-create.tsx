@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   time: { color: paper.color.accentCobalt, backgroundColor: paper.color.bg, paddingHorizontal: 3, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   frame: { position: 'absolute', left: L.blockLeft, right: L.blockRight, zIndex: 6 },
   body: {
-    flex: 1, borderRadius: L.blockRadius, borderWidth: 2, borderColor: paper.color.accentCobalt, backgroundColor: paper.color.tileAdded,
+    flex: 1, borderRadius: L.blockRadius, borderWidth: 2, borderColor: paper.color.accentCobalt, backgroundColor: paper.gradient.eventTask[1],
     paddingHorizontal: 14, paddingTop: 8, overflow: 'hidden',
   },
   bodyLifted: { backgroundColor: paper.color.intelFill },

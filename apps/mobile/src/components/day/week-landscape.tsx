@@ -30,13 +30,13 @@ export function LandscapeBar({ top, left, right, readiness, big, small, viewLabe
         <Press accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={8}
           onPress={() => { haptic.tick(); onMenu(); }} style={[styles.chip, menuOpen && styles.chipOpen]}>
           <Text style={styles.chipStrong}>{viewLabel}</Text>
-          <Icon n="down" s={12} c={paper.color.textPrimary} w={2.6} />
+          <Icon n="down" s={12} w={2.6} />
         </Press>
         <View style={styles.chip} accessible accessibilityLabel={summary}><Text style={styles.chipText}>{summary}</Text></View>
         {overLabel && <View style={[styles.chip, styles.chipOver]}><Text style={[styles.chipText, styles.chipOverText]}>{overLabel}</Text></View>}
       </View>
-      <Press accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={6} onPress={() => { haptic.tick(); onPrev(); }} style={styles.round}><Icon n="left" s={14} c={paper.color.icon} w={2.4} /></Press>
-      <Press accessibilityRole="button" accessibilityLabel="Next week" hitSlop={6} onPress={() => { haptic.tick(); onNext(); }} style={styles.round}><Icon n="right" s={14} c={paper.color.icon} w={2.4} /></Press>
+      <Press accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={6} onPress={() => { haptic.tick(); onPrev(); }} style={styles.round}><Icon n="left" s={14} c={paper.color.icon} /></Press>
+      <Press accessibilityRole="button" accessibilityLabel="Next week" hitSlop={6} onPress={() => { haptic.tick(); onNext(); }} style={styles.round}><Icon n="right" s={14} c={paper.color.icon} /></Press>
       <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); onProfile(); }} style={[styles.round, styles.avatar]}>
         <Text style={styles.avatarText}>D</Text>
       </Press>

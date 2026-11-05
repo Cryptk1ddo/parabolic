@@ -231,7 +231,7 @@ export default function FocusScreen() {
         <Animated.View style={[styles.flex, veilStyle]}>
           <View style={styles.top}>
             <Press to={0.92} accessibilityRole="button" accessibilityLabel={phase === 'ready' ? 'Close without starting' : 'Leave this session'} onPress={askClose} style={styles.close}>
-              <Icon n="x" s={16} c={paper.color.textPrimary} w={2.4} />
+              <Icon n="x" s={16} />
             </Press>
             <View style={styles.pill} accessibilityLiveRegion="polite">
               <View style={[styles.pillDot, { backgroundColor: tone }]} />
@@ -323,11 +323,11 @@ export default function FocusScreen() {
                 <Press to={0.97} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
                   onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); else { paused.current = 0; setPausedSec(0); } setRunning(r => !r); }}
                   style={[styles.primary, { flex: 1 }]}>
-                  <Icon n={running ? 'pause' : 'play'} s={16} c={paper.color.bg} w={2.2} />
+                  <Icon n={running ? 'pause' : 'play'} s={16} c={paper.color.bg} />
                   <Text style={styles.primaryText}>{running ? 'Pause' : 'Resume'}</Text>
                 </Press>
                 <Press to={0.95} accessibilityRole="button" accessibilityLabel="Finish the session" onPress={() => { haptic.firm(); setRunning(false); setPhase('review'); }} style={styles.secondary}>
-                  <Icon n="check" s={16} c={paper.color.path} w={2.6} />
+                  <Icon n="check" s={16} w={2.6} />
                   <Text style={styles.secondaryText}>Finish</Text>
                 </Press>
               </View>
