@@ -13,11 +13,12 @@ import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
 import { NIGHTS_SHOWN, nightLabel, nightReadout, signedPoints, sleepPage, type SleepPage } from '@/state/insights-sleep';
+import { linksPage } from '@/state/insights-links';
+import { useLinks } from '@/components/insights/use-links';
 import { useStore } from '@/state/store';
 
-/** Screens reached from the Sleep page. Empty until a later task adds a row, and the heading stays hidden until then. */
+/** Screens reached from the Sleep page. With none, the heading stays hidden. */
 export interface DeeperRow { key: string; title: string; value: string; route: string }
-const DEEPER: DeeperRow[] = [];
 
 /** Sleep in detail: last night against your usual times, what it did to today, and what is only being watched. */
 export function SleepDetail() {
@@ -33,6 +34,12 @@ export function SleepDetail() {
     [samples, reports, input.events, input.settings, now],
   );
   const page = useMemo(() => sleepPage({ samples, now, tz, breakdown }), [samples, now, tz, breakdown]);
+  const { results: links } = useLinks();
+  const deeper = useMemo<DeeperRow[]>(() => {
+    const p = linksPage(links);
+    const n = p.looksReal.length;
+    return [{ key: 'links', title: 'What goes with your sleep', value: p.state === 'collecting' ? 'Collecting' : n > 0 ? `${n} look${n === 1 ? 's' : ''} real` : 'Nothing clear yet', route: '/insight/links' }];
+  }, [links]);
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
   const source = useMemo(() => {
@@ -85,7 +92,7 @@ export function SleepDetail() {
           {page.watching.map(r => <WorkingRow key={r.key} title={r.label} {...(r.note ? { detail: r.note } : {})} value={r.value} />)}
         </View>
       )}
-      <GoDeeper rows={DEEPER} />
+      <GoDeeper rows={deeper} />
       <Text style={styles.foot}>{source ? `From ${source}. ` : ''}This stays on your phone.</Text>
     </Screen>
   );
