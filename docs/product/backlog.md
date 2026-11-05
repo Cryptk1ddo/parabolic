@@ -380,3 +380,7 @@ A labelled suite of what "right" means, for readiness and ranking: `npm run scen
 - **Ranking, 15 scenarios:** all pass (deadline today, light work at low capacity, blocked, unblocking, snoozed, done, short opening, deep work on a strong morning, the clock change day, no wearable, approved time kept at 15:00, long deep task left out of a low day). Scenarios that name a condition have a contrast scenario where only that condition differs and the result flips (capacity, the clock-change meeting), so they cannot pass by accident. Every ranked task in every scenario must have a reason (rule 5).
 - No triaged scenarios: everything expected to pass today does. One plan scenario was corrected before it ran: "missing HRV is neutral" now compares against HRV exactly at baseline, since against an above-baseline night it tested the wrong thing.
 - No behaviour or UI change, so the physical Android check does not apply.
+
+### PAR-075: Signals module
+
+The per-day health code moves out of `capacity.ts` into `packages/scheduler/src/signals/`, with no behaviour change (spec work item 3). A boundary test keeps the module free of I/O. Agents cannot do the Pixel check.
