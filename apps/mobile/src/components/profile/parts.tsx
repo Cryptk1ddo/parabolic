@@ -10,11 +10,11 @@ import { HIT } from '@/design/tokens';
 /** The accent an icon tile takes. Each part of the profile keeps one, so the hub and its page match. */
 export type Tint = 'cyan' | 'path' | 'indigo' | 'violet' | 'amber' | 'danger' | 'plain';
 export const TINT: Record<Tint, { ink: string; fill: string }> = {
-  cyan: { ink: paper.color.accentCyan, fill: paper.color.intelFill },
+  cyan: { ink: paper.color.accentCobalt, fill: paper.color.intelFill },
   path: { ink: paper.color.path, fill: paper.color.pathFill },
   indigo: { ink: paper.color.accentIndigo, fill: paper.color.indigoFill },
   violet: { ink: paper.color.accentViolet, fill: paper.color.violetFill },
-  amber: { ink: paper.color.accentYellow, fill: paper.color.priorityFill },
+  amber: { ink: paper.color.accentYellow, fill: paper.color.surfaceChip },
   danger: { ink: paper.color.danger, fill: paper.color.dangerFill },
   plain: { ink: paper.color.textPrimary, fill: paper.color.surfaceChip },
 };

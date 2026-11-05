@@ -48,7 +48,7 @@ export default function HealthScreen() {
     <Screen title="Health intelligence">
       <Card style={styles.hero}>
         <View style={styles.heroTop} accessible accessibilityLabel={`Estimated capacity ${cap.value}, ${cap.label}, ${cap.confidence} confidence`}>
-          <Ring value={cap.value} size={104} stroke={6} tone={paper.color.accentCyan}
+          <Ring value={cap.value} size={104} stroke={6} tone={paper.color.accentCobalt}
             label={<Text style={styles.ringValue}>{cap.value}</Text>} />
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.eyebrow}>Capacity at {formatHM(input.now, tz)}</Text>
@@ -59,7 +59,7 @@ export default function HealthScreen() {
         <View style={styles.parts}>
           <Part label="Recovery" value={cap.recovery} tone={paper.color.path} />
           <Part label="How you feel" value={cap.subjective} tone={paper.color.accentIndigo} />
-          <Part label="Readiness" value={cap.readiness} tone={paper.color.accentCyan} />
+          <Part label="Readiness" value={cap.readiness} tone={paper.color.accentCobalt} />
         </View>
         {cap.missing.length > 0 && <Text style={styles.missing}>Not known yet: {cap.missing.join(', ')}. Unknown counts as neutral, never as poor; it only lowers confidence.</Text>}
         <Button compact kind="secondary" icon={checkedIn ? 'check' : 'plus'} label={checkedIn ? 'Update today’s check-in' : 'Check in for today'} onPress={() => router.push('/check-in')} />
@@ -67,7 +67,7 @@ export default function HealthScreen() {
 
       {pending.length > 0 && (
         <Card style={styles.pending}>
-          <Text style={[styles.eyebrow, { color: paper.color.accentCyan }]}>Suggested · needs your approval</Text>
+          <Text style={[styles.eyebrow, { color: paper.color.accentCobalt }]}>Suggested · needs your approval</Text>
           {pending.map(r => {
             const t = input.tasks.find(x => x.id === r.taskId);
             return (
@@ -105,7 +105,7 @@ export default function HealthScreen() {
                 <Text style={[styles.metricSub, ready && { color: paper.color.path }]}>{ready ? 'Baseline ready' : days ? `Learning · ${days} of ${MIN_BASELINE_DAYS} days` : 'No readings yet'}</Text>
               </View>
               <View style={styles.nights}>
-                {Array.from({ length: MIN_BASELINE_DAYS }, (_, k) => <View key={k} style={[styles.night, k < days && { backgroundColor: ready ? paper.color.path : paper.color.accentCyan }]} />)}
+                {Array.from({ length: MIN_BASELINE_DAYS }, (_, k) => <View key={k} style={[styles.night, k < days && { backgroundColor: ready ? paper.color.path : paper.color.accentCobalt }]} />)}
               </View>
             </View>
           );

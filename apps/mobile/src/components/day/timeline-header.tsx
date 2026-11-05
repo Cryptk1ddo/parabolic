@@ -44,8 +44,8 @@ export function TimelineHeader({ top, big, small, readiness, viewLabel, menuOpen
         {energy != null && (
           <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
             onPress={() => { haptic.tick(); onEnergy(); }} style={[styles.chip, energy && styles.chipOn]}>
-            <Icon n="pulse" s={14} c={energy ? paper.color.accentCyan : paper.color.textSecondary} w={2} />
-            <Text style={[styles.chipText, energy && { color: paper.color.accentCyan }]}>Energy</Text>
+            <Icon n="pulse" s={14} c={energy ? paper.color.accentCobalt : paper.color.textSecondary} w={2} />
+            <Text style={[styles.chipText, energy && { color: paper.color.accentCobalt }]}>Energy</Text>
           </Press>
         )}
         <View style={{ flex: 1 }} />

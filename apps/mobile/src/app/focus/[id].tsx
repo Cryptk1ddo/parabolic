@@ -77,7 +77,7 @@ export default function FocusScreen() {
   const event = nextEvent(events, now);
   const endsAt = now + remaining * 1000;
   const line = dialLine({ now, endsAt, event, tz, running: phase === 'run' });
-  const tone = phase === 'run' && !running ? paper.color.accentYellow : paper.color.accentCyan;
+  const tone = phase === 'run' && !running ? paper.color.accentYellow : paper.color.accentCobalt;
 
   /* ---------- Opening ---------- */
   const veil = useSharedValue(0);
@@ -240,7 +240,7 @@ export default function FocusScreen() {
             {demo ? (
               <Press accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
                 onPress={() => { haptic.tick(); setFast(f => !f); }} style={[styles.close, fast && { backgroundColor: paper.color.intelFill }]}>
-                <Text style={[styles.fast, fast && { color: paper.color.accentCyan }]}>×60</Text>
+                <Text style={[styles.fast, fast && { color: paper.color.accentCobalt }]}>×60</Text>
               </Press>
             ) : <View style={styles.close} />}
           </View>
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   pillDot: { width: 8, height: 8, borderRadius: 4 },
   pillText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   headline: { alignItems: 'center', gap: 6, paddingHorizontal: 32, paddingTop: 20 },
-  eyebrow: { color: paper.color.accentCyan, ...paper.type.label },
+  eyebrow: { color: paper.color.accentCobalt, ...paper.type.label },
   title: { color: paper.color.textPrimary, ...paper.type.title, textAlign: 'center' },
   dial: { alignSelf: 'center', marginTop: 24 },
   numeral: { color: paper.color.textPrimary, fontSize: 72, lineHeight: 80, fontWeight: '700', letterSpacing: -2.9, fontVariant: ['tabular-nums'] },
@@ -388,11 +388,11 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: paper.radius.lg, backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip },
   stepLabel: { color: paper.color.textTertiary, ...paper.type.label },
   stepText: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  check: { width: 44, height: 44, borderRadius: 999, borderWidth: 2, borderColor: '#D6F7FF59', alignItems: 'center', justifyContent: 'center' },
+  check: { width: 44, height: 44, borderRadius: 999, borderWidth: 2, borderColor: '#DCE8FF59', alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', gap: 8 },
   primary: { height: 56, borderRadius: 999, backgroundColor: paper.color.fabFill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
   primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
-  fuse: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: paper.color.accentCyan },
+  fuse: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: paper.color.accentCobalt },
   secondary: { height: 56, paddingHorizontal: 22, borderRadius: 999, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 8 },
   secondaryText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   hint: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18, textAlign: 'center' },

@@ -13,6 +13,15 @@ function files(dir: string): string[] {
 const src = files(join(__dirname, '../src'));
 const find = (re: RegExp) => src.flatMap(f => [...readFileSync(f, 'utf8').matchAll(re)].map(m => `${f.split('/src/')[1]}: ${m[0]}`));
 
+describe('colour direction', () => {
+  it('uses no cyan-family colour', () => {
+    expect(find(/#(35E6F5|00FBFF|00E5FF|D6F7FF|F4FCFF)[0-9A-Fa-f]{0,2}\b|rgba\(214,\s*247,\s*255/gi)).toEqual([]);
+  });
+  it('uses amber only at full strength, because dark amber turns brown', () => {
+    expect(find(/#FFB347[0-9A-Fa-f]{2}\b/gi)).toEqual([]);
+  });
+});
+
 describe('type and corner scale', () => {
   it('uses only scale font sizes', () => {
     const off = find(/fontSize: ([0-9.]+)(?![0-9.*/])/g).filter(s => !(scale.fontSize as readonly number[]).includes(Number(s.split(': ').pop())));

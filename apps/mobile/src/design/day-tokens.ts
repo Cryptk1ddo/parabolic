@@ -6,14 +6,14 @@ export const day = {
   /** Block fills, left → right gradient. Chosen by what the block asks of you. */
   block: {
     high: ['#14285C', '#1B3A7E'], // deep work, meetings: bolt
-    medium: ['#0F3A46', '#14505E'],
-    low: ['#13403A', '#1A564D'], // light/admin: dashed circle
-    physical: ['#3A2B14', '#5A4120'], // movement: walking figure
-    done: ['#0E1F1C', '#112722'],
+    medium: ['#0E3470', '#134892'],
+    low: ['#1A2C44', '#243B5A'], // light/admin: dashed circle
+    physical: ['#4A1F2E', '#6A2A3C'], // movement: walking figure
+    done: ['#0D1520', '#111B29'],
   },
   chip: {
     // Solid: markers sit in the gutter beside the grid, never over a block.
-    inertia_end: { text: '#FFB347', border: '#FFB347', bg: '#2B1D07' },
+    inertia_end: { text: '#FFB347', border: '#FFB347', bg: '#101725' },
     rise: { text: '#3DEBB0', border: '#3DEBB0', bg: '#04221A' },
     dip: { text: '#FF7D6E', border: '#FF7D6E', bg: '#2D100D' },
     wind_down: { text: '#A58BFF', border: '#A58BFF', bg: '#180E30' },
@@ -28,11 +28,11 @@ export const day = {
     checkbox: '#FFFFFFCC',
     grip: '#FFFFFF80',
     doneCheck: '#25492F',
-    openFill: '#0C2A31',
+    openFill: '#0C1C38',
     rail: '#FFFFFF1A',
-    railPast: '#00FBFF99',
-    energyFill: '#00E5FF24',
-    energyLine: '#00FBFF',
+    railPast: '#38A8FF99',
+    energyFill: '#38A8FF24',
+    energyLine: '#38A8FF',
   },
   layout: {
     perMinute: 56 / 60, // 56 pt per hour (09 y172 → 18 y676)

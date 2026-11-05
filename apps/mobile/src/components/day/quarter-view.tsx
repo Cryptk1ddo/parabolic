@@ -206,10 +206,10 @@ function DayCell({ d, tz, underline }: { d: QuarterDay; tz: string; underline: b
   const n = toWall(d.day, tz).day;
   const due = d.due[0];
   const risky = d.due.some(x => x.atRisk);
-  const line = risky ? paper.color.accentYellow : paper.color.accentCyan;
+  const line = risky ? paper.color.accentYellow : paper.color.accentCobalt;
   return (
     <View style={[styles.cell, styles.day, { backgroundColor: d.past ? 'transparent' : fill(d.booked) },
-      due && { borderColor: line, borderWidth: 1.5 }, risky && { backgroundColor: paper.color.priorityFill }]}>
+      due && { borderColor: line, borderWidth: 1.5 }, risky && { backgroundColor: paper.color.surfaceChip }]}>
       {d.today
         ? <View style={styles.todayDot}><Text style={[styles.num, { color: paper.color.bg, fontWeight: '800' }]}>{n}</Text></View>
         : <Text style={[styles.num, d.past && { color: paper.color.dotInactive }, n === 1 && { fontWeight: '800' }, due && { color: line, fontWeight: '800' }]}>{n}</Text>}
@@ -258,7 +258,7 @@ function WeekPeek({ week, tz, budgetMin, onOpenDay, onOpenWeek }: {
             <Press key={d.day} to={0.96} accessibilityRole="button" accessibilityLabel={`${WEEKDAY_SHORT[w.weekday]} ${w.day}. ${d.away ?? `${hours(d.freeMin)} of focus time, ${hours(d.leftMin)} left`}${isDue ? `. ${d.due.map(x => x.title).join(', ')} due` : ''}. Open this day.`}
               onPress={() => { haptic.tick(); onOpenDay(d.day); }} style={styles.barCol}>
               <View style={[styles.dayBar, { height: h },
-                d.away ? styles.away : { backgroundColor: d.past || d.leftMin === 0 ? paper.color.surfaceChip : paper.color.accentCyan },
+                d.away ? styles.away : { backgroundColor: d.past || d.leftMin === 0 ? paper.color.surfaceChip : paper.color.accentCobalt },
                 isDue && { borderWidth: 1.5, borderColor: risky ? paper.color.accentYellow : paper.color.fabFill }]}>
                 {dueH > 0 && !d.away && <View style={[styles.dueFill, { height: dueH }]} />}
               </View>
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   heroBig: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
   heroLabel: { flex: 1, color: paper.color.textSecondary, fontSize: 15, lineHeight: 20 },
   bar: { flexDirection: 'row', height: 8, gap: 2 },
-  barDue: { backgroundColor: paper.color.accentCyan, borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+  barDue: { backgroundColor: paper.color.accentCobalt, borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
   barOpen: { backgroundColor: paper.color.surfaceChip, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   strong: { color: paper.color.textPrimary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   cell: { flexGrow: 1, flexBasis: 0, flexShrink: 1 },
   day: { height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 0, overflow: 'hidden' },
   num: { color: paper.color.textPrimary, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  todayDot: { width: 24, height: 24, borderRadius: 999, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  todayDot: { width: 24, height: 24, borderRadius: 999, backgroundColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   underline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: paper.color.accentYellow },
   away: { height: 32, borderRadius: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: paper.color.eventOutline, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   clear: { height: 32, borderRadius: 6, borderWidth: 1, borderColor: paper.color.sageLine, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', gap: 6, alignItems: 'flex-end' },
   barCol: { flex: 1, minHeight: 64, alignItems: 'stretch', justifyContent: 'flex-end', gap: 6 },
   dayBar: { borderRadius: 6, overflow: 'hidden', justifyContent: 'flex-end' },
-  dueFill: { backgroundColor: paper.color.tileNeeds },
+  dueFill: { backgroundColor: paper.color.surfaceBadge },
   math: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
   barLabel: { textAlign: 'center', color: paper.color.textTertiary, fontSize: 11, lineHeight: 14, fontWeight: '700' },
   body: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '700' },
   secondary: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, justifyContent: 'center' },
   secondaryText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
-  risk: { marginTop: 24, gap: 12, padding: 16, borderRadius: 20, backgroundColor: paper.color.tileNeeds, borderWidth: 1, borderColor: paper.color.priorityFill },
+  risk: { marginTop: 24, gap: 12, padding: 16, borderRadius: 20, backgroundColor: paper.color.surfaceBadge, borderWidth: 1, borderColor: paper.color.surfaceChip },
   riskHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   riskDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: paper.color.accentYellow },
   riskTitle: { color: paper.color.textPrimary, fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
   dateMonth: { color: paper.color.textTertiary, fontSize: 11, lineHeight: 14, fontWeight: '700' },
   deadlineTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   meter: { width: 72, height: 6, flexDirection: 'row', gap: 2 },
-  meterDue: { backgroundColor: paper.color.accentCyan, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 },
+  meterDue: { backgroundColor: paper.color.accentCobalt, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 },
   meterOpen: { backgroundColor: paper.color.surfaceSelected, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   meterShort: { borderWidth: 1, borderStyle: 'dashed', borderColor: paper.color.accentYellow, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   clearNote: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 20, paddingHorizontal: 4 },

@@ -58,8 +58,8 @@ export function unrubber(pull: number) {
 
 export const TONE: Record<ReviewTone, { ring: string; fill: string }> = {
   move: { ring: paper.color.accentIndigo, fill: paper.color.tileMoved },
-  later: { ring: paper.color.accentYellow, fill: paper.color.tileNeeds },
-  start: { ring: paper.color.accentCyan, fill: paper.color.tileAdded },
+  later: { ring: paper.color.accentYellow, fill: paper.color.surfaceBadge },
+  start: { ring: paper.color.accentCobalt, fill: paper.color.tileAdded },
 };
 
 /**

@@ -58,7 +58,7 @@ export default function AgentScreen() {
       {editing ? (
         <View style={styles.renameRow}>
           <TextInput value={draft} onChangeText={setDraft} autoFocus maxLength={24} selectTextOnFocus returnKeyType="done" onSubmitEditing={saveName}
-            accessibilityLabel="Agent name" style={styles.input} selectionColor={C.accentCyan} disableFullscreenUI />
+            accessibilityLabel="Agent name" style={styles.input} selectionColor={C.accentCobalt} disableFullscreenUI />
           <Press accessibilityRole="button" accessibilityLabel="Save name" style={styles.saveBtn} onPress={saveName}>
             <Text style={[styles.btnLabel, { color: C.bg }]}>Save</Text>
           </Press>
@@ -108,7 +108,7 @@ export default function AgentScreen() {
               <Text style={[styles.tileHead, { color: C.path }]}>Does alone</Text>
               <Text style={styles.tileBody}>{perms.alone.join(', ') || 'Nothing'}</Text>
             </View>
-            <View style={[styles.tile, { backgroundColor: '#FFB3471A' }]}>
+            <View style={[styles.tile, { backgroundColor: C.surfaceChip }]}>
               <Text style={[styles.tileHead, { color: C.accentYellow }]}>Asks you first</Text>
               <Text style={styles.tileBody}>{perms.ask.join(', ') || 'Nothing'}</Text>
             </View>
@@ -116,7 +116,7 @@ export default function AgentScreen() {
           <Press accessibilityRole="button" accessibilityLabel={`Change what ${agent.name} may do`} style={styles.linkRow}
             onPress={() => { haptic.tap(); router.push({ pathname: '/holding/permissions/[id]', params: { id: agent.id } }); }}>
             <Text style={styles.link}>Change what {agent.name} may do</Text>
-            <Icon n="right" s={16} c={C.accentCyan} w={2} />
+            <Icon n="right" s={16} c={C.accentCobalt} w={2} />
           </Press>
         </>
       ) : null}
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   name: { flexShrink: 1, color: C.textPrimary, fontSize: 48, fontWeight: '800', letterSpacing: -1.9, lineHeight: 56 },
   renameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  input: { flex: 1, height: 56, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: C.accentCyan, backgroundColor: C.surfaceSolid, color: C.textPrimary, fontSize: 30, fontWeight: '800' },
+  input: { flex: 1, height: 56, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: C.accentCobalt, backgroundColor: C.surfaceSolid, color: C.textPrimary, fontSize: 30, fontWeight: '800' },
   saveBtn: { height: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.fabFill, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: C.surfaceChip },
   chipLabel: { color: C.textPrimary, fontSize: 13, fontWeight: '700' },
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   tileHead: { fontSize: 13, fontWeight: '700' },
   tileBody: { color: C.textPrimary, fontSize: 15, lineHeight: 21 },
   linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 8 },
-  link: { color: C.accentCyan, fontSize: 15, fontWeight: '700' },
+  link: { color: C.accentCobalt, fontSize: 15, fontWeight: '700' },
   btnPrimary: { flex: 1, height: 52, borderRadius: 999, backgroundColor: C.fabFill, alignItems: 'center', justifyContent: 'center' },
   btnLabel: { color: C.textPrimary, fontSize: 15, fontWeight: '700' },
 });

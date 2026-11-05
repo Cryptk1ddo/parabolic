@@ -24,7 +24,7 @@ export function OnboardingFrame({ step, onBack, onSkip, title, subtitle, childre
           <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of ${STEP_COUNT}`}
             accessibilityValue={{ min: 0, max: STEP_COUNT, now: step }}>
             {Array.from({ length: STEP_COUNT }).map((_, i) => (
-              <View key={i} style={[styles.seg, i < step && { backgroundColor: paper.color.accentCyan }]} />
+              <View key={i} style={[styles.seg, i < step && { backgroundColor: paper.color.accentCobalt }]} />
             ))}
           </View>
           <Press to={0.96} accessibilityRole="button" accessibilityLabel="Skip setup" onPress={() => { haptic.tick(); onSkip?.(); }} style={styles.skip}>

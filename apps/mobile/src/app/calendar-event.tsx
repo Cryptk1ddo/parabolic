@@ -96,8 +96,8 @@ export default function CalendarEventSheet() {
           <T v="eyebrow" c={paper.color.textTertiary}>Links</T>
           {d.links.filter(l => l !== d.call?.url).map(l => (
             <Press key={l} accessibilityRole="link" accessibilityLabel={`Open ${l}`} onPress={() => open(l)} style={styles.row}>
-              <Icon n="send" s={16} c={paper.color.accentCyan} />
-              <T v="callout" c={paper.color.accentCyan} numberOfLines={1} style={styles.grow}>{l.replace(/^https?:\/\//, '')}</T>
+              <Icon n="send" s={16} c={paper.color.accentCobalt} />
+              <T v="callout" c={paper.color.accentCobalt} numberOfLines={1} style={styles.grow}>{l.replace(/^https?:\/\//, '')}</T>
             </Press>
           ))}
         </View>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   when: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  join: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 52, borderRadius: 999, backgroundColor: paper.color.accentCyan },
+  join: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 52, borderRadius: 999, backgroundColor: paper.color.accentCobalt },
   joinText: { color: paper.color.bg, fontSize: 17, fontWeight: '700' },
   loading: { alignSelf: 'flex-start' },
   section: { gap: 8 },

@@ -12,7 +12,7 @@ import { agentStatus, board, teamAgents, teamCounts, teamRows, type Agent, type 
 import { useStore } from '@/state/store';
 
 const C = paper.color;
-const LINE = 'rgba(214,247,255,0.2)';
+const LINE = 'rgba(220,232,255,0.2)';
 const GAP = 28;
 
 type View_ = 'chart' | 'list';
@@ -70,7 +70,7 @@ function Chart({ org }: { org: Org }) {
         </View>
         <Text style={styles.atlasLine}>Plans, assigns, checks in. Asks you first.</Text>
         <View style={styles.chips}>
-          {b.decisions ? <Chip text={`${b.decisions} need you`} fg={C.accentYellow} bg="#FFB34726" /> : null}
+          {b.decisions ? <Chip text={`${b.decisions} need you`} fg={C.accentYellow} bg={C.surfaceChip} /> : null}
           {b.running ? <Chip text={`${b.running} running`} fg={C.textSecondary} bg={C.surfaceChip} /> : null}
           {b.blocked ? <Chip text={`${b.blocked} blocked`} fg={C.danger} bg="#FF7D6E26" /> : null}
         </View>

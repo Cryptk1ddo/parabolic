@@ -130,10 +130,10 @@ function When({ label, date, time, open, dateKey, timeKey, toggle }: { label: st
       <Text style={styles.label}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} date ${date}`} accessibilityState={{ expanded: open === dateKey }} onPress={() => toggle(dateKey)} style={styles.pill}>
-          <Text style={[styles.pillText, open === dateKey && { color: paper.color.accentCyan, fontWeight: '800' }]}>{date}</Text>
+          <Text style={[styles.pillText, open === dateKey && { color: paper.color.accentCobalt, fontWeight: '800' }]}>{date}</Text>
         </Press>
         <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} time ${time}`} accessibilityState={{ expanded: open === timeKey }} onPress={() => toggle(timeKey)} style={styles.pill}>
-          <Text style={[styles.pillText, open === timeKey && { color: paper.color.accentCyan, fontWeight: '800' }]}>{time}</Text>
+          <Text style={[styles.pillText, open === timeKey && { color: paper.color.accentCobalt, fontWeight: '800' }]}>{time}</Text>
         </Press>
       </View>
     </View>

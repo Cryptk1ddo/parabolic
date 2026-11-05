@@ -5,7 +5,7 @@ import { Button, CloseButton, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 
 /** The glow at the top of a sheet takes the colour of what the sheet is for. */
-const TONE = { cyan: paper.color.accentCyan, indigo: paper.color.accentIndigo, amber: paper.color.accentYellow, violet: paper.color.accentViolet } as const;
+const TONE = { cyan: paper.color.accentCobalt, indigo: paper.color.accentIndigo, amber: paper.color.accentYellow, violet: paper.color.accentViolet } as const;
 
 /**
  * The frame of every bottom sheet (Paper: "Round 5 / Sheet" boards): a soft glow, a round close button, a large title,

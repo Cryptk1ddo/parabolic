@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   chips: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: paper.color.surfaceChip },
   chipOpen: { backgroundColor: paper.color.surfaceSelected },
-  chipOver: { backgroundColor: paper.color.priorityFill },
+  chipOver: { backgroundColor: paper.color.surfaceChip },
   chipStrong: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700' },
   chipText: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '700' },
   chipOverText: { color: paper.color.accentYellow },

@@ -12,7 +12,7 @@ import { useEngineInput } from '@/state/engine';
 import { dueWords, objectiveSummary, type ObjectiveSummary } from '@/state/profile';
 import { useStore } from '@/state/store';
 
-const FALLBACK = [paper.color.accentCyan, paper.color.path, paper.color.accentIndigo, paper.color.accentViolet];
+const FALLBACK = [paper.color.accentCobalt, paper.color.path, paper.color.accentIndigo, paper.color.accentViolet];
 
 /** Every objective with how far it has come and the one task that moves it next. */
 export default function ObjectivesScreen() {
@@ -33,12 +33,12 @@ export default function ObjectivesScreen() {
         </Text>
       ) : (
         <Card style={styles.empty}>
-          <Icon n="target" s={28} c={paper.color.accentCyan} />
+          <Icon n="target" s={28} c={paper.color.accentCobalt} />
           <Text style={styles.name}>No objectives yet</Text>
           <Text style={profileText.lede}>Objectives come from the areas you picked during setup. Each task belongs to one, and ranking weighs how much it moves that objective.</Text>
         </Card>
       )}
-      {list.map((s, i) => <Objective key={s.project.id} s={s} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCyan} />)}
+      {list.map((s, i) => <Objective key={s.project.id} s={s} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
       {list.length > 0 && <Text style={styles.note}>Progress counts finished tasks, not time spent.</Text>}
     </Screen>
   );

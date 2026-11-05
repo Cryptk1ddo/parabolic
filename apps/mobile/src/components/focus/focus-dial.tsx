@@ -83,9 +83,9 @@ export function FocusDial(p: {
     <GestureDetector gesture={pan}>
       <View style={{ width: p.size, height: p.size }}>
         <Svg width={p.size} height={p.size} viewBox={`0 0 ${V} ${V}`}>
-          <Circle cx={C} cy={C} r={146} fill="none" stroke="#D6F7FF33" strokeWidth={5}
+          <Circle cx={C} cy={C} r={146} fill="none" stroke="#DCE8FF33" strokeWidth={5}
             strokeDasharray={`1.3 ${(2 * Math.PI * 146) / 60 - 1.3}`} transform={`rotate(-90.25 ${C} ${C})`} />
-          <Circle cx={C} cy={C} r={R} fill="none" stroke="#D6F7FF14" strokeWidth={W} />
+          <Circle cx={C} cy={C} r={R} fill="none" stroke="#DCE8FF14" strokeWidth={W} />
           <AnimatedPath animatedProps={arcProps} fill="none" stroke={p.tone} strokeWidth={W} strokeLinecap="round" />
           {eventLine}
           <AnimatedCircle animatedProps={handleProps} r={15} fill={paper.color.fabFill} />

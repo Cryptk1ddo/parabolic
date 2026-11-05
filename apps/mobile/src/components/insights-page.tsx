@@ -76,8 +76,8 @@ export function InsightsPage({ pos, onClose, bare = false }: {
     { key: 'sleep', title: 'Sleep', reason: word(sleep, base.sleepMin, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentViolet, onPress: () => open('sleep') },
     { key: 'hrv', title: 'HRV', reason: word(hrv, base.hrvMs, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.path, onPress: () => open('hrv') },
     { key: 'rhr', title: 'Resting heart rate', reason: word(rhr, base.restingHr, base.days.resting_hr, 'In your usual range'), amber: rhr != null && against(rhr, base.restingHr)?.word === 'above', value: rhr != null ? `${Math.round(rhr)} bpm` : waiting, trend: series.rhr, color: paper.color.accentYellow, onPress: () => open('rhr') },
-    { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCyan, onPress: () => open('tasks') },
-    { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCyan, onPress: () => open('suggestions') },
+    { key: 'tasks', title: 'Tasks done', reason: `${st.highValue} high-value`, value: String(st.completed), trend: weekStats.map(w => w.completed), color: paper.color.accentCobalt, onPress: () => open('tasks') },
+    { key: 'suggestions', title: 'Suggestions taken', reason: st.decided ? `${st.accepted} of ${st.decided} decided` : 'None decided yet', value: st.decided ? `${Math.round((st.accepted / st.decided) * 100)}%` : '—', color: paper.color.accentCobalt, onPress: () => open('suggestions') },
     { key: 'estimate', title: 'Estimate accuracy', reason: est.avgOverPlan == null ? 'No sessions yet' : `${est.avgOverPlan > 0 ? 'Run over plan' : est.avgOverPlan < 0 ? 'Finish early' : 'On plan'}, ${est.sessions} session${est.sessions === 1 ? '' : 's'}`, value: est.avgOverPlan == null ? '—' : `${est.avgOverPlan > 0 ? '+' : ''}${est.avgOverPlan} min`, color: paper.color.accentIndigo, onPress: () => open('estimate') },
   ];
 
@@ -104,7 +104,7 @@ export function InsightsPage({ pos, onClose, bare = false }: {
       <InsightRows rows={rows} />
 
       <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
-        <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCyan} w={2.4} />
+        <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCobalt} w={2.4} />
       </Press>
       <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : samples.length ? 'Readings come from Health Connect.' : 'No health readings yet. Connect Health Connect in Profile → Health.'}</Note>
     </Screen>
@@ -132,5 +132,5 @@ const styles = StyleSheet.create({
   dayLetter: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700' },
   dayNum: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
-  linkText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  linkText: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
 });

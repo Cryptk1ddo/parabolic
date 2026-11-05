@@ -78,7 +78,7 @@ export default function Onboarding() {
             <Caps>Example morning</Caps>
             <View style={styles.strip}>
               <View style={[styles.block, { width: 52 }]} />
-              <View style={[styles.block, styles.open, { flex: 1 }]}><T v="caption" c={paper.color.accentCyan} style={{ fontWeight: '700' }}>65 min open</T></View>
+              <View style={[styles.block, styles.open, { flex: 1 }]}><T v="caption" c={paper.color.accentCobalt} style={{ fontWeight: '700' }}>65 min open</T></View>
               <View style={[styles.block, { width: 76 }]} />
             </View>
           </Card>
@@ -98,7 +98,7 @@ export default function Onboarding() {
               const on = areas.includes(name);
               return (
                 <Press key={name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => toggle(name)} style={[styles.chip, on && styles.chipOn]}>
-                  {on && <Icon n="check" s={14} c={paper.color.accentCyan} w={2.4} />}
+                  {on && <Icon n="check" s={14} c={paper.color.accentCobalt} w={2.4} />}
                   <T v="body" c={paper.color.textPrimary} style={{ ...paper.type.label, fontWeight: '700' }}>{name}</T>
                 </Press>
               );
@@ -125,7 +125,7 @@ export default function Onboarding() {
       {step === 5 && (
         <OnboardingFrame step={5} onBack={back} onSkip={finish} title="Health signals are optional." subtitle="Parabolic works fully without a wearable. Start with how you feel."
           footer={<Button label="Continue" onPress={finish} />}>
-          <View style={[styles.choice, { borderColor: paper.color.accentCyan, backgroundColor: paper.color.surfaceChip }]} accessible accessibilityState={{ selected: true }}
+          <View style={[styles.choice, { borderColor: paper.color.accentCobalt, backgroundColor: paper.color.surfaceChip }]} accessible accessibilityState={{ selected: true }}
             accessibilityLabel="Self-report and calendar. Selected.">
             <View style={styles.between}>
               <T v="heading" c={paper.color.textPrimary} style={styles.choiceTitle}>Self-report and calendar</T>
@@ -160,7 +160,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <View style={[styles.ghost, { left: 14, right: 14, top: 16, opacity: 0.8 }]} />
         <Card style={styles.previewCard}>
           <View style={styles.between}>
-            <T v="eyebrow" c={paper.color.accentCyan}>Exoplan</T>
+            <T v="eyebrow" c={paper.color.accentCobalt}>Exoplan</T>
             <View style={styles.tagYellow}><T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>High priority</T></View>
           </View>
           <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>Draft the mission brief</T>
@@ -230,7 +230,7 @@ function Ready({ onFeed, onSettings }: { onFeed: () => void; onSettings: () => v
       {top && (
         <Card>
           <View style={styles.between}>
-            <T v="eyebrow" c={paper.color.accentCyan}>{projects.find(p => p.id === top.task.projectId)?.name ?? ''}</T>
+            <T v="eyebrow" c={paper.color.accentCobalt}>{projects.find(p => p.id === top.task.projectId)?.name ?? ''}</T>
             <T v="caption" c={paper.color.textSecondary}>{top.task.estimateMin} min · {demandLabel[top.task.demand]}</T>
           </View>
           <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>{top.task.title}</T>
@@ -274,20 +274,20 @@ const styles = StyleSheet.create({
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip },
   strip: { flexDirection: 'row', gap: 6, height: 48 },
   block: { height: 48, borderRadius: paper.radius.sm, backgroundColor: paper.gradient.eventDefault[0], borderWidth: 1, borderColor: paper.color.eventOutline },
-  open: { backgroundColor: paper.color.intelFill, borderColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  open: { backgroundColor: paper.color.intelFill, borderColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: 'transparent' },
-  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCyan },
+  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCobalt },
   chipAdd: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: paper.color.surfaceSelected },
   chipInput: { minHeight: 44, minWidth: 120, paddingHorizontal: 18, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, color: paper.color.textPrimary, fontSize: 15 },
   input: { minHeight: 56, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.surfaceGlass, paddingHorizontal: 18, color: paper.color.textPrimary, fontSize: 15 },
   choice: { gap: 6, backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip, borderRadius: paper.radius.xl, padding: 20 },
   choiceTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 },
   choiceText: { fontSize: 15, lineHeight: 19 },
-  tick: { width: 22, height: 22, borderRadius: 999, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 22, height: 22, borderRadius: 999, backgroundColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   trust: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, alignItems: 'flex-start' },
   tagGreen: { alignSelf: 'flex-start', backgroundColor: paper.color.pathFill, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
-  tagYellow: { backgroundColor: paper.color.priorityFill, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
+  tagYellow: { backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   promise: { flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingVertical: 18 },
   iconTile: { width: 40, height: 40, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   stack: { height: 220, marginTop: 24 },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   previewCard: { position: 'absolute', left: 0, right: 0, top: 44, backgroundColor: paper.color.bgFade },
   why: { backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine, borderRadius: paper.radius.md, padding: 12 },
   track: { height: 10, borderRadius: 5, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
-  trackFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5, backgroundColor: paper.color.accentCyan },
+  trackFill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 5, backgroundColor: paper.color.accentCobalt },
 });
 
 /** Ask for calendar access, or carry on without it: the app works the same, just without your meetings. */

@@ -27,7 +27,7 @@ export function ToastHost() {
       {toast.undo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={styles.undo}
           onPress={() => { toast.undo?.(); clear(); haptic.tap(); }}>
-          <Icon n="undo" s={14} c={paper.color.accentCyan} w={2} />
+          <Icon n="undo" s={14} c={paper.color.accentCobalt} w={2} />
           <Text style={styles.undoLabel}>Undo</Text>
         </Pressable>
       )}
@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   },
   msg: { flex: 1, color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', lineHeight: 18 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 999 },
-  undoLabel: { color: paper.color.accentCyan, fontWeight: '700', fontSize: 15 },
+  undoLabel: { color: paper.color.accentCobalt, fontWeight: '700', fontSize: 15 },
 });

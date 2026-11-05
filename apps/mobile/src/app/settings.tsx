@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
   sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
-  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCyan },
+  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCobalt },
   footer: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, textAlign: 'center', marginTop: 8 },
 });

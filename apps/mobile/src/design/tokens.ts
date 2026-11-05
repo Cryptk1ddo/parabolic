@@ -5,8 +5,8 @@
 import { Platform } from 'react-native';
 
 export const projectHue: Record<string, string> = {
-  studio: '#35E6F5',
-  parabolic: '#F4FCFF',
+  studio: '#38A8FF',
+  parabolic: '#F7FAFF',
   physical: '#3DEBB0',
   polymath: '#7C9CFF',
 };

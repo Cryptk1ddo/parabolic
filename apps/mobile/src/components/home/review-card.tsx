@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   now: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.92, fontVariant: ['tabular-nums'] },
   meta: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22 },
   why: { marginTop: 28, padding: 16, gap: 6, borderRadius: 16, backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine },
-  whyTitle: { color: paper.color.accentCyan, fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  whyTitle: { color: paper.color.accentCobalt, fontSize: 13, lineHeight: 16, fontWeight: '700' },
   whyText: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22 },
   edge: { position: 'absolute', top: 0, bottom: 0, width: 64 },
   upNext: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip, marginBottom: 14 },

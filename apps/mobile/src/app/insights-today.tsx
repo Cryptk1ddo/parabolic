@@ -76,7 +76,7 @@ function CapacityChart({ pts, nowH }: { pts: [number, number][]; nowH: number })
       ))}
       {[6, 9, 12, 15, 18, 21].map(h => <SvgText key={h} x={sx(h)} y={H - 2} fill={paper.color.textTertiary} fontSize={9} textAnchor="middle">{h}</SvgText>)}
       <Path d={`${d} L ${sx(23)} ${sy(0)} L ${sx(6)} ${sy(0)} Z`} fill={paper.color.intelFill} />
-      <Path d={d} stroke={paper.color.accentCyan} strokeWidth={1.8} fill="none" />
+      <Path d={d} stroke={paper.color.accentCobalt} strokeWidth={1.8} fill="none" />
       {nowH >= 6 && nowH <= 23 && (
         <>
           <Line x1={sx(nowH)} x2={sx(nowH)} y1={y0} y2={sy(0)} stroke={paper.color.accentYellow} strokeDasharray="3 3" />
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   sub: { color: paper.color.textSecondary, fontSize: 15, fontWeight: '400' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', flexShrink: 1 },
-  now: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  now: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
   body: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, fontWeight: '400' },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   sessionTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },

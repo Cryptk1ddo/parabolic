@@ -66,7 +66,7 @@ export default function Brief() {
 function Check({ on, onPress, title, sub, last }: { on: boolean; onPress(): void; title: string; sub: string; last?: boolean }) {
   return (
     <Press accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tick(); onPress(); }} style={[styles.row, !last && styles.line]}>
-      <View style={[styles.box, on && { backgroundColor: paper.color.accentCyan, borderColor: paper.color.accentCyan }]}>{on && <Icon n="check" s={14} c={paper.color.bg} w={2.6} />}</View>
+      <View style={[styles.box, on && { backgroundColor: paper.color.accentCobalt, borderColor: paper.color.accentCobalt }]}>{on && <Icon n="check" s={14} c={paper.color.bg} w={2.6} />}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowSub} numberOfLines={2}>{sub}</Text>

@@ -58,7 +58,7 @@ export default function ActivityScreen() {
   const shown = showAll ? rest : rest.slice(0, VISIBLE_AFTER);
   const lines = useMemo(() => (top ? whyLines(top, ctx) : []), [top, ctx]);
   const low = ranking.capacity.value < LOW_CAPACITY_THRESHOLD;
-  const tone = low && !top ? paper.color.accentViolet : paper.color.accentCyan;
+  const tone = low && !top ? paper.color.accentViolet : paper.color.accentCobalt;
 
   const strip = useMemo(() => dayStrip({
     now, tz, workdayStart: settings.workdayStart, workdayEnd: settings.workdayEnd, events, tasks, plan: plans[0] ?? [], pending, heroId: top?.task.id,
@@ -128,7 +128,7 @@ export default function ActivityScreen() {
 
         {shift && (
           <Animated.View entering={FadeIn} exiting={FadeOut} layout={layout} style={styles.shift} accessibilityLiveRegion="polite">
-            <Icon n="layers" s={14} c={paper.color.accentCyan} />
+            <Icon n="layers" s={14} c={paper.color.accentCobalt} />
             <Text style={styles.shiftText}>{shift}</Text>
           </Animated.View>
         )}
@@ -196,8 +196,8 @@ export default function ActivityScreen() {
 const EARLIER_LOOK: Record<string, { icon: string; c: string; bg: string }> = {
   done: { icon: 'check', c: paper.color.path, bg: paper.color.pathFill },
   moved: { icon: 'right', c: paper.color.accentIndigo, bg: paper.color.tileMoved },
-  focus: { icon: 'target', c: paper.color.accentCyan, bg: paper.color.intelFill },
-  added: { icon: 'plus', c: paper.color.accentCyan, bg: paper.color.tileAdded },
+  focus: { icon: 'target', c: paper.color.accentCobalt, bg: paper.color.intelFill },
+  added: { icon: 'plus', c: paper.color.accentCobalt, bg: paper.color.tileAdded },
 };
 
 function EarlierRow({ item, time }: { item: ActivityItem; time: string }) {
@@ -233,7 +233,7 @@ function Gap({ row, first, note, ctx, onApprove, onDismiss }: {
     return (
       <View style={[styles.approval, !first && styles.rule]}>
         <Text style={[styles.gutter, { color: paper.color.accentYellow, paddingTop: 3 }]}>{row.label}</Text>
-        <View style={[styles.badge, { backgroundColor: paper.color.tileNeeds, marginTop: 1 }]}><Icon n="right" s={11} c={paper.color.accentYellow} w={3.2} /></View>
+        <View style={[styles.badge, { backgroundColor: paper.color.surfaceBadge, marginTop: 1 }]}><Icon n="right" s={11} c={paper.color.accentYellow} w={3.2} /></View>
         <View style={[styles.flex, { gap: 10 }]}>
           <View style={{ gap: 2 }}>
             <Text style={styles.rowTitle}>{title}?</Text>
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
   rail: { width: 20, alignItems: 'center' },
   post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
-  rank: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: '#D6F7FF59', alignItems: 'center', justifyContent: 'center' },
+  rank: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: '#DCE8FF59', alignItems: 'center', justifyContent: 'center' },
   rankText: { color: paper.color.textSecondary, fontSize: 11, fontWeight: '800' },
   flex: { flex: 1 },
   muted: { color: paper.color.textTertiary, fontSize: 15, lineHeight: 21 },

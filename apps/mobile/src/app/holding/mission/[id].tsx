@@ -14,7 +14,7 @@ import { useStore } from '@/state/store';
 
 const C = paper.color;
 const TONE: Record<MissionState, string> = {
-  proposed: C.textSecondary, awaiting: C.accentYellow, queued: C.textSecondary, running: C.accentCyan,
+  proposed: C.textSecondary, awaiting: C.accentYellow, queued: C.textSecondary, running: C.accentCobalt,
   blocked: C.danger, failed: C.danger, completed: C.path, cancelled: C.textTertiary,
 };
 
@@ -105,7 +105,7 @@ function StepRow({ s, last, when }: { s: Step; last: boolean; when(at: number): 
         {!last ? <View style={[styles.railLine, s.state === 'done' && { backgroundColor: C.sageLine }]} /> : null}
       </View>
       <View style={styles.stepBody}>
-        <Text style={[styles.stepTitle, s.state === 'running' && { color: C.accentCyan }, s.state === 'queued' && { color: C.textSecondary }]}>{s.title}</Text>
+        <Text style={[styles.stepTitle, s.state === 'running' && { color: C.accentCobalt }, s.state === 'queued' && { color: C.textSecondary }]}>{s.title}</Text>
         <Text style={styles.meta}>{detail}</Text>
         {s.artifact ? (
           <View style={styles.artifact}>
@@ -133,8 +133,8 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: 14 },
   rail: { width: 20, alignItems: 'center' },
   node: { width: 20, height: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  nodeRun: { borderWidth: 2, borderColor: C.accentCyan },
-  nodeCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accentCyan },
+  nodeRun: { borderWidth: 2, borderColor: C.accentCobalt },
+  nodeCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accentCobalt },
   nodeQueued: { borderWidth: 1.5, borderColor: C.textTertiary },
   railLine: { flex: 1, width: 1.5, backgroundColor: C.hairline, marginVertical: 2 },
   stepBody: { flex: 1, gap: 2, paddingBottom: 22 },

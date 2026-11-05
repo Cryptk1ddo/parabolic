@@ -14,7 +14,7 @@ function mix(a: string, b: string, t: number) {
 /** Relative energy 0…1 → colour: amber at the day's low, yellow mid, green at the peak. */
 export function energyColor(rel: number) {
   const c = paper.color;
-  return rel < 0.5 ? mix(c.accentYellow, c.accentCyan, rel / 0.5) : mix(c.accentCyan, c.path, (rel - 0.5) / 0.5);
+  return rel < 0.5 ? mix(c.accentYellow, c.accentCobalt, rel / 0.5) : mix(c.accentCobalt, c.path, (rel - 0.5) / 0.5);
 }
 
 /**

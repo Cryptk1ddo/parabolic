@@ -38,6 +38,6 @@ export function DayStrip({ day, blocks, settings, width }: { day: Instant; block
 const styles = StyleSheet.create({
   track: { height: 26, borderRadius: 8, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
   block: { position: 'absolute', top: 0, bottom: 0, borderRadius: 8 },
-  draft: { backgroundColor: paper.color.accentCyan, borderWidth: 2, borderColor: paper.color.textPrimary },
+  draft: { backgroundColor: paper.color.accentCobalt, borderWidth: 2, borderColor: paper.color.textPrimary },
   tick: { position: 'absolute', top: 0, color: paper.color.textTertiary, fontSize: 11, lineHeight: 14, fontVariant: ['tabular-nums'] },
 });

@@ -12,7 +12,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** The arc's colours by level: strong is cyan to aqua, steady amber, low coral to amber. */
 export function gaugeColors(v: number): [string, string] {
-  return v >= 65 ? [paper.color.accentCyan, paper.color.path] : v >= 50 ? [paper.color.accentYellow, '#FFD98A'] : [paper.color.danger, paper.color.accentYellow];
+  return v >= 65 ? [paper.color.accentCobalt, paper.color.path] : v >= 50 ? [paper.color.accentYellow, '#FFD98A'] : [paper.color.danger, paper.color.accentYellow];
 }
 
 /** The level colour on its own, for other screens that draw readiness (Insights). */

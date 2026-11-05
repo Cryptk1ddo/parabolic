@@ -331,7 +331,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
   const onLabel = (e: LayoutChangeEvent) => labelW.set(Math.ceil(e.nativeEvent.layout.width));
 
   if (!primary) return null;
-  const accent = armed ? paper.color.danger : paper.color.accentCyan;
+  const accent = armed ? paper.color.danger : paper.color.accentCobalt;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {/* Always mounted: the hold's gesture lives on this view and has to survive the menu opening over it. */}
@@ -341,7 +341,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
           <Svg width={HALO} height={HALO}>
             <Defs>
               <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor={paper.color.accentCyan} stopOpacity={0.55} />
+                <Stop offset="0" stopColor={paper.color.accentCobalt} stopOpacity={0.55} />
                 <Stop offset="0.4" stopColor={paper.color.accentIndigo} stopOpacity={0.22} />
                 <Stop offset="1" stopColor={paper.color.accentIndigo} stopOpacity={0} />
               </RadialGradient>
@@ -352,7 +352,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
         <Animated.View pointerEvents="none" style={[styles.ring, { left: fab / 2 - RING_R - 3, top: fab / 2 - RING_R - 3 }, ringStyle]}>
           <Svg width={(RING_R + 3) * 2} height={(RING_R + 3) * 2}>
             <Circle cx={RING_R + 3} cy={RING_R + 3} r={RING_R} stroke={paper.color.hairline} strokeWidth={3} fill="none" />
-            <AnimatedCircle cx={RING_R + 3} cy={RING_R + 3} r={RING_R} stroke={paper.color.accentCyan} strokeWidth={3} strokeLinecap="round" fill="none"
+            <AnimatedCircle cx={RING_R + 3} cy={RING_R + 3} r={RING_R} stroke={paper.color.accentCobalt} strokeWidth={3} strokeLinecap="round" fill="none"
               strokeDasharray={RING} animatedProps={ringProps} transform={`rotate(-90 ${RING_R + 3} ${RING_R + 3})`} />
           </Svg>
         </Animated.View>
@@ -382,7 +382,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
           {talking && (
             <>
               <Animated.View pointerEvents="none" style={[styles.glow, { top: H - GLOW_H, width: W }, glowStyle]}>
-                <EdgeGlow id="glow" w={W} from={paper.color.accentCyan} to={paper.color.accentIndigo} />
+                <EdgeGlow id="glow" w={W} from={paper.color.accentCobalt} to={paper.color.accentIndigo} />
               </Animated.View>
               <Animated.View pointerEvents="none" style={[styles.glow, { top: H - GLOW_H, width: W }, glowCancelStyle]}>
                 <EdgeGlow id="glowCancel" w={W} from={paper.color.danger} to={paper.color.danger} />
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', width: DISK, height: DISK, borderRadius: DISK / 2, backgroundColor: paper.color.surfaceSolid,
     borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
   },
-  selRing: { position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, borderRadius: DISK / 2 + 1, borderWidth: 1.5, borderColor: paper.color.accentCyan },
+  selRing: { position: 'absolute', left: -1, top: -1, right: -1, bottom: -1, borderRadius: DISK / 2 + 1, borderWidth: 1.5, borderColor: paper.color.accentCobalt },
   disk: { position: 'absolute', backgroundColor: paper.color.surfaceSolid, borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip },
   pill: { position: 'absolute', overflow: 'hidden', backgroundColor: paper.color.fabFill },
   glyph: { position: 'absolute', left: GLYPH_LEFT },

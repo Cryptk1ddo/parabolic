@@ -163,7 +163,7 @@ export function Chip({ label, on, onPress, dot }: { label: string; on: boolean; 
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export function Ring({ value, size = 42, stroke = 2.5, tone = paper.color.accentCyan, label }: { value: number; size?: number; stroke?: number; tone?: string; label?: ReactNode }) {
+export function Ring({ value, size = 42, stroke = 2.5, tone = paper.color.accentCobalt, label }: { value: number; size?: number; stroke?: number; tone?: string; label?: ReactNode }) {
   const r = (size - stroke) / 2 - 0.5;
   const c = 2 * Math.PI * r;
   const props = useAnimatedProps(() => ({ strokeDashoffset: withSpring(c * (1 - Math.max(0, Math.min(100, value)) / 100), spring.gauge) }), [value, c]);
@@ -349,15 +349,15 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: paper.color.textPrimary },
   segLabel: { fontSize: 13 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCyan },
+  chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCobalt },
   chipLabel: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  demo: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  demo: { backgroundColor: paper.color.surfaceChip, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   back: { width: HIT, height: HIT, borderRadius: 999, backgroundColor: paper.color.surfaceSolid, alignItems: 'center', justifyContent: 'center' },
   section: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 24, marginBottom: 4 },
-  tag: { backgroundColor: paper.color.priorityFill, borderRadius: 999, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
+  tag: { backgroundColor: paper.color.surfaceChip, borderRadius: 999, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: paper.color.accentCyan },
+  fill: { height: 6, borderRadius: 3, backgroundColor: paper.color.accentCobalt },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: HIT },
   rowTitle: { ...paper.type.bodyLg, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: paper.color.surfaceChip, borderRadius: 999, height: HIT, paddingHorizontal: 2 },
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   rowTitleLg: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', letterSpacing: -0.17 },
   rowSub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 17 },
   rowActionBox: { minHeight: HIT, minWidth: HIT, alignItems: 'flex-end', justifyContent: 'center' },
-  rowAction: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  rowAction: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
   ledger: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   ledgerLane: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   ledgerTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },

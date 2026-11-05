@@ -11,7 +11,7 @@ import type { DayItem } from '@/state/timeline';
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : i.tone === 'physical' ? paper.color.accentYellow : paper.color.accentCyan);
+const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : i.tone === 'physical' ? paper.color.accentYellow : paper.color.accentCobalt);
 
 /** Month grid with a few dots per day, and the selected day's agenda underneath. */
 export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top, bottom, onSelect, onOpenDay }: {
@@ -38,7 +38,7 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
                   accessibilityLabel={`${c.date}${isToday ? ', today' : ''}, ${d?.items.length ?? 0} items${d && d.ratio > 1 ? ', over capacity' : ''}`}
                   onPress={() => { haptic.tick(); onSelect(c.day); }}
                   style={[styles.cell, isSel && styles.cellSel, d && d.ratio > 1 && styles.cellOver]}>
-                  <View style={[styles.cellNum, isToday && { backgroundColor: paper.color.accentCyan }]}>
+                  <View style={[styles.cellNum, isToday && { backgroundColor: paper.color.accentCobalt }]}>
                     <Text style={[styles.cellText, !c.inMonth && { color: paper.color.dotInactive }, isToday && { color: paper.color.bg, fontWeight: '700' }]}>{c.date}</Text>
                   </View>
                   <View style={styles.dots}>{dots.map(i => <View key={i.id} style={[styles.dot, { backgroundColor: dotColor(i) }]} />)}</View>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
   hint: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '400' },
   linkRow: { minHeight: 44, justifyContent: 'center' },
-  link: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  link: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
   gridRow: { flexDirection: 'row', marginBottom: 4 },
   gridLetter: { flex: 1, textAlign: 'center', color: paper.color.textTertiary, fontSize: 11, fontWeight: '700', marginBottom: 4 },
   cell: { flex: 1, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1.5, borderColor: 'transparent' },

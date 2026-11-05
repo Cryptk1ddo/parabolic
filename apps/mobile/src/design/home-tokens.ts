@@ -4,11 +4,11 @@
  * should be replaced by its variables, keeping the same names.
  */
 export const home = {
-  /** Aurora by time of day (Paper "Home v2 / Colour system"): [bright, mid, deep, low]. */
+  /** Aurora by time of day (the approved skies in docs/product/backlog.md; PAR-083 blends them): [bright, mid, deep, low]. */
   aurora: {
-    morning: ['#2A93CC', '#124767', '#0A2A3A', '#07191F'],
-    afternoon: ['#22A5A2', '#124F5E', '#0A2F36', '#07191F'],
-    evening: ['#4A58D0', '#1E2260', '#10143A', '#0A0B24'],
+    morning: ['#9ADBFF', '#2E8CF0', '#0B3F9E', '#041A45'],
+    afternoon: ['#38A8FF', '#0B62E8', '#073A9C', '#031540'],
+    evening: ['#4F7DF0', '#1A3FB0', '#0B1F6E', '#040C30'],
     dusk: ['#C46E4A', '#4A2A2C', '#2A1618', '#130A0B'],
   },
   /** Distances in points from the mockup frame. */

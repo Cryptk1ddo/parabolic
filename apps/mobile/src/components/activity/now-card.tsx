@@ -9,7 +9,7 @@ import type { Chip, HeroWindow } from '@/state/activity-day';
 import type { WhyLine } from '@/state/next-actions';
 
 export const FACTOR_TONE: Record<FactorKey, string> = {
-  energy_match: paper.color.path, time_fit: paper.color.accentCyan, urgency: paper.color.accentYellow, strategic: paper.color.accentViolet,
+  energy_match: paper.color.path, time_fit: paper.color.accentCobalt, urgency: paper.color.accentYellow, strategic: paper.color.accentViolet,
   unblocks: paper.color.accentIndigo, completion: paper.color.path, switching: paper.color.textTertiary,
 };
 
@@ -56,7 +56,7 @@ export function NowCard(p: {
         <Text style={styles.meta}>{p.meta}</Text>
       </View>
 
-      <WindowBar win={p.win} tone={paper.color.accentCyan} />
+      <WindowBar win={p.win} tone={paper.color.accentCobalt} />
 
       <View style={{ gap: 10 }}>
         <Text style={styles.reason}>{p.reason}</Text>
@@ -118,16 +118,16 @@ export function NothingFitsCard({ win, title, sub, reason, tone }: { win: HeroWi
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, gap: 16, borderRadius: 20, backgroundColor: '#0B1D23', borderWidth: 1, borderColor: '#35E6F533' },
+  card: { padding: 20, gap: 16, borderRadius: 20, backgroundColor: '#0B1526', borderWidth: 1, borderColor: '#38A8FF33' },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  eyebrow: { flexShrink: 1, color: paper.color.accentCyan, ...paper.type.label },
+  eyebrow: { flexShrink: 1, color: paper.color.accentCobalt, ...paper.type.label },
   whyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   whyText: { color: paper.color.textSecondary, ...paper.type.label },
   title: { color: paper.color.textPrimary, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -1 },
   meta: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20 },
   fill: { height: 12, borderRadius: 4 },
-  spare: { height: 12, borderRadius: 4, backgroundColor: '#D6F7FF14', borderWidth: 1, borderColor: '#D6F7FF33', borderStyle: 'dashed' },
+  spare: { height: 12, borderRadius: 4, backgroundColor: '#DCE8FF14', borderWidth: 1, borderColor: '#DCE8FF33', borderStyle: 'dashed' },
   post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
   labels: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   label: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   whyTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   whyDetail: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
-  weight: { width: 48, height: 6, marginTop: 8, borderRadius: 3, backgroundColor: '#D6F7FF14', overflow: 'hidden' },
+  weight: { width: 48, height: 6, marginTop: 8, borderRadius: 3, backgroundColor: '#DCE8FF14', overflow: 'hidden' },
   weightFill: { height: 6, borderRadius: 3 },
   foot: { paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline, color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 },

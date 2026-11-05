@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: 10 },
   dot: { color: paper.color.textSecondary, fontSize: 17, lineHeight: 24 },
   line: { flex: 1, color: paper.color.textPrimary, fontSize: 17, lineHeight: 24 },
-  tag: { color: paper.color.accentCyan, fontWeight: '700' },
+  tag: { color: paper.color.accentCobalt, fontWeight: '700' },
   rest: { color: paper.color.textPrimary, fontWeight: '400' },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
   composer: { position: 'absolute', left: 16, right: 16, height: 52, borderRadius: 999, backgroundColor: paper.color.menu, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8, paddingRight: 8 },

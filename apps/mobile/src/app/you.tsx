@@ -83,13 +83,13 @@ export default function YouScreen() {
       <Group title="Last seven days" trailing={
         <Press accessibilityRole="button" accessibilityLabel="Open Insights" hitSlop={10} onPress={() => { haptic.tap(); router.push('/insights'); }} style={styles.link}>
           <Text style={styles.linkText}>Insights</Text>
-          <Icon n="right" s={14} c={paper.color.accentCyan} w={2.2} />
+          <Icon n="right" s={14} c={paper.color.accentCobalt} w={2.2} />
         </Press>
       } flush={false}>
         <View style={styles.figures}>
           <Figure {...focusFigure(week.focusMin)} label="Focused" />
           <Figure value={String(week.done)} label="Tasks done" />
-          <Figure value={String(cap.value)} label={`Capacity · ${cap.label}`} color={paper.color.accentCyan} />
+          <Figure value={String(cap.value)} label={`Capacity · ${cap.label}`} color={paper.color.accentCobalt} />
         </View>
         <WeekBars days={week.days} />
         <Text style={profileText.lede}>{weekSentence}</Text>
@@ -135,7 +135,7 @@ export default function YouScreen() {
 function Block({ icon, title, value, hint, onPress, children }: { icon?: string; title: string; value?: string; hint?: string; onPress?(): void; children: ReactNode }) {
   const head = (
     <View style={styles.blockHead}>
-      {icon && <Icon n={icon} s={16} c={paper.color.accentCyan} w={2} />}
+      {icon && <Icon n={icon} s={16} c={paper.color.accentCobalt} w={2} />}
       <Text style={[styles.blockTitle, { flex: 1 }]}>{title}</Text>
       {value ? <Text style={styles.blockValue}>{value}</Text> : null}
       {onPress && <Icon n="right" s={16} c={paper.color.textTertiary} w={2} />}
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10, marginBottom: 8 },
   name: { ...paper.type.headline, color: paper.color.textPrimary, padding: 0 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingLeft: 12 },
-  linkText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  linkText: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
   figures: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   block: { gap: 10, paddingHorizontal: 20, paddingVertical: 16 },
   blockHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },

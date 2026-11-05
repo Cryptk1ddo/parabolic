@@ -208,13 +208,13 @@ function Glow() {
   );
 }
 
-/** The decision card's amber wash, strongest top-left. */
+/** The decision card's cobalt wash, strongest top-left. */
 function Wash() {
   return (
     <Svg style={StyleSheet.absoluteFill} pointerEvents="none" width="100%" height="100%">
       <Defs>
         <LinearGradient id="holding-wash" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#693E0B" stopOpacity={0.86} />
+          <Stop offset="0" stopColor="#0C3F9C" stopOpacity={0.86} />
           <Stop offset="1" stopColor={C.bg} stopOpacity={1} />
         </LinearGradient>
       </Defs>
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   orgBtn: { width: 44, height: 44, borderRadius: 999, backgroundColor: C.surfaceGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  link: { color: C.accentCyan, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  link: { color: C.accentCobalt, fontSize: 13, fontWeight: '700', lineHeight: 17 },
   title: { color: C.textPrimary, fontSize: 30, fontWeight: '800', letterSpacing: -0.9, lineHeight: 34 },
   sub: { color: C.textSecondary, fontSize: 13, lineHeight: 16 },
   boardWrap: { gap: 10, paddingTop: 28, paddingBottom: 22 },

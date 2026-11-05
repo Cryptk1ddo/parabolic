@@ -261,17 +261,17 @@ export function DiscardDialog({ onKeep, onDiscard }: { onKeep(): void; onDiscard
 
 const styles = StyleSheet.create({
   timeAt: { position: 'absolute', left: L.hourLabelLeft, top: 0, width: L.hourLabelWidth + 6, height: 20, alignItems: 'flex-end', justifyContent: 'center', zIndex: 4 },
-  time: { color: paper.color.accentCyan, backgroundColor: paper.color.bg, paddingHorizontal: 3, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  time: { color: paper.color.accentCobalt, backgroundColor: paper.color.bg, paddingHorizontal: 3, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   frame: { position: 'absolute', left: L.blockLeft, right: L.blockRight, zIndex: 6 },
   body: {
-    flex: 1, borderRadius: L.blockRadius, borderWidth: 2, borderColor: paper.color.accentCyan, backgroundColor: paper.color.tileAdded,
+    flex: 1, borderRadius: L.blockRadius, borderWidth: 2, borderColor: paper.color.accentCobalt, backgroundColor: paper.color.tileAdded,
     paddingHorizontal: 14, paddingTop: 8, overflow: 'hidden',
   },
   bodyLifted: { backgroundColor: paper.color.intelFill },
   frameCompact: { left: 1, right: 1 },
   bodyCompact: { borderRadius: 8, paddingHorizontal: 4, paddingTop: 4 },
   titleSm: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
-  timesSm: { color: paper.color.accentCyan, fontSize: 11, lineHeight: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  timesSm: { color: paper.color.accentCobalt, fontSize: 11, lineHeight: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 18, fontWeight: '600' },
   untitled: { color: paper.color.textSecondary, fontWeight: '400' },
   // Mostly inside the block: Android does not always deliver touches to the part of a child outside its parent.
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   // In a narrow column the handles are shorter, so the middle of an hour-long draft still moves it.
   handleTopSm: { left: -6, width: 36, height: 28, top: -14, paddingTop: 8 },
   handleBottomSm: { right: -6, width: 36, height: 28, bottom: -14, paddingBottom: 8 },
-  handle: { width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, borderWidth: 2, borderColor: paper.color.accentCyan, backgroundColor: paper.color.bg },
+  handle: { width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, borderWidth: 2, borderColor: paper.color.accentCobalt, backgroundColor: paper.color.bg },
 
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: paper.color.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
@@ -314,5 +314,5 @@ const styles = StyleSheet.create({
   dialogTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '700' },
   dialogRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   dialogBtn: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' },
-  dialogBtnText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  dialogBtnText: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
 });

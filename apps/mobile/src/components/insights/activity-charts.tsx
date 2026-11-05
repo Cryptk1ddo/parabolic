@@ -38,7 +38,7 @@ export function WeekBars({ counts, letters, todayIndex, planned, width }: { coun
           ghostH={i === todayIndex ? (Math.max(planned, c) / max) * PLOT : 0} future={todayIndex != null ? i > todayIndex : false} planned={planned} />
       ))}
       <View style={styles.letters}>
-        {letters.map((l, i) => <Text key={i} style={[styles.letter, { width: col }, i === todayIndex && { color: paper.color.accentCyan, fontWeight: '700' }]}>{l}</Text>)}
+        {letters.map((l, i) => <Text key={i} style={[styles.letter, { width: col }, i === todayIndex && { color: paper.color.accentCobalt, fontWeight: '700' }]}>{l}</Text>)}
       </View>
     </View>
   );
@@ -51,7 +51,7 @@ function WeekBar({ i, t, x, h, count, today, ghostH, future, planned }: { i: num
   return (
     <>
       {today && ghostH > 0 && <View style={[styles.ghost, { left: x, height: ghostH, bottom: 150 - BASE }]} />}
-      <Animated.View style={[styles.bar, { left: x, backgroundColor: today ? paper.color.accentCyan : paper.color.accentCyan + '66' }, grow]} />
+      <Animated.View style={[styles.bar, { left: x, backgroundColor: today ? paper.color.accentCobalt : paper.color.accentCobalt + '66' }, grow]} />
       <Animated.Text style={[styles.count, { left: x, bottom: 150 - BASE + (today ? ghostH : h) + 4 }, today && styles.countToday, fade]}>
         {today ? `${count} of ${Math.max(planned, count)}` : count}
       </Animated.Text>
@@ -121,9 +121,9 @@ const styles = StyleSheet.create({
   base: { position: 'absolute', left: 0, top: BASE, height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip },
   flat: { position: 'absolute', top: BASE - 1, width: 36, height: 2, backgroundColor: paper.color.dotInactive },
   bar: { position: 'absolute', bottom: 150 - BASE, width: 36, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
-  ghost: { position: 'absolute', width: 36, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan + '66' },
+  ghost: { position: 'absolute', width: 36, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCobalt + '66' },
   count: { position: 'absolute', width: 36, textAlign: 'center', color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
-  countToday: { color: paper.color.accentCyan },
+  countToday: { color: paper.color.accentCobalt },
   letters: { position: 'absolute', left: 0, top: BASE + 10, flexDirection: 'row' },
   letter: { textAlign: 'center', color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
   segments: { flexDirection: 'row', gap: 6 },

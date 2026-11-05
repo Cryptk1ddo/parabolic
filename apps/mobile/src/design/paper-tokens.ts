@@ -1,6 +1,6 @@
 /**
- * Paper tokens: the Home v2 system (tinted ink, cyan/aqua/indigo/violet/amber, three weights 400/700/800) from the "Parabolic App" Paper file.
- * Mirrors the file's design tokens (hash e69fedc6). Regenerate when that hash changes.
+ * Paper tokens: cobalt and amber on cool neutrals (PAR-079), three weights 400/700/800, from the "Parabolic App" Paper file.
+ * Ahead of the file's design tokens (hash e69fedc6) until PAR-084 brings Paper in line.
  *
  * Used by the feed card, feed background and Focus screen. `tokens.ts`, `home-tokens.ts` and
  * `day-tokens.ts` stay the source for the other screens; adopting this layer is a per-screen change.
@@ -11,62 +11,56 @@
 
 export const paper = {
   color: {
-    bg: '#04090B',
-    bgFade: '#071418',
-    surfaceGlass: '#0712169E', // cards, week strip, tiles; pair with blur
-    surfaceGlassStrong: '#07121680', // avatar, action button; pair with 8 px blur
-    surfaceChip: '#D6F7FF1A', // search pill, chips, page-dot tray
-    surfaceSelected: '#D6F7FF29',
-    surfaceBadge: '#10242B',
-    surfaceSolid: '#18262B', // opaque control surface: search and dots pill, sheet close, search field, toast
-    fabFill: '#F4FCFF',
-    textPrimary: '#F4FCFF',
-    textSecondary: '#9FB6BE',
-    textTertiary: '#7F9AA3', // check contrast over the aurora
-    icon: '#C9DEE4',
-    grabber: '#D6F7FF99',
-    homeIndicator: '#F4FCFFCC',
-    dotActive: '#F4FCFFD9',
-    dotInactive: '#D6F7FF33',
+    bg: '#020408',
+    bgFade: '#050A14',
+    surfaceGlass: '#070C169E', // cards, week strip, tiles; pair with blur
+    surfaceGlassStrong: '#070C1680', // avatar, action button; pair with 8 px blur
+    surfaceChip: '#DCE8FF1A', // search pill, chips, page-dot tray
+    surfaceSelected: '#DCE8FF29',
+    surfaceBadge: '#111C30',
+    surfaceSolid: '#18212F', // opaque control surface: search and dots pill, sheet close, search field, toast
+    fabFill: '#F7FAFF',
+    textPrimary: '#F7FAFF',
+    textSecondary: '#A9B8CF',
+    textTertiary: '#8799B4', // check contrast over the aurora
+    icon: '#CEDBEE',
+    grabber: '#DCE8FF99',
+    homeIndicator: '#F7FAFFCC',
+    dotActive: '#F7FAFFD9',
+    dotInactive: '#DCE8FF33',
     accentYellow: '#FFB347', // amber: needs you,
-    accentCyan: '#35E6F5',
+    accentCobalt: '#38A8FF',
     accentIndigo: '#7C9CFF', // insight, meetings, deep work
     accentViolet: '#A58BFF', // evening, wind down
     danger: '#FF7D6E',
     // Feed and timeline additions. Event fills were estimated from a raster; prefer `day.block`
     // in day-tokens.ts where the Day screen is concerned.
-    eventOutline: '#D6F7FF40',
+    eventOutline: '#DCE8FF40',
     path: '#3DEBB0',
     pathFill: '#3DEBB026',
-    sheet: '#0A1519',
-    menu: '#0F1D22',
+    sheet: '#0A101C',
+    menu: '#0F1724',
     scrim: '#000000A6',
     scrimSoft: '#00000052', // behind the FAB menu
     shadow: '#000000',
-    intelFill: '#35E6F526', // "Why this, why now?" fill
-    intelLine: '#35E6F54D', // "Why this, why now?" border
-    priorityFill: '#FFB34726',
+    intelFill: '#38A8FF26', // "Why this, why now?" fill
+    intelLine: '#38A8FF4D', // "Why this, why now?" border
     // Activity feed tiles, by kind (Home v2).
     tileMoved: '#1E2A52',
-    tileNeeds: '#3A2A12',
-    tileAdded: '#0F3A40',
+    tileAdded: '#0E2A58',
     // Merged in from the old home and day token sets.
-    raised: '#142329',
-    control: '#1B2D33',
+    raised: '#141C2B',
+    control: '#1B2536',
     sageLine: '#3DEBB066',
-    glowTeal: '#2A93CC',
-    glowTealMid: '#124767',
-    glowBlue: '#0A2A3A',
-    glowBlueLow: '#07191F',
-    card: 'rgba(7,18,22,0.62)',
-    cellSelected: '#24363D',
-    dayMuted: 'rgba(214,247,255,0.28)',
-    handle: 'rgba(214,247,255,0.6)',
-    hairline: 'rgba(214,247,255,0.12)',
-    avatar: '#0F2A31',
-    gaugeOff: '#16272D',
-    pill: 'rgba(7,18,22,0.86)',
-    bufferStripe: 'rgba(214,247,255,0.05)',
+    card: 'rgba(7,12,22,0.62)',
+    cellSelected: '#242F42',
+    dayMuted: 'rgba(220,232,255,0.28)',
+    handle: 'rgba(220,232,255,0.6)',
+    hairline: 'rgba(220,232,255,0.12)',
+    avatar: '#0F1E38',
+    gaugeOff: '#161F2E',
+    pill: 'rgba(7,12,22,0.86)',
+    bufferStripe: 'rgba(220,232,255,0.05)',
     sunTop: 'rgba(165,139,255,0)',
     sunMid: '#6A5FB0',
     // Profile area: a soft fill behind each accent's icon tile.
@@ -77,7 +71,7 @@ export const paper = {
 
   /** Aurora background stops, top-left to bottom-right (CSS 225°). Used at AD alpha with a 50 px blur. */
   aurora: {
-    colors: ['#35E6F5', '#2A93CC', '#124767', '#07191F', '#04090B'],
+    colors: ['#38A8FF', '#0B62E8', '#073A9C', '#031540', '#020408'],
     locations: [0.005, 0.13, 0.3, 0.48, 0.66],
     start: { x: 1, y: 0 },
     end: { x: 0, y: 1 },
@@ -85,7 +79,7 @@ export const paper = {
 
   /** FAB ring and glow, 134°. */
   fab: {
-    colors: ['#35E6F5', '#3DEBB0'],
+    colors: ['#38A8FF', '#0B62E8'],
     locations: [0.175, 1],
     start: { x: 0, y: 0 },
     end: { x: 1, y: 1 },
@@ -93,10 +87,10 @@ export const paper = {
 
   /** Two-stop vertical gradients, top → bottom. */
   gradient: {
-    eventDefault: ['#1B2D33', '#14242A'],
-    eventMeal: ['#14405A', '#103348'],
-    eventWorkout: ['#4A3716', '#3A2B12'],
-    eventTask: ['#16524F', '#113F3D'],
+    eventDefault: ['#1B2637', '#141D2C'],
+    eventMeal: ['#143A66', '#102E52'],
+    eventWorkout: ['#5A2536', '#471D2B'],
+    eventTask: ['#0E3A80', '#0B2E66'],
     eventFocus: ['#16543E', '#104132'],
     /** Swipe-right complete confirmation, left → right. */
     success: ['#1FA77B', '#17805D', '#0E4A38'],

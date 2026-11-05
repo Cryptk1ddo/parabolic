@@ -7,7 +7,7 @@ const C = paper.color;
 
 /** A team's mark for one open mission: dot running, diamond needs you, ring queued, cross blocked. Shape carries it, not only colour. */
 export function MarkGlyph({ m }: { m: Mark }) {
-  if (m === 'running') return <View style={[styles.mark, { backgroundColor: C.accentCyan }]} />;
+  if (m === 'running') return <View style={[styles.mark, { backgroundColor: C.accentCobalt }]} />;
   if (m === 'queued') return <View style={[styles.mark, styles.ring]} />;
   if (m === 'needs') return <View style={[styles.diamond, { backgroundColor: C.accentYellow }]} />;
   return <Icon n="x" s={12} c={C.danger} w={2.6} />;
@@ -23,7 +23,7 @@ export function StatusDot({ s, ring }: { s: AgentStatus; ring?: string }) {
   if (s === 'idle') return <View style={styles.dot} />;
   if (s === 'offline') return <View style={[styles.dot, styles.dashed]} />;
   if (s === 'queued') return <View style={[styles.dot, styles.ring, ring ? { backgroundColor: ring } : null]} />;
-  const color = s === 'running' ? C.accentCyan : s === 'needs' ? C.accentYellow : C.danger;
+  const color = s === 'running' ? C.accentCobalt : s === 'needs' ? C.accentYellow : C.danger;
   return <View style={[styles.dot, { backgroundColor: color }, edge]} />;
 }
 

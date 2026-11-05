@@ -32,7 +32,7 @@ function Bar({ d, h, delay }: { d: RhythmDay; h: number; delay: number }) {
         <Animated.View style={[styles.bar, d.today ? styles.barToday : d.focusMin ? styles.barOn : styles.barNone, grow]} />
       </View>
       <View style={styles.doneRow}>
-        {Array.from({ length: Math.min(d.done, 4) }, (_, k) => <View key={k} style={[styles.doneDot, d.today && { backgroundColor: paper.color.accentCyan }]} />)}
+        {Array.from({ length: Math.min(d.done, 4) }, (_, k) => <View key={k} style={[styles.doneDot, d.today && { backgroundColor: paper.color.accentCobalt }]} />)}
       </View>
       <Text style={[styles.letter, d.today && styles.letterToday]}>{d.letter}</Text>
     </View>
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   bar: { width: '72%', maxWidth: 28, borderRadius: 6 },
   barOn: { backgroundColor: paper.color.surfaceSelected },
   barNone: { backgroundColor: paper.color.surfaceChip },
-  barToday: { backgroundColor: paper.color.accentCyan },
+  barToday: { backgroundColor: paper.color.accentCobalt },
   doneRow: { flexDirection: 'row', gap: 2, height: 4 },
   doneDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: paper.color.textTertiary },
   letter: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700' },

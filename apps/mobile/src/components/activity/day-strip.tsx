@@ -9,14 +9,14 @@ const H = 30;
 const LOOK: Record<StripKind, object> = {
   done: { backgroundColor: paper.color.path, borderRadius: 2 },
   event: { backgroundColor: paper.color.accentIndigo, opacity: 0.75 },
-  task: { borderWidth: 1.5, borderColor: '#F4FCFF80' },
-  now: { backgroundColor: paper.color.accentCyan },
+  task: { borderWidth: 1.5, borderColor: '#F7FAFF80' },
+  now: { backgroundColor: paper.color.accentCobalt },
   from: { borderWidth: 1.5, borderColor: paper.color.accentYellow, borderStyle: 'dashed', opacity: 0.6 },
-  to: { borderWidth: 1.5, borderColor: paper.color.accentYellow, backgroundColor: paper.color.priorityFill },
+  to: { borderWidth: 1.5, borderColor: paper.color.accentYellow, backgroundColor: paper.color.surfaceChip },
 };
 
 /** Today in one bar: what's fixed, what got done, what the plan holds, and where now is (Paper: "Round 7 / Activity"). */
-export function DayStrip({ strip, label, tone = paper.color.accentCyan }: { strip: Strip; label: string; tone?: string }) {
+export function DayStrip({ strip, label, tone = paper.color.accentCobalt }: { strip: Strip; label: string; tone?: string }) {
   const [w, setW] = useState(0);
   const px = (f: number) => Math.round(f * w);
   return (
@@ -45,7 +45,7 @@ export function DayStrip({ strip, label, tone = paper.color.accentCyan }: { stri
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   track: { height: H, borderRadius: 8, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
-  past: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#D6F7FF0D' },
+  past: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#DCE8FF0D' },
   seg: { position: 'absolute', top: 6, height: H - 12, borderRadius: 3 },
   tick: { width: 4 },
   now: { position: 'absolute', top: 0, width: 2, height: H },

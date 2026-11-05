@@ -183,13 +183,13 @@ export default function SearchScreen() {
 function highlight(h: Hit) {
   if (!h.match) return h.title;
   const [a, b] = h.match;
-  return (<>{h.title.slice(0, a)}<Text style={{ color: paper.color.accentCyan }}>{h.title.slice(a, b)}</Text>{h.title.slice(b)}</>);
+  return (<>{h.title.slice(0, a)}<Text style={{ color: paper.color.accentCobalt }}>{h.title.slice(a, b)}</Text>{h.title.slice(b)}</>);
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.color.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 8 },
-  field: { flex: 1, height: 52, borderRadius: 999, backgroundColor: paper.color.surfaceChip, borderWidth: 1.5, borderColor: paper.color.accentCyan, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  field: { flex: 1, height: 52, borderRadius: 999, backgroundColor: paper.color.surfaceChip, borderWidth: 1.5, borderColor: paper.color.accentCobalt, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, color: paper.color.textPrimary, fontSize: 17, fontWeight: '400', paddingVertical: 0 },
   clear: { width: 20, height: 20, borderRadius: 999, backgroundColor: paper.color.textSecondary, alignItems: 'center', justifyContent: 'center' },
   cancel: { minHeight: 44, justifyContent: 'center' },

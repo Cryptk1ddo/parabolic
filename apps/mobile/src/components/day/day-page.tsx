@@ -533,7 +533,7 @@ const ColumnHead = memo(function ColumnHead({ day: d0, narrow, inline, onOpenDay
       <Text style={[styles.colWeekday, today && styles.colToday]}>{narrow ? WEEKDAY_SHORT[w.weekday]!.slice(0, 2) : WEEKDAY_SHORT[w.weekday]}</Text>
       <View style={[styles.colDate, today && styles.colDateToday]}><Text style={[styles.colDateText, today && styles.colDateTextToday]}>{w.day}</Text></View>
       <View style={styles.colLoad}>
-        <View style={[styles.colLoadFill, { width: `${Math.min(1, ratio) * 100}%`, backgroundColor: ratio > 1 ? paper.color.accentYellow : paper.color.accentCyan }]} />
+        <View style={[styles.colLoadFill, { width: `${Math.min(1, ratio) * 100}%`, backgroundColor: ratio > 1 ? paper.color.accentYellow : paper.color.accentCobalt }]} />
       </View>
       <Text numberOfLines={1} style={[styles.colAllDay, busy.length > 0 && styles.colAllDayBusy]}>{allDay[0]?.title ?? ' '}</Text>
     </Press>
@@ -1013,16 +1013,16 @@ const styles = StyleSheet.create({
   colHead: { flex: 1, alignItems: 'center', paddingTop: 6, gap: 3, minHeight: 44 },
   colHeadInline: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 1 },
   colPill: { height: 24, paddingHorizontal: 10, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  colPillToday: { backgroundColor: paper.color.accentCyan },
+  colPillToday: { backgroundColor: paper.color.accentCobalt },
   colPillDay: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
   colPillDate: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   colPillTodayText: { color: paper.color.bg },
   colOver: { color: paper.color.accentYellow },
   colLoadInline: { width: 44, height: 2, borderRadius: 2, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
   colWeekday: { color: paper.color.textTertiary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
-  colToday: { color: paper.color.accentCyan },
+  colToday: { color: paper.color.accentCobalt },
   colDate: { width: 28, height: 28, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  colDateToday: { backgroundColor: paper.color.accentCyan },
+  colDateToday: { backgroundColor: paper.color.accentCobalt },
   colDateText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   colDateTextToday: { color: paper.color.bg },
   colLoad: { alignSelf: 'stretch', marginHorizontal: 6, height: 3, borderRadius: 2, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
@@ -1032,8 +1032,8 @@ const styles = StyleSheet.create({
   colTodayWash: { backgroundColor: paper.color.surfaceChip, opacity: 0.35 },
   colSep: { position: 'absolute', left: 0, top: 0, bottom: 0, width: StyleSheet.hairlineWidth, backgroundColor: day.color.hourLine },
   colLanes: { position: 'absolute', left: 1, right: 1, top: 0, bottom: 0 },
-  colNow: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: paper.color.accentCyan, zIndex: 3 },
-  colNowDot: { position: 'absolute', left: -4, top: -3.5, width: 9, height: 9, borderRadius: 999, backgroundColor: paper.color.accentCyan },
+  colNow: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: paper.color.accentCobalt, zIndex: 3 },
+  colNowDot: { position: 'absolute', left: -4, top: -3.5, width: 9, height: 9, borderRadius: 999, backgroundColor: paper.color.accentCobalt },
   screen: { flex: 1, backgroundColor: paper.color.bg },
   allDay: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginHorizontal: 16, marginBottom: 8, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   allDayLane: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', width: 52 },
@@ -1078,13 +1078,13 @@ const styles = StyleSheet.create({
   checkbox: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: day.color.checkbox },
   open: {
     position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 12,
-    borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: day.color.openFill,
+    borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCobalt, backgroundColor: day.color.openFill,
   },
-  openEyebrow: { color: paper.color.accentCyan, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.66 },
+  openEyebrow: { color: paper.color.accentCobalt, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.66 },
   openStart: { height: 34, minWidth: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   openStartText: { color: paper.color.bg, fontSize: 13, fontWeight: '700' },
   energyNote: { position: 'absolute', left: 20, gap: 2, width: 140 },
-  energyNoteTitle: { color: paper.color.accentCyan, fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.66 },
+  energyNoteTitle: { color: paper.color.accentCobalt, fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.66 },
   energyNoteSub: { color: day.color.hourLabel, fontSize: 11, lineHeight: 14, fontWeight: '500' },
   fadeLand: { height: 56 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 184, backgroundImage: DAY_FADE },
@@ -1097,8 +1097,8 @@ const styles = StyleSheet.create({
   chipTime: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   chipLabel: { fontSize: 13, fontWeight: '700' },
   now: { position: 'absolute', left: 0, right: 0, top: 0, height: 20, zIndex: 3 },
-  nowChip: { position: 'absolute', left: 8, top: 0, width: 42, height: 20, borderRadius: 999, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  nowChip: { position: 'absolute', left: 8, top: 0, width: 42, height: 20, borderRadius: 999, backgroundColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   nowText: { color: paper.color.bg, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  nowLine: { position: 'absolute', left: L.rail, right: L.blockRight, top: 9, height: 2, backgroundColor: paper.color.accentCyan },
-  nowDot: { position: 'absolute', left: L.rail - 4.5, top: 4.5, width: 11, height: 11, borderRadius: 999, backgroundColor: paper.color.accentCyan },
+  nowLine: { position: 'absolute', left: L.rail, right: L.blockRight, top: 9, height: 2, backgroundColor: paper.color.accentCobalt },
+  nowDot: { position: 'absolute', left: L.rail - 4.5, top: 4.5, width: 11, height: 11, borderRadius: 999, backgroundColor: paper.color.accentCobalt },
 });

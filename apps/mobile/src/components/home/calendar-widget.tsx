@@ -153,12 +153,12 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
         const isToday = c.day === today0;
         const tint = c.inMonth ? paper.color.textPrimary : paper.color.dayMuted;
         const ratio = loads.get(c.day);
-        const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? paper.color.accentYellow : paper.color.accentCyan;
+        const barColor = ratio == null || ratio <= 0 ? null : ratio > 1 ? paper.color.accentYellow : paper.color.accentCobalt;
         return (
           <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={`${c.date}${isToday ? ', today' : ''}`} onPress={() => onSelect(c.day)} style={styles.cellHit}>
             <View style={[styles.cell, selected && { backgroundColor: paper.color.surfaceSelected }]}>
-              <Text style={[home.type.weekday, { color: selected || isToday ? paper.color.accentCyan : paper.color.textTertiary }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
+              <Text style={[home.type.weekday, { color: selected || isToday ? paper.color.accentCobalt : paper.color.textTertiary }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
               <Text style={[home.type.dayNumber, { color: tint, fontWeight: '800', fontVariant: ['tabular-nums'] }]}>{c.date}</Text>
               <View style={[styles.bar, { backgroundColor: barColor ?? 'transparent', opacity: ratio == null ? 0 : Math.max(0.35, Math.min(1, ratio)) }]} />
             </View>

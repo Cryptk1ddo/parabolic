@@ -81,7 +81,7 @@ export function DelegateScreen() {
                     <Text style={styles.menuName}>{a.name}</Text>
                     <Text style={styles.menuSub}>Not connected</Text>
                   </View>
-                  {on && <Icon n="check" s={16} c={paper.color.accentCyan} w={2.6} />}
+                  {on && <Icon n="check" s={16} c={paper.color.accentCobalt} w={2.6} />}
                 </Press>
               );
             })}
