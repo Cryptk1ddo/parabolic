@@ -4,12 +4,16 @@
  * should be replaced by its variables, keeping the same names.
  */
 export const home = {
-  /** Aurora by time of day (the approved skies in docs/product/backlog.md; PAR-083 blends them): [bright, mid, deep, low]. */
-  aurora: {
+  /** The aura through the day, as [bright, mid, deep, low]. `state/sky.ts` blends these by the sun's position. */
+  sky: {
+    firstLight: ['#8FA8E8', '#3A4FA8', '#161F5C', '#080C28'],
     morning: ['#9ADBFF', '#2E8CF0', '#0B3F9E', '#041A45'],
-    afternoon: ['#38A8FF', '#0B62E8', '#073A9C', '#031540'],
-    evening: ['#4F7DF0', '#1A3FB0', '#0B1F6E', '#040C30'],
-    dusk: ['#C46E4A', '#4A2A2C', '#2A1618', '#130A0B'],
+    midday: ['#38A8FF', '#0B62E8', '#073A9C', '#031540'],
+    afternoon: ['#6FC4F5', '#1C6FC9', '#0C3F7E', '#051C3A'],
+    golden: ['#FFC26B', '#E0662F', '#7A2740', '#2A1030'],
+    sunset: ['#FF7E5F', '#B83A5E', '#4E1B66', '#1A0C38'],
+    blue: ['#4F7DF0', '#1A3FB0', '#0B1F6E', '#040C30'],
+    night: ['#5B34C9', '#2A1670', '#170B45', '#0A0620'],
   },
   /** Distances in points from the mockup frame. */
   layout: {
