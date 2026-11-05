@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
+import { initialChartMode, type ChartMode } from '@/state/chart-hold';
 import { useStore } from '@/state/store';
 
 export interface ChartOrListProps {
@@ -16,21 +17,23 @@ export interface ChartOrListProps {
   summary: string;
 }
 
-type Mode = 'chart' | 'list';
+type Mode = ChartMode;
 
 /** A chart with a Chart and List control. The list holds every value; with a screen reader on, focus starts on the list. */
 export function ChartOrList({ title, hint, chart, list, summary }: ChartOrListProps) {
   const seen = useStore(s => s.chartHoldSeen);
-  const [mode, setMode] = useState<Mode>('chart');
-  const [chosen, setChosen] = useState(false);
+  // null until the screen reader check resolves; neither pane is drawn before then, so focus never lands on the wrong one.
+  const [reader, setReader] = useState<boolean | null>(null);
+  const [chosen, setChosen] = useState<Mode | null>(null);
+  const mode = chosen ?? initialChartMode(reader);
 
   useEffect(() => {
     let live = true;
-    AccessibilityInfo.isScreenReaderEnabled().then(on => { if (live && on) setMode(m => (chosen ? m : 'list')); }).catch(() => undefined);
+    AccessibilityInfo.isScreenReaderEnabled().then(on => { if (live) setReader(on); }).catch(() => { if (live) setReader(false); });
     return () => { live = false; };
-  }, [chosen]);
+  }, []);
 
-  const pick = (m: Mode) => { if (m !== mode) haptic.tick(); setChosen(true); setMode(m); };
+  const pick = (m: Mode) => { if (m !== mode) haptic.tick(); setChosen(m); };
 
   return (
     <View style={styles.wrap}>
@@ -48,9 +51,7 @@ export function ChartOrList({ title, hint, chart, list, summary }: ChartOrListPr
           ))}
         </View>
       </View>
-      {mode === 'chart'
-        ? <View accessible accessibilityLabel={summary}>{chart}</View>
-        : <View>{list}</View>}
+      {mode === 'chart' ? <View accessible accessibilityLabel={summary}>{chart}</View> : mode === 'list' ? <View>{list}</View> : null}
     </View>
   );
 }

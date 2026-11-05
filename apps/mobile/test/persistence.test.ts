@@ -172,4 +172,11 @@ describe('chart hold hint', () => {
     await attach(nodeDriver(file));
     expect(useStore.getState().chartHoldSeen).toBe(true);
   });
+
+  it('shows the hint again after the person deletes everything', () => {
+    useStore.getState().setChartHoldSeen();
+    expect(useStore.getState().chartHoldSeen).toBe(true);
+    useStore.getState().wipe();
+    expect(useStore.getState().chartHoldSeen).toBe(false);
+  });
 });

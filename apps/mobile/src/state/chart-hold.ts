@@ -1,3 +1,14 @@
+export type ChartMode = 'chart' | 'list';
+
+/**
+ * Which pane a Chart and List control starts on. `null` means the screen reader check has not resolved yet, so
+ * neither pane is drawn. A screen reader starts on the list; anything else (including a failed check, passed as false) on the chart.
+ */
+export function initialChartMode(screenReaderOn: boolean | null): ChartMode | null {
+  if (screenReaderOn === null) return null;
+  return screenReaderOn ? 'list' : 'chart';
+}
+
 /**
  * The index of the item whose position is closest to `x`, for holding a finger on a chart.
  * `xs` runs in ascending order along the chart's axis. A position before the first item gives 0 and one after the

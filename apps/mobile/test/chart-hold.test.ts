@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { nearestIndex } from '../src/state/chart-hold';
+import { initialChartMode, nearestIndex } from '../src/state/chart-hold';
+
+describe('initialChartMode', () => {
+  it('draws neither pane until the screen reader check resolves', () => {
+    expect(initialChartMode(null)).toBeNull();
+  });
+  it('starts on the list when a screen reader is on', () => {
+    expect(initialChartMode(true)).toBe('list');
+  });
+  it('starts on the chart when no screen reader is on', () => {
+    expect(initialChartMode(false)).toBe('chart');
+  });
+});
 
 describe('nearestIndex', () => {
   const xs = [10, 30, 50, 90];

@@ -33,10 +33,10 @@ export function Verdict({ label, value, unit, statement, reason }: VerdictProps)
 
 const styles = StyleSheet.create({
   wrap: { gap: paper.space.sm },
-  label: { ...paper.type.label, color: paper.color.textSecondary },
+  label: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   numberRow: { flexDirection: 'row', alignItems: 'baseline', gap: paper.space.sm },
-  number: { color: paper.color.textPrimary, fontSize: 72, lineHeight: 78, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  unit: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  number: { color: paper.color.textPrimary, fontSize: 72, lineHeight: 78, fontWeight: '800', letterSpacing: -2.16, fontVariant: ['tabular-nums'] },
+  unit: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '700' },
   statement: { color: paper.color.textPrimary, fontSize: 36, lineHeight: 42, fontWeight: '800', letterSpacing: -0.9 },
   reason: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26, fontWeight: '400' },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },
