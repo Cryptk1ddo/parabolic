@@ -114,9 +114,11 @@ interface Actions {
   hydrate(saved: Partial<Kept>): void;
   /** Keeps one estimate record per day. Ignored in demo mode, so the demo world never writes one. */
   recordEstimateDay(record: EstimateDay): void;
-  /** Keeps one estimate record per day. Ignored in demo mode, so the demo world never writes one. */
-  recordEstimateDay(record: EstimateDay): void;
   setStorage(storage: Storage): void;
+  /** The person's saved data is in the store (persistence calls this after each load, including a first launch with nothing saved). */
+  setDataLoaded(loaded: boolean): void;
+  /** This launch's first read of a source has finished, whether it worked, failed or was not needed. */
+  markRead(source: 'health' | 'calendar'): void;
   setName(name: string): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
   wipe(): void;
@@ -143,6 +145,11 @@ export type Storage = 'loading' | 'encrypted' | 'memory';
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
 export type AppStore = Data & Actions & {
   storage: Storage;
+  /** False from the moment demo mode is turned off until the person's own data has been reloaded. Not saved. */
+  dataLoaded: boolean;
+  /** Per launch: the first health read and the first calendar read have finished. Not saved. */
+  healthRead: boolean;
+  calendarRead: boolean;
   /** null until the person has chosen; then every calendar starts on. */
   calendarIds: Id[] | null;
   /** What the person wants to be called; empty until they say. */
@@ -206,6 +213,9 @@ let toastSeq = 0;
 export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
   storage: 'loading',
+  dataLoaded: false,
+  healthRead: false,
+  calendarRead: false,
   calendarIds: null,
   healthConsent: null,
   name: '',
@@ -421,7 +431,8 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   setDemo(on) {
     if (on === get().demo) return;
-    set(on ? initial() : empty());
+    // Off: the person's data is not back yet, and the sources are read again.
+    set(on ? initial() : { ...empty(), dataLoaded: false, healthRead: false, calendarRead: false });
   },
 
   hydrate(saved) {
@@ -437,6 +448,12 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
   recordEstimateDay(record) {
     set(s => (s.demo || s.estimateDays.some(e => e.id === record.id) ? {} : { estimateDays: [...s.estimateDays, record] }));
+  },
+  setDataLoaded(dataLoaded) {
+    set({ dataLoaded });
+  },
+  markRead(source) {
+    set(source === 'health' ? { healthRead: true } : { calendarRead: true });
   },
   setStorage(storage) {
     set({ storage });

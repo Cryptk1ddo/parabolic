@@ -115,6 +115,36 @@ describe('persistence', () => {
   });
 });
 
+describe('the daily estimate record', () => {
+  it('is not overwritten when demo mode is turned off before the saved data is back', async () => {
+    const { recordTodaysEstimate } = await import('../src/state/estimate-days');
+    const { createCapacityModel } = await import('@parabolic/scheduler');
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const saved = { id: '1', day: 1, readiness: 61, estimateAt10: 63, plannedCount: 5 };
+    useStore.setState({ onboarded: true, storage: 'encrypted', healthRead: true, calendarRead: true, estimateDays: [saved] });
+    await p.flush();
+
+    useStore.getState().setDemo(true);
+    useStore.getState().setDemo(false);
+    // The gap: demo is off, the store is empty and the database has not been read back yet.
+    const s = useStore.getState();
+    expect(s.estimateDays).toEqual([]);
+    const input = {
+      now: s.now, settings: s.settings, tasks: [], events: [],
+      capacity: createCapacityModel({ samples: [], reports: [], events: [], settings: s.settings, asOf: s.now }),
+    };
+    useStore.setState({ onboarded: true, healthRead: true, calendarRead: true });
+    recordTodaysEstimate(input, 0);
+    expect(useStore.getState().estimateDays).toEqual([]);
+
+    await p.flush();
+    expect(useStore.getState().estimateDays).toEqual([saved]);
+    recordTodaysEstimate(input, 0);
+    expect(useStore.getState().estimateDays.find(e => e.id === '1')).toEqual(saved);
+  });
+});
+
 describe('first launch', () => {
   it('starts empty, outside demo mode, with health signals off', async () => {
     vi.resetModules();

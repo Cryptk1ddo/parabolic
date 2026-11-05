@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, fromWall, startOfDay, type EstimateDay, type Task } from '@parabolic/shared';
 import { createCapacityModel, type EngineInput, type PlanBlock } from '@parabolic/scheduler';
-import { estimateDayFor, plannedCountFor, recordTodaysEstimate } from '../src/state/estimate-days';
+import { estimateDayFor, plannedCountFor, readyToRecord, recordTodaysEstimate, type RecordReadiness } from '../src/state/estimate-days';
 import { useStore } from '../src/state/store';
 
 const TZ = 'Europe/Rome';
 const settings = { ...DEFAULT_SETTINGS, timeZone: TZ, adaptToHealth: false };
+const READY = { demo: false, onboarded: true, storage: 'memory' as const, dataLoaded: true, healthRead: true, calendarRead: true };
 const at = (y: number, m: number, d: number, hm: string) => fromWall(y, m, d, Number(hm.slice(0, 2)), Number(hm.slice(3)), TZ);
 
 function openedAt(now: number): EngineInput {
@@ -63,7 +64,7 @@ describe('recordTodaysEstimate', () => {
   });
 
   it('records once outside demo mode', () => {
-    useStore.setState({ demo: false, storage: 'memory', estimateDays: [] });
+    useStore.setState({ ...READY, estimateDays: [] });
     const input = openedAt(useStore.getState().now);
     recordTodaysEstimate(input, 3);
     recordTodaysEstimate(input, 5);
@@ -94,9 +95,52 @@ describe('plannedCountFor', () => {
 
   it('is what the daily record keeps (the hook only wires these two functions to the plan)', () => {
     useStore.getState().reset();
-    useStore.setState({ demo: false, storage: 'memory', estimateDays: [] });
+    useStore.setState({ ...READY, estimateDays: [] });
     const input = { ...openedAt(now), tasks: [done('a', at(2026, 11, 2, '09:00')), done('b', at(2026, 11, 2, '11:30')), done('c', at(2026, 11, 2, '15:00')), task('d')] };
     recordTodaysEstimate(input, plannedCountFor(input, [block('d', 'task')]));
     expect(useStore.getState().estimateDays[0]?.plannedCount).toBe(4);
+  });
+});
+
+describe('readyToRecord', () => {
+  const ready: RecordReadiness = { demo: false, onboarded: true, storage: 'encrypted', dataLoaded: true, healthConnected: true, healthRead: true, calendarRead: true };
+
+  it('waits while the health read is still loading', () => {
+    expect(readyToRecord({ ...ready, healthRead: false })).toBe(false);
+  });
+  it('waits while the calendar read is still loading', () => {
+    expect(readyToRecord({ ...ready, calendarRead: false })).toBe(false);
+  });
+  it('records once both reads have finished', () => {
+    expect(readyToRecord(ready)).toBe(true);
+  });
+  it('does not wait for health that is not connected', () => {
+    expect(readyToRecord({ ...ready, healthConnected: false, healthRead: false })).toBe(true);
+  });
+  it('records after a read that failed, since a failed read still finishes', () => {
+    // The sync hooks mark a source read in a finally block, so a failure looks the same as success here.
+    expect(readyToRecord({ ...ready, healthRead: true, calendarRead: true })).toBe(true);
+  });
+  it('waits for onboarding, saved data and the end of demo mode', () => {
+    expect(readyToRecord({ ...ready, onboarded: false })).toBe(false);
+    expect(readyToRecord({ ...ready, dataLoaded: false })).toBe(false);
+    expect(readyToRecord({ ...ready, demo: true })).toBe(false);
+    expect(readyToRecord({ ...ready, storage: 'loading' })).toBe(false);
+  });
+});
+
+describe('recordTodaysEstimate gating', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('records nothing before onboarding or before the first reads finish', () => {
+    const input = openedAt(useStore.getState().now);
+    useStore.setState({ ...READY, onboarded: false, estimateDays: [] });
+    recordTodaysEstimate(input, 1);
+    useStore.setState({ onboarded: true, calendarRead: false });
+    recordTodaysEstimate(input, 1);
+    expect(useStore.getState().estimateDays).toEqual([]);
+    useStore.setState({ calendarRead: true });
+    recordTodaysEstimate(input, 1);
+    expect(useStore.getState().estimateDays).toHaveLength(1);
   });
 });

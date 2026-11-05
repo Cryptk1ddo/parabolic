@@ -15,15 +15,20 @@ const REFRESH_MS = 5 * MINUTE;
 export async function refreshCalendar(): Promise<void> {
   const s = useStore.getState();
   if (s.demo || s.storage === 'loading') return;
-  if ((await deviceCalendar.permission()) !== 'granted') return;
-  let ids = s.calendarIds;
-  if (ids == null) {
-    // First read after access was given: every visible calendar counts until the person turns some off.
-    ids = (await deviceCalendar.listCalendars()).map(c => c.id);
-    useStore.getState().setCalendarIds(ids);
+  try {
+    if ((await deviceCalendar.permission()) !== 'granted') return;
+    let ids = s.calendarIds;
+    if (ids == null) {
+      // First read after access was given: every visible calendar counts until the person turns some off.
+      ids = (await deviceCalendar.listCalendars()).map(c => c.id);
+      useStore.getState().setCalendarIds(ids);
+    }
+    const { events, labels } = await deviceCalendar.read(readWindow(Date.now(), s.settings.timeZone), ids);
+    useStore.getState().setCalendarEvents(events, labels);
+  } finally {
+    // Done for this launch whether it worked, failed or there is no permission.
+    useStore.getState().markRead('calendar');
   }
-  const { events, labels } = await deviceCalendar.read(readWindow(Date.now(), s.settings.timeZone), ids);
-  useStore.getState().setCalendarEvents(events, labels);
 }
 
 export function useCalendarSync(): void {

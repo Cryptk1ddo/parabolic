@@ -77,7 +77,10 @@ export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver
   const fill = async () => {
     const saved = await load(db);
     quiet = true;
-    try { if (saved) store.getState().hydrate(saved); } finally { quiet = false; }
+    try {
+      if (saved) store.getState().hydrate(saved);
+      store.getState().setDataLoaded(true);
+    } finally { quiet = false; }
     return saved;
   };
   if (!(await fill())) await applyChanges(db, everything(store.getState()));
@@ -107,7 +110,7 @@ export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver
       const done = queue.then(async () => {
         await clearAll(db);
         quiet = true;
-        try { store.getState().wipe(); } finally { quiet = false; }
+        try { store.getState().wipe(); store.getState().setDataLoaded(true); } finally { quiet = false; }
         // Saved like a first launch, so what the person sets up next is loaded on the next launch.
         await applyChanges(db, everything(store.getState()));
       });

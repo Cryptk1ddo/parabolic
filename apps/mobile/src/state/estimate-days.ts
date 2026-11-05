@@ -40,10 +40,37 @@ export function plannedCountFor(input: EngineInput, todaysPlan: readonly PlanBlo
   return left + done;
 }
 
-/** Saves today's record unless there is one already. Does nothing in demo mode or before saved data has loaded. */
+export interface RecordReadiness {
+  demo: boolean;
+  onboarded: boolean;
+  storage: 'loading' | 'encrypted' | 'memory';
+  /** The person's saved data is in the store (false while demo mode is being turned off). */
+  dataLoaded: boolean;
+  healthConnected: boolean;
+  healthRead: boolean;
+  calendarRead: boolean;
+}
+
+/**
+ * Whether today's record may be written now. It waits for the person's own data and for this launch's first health
+ * and calendar reads, so the 10:00 estimate is not frozen from missing inputs. A read that failed counts as finished,
+ * and health that is not connected is not waited for: missing data stays neutral and never blocks the record.
+ */
+export function readyToRecord(a: RecordReadiness): boolean {
+  if (a.demo || !a.onboarded || a.storage === 'loading') return false;
+  if (a.storage === 'encrypted' && !a.dataLoaded) return false;
+  return (!a.healthConnected || a.healthRead) && a.calendarRead;
+}
+
+const readinessOf = (s: ReturnType<typeof useStore.getState>): RecordReadiness => ({
+  demo: s.demo, onboarded: s.onboarded, storage: s.storage, dataLoaded: s.dataLoaded,
+  healthConnected: s.healthConsent != null && s.healthConsent.revokedAt == null, healthRead: s.healthRead, calendarRead: s.calendarRead,
+});
+
+/** Saves today's record unless there is one already, once `readyToRecord` allows it. */
 export function recordTodaysEstimate(input: EngineInput, plannedCount: number): void {
   const s = useStore.getState();
-  if (s.demo || s.storage === 'loading') return;
+  if (!readyToRecord(readinessOf(s))) return;
   const rec = estimateDayFor({ input, plannedCount, existing: s.estimateDays });
   if (rec) s.recordEstimateDay(rec);
 }
@@ -51,7 +78,8 @@ export function recordTodaysEstimate(input: EngineInput, plannedCount: number): 
 /** Mount once near the root. */
 export function useRecordEstimateDay(): void {
   const input = useEngineInput();
+  const ready = useStore(s => readyToRecord(readinessOf(s)));
   const plans = usePlans();
   const plannedCount = plannedCountFor(input, plans[0] ?? []);
-  useEffect(() => { recordTodaysEstimate(input, plannedCount); }, [input, plannedCount]);
+  useEffect(() => { recordTodaysEstimate(input, plannedCount); }, [input, plannedCount, ready]);
 }

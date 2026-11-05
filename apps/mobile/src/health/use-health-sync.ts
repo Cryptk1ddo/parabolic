@@ -16,10 +16,15 @@ export const health = healthConnect(() => useStore.getState().settings.timeZone)
 const refreshOnce = singleFlight(async () => {
   const s = useStore.getState();
   if (s.demo || s.storage === 'loading' || !s.healthConsent || s.healthConsent.revokedAt != null) return;
-  if ((await health.availability()) !== 'available') return;
-  const now = Date.now();
-  const range = { start: addDays(now, -READ_DAYS, s.settings.timeZone), end: now };
-  await readInSteps(consentedMetrics(s.healthConsent), m => health.read(m, range).catch(() => []), samples => useStore.getState().setHealthSamples(samples));
+  try {
+    if ((await health.availability()) !== 'available') return;
+    const now = Date.now();
+    const range = { start: addDays(now, -READ_DAYS, s.settings.timeZone), end: now };
+    await readInSteps(consentedMetrics(s.healthConsent), m => health.read(m, range).catch(() => []), samples => useStore.getState().setHealthSamples(samples));
+  } finally {
+    // Done for this launch however it ended; a failed read must not keep the daily estimate from being recorded.
+    useStore.getState().markRead('health');
+  }
 });
 
 export function refreshHealth(): Promise<void> {
