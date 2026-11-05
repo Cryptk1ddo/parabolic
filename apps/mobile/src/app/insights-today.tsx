@@ -15,6 +15,7 @@ import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
+import { estimateCheck, estimateRowValue } from '@/state/estimate-check';
 import { bestStretch, bridgeRows, confidenceRow, daySamples, toggleOpen, todayVerdict, wallHour, type BestStretch, type BridgeKey, type CurvePt } from '@/state/insights-today';
 import { useStore } from '@/state/store';
 
@@ -25,6 +26,7 @@ export default function InsightsToday() {
   const demo = useStore(s => s.demo);
   const samples = useStore(s => s.samples);
   const reports = useStore(s => s.reports);
+  const estimateDays = useStore(s => s.estimateDays);
   const input = useEngineInput();
   const tz = input.settings.timeZone;
   const d0 = startOfDay(input.now, tz);
@@ -45,6 +47,7 @@ export default function InsightsToday() {
   const onToggle = useCallback((k: BridgeKey) => setOpened(o => toggleOpen(o, k)), []);
   const onNavigate = useCallback((route: string) => router.push(route as never), []);
   const sure = confidenceRow(breakdown);
+  const check = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples, now: input.now, tz }), [estimateDays, tasks, samples, input.now, tz]);
   const anyMissing = breakdown.parts.some(p => p.missing && p.key !== 'sleep_consistency' && p.key !== 'movement');
 
   return (
@@ -62,6 +65,7 @@ export default function InsightsToday() {
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">How sure this is</Text>
         <WorkingRow title="Confidence" detail={sure.detail} value={sure.value} />
+        <WorkingRow title="How often the estimate was right" value={estimateRowValue(check)} onPress={() => router.push('/insight/estimate-check' as never)} />
         {anyMissing ? <Text style={styles.foot}>Missing readings count as neutral. They never lower your capacity. This estimate is less sure until they arrive.</Text> : null}
       </View>
       {today.length > 0 && (

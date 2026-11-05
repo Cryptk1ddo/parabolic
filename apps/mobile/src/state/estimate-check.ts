@@ -1,0 +1,176 @@
+/**
+ * How often the morning estimate was right (PAR-121). Each recorded day (`EstimateDay`) is compared with how much of
+ * its plan was done by the end of that local day. A line of share against estimate is fitted to every other day, and a
+ * day "matched" when it falls inside the band around that line. This grades the estimate, never the person. Pure: the
+ * time and the zone come in as arguments, and nothing here changes a weight or a plan.
+ */
+import { MONTH_NAMES, WEEKDAY_SHORT, dayDiff, pad2, startOfDay, toWall, type EstimateDay, type HealthSample, type Instant, type Task } from '@parabolic/shared';
+import { computeBaseline, dailyValues } from '@parabolic/scheduler';
+import type { ReasonPart } from './insights';
+
+/** Days needed before any day is called matched or missed. */
+export const ESTIMATE_MIN_DAYS = 20;
+/** Short-night days, all with the same sign, needed before the pattern sentence is said. */
+export const PATTERN_MIN_DAYS = 5;
+/** The page and the row show the last this many counted days. */
+export const ESTIMATE_WINDOW_DAYS = 30;
+/** How many standard deviations of the leave-one-out residuals the expected range spans (80% if they are normal). */
+const BAND_SPREADS = 1.28;
+/** A night counts as short when it is at least this many minutes under the person's usual. */
+const SHORT_NIGHT_MIN = 30;
+/** Below this a spread is rounding noise, not a spread. */
+const FLAT = 1e-9;
+
+export const PATTERN_LEAD = 'It tends to underrate you after a short night';
+export const PATTERN_TAIL = ', when your check-in was good.';
+export const PATTERN = `${PATTERN_LEAD}${PATTERN_TAIL}`;
+
+export interface CheckedDay {
+  day: Instant;
+  estimate: number;
+  /** Tasks done that local day over tasks planned, at most 1. */
+  share: number;
+  matched: boolean | null;
+  /** Share minus the share predicted by a line fitted without this day. */
+  residual: number | null;
+  done: number;
+  planned: number;
+  /** The night that ended that morning, when known. */
+  sleepMin: number | null;
+}
+
+export interface EstimateCheck {
+  state: 'collecting' | 'ready';
+  daysSoFar: number;
+  matched: number;
+  total: number;
+  days: CheckedDay[];
+  line: { a: number; b: number } | null;
+  /** Half the width of the expected range, in share. Null while collecting. */
+  band: number | null;
+  misses: CheckedDay[];
+  pattern: string | null;
+}
+
+type Pt = readonly [number, number];
+export interface Line { a: number; b: number }
+
+/** Ordinary least squares of y on x. When every x is the same the fit is the mean of y. */
+export function fitLine(pts: readonly Pt[]): Line {
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n;
+  const my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let sxy = 0, sxx = 0;
+  for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
+  if (sxx < FLAT) return { a: my, b: 0 };
+  const b = sxy / sxx;
+  return { a: my - b * mx, b };
+}
+
+/** For each point, its y minus what a line fitted to all the other points predicts. */
+export function leaveOneOut(pts: readonly Pt[]): number[] {
+  return pts.map((p, i) => {
+    const f = fitLine(pts.filter((_, j) => j !== i));
+    return p[1] - (f.a + f.b * p[0]);
+  });
+}
+
+function sampleSd(xs: number[]): number {
+  if (xs.length < 2) return 0;
+  const m = xs.reduce((s, x) => s + x, 0) / xs.length;
+  return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1));
+}
+
+export function estimateCheck(a: { days: EstimateDay[]; tasks: Task[]; samples: HealthSample[]; now: Instant; tz: string }): EstimateCheck {
+  const { tasks, samples, now, tz } = a;
+  const today = startOfDay(now, tz);
+  const doneByDay = new Map<Instant, number>();
+  for (const t of tasks) {
+    if (t.status !== 'done' || t.completedAt == null) continue;
+    const d = startOfDay(t.completedAt, tz);
+    doneByDay.set(d, (doneByDay.get(d) ?? 0) + 1);
+  }
+  const sleepByOffset = dailyValues(samples, 'sleep_duration', tz, now);
+  const usable = a.days
+    .filter(e => e.plannedCount > 0 && e.day < today)
+    .sort((x, y) => x.day - y.day);
+  const counted = usable.map((e): CheckedDay => {
+    const done = doneByDay.get(e.day) ?? 0;
+    return {
+      day: e.day, estimate: e.estimateAt10, share: Math.min(1, done / e.plannedCount), matched: null, residual: null,
+      done, planned: e.plannedCount, sleepMin: sleepByOffset.get(dayDiff(now, e.day, tz)) ?? null,
+    };
+  });
+  const daysSoFar = counted.length;
+  if (daysSoFar < ESTIMATE_MIN_DAYS) {
+    return { state: 'collecting', daysSoFar, matched: 0, total: 0, days: counted, line: null, band: null, misses: [], pattern: null };
+  }
+
+  const days = counted.slice(-ESTIMATE_WINDOW_DAYS);
+  const pts = days.map((d): Pt => [d.estimate, d.share]);
+  const residuals = leaveOneOut(pts);
+  const spread = sampleSd(residuals);
+  const band = spread < FLAT ? 0 : BAND_SPREADS * spread;
+  const graded = days.map((d, i): CheckedDay => {
+    const r = residuals[i] ?? 0;
+    return { ...d, residual: r, matched: spread < FLAT || Math.abs(r) <= band };
+  });
+  const misses = graded.filter(d => d.matched === false)
+    .sort((x, y) => Math.abs(y.residual ?? 0) - Math.abs(x.residual ?? 0)).slice(0, 2);
+  return {
+    state: 'ready', daysSoFar, matched: graded.filter(d => d.matched).length, total: graded.length, days: graded,
+    line: fitLine(pts), band, misses, pattern: patternFor(graded, computeBaseline(samples, now, tz).sleepMin),
+  };
+}
+
+/** The pattern sentence when enough short nights all went the same way (the estimate too low); otherwise null. */
+function patternFor(days: CheckedDay[], usual: number | undefined): string | null {
+  if (usual == null) return null;
+  const short = days.filter(d => d.sleepMin != null && d.sleepMin <= usual - SHORT_NIGHT_MIN);
+  if (short.length < PATTERN_MIN_DAYS) return null;
+  return short.every(d => (d.residual ?? 0) > 0) ? PATTERN : null;
+}
+
+/* ---------- Words ---------- */
+
+export const READY_FOOT = 'This grades the estimate, not you. A day with little done is never counted against you, and nothing changes without your approval.';
+export const collectingFoot = () => 'This grades the estimate, not you. Saved only on this phone, and included when you export or delete your data.';
+
+export function estimateStatement(r: EstimateCheck): string {
+  return r.state === 'collecting' ? 'Too early to grade the estimate' : `The morning estimate matched ${r.matched} of your last ${r.total} days`;
+}
+
+export function estimateReason(r: EstimateCheck): ReasonPart[] {
+  if (r.state === 'collecting') {
+    const have = r.daysSoFar === 1 ? 'There is 1 so far' : `There are ${r.daysSoFar} so far`;
+    return [{ text: 'It needs ' }, { text: `${ESTIMATE_MIN_DAYS} days`, strong: true }, { text: ` to know what's expected. ${have}, so no day is called right or wrong yet.` }];
+  }
+  const rises = r.line != null && r.line.b > 0;
+  const first = rises ? 'Higher estimates do go with more done.' : "Higher estimates haven't gone with more done so far.";
+  return r.pattern ? [{ text: `${first} ` }, { text: PATTERN_LEAD, strong: true }, { text: PATTERN_TAIL }] : [{ text: first }];
+}
+
+/** The value on Today's row. */
+export const estimateRowValue = (r: EstimateCheck): string =>
+  (r.state === 'collecting' ? `${r.daysSoFar} of ${ESTIMATE_MIN_DAYS} days` : `${r.matched} of ${r.total}`);
+
+/** "Tue 27 Oct". */
+export function estimateDayDate(day: Instant, tz: string): string {
+  const w = toWall(day, tz);
+  return `${WEEKDAY_SHORT[w.weekday]} ${w.day} ${MONTH_NAMES[w.month - 1]!.slice(0, 3)}`;
+}
+
+/** "5h 50": hours, then minutes with two digits. */
+export const sleepText = (min: number): string => `${Math.floor(Math.round(min) / 60)}h ${pad2(Math.round(min) % 60)}`;
+
+/** One row of "Where it missed". Sleep is only said when it is known. */
+export function missRow(d: CheckedDay, tz: string): { title: string; detail: string; value: string } {
+  return {
+    title: `${estimateDayDate(d.day, tz)}, did ${(d.residual ?? 0) > 0 ? 'more' : 'less'} than expected`,
+    detail: `Estimate ${Math.round(d.estimate)}${d.sleepMin != null ? ` after ${sleepText(d.sleepMin)} of sleep` : ''}`,
+    value: `${d.done} of ${d.planned}`,
+  };
+}
+
+/** What a held dot says. */
+export const estimateReadout = (d: CheckedDay, tz: string): string => `${estimateDayDate(d.day, tz)} · estimate ${Math.round(d.estimate)} · ${d.done} of ${d.planned} done`;
