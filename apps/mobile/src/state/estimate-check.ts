@@ -1,7 +1,7 @@
 /**
  * How often the morning estimate was right (PAR-121). Each recorded day (`EstimateDay`) is compared with how much of
  * its plan was done by the end of that local day. A line of share against estimate is fitted to every other day, and a
- * day "matched" when it falls inside the band around that line. This grades the estimate, never the person. Pure: the
+ * day "matched" when it falls within a fixed band of the plan's share around that line. This grades the estimate, never the person. Pure: the
  * time and the zone come in as arguments, and nothing here changes a weight or a plan.
  */
 import { MONTH_NAMES, WEEKDAY_SHORT, dateKey, dayDiff, fromWall, pad2, startOfDay, toWall, type EstimateDay, type HealthSample, type Instant, type Task } from '@parabolic/shared';
@@ -14,11 +14,13 @@ export const ESTIMATE_MIN_DAYS = 20;
 export const PATTERN_MIN_DAYS = 5;
 /** The page and the row show the last this many counted days. */
 export const ESTIMATE_WINDOW_DAYS = 30;
-/** How many standard deviations of the leave-one-out residuals the expected range spans (80% if they are normal). */
-const BAND_SPREADS = 1.28;
+/** A day matched when its leave-one-out residual is within this share of the plan either way. Fixed, so a poor estimate scores poorly. */
+export const ESTIMATE_MATCH_BAND = 0.2;
+/** The fitted rise across the observed estimates, in share of the plan, needed to say that higher estimates go with more done. */
+export const ESTIMATE_MIN_RISE = 0.15;
 /** A night counts as short when it is at least this many minutes under the person's usual. */
 const SHORT_NIGHT_MIN = 30;
-/** Below this a spread is rounding noise, not a spread. */
+/** Rounding tolerance: a spread below this is no spread, and a residual this close to the band counts as inside it. */
 const FLAT = 1e-9;
 
 export const PATTERN_LEAD = 'It tends to underrate you after a short night';
@@ -46,8 +48,10 @@ export interface EstimateCheck {
   total: number;
   days: CheckedDay[];
   line: { a: number; b: number } | null;
-  /** Half the width of the expected range, in share. Null while collecting. */
+  /** Half the width of the expected range, in share: always `ESTIMATE_MATCH_BAND`. Null while collecting. */
   band: number | null;
+  /** The fitted line's rise across the observed estimates, in share of the plan. Null while collecting. */
+  rise: number | null;
   misses: CheckedDay[];
   pattern: string | null;
 }
@@ -73,12 +77,6 @@ export function leaveOneOut(pts: readonly Pt[]): number[] {
     const f = fitLine(pts.filter((_, j) => j !== i));
     return p[1] - (f.a + f.b * p[0]);
   });
-}
-
-function sampleSd(xs: number[]): number {
-  if (xs.length < 2) return 0;
-  const m = xs.reduce((s, x) => s + x, 0) / xs.length;
-  return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1));
 }
 
 /** Noon on a 'YYYY-MM-DD' date in the zone: far from any midnight, so it names that date in the zone. */
@@ -114,23 +112,24 @@ export function estimateCheck(a: { days: EstimateDay[]; tasks: Task[]; samples: 
   });
   const daysSoFar = counted.length;
   if (daysSoFar < ESTIMATE_MIN_DAYS) {
-    return { state: 'collecting', daysSoFar, matched: 0, total: 0, days: counted, line: null, band: null, misses: [], pattern: null };
+    return { state: 'collecting', daysSoFar, matched: 0, total: 0, days: counted, line: null, band: null, rise: null, misses: [], pattern: null };
   }
 
   const days = counted.slice(-ESTIMATE_WINDOW_DAYS);
   const pts = days.map((d): Pt => [d.estimate, d.share]);
   const residuals = leaveOneOut(pts);
-  const spread = sampleSd(residuals);
-  const band = spread < FLAT ? 0 : BAND_SPREADS * spread;
   const graded = days.map((d, i): CheckedDay => {
     const r = residuals[i] ?? 0;
-    return { ...d, residual: r, matched: spread < FLAT || Math.abs(r) <= band };
+    return { ...d, residual: r, matched: Math.abs(r) <= ESTIMATE_MATCH_BAND + FLAT };
   });
   const misses = graded.filter(d => d.matched === false)
     .sort((x, y) => Math.abs(y.residual ?? 0) - Math.abs(x.residual ?? 0)).slice(0, 2);
+  const line = fitLine(pts);
+  const xs = pts.map(p => p[0]);
+  const rise = line.b * (Math.max(...xs) - Math.min(...xs));
   return {
     state: 'ready', daysSoFar, matched: graded.filter(d => d.matched).length, total: graded.length, days: graded,
-    line: fitLine(pts), band, misses, pattern: patternFor(graded, computeBaseline(samples, now, tz).sleepMin),
+    line, band: ESTIMATE_MATCH_BAND, rise, misses, pattern: patternFor(graded, computeBaseline(samples, now, tz).sleepMin),
   };
 }
 
@@ -156,7 +155,7 @@ export function estimateReason(r: EstimateCheck): ReasonPart[] {
     const have = r.daysSoFar === 1 ? 'There is 1 so far' : `There are ${r.daysSoFar} so far`;
     return [{ text: 'It needs ' }, { text: `${ESTIMATE_MIN_DAYS} days`, strong: true }, { text: ` to know what's expected. ${have}, so no day is called right or wrong yet.` }];
   }
-  const rises = r.line != null && r.line.b > 0;
+  const rises = r.rise != null && r.rise >= ESTIMATE_MIN_RISE - FLAT;
   const first = rises ? 'Higher estimates do go with more done.' : "Higher estimates haven't gone with more done so far.";
   return r.pattern ? [{ text: `${first} ` }, { text: PATTERN_LEAD, strong: true }, { text: PATTERN_TAIL }] : [{ text: first }];
 }

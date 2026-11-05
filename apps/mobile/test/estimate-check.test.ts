@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dateKey, fromWall, type EstimateDay, type HealthSample, type Task } from '@parabolic/shared';
 import {
-  ESTIMATE_MIN_DAYS, PATTERN, PATTERN_MIN_DAYS, collectingFoot, estimateCheck, estimateReason, estimateRowValue, estimateStatement,
+  ESTIMATE_MATCH_BAND, ESTIMATE_MIN_DAYS, ESTIMATE_MIN_RISE, PATTERN, PATTERN_MIN_DAYS, collectingFoot, estimateCheck, estimateReason, estimateRowValue, estimateStatement,
   fitLine, leaveOneOut, missRow, READY_FOOT, type CheckedDay,
 } from '../src/state/estimate-check';
 
@@ -107,8 +107,8 @@ describe('estimateCheck', () => {
     // Estimates 5, 10 .. 100 with share = estimate / 100, except day 10 (estimate 50): 16 of 20 done, so a share of 0.8.
     // Fitted without day 10, the other 19 days lie on share = estimate / 100 exactly, so day 10 is predicted 0.5
     // and its residual is 0.8 - 0.5 = 0.3. It is not fitted to itself, so the outlier cannot drag its own line towards it.
-    // The other 19 residuals are all between -0.022 and -0.015 (each includes the outlier in its fit), so their spread
-    // is small: sample sd of all 20 residuals is 0.0708 and the band is 1.28 x 0.0708 = 0.0907. Only day 10 is outside it.
+    // The other 19 residuals are all between -0.022 and -0.015 (each includes the outlier in its fit). A day matches when
+    // its residual is within the fixed band of 0.2 of the plan, so only day 10 (0.3) is outside it.
     const r = run(twenty({ 10: 16 }));
     expect(r.state).toBe('ready');
     const d10 = r.days.find(d => d.estimate === 50) as CheckedDay;
@@ -117,7 +117,8 @@ describe('estimateCheck', () => {
     expect(d10.matched).toBe(false);
     expect(r.days.filter(d => d.matched === false)).toHaveLength(1);
     expect(r.days.filter(d => d.matched === true)).toHaveLength(19);
-    expect(r.band).toBeCloseTo(0.0907, 4);
+    expect(r.band).toBe(0.2);
+    expect(ESTIMATE_MATCH_BAND).toBe(0.2);
   });
 
   it('counts how many days matched', () => {
@@ -137,13 +138,29 @@ describe('estimateCheck', () => {
   it('lists the largest misses first, at most two', () => {
     // Estimates 5k, share k/20 except: day 5 (estimate 25) did 20 of 20, day 15 (estimate 75) did 6, day 10 (estimate 50) did 18.
     // Fitted without them, the line is about share = estimate / 100, so the residuals are about +0.73, -0.48 and +0.38,
-    // worked out separately with a throwaway script. The band is 1.28 x the sample sd of all 20 residuals = 0.2956,
-    // so all three are outside it and every other day (|residual| <= 0.154) is inside. Only the two largest are listed.
+    // worked out separately with a throwaway script. The band is the fixed 0.2, so all three are outside it and every
+    // other day (|residual| <= 0.154) is inside. Only the two largest are listed.
     const r = run(twenty({ 5: 20, 15: 6, 10: 18 }));
     expect(r.days.filter(d => d.matched === false).map(d => d.estimate)).toEqual([25, 50, 75]);
-    expect(r.band).toBeCloseTo(0.2956, 3);
+    expect(r.band).toBe(0.2);
     expect(r.misses.map(d => d.estimate)).toEqual([25, 75]);
     expect(r.misses.map(d => d.residual ?? 0)).toEqual([expect.closeTo(0.732, 2), expect.closeTo(-0.481, 2)]);
+  });
+
+  it('scores random-looking data well under 80%, and a tight relationship near all', () => {
+    // A fixed pseudo-random sequence (mulberry32), so the same input scores the same every run.
+    let a = 0x9e3779b9;
+    const rnd = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const days: EstimateDay[] = [], tasks: Task[] = [];
+    for (let i = 0; i < 30; i++) {
+      days.push(record(2026, 10, 1 + i, Math.round(30 + rnd() * 60), 20));
+      tasks.push(...doneOn(2026, 10, 1 + i, Math.floor(rnd() * 21)));
+    }
+    const noisy = run({ days, tasks });
+    expect(noisy.state).toBe('ready');
+    expect(noisy.matched / noisy.total).toBeLessThan(0.65);
+    const tight = run(twenty());
+    expect(tight.matched).toBe(tight.total);
   });
 
   it('calls every day a match when the spread is zero, without NaN', () => {
@@ -153,6 +170,27 @@ describe('estimateCheck', () => {
     expect(r.band).not.toBeNull();
     expect(Number.isNaN(r.band)).toBe(false);
     expect(r.days.every(d => Number.isFinite(d.residual))).toBe(true);
+  });
+
+  it('says higher estimates go with more done only when the fitted rise across the observed estimates is at least 0.15 of the plan', () => {
+    // Ten days at estimate 0 and ten at estimate 100, so the fitted rise across the range is the gap between the two shares.
+    const two = (planned: number, low: number, high: number) => {
+      const days = Array.from({ length: 20 }, (_, i) => record(2026, 10, 1 + i, i < 10 ? 0 : 100, planned));
+      const tasks = days.flatMap((_, i) => doneOn(2026, 10, 1 + i, i < 10 ? low : high));
+      return run({ days, tasks });
+    };
+    expect(ESTIMATE_MIN_RISE).toBe(0.15);
+    const at15 = two(20, 8, 11);
+    expect(at15.rise).toBeCloseTo(0.15, 9);
+    expect(text(estimateReason(at15))).toBe('Higher estimates do go with more done.');
+    const at10 = two(20, 8, 10);
+    expect(at10.rise).toBeCloseTo(0.1, 9);
+    expect(text(estimateReason(at10))).toBe("Higher estimates haven't gone with more done so far.");
+    const just = two(1000, 400, 549);
+    expect(just.rise).toBeCloseTo(0.149, 9);
+    expect(text(estimateReason(just))).toBe("Higher estimates haven't gone with more done so far.");
+    expect(two(20, 11, 8).rise).toBeCloseTo(-0.15, 9);
+    expect(text(estimateReason(two(20, 11, 8)))).toBe("Higher estimates haven't gone with more done so far.");
   });
 
   it('uses the mean when every estimate is the same', () => {
@@ -238,7 +276,7 @@ describe('words', () => {
     expect(text(estimateReason(ready))).toBe('Higher estimates do go with more done.');
     expect(text(estimateReason({ ...ready, pattern: PATTERN }))).toBe('Higher estimates do go with more done. It tends to underrate you after a short night.');
     expect(estimateReason({ ...ready, pattern: PATTERN })[1]).toEqual({ text: 'It tends to underrate you after a short night', strong: true });
-    expect(text(estimateReason({ ...ready, line: { a: 0.5, b: -0.001 } }))).toBe("Higher estimates haven't gone with more done so far.");
+    expect(text(estimateReason({ ...ready, rise: 0.05 }))).toBe("Higher estimates haven't gone with more done so far.");
   });
 
   it('states the collecting page', () => {
