@@ -94,6 +94,8 @@ interface Actions {
   restartOnboarding(): void;
   setTimelineView(view: TimelineView): void;
   setShowEnergy(on: boolean): void;
+  /** The person has held a chart once, so the "hold to read" hint can go. */
+  setChartHoldSeen(): void;
   addRecentSearch(q: string): void;
   clearRecentSearches(): void;
   /** Asks the main pager to show Insights (0), Home (1) or Timeline (2); the pager clears it once it has moved. */
@@ -156,7 +158,7 @@ export type AppStore = Data & Actions & {
   name: string;
   /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
   healthConsent: Consent | null;
-  onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
+  onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
 function empty(): Data {
@@ -222,6 +224,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
+  chartHoldSeen: false,
   recentSearches: [],
   requestedPage: null,
 
@@ -379,6 +382,9 @@ export const useStore = create<AppStore>()((set, get) => ({
   setShowEnergy(on) {
     set({ showEnergy: on });
   },
+  setChartHoldSeen() {
+    if (!get().chartHoldSeen) set({ chartHoldSeen: true });
+  },
 
   restartOnboarding() {
     set({ onboarded: false });
@@ -462,7 +468,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, recentSearches: [], requestedPage: null });
+    set({ ...empty(), calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

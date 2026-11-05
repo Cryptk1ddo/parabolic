@@ -13,7 +13,7 @@ import type { FixedEvent } from '@parabolic/shared';
 import type { AppStore } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'name', 'timelineView', 'showEnergy', 'recentSearches'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | MetaKey>;
 

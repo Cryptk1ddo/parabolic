@@ -160,3 +160,16 @@ describe('first launch', () => {
     expect(s.onboarded).toBe(false);
   });
 });
+
+describe('chart hold hint', () => {
+  it('keeps that a chart has been held after a relaunch', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    expect(useStore.getState().chartHoldSeen).toBe(false);
+    useStore.getState().setChartHoldSeen();
+    await p.flush();
+    relaunch();
+    await attach(nodeDriver(file));
+    expect(useStore.getState().chartHoldSeen).toBe(true);
+  });
+});

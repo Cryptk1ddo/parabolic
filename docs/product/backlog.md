@@ -588,3 +588,9 @@ Starts keeping one `EstimateDay` per day (`id` is the day's start, plus `day`, `
 - `plannedCount` is the tasks left in today's plan plus those already done today, so a late first open does not record a tiny plan.
 - Needs human review: it touches the export and delete flows.
 - Not yet checked on the physical Android device.
+
+## PAR-111: Shared parts for the Insights pages
+Adds the parts every redesigned Insights page is built from, with no screens yet: `Verdict` (a 72/78 number or a 36/42 statement, then a 20/26 reason with strong parts), `WorkingRow`, `ChartOrList` (Chart and List control; with a screen reader on it starts on the list), `ChartLegend`, `useChartHold` (hold to read, a tick on each change, restores on release) and the dim/restore timings (120 ms and 200 ms). The four sleep-phase colours join the code tokens.
+- `nearestIndex` is pure and tested. `chartHoldSeen` is a new saved setting: the "hold to read" hint shows until a chart has been held once.
+- `health-chart.tsx` is unchanged; later tasks move its callers to the new hook.
+- Not yet checked on the physical Android device.

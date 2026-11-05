@@ -56,6 +56,9 @@ export const paper = {
     dangerFill: '#FF7D6E1F',
   },
 
+  /** Sleep phase colours for the Insights night charts. Awake is the same full-strength amber as `accentYellow`. */
+  phase: { light: '#9FD6FF', rem: '#38A8FF', deep: '#2F6BFF', awake: '#FFB347' },
+
   /** Aurora background stops, top-left to bottom-right (CSS 225°). Used at AD alpha with a 50 px blur. */
   aurora: {
     colors: ['#38A8FF', '#0B62E8', '#073A9C', '#031540', '#020408'],

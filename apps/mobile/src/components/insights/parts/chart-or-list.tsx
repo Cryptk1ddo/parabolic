@@ -1,0 +1,69 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { Press } from '@/components/press';
+import { haptic } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
+import { useStore } from '@/state/store';
+
+export interface ChartOrListProps {
+  title: string;
+  /** Shown beside the title until the person has held a chart once, such as "hold to read". */
+  hint?: string;
+  chart: ReactNode;
+  /** Every value, as text. */
+  list: ReactNode;
+  /** What a screen reader says about the chart. */
+  summary: string;
+}
+
+type Mode = 'chart' | 'list';
+
+/** A chart with a Chart and List control. The list holds every value; with a screen reader on, focus starts on the list. */
+export function ChartOrList({ title, hint, chart, list, summary }: ChartOrListProps) {
+  const seen = useStore(s => s.chartHoldSeen);
+  const [mode, setMode] = useState<Mode>('chart');
+  const [chosen, setChosen] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled().then(on => { if (live && on) setMode(m => (chosen ? m : 'list')); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [chosen]);
+
+  const pick = (m: Mode) => { if (m !== mode) haptic.tick(); setChosen(true); setMode(m); };
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.head}>
+        <View style={styles.titles}>
+          <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          {hint && !seen && mode === 'chart' ? <Text style={styles.hint}>{hint}</Text> : null}
+        </View>
+        <View style={styles.control} accessibilityRole="tablist">
+          {(['chart', 'list'] as const).map(m => (
+            <Press key={m} to={0.96} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} accessibilityLabel={m === 'chart' ? 'Chart' : 'List'}
+              onPress={() => pick(m)} style={[styles.seg, mode === m && styles.segOn]}>
+              <Text style={[styles.segText, mode === m && styles.segTextOn]}>{m === 'chart' ? 'Chart' : 'List'}</Text>
+            </Press>
+          ))}
+        </View>
+      </View>
+      {mode === 'chart'
+        ? <View accessible accessibilityLabel={summary}>{chart}</View>
+        : <View>{list}</View>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: paper.space.md },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: paper.space.md },
+  titles: { flex: 1 },
+  title: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '700' },
+  hint: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
+  control: { flexDirection: 'row', backgroundColor: paper.color.surfaceChip, borderRadius: 999, padding: 2 },
+  seg: { minHeight: 44, minWidth: 56, paddingHorizontal: paper.space.md, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  segOn: { backgroundColor: paper.color.surfaceSelected },
+  segText: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  segTextOn: { color: paper.color.textPrimary },
+});
