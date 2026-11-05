@@ -119,32 +119,58 @@ export interface RecoveryResult {
   missing: string[];
 }
 
-export function recoveryScore(s: DailySignals, b: PhysioBaseline): RecoveryResult {
+/** One signal's share of the recovery delta, before the 50-point start and before any weighting. */
+export interface RecoveryStep {
+  key: 'sleep' | 'hrv' | 'resting_hr' | 'sleep_consistency' | 'movement';
+  /** Points on the recovery scale. */
+  delta: number;
+  /** Today's reading and what it is compared with. */
+  value: number;
+  baseline?: number;
+}
+
+export interface RecoverySteps {
+  steps: RecoveryStep[];
+  /** Sum of the steps, in the order `recoveryScore` has always added them. */
+  delta: number;
+  used: string[];
+  missing: string[];
+}
+
+/** The arithmetic of `recoveryScore`, step by step, so a breakdown can never drift from the score. */
+export function recoverySteps(s: DailySignals, b: PhysioBaseline): RecoverySteps {
+  const steps: RecoveryStep[] = [];
   const used: string[] = [];
   const missing: string[] = [];
-  let delta = 0;
   if (s.sleepMin != null) {
     // Relative to the personal norm when known, else to 7 hours.
     const ref = b.sleepMin ?? 420;
-    delta += ((s.sleepMin - ref) / 60) * 12;
+    steps.push({ key: 'sleep', delta: ((s.sleepMin - ref) / 60) * 12, value: s.sleepMin, baseline: ref });
     used.push('sleep');
   } else missing.push('sleep');
   if (s.hrvMs != null && b.hrvMs) {
-    delta += ((s.hrvMs - b.hrvMs) / b.hrvMs) * 100 * 0.9;
+    steps.push({ key: 'hrv', delta: ((s.hrvMs - b.hrvMs) / b.hrvMs) * 100 * 0.9, value: s.hrvMs, baseline: b.hrvMs });
     used.push('hrv');
   } else missing.push(s.hrvMs != null ? 'HRV baseline' : 'HRV');
   if (s.restingHr != null && b.restingHr) {
-    delta -= (s.restingHr - b.restingHr) * 2.5;
+    steps.push({ key: 'resting_hr', delta: -((s.restingHr - b.restingHr) * 2.5), value: s.restingHr, baseline: b.restingHr });
     used.push('resting HR');
   } else missing.push(s.restingHr != null ? 'resting HR baseline' : 'resting HR');
   if (s.sleepConsistency != null) {
-    delta += (s.sleepConsistency - 70) * 0.3;
+    steps.push({ key: 'sleep_consistency', delta: (s.sleepConsistency - 70) * 0.3, value: s.sleepConsistency, baseline: 70 });
     used.push('sleep consistency');
   }
   if (s.steps != null) {
-    delta += s.steps > 6000 ? 2 : s.steps < 2500 ? -2 : 0;
+    steps.push({ key: 'movement', delta: s.steps > 6000 ? 2 : s.steps < 2500 ? -2 : 0, value: s.steps });
     used.push('movement');
   }
+  let delta = 0;
+  for (const st of steps) delta += st.delta;
+  return { steps, delta, used, missing };
+}
+
+export function recoveryScore(s: DailySignals, b: PhysioBaseline): RecoveryResult {
+  const { delta, used, missing } = recoverySteps(s, b);
   if (!used.length) return { score: null, used, missing };
   return { score: Math.round(clamp(50 + delta, 8, 100)), used, missing };
 }
@@ -155,13 +181,17 @@ export function subjectiveScore(s: DailySignals): number | null {
   return Math.round(clamp(s.energy ?? 100 - (s.fatigue ?? 50), 0, 100));
 }
 
-/** Minutes of meetings remaining today after t, beyond a 45-minute allowance, cost up to 5 points. */
-export function meetingLoadPenalty(events: FixedEvent[], t: Instant, timeZone: string): number {
+/** Minutes of meetings still ahead on the local day after t. */
+export function meetingMinutesLeft(events: FixedEvent[], t: Instant, timeZone: string): number {
   const dayEnd = addDays(t, 1, timeZone);
-  const mins = events
+  return events
     .filter(e => e.kind === 'meeting' && e.end > t && e.start < dayEnd)
     .reduce((a, e) => a + (e.end - Math.max(e.start, t)) / MINUTE, 0);
-  return clamp((mins - 45) / 20, 0, 5);
+}
+
+/** Minutes of meetings remaining today after t, beyond a 45-minute allowance, cost up to 5 points. */
+export function meetingLoadPenalty(events: FixedEvent[], t: Instant, timeZone: string): number {
+  return clamp((meetingMinutesLeft(events, t, timeZone) - 45) / 20, 0, 5);
 }
 
 export interface CapacityInputs {

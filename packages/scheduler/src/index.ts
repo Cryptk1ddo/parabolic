@@ -1,4 +1,5 @@
 export * from './capacity';
+export * from './capacity-parts';
 export * from './signals';
 export * from './availability';
 export * from './score';

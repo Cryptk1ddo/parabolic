@@ -573,3 +573,10 @@ The screens and the Fitbit signal layer were numbered separately, so some number
 | PAR-108 | Quarter weeks | PAR-077 |
 
 The merge commit `4268543` calls these PAR-085 to PAR-092; they became PAR-101 to PAR-108 because the colour plan went on to use PAR-085. In commit messages, PAR-075 to PAR-077 can mean either side. The Fitbit commits are the ones on `docs/readiness-research-spec`.
+
+## PAR-109: Capacity parts
+`capacityParts(input, t)` in `packages/scheduler` splits `model.at(t).value` into the steps that make it: sleep, HRV, resting heart rate, sleep consistency, movement, check-in, time of day, meetings, and a "Limit" row when a clamp changed the result. It is the pure function behind the capacity bridge on Insights. Each part carries the facts its explanation needs, and the shown whole points add up to the shown value (largest remainder), so the bridge cannot disagree with the model.
+- `recoveryScore` now calls a shared `recoverySteps` helper and `meetingLoadPenalty` a shared `meetingMinutesLeft`; their results are identical. `WEIGHTS`, capacity constants and `LOW_CAPACITY_THRESHOLD` are unchanged.
+- Any later readiness model change has to update `capacityParts` in the same change.
+- Tests: the worked example, each of the four cases, the limit row, 200 generated worlds across zones, and the day the clocks go back.
+- Agents cannot do the Pixel check. Not yet checked on the physical Android device.
