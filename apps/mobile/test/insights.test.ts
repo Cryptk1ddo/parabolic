@@ -131,10 +131,10 @@ describe('doneOn, suggestionsOn, estimateOver', () => {
     const tasks = [task('a', { title: 'Write' }), task('b', { title: 'Invoice' })];
     const mk = (id: string, taskId: string, active: number, planned: number, min: number) => ({ ...ses(id, active, planned, at(min)), taskId, plannedMin: planned }) as FocusSession;
     const sessions = [mk('s1', 'a', 55, 45, 0), mk('s2', 'b', 10, 10, 5), mk('old', 'a', 99, 10, -30 * 24 * 60)];
-    const r = estimateOver({ now: at(600), tz: TZ, sessions, days: 14 });
+    const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14 });
     expect(r.avgOverPlan).toBe(5);
     expect(r.sessions).toBe(2);
-    expect(estimateOver({ now: at(600), tz: TZ, sessions: [], days: 14 })).toEqual({ avgOverPlan: null, sessions: 0 });
+    expect(estimateOver({ now: at(600), tz: TZ, tasks, sessions: [], days: 14 })).toEqual({ avgOverPlan: null, sessions: 0 });
   });
 });
 
@@ -354,15 +354,35 @@ describe('estimates page', () => {
       expect(v.reason).toEqual([{ text: 'Most of that is ' }, { text: 'deep work, which runs 12 min over', strong: true }, { text: '. Admin lands on plan.' }]);
     });
 
+    it('does not say most of it when two kinds overrun equally', () => {
+      const v = estimatesVerdict({ avg: 10, lanes: [three('deep', 10), three('comms', 10)] });
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '10 minutes longer', strong: true }, { text: ' than planned on average.' }]);
+    });
+
+    it('says most of it for a real majority', () => {
+      const v = estimatesVerdict({ avg: 8, lanes: [three('deep', 14), { kind: 'comms', overs: [2, 2, 2], avg: 2 }] });
+      expect(v.reason[1]).toEqual({ text: 'deep work, which runs 14 min over', strong: true });
+    });
+
+    it('never says most of it for a negative average', () => {
+      const v = estimatesVerdict({ avg: -5, lanes: [three('deep', -9), three('admin', 0)] });
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '5 minutes shorter', strong: true }, { text: ' than planned on average.' }]);
+    });
+
+    it('does not name a kind when the overrun sits in one with too few sessions', () => {
+      const v = estimatesVerdict({ avg: 12, lanes: [three('deep', 2), { kind: 'comms', overs: [40, 30], avg: null }] });
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '12 minutes longer', strong: true }, { text: ' than planned on average.' }]);
+    });
+
     it('states only what is known with one kind', () => {
       const v = estimatesVerdict({ avg: 6, lanes: [three('deep', 6)] });
-      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '6 min longer', strong: true }, { text: ' than planned on average.' }]);
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '6 minutes longer', strong: true }, { text: ' than planned on average.' }]);
     });
 
     it('states only what is known when no kind has enough sessions', () => {
       const v = estimatesVerdict({ avg: -4, lanes: [{ kind: 'deep', overs: [-4], avg: null }] });
       expect(v.value).toBe('\u22124 min');
-      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '4 min shorter', strong: true }, { text: ' than planned on average.' }]);
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '4 minutes shorter', strong: true }, { text: ' than planned on average.' }]);
     });
 
     it('says about as long as planned when the average is zero', () => {
@@ -372,6 +392,13 @@ describe('estimates page', () => {
     it('says there is nothing to compare with no sessions', () => {
       expect(estimatesVerdict({ avg: null, lanes: [] })).toEqual({ value: '\u2013', reason: [{ text: 'No focus sessions yet, so there is nothing to compare.' }] });
     });
+  });
+
+  it('counts the same sessions in the headline and the lanes, leaving out one whose task is gone', () => {
+    const sessions = [mk('1', 'd', 40, 30, 0), mk('2', 'd', 40, 30, 30), mk('3', 'd', 40, 30, 60), mk('gone', 'zzz', 130, 30, 90)];
+    const est = estimateOver({ now: NOWE, tz: TZ, tasks: tasksE, sessions, days: 14 });
+    expect(est).toEqual({ avgOverPlan: 10, sessions: 3 });
+    expect(lanesFor(sessions).reduce((n, l) => n + l.overs.length, 0)).toBe(est.sessions);
   });
 
   describe('todayEffect', () => {
@@ -388,6 +415,10 @@ describe('estimates page', () => {
 
     it('prefers the earliest task whose kind has an average', () => {
       expect(todayEffect({ lanes, plan: [bl('m', 9, 30), bl('d', 14, 60)], tasks: tasksE })?.taskId).toBe('d');
+    });
+
+    it('counts a task split over several blocks once, with the total', () => {
+      expect(todayEffect({ lanes, plan: [bl('d', 14, 30), bl('d', 16, 30)], tasks: tasksE })).toEqual({ taskId: 'd', title: 'Write brief', kind: 'deep', plannedMin: 60, likelyMin: 72 });
     });
 
     it('returns nothing for today with no such task', () => {

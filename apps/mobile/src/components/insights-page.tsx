@@ -71,7 +71,7 @@ export function InsightsPage({ pos, onClose, bare = false }: {
     return a ? (a.word === 'within' ? fine : a.word === 'above' ? 'Above your usual' : 'Below your usual') : `Learning your range, ${days ?? 0} of ${MIN_BASELINE_DAYS} days`;
   };
   const open = (metric: string) => router.push({ pathname: '/insight/[metric]', params: { metric, day: String(day) } });
-  const est = useMemo(() => estimateOver({ now: input.now, tz, sessions, days: 14 }), [input.now, tz, sessions]);
+  const est = useMemo(() => estimateOver({ now: input.now, tz, tasks, sessions, days: 14 }), [input.now, tz, tasks, sessions]);
   const rows: InsightRowData[] = [
     { key: 'sleep', title: 'Sleep', reason: word(sleep, base.sleepMin, base.days.sleep_duration, 'In your usual range'), amber: false, value: sleep != null ? formatDuration(Math.round(sleep)) : waiting, trend: series.sleep, color: paper.color.accentCobalt, onPress: () => open('sleep') },
     { key: 'hrv', title: 'HRV', reason: word(hrv, base.hrvMs, base.days.hrv_rmssd, 'Steady'), value: hrv != null ? `${Math.round(hrv)} ms` : waiting, trend: series.hrv, color: paper.color.accentCobalt, onPress: () => open('hrv') },

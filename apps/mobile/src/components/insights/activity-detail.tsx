@@ -172,7 +172,7 @@ function EstimatePage() {
   const { tasks, sessions, now, tz } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, now: s.now, tz: s.settings.timeZone })));
   const today = startOfDay(now, tz);
   const plan = useDayPlan(today);
-  const est = useMemo(() => estimateOver({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
+  const est = useMemo(() => estimateOver({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
   const lanes = useMemo(() => sessionLanes({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
   const start = useMemo(() => timeToStart({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
   const left = useMemo(() => (plan ?? NO_PLAN).filter(b => b.end > now), [plan, now]);
@@ -191,11 +191,13 @@ function EstimatePage() {
       {lanes.length > 0 && (
         <ChartOrList
           title="Each session against its plan"
-          readout={heldLane ? laneReadout(heldLane) : `${total} session${total === 1 ? '' : 's'}`}
+          hint="hold to read"
+          lead={`${total} session${total === 1 ? '' : 's'}`}
+          readout={heldLane ? laneReadout(heldLane) : ''}
           summary={`${total} sessions in ${lanes.length} kinds of work, each against its plan. Use the list to read each one.`}
           chart={(
             <View style={styles.chart}>
-              <SessionStripChart lanes={lanes} onHold={onHold} held={held} />
+              <SessionStripChart lanes={lanes} onHold={onHold} />
               <ChartLegend items={[
                 { label: 'Over plan', color: paper.color.accentYellow, dot: 'filled' },
                 { label: 'Under plan', color: paper.color.accentCobalt, dot: 'filled' },

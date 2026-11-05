@@ -15,6 +15,8 @@ export interface ChartOrListProps {
    * always keeps its line, so holding never changes the height. A non-empty readout wins over the hint.
    */
   readout?: string;
+  /** With `readout`: shown while nothing is held, followed by the hint until the chart has been held once, such as "15 sessions · hold to read". */
+  lead?: string;
   chart: ReactNode;
   /** Every value, as text. */
   list: ReactNode;
@@ -25,14 +27,14 @@ export interface ChartOrListProps {
 type Mode = ChartMode;
 
 /** A chart with a Chart and List control. The list holds every value; with a screen reader on, focus starts on the list. */
-export function ChartOrList({ title, hint, readout, chart, list, summary }: ChartOrListProps) {
+export function ChartOrList({ title, hint, readout, lead, chart, list, summary }: ChartOrListProps) {
   const seen = useStore(s => s.chartHoldSeen);
   // null until the screen reader check resolves; neither pane is drawn before then, so focus never lands on the wrong one.
   const [reader, setReader] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<Mode | null>(null);
   const mode = chosen ?? initialChartMode(reader);
   const hinted = hint && !seen && mode === 'chart' ? hint : '';
-  const slot = readout !== undefined ? (readout || hinted) : hinted || null;
+  const slot = readout !== undefined ? (readout || (lead ? (hinted ? `${lead} · ${hinted}` : lead) : hinted)) : hinted || null;
 
   useEffect(() => {
     let live = true;

@@ -13,6 +13,7 @@ export const LANE_H = 50, LABEL_W = 96, VALUE_W = 58, DOT_R = 5, FEW_R = 4.5, AV
 /** The plot's axis, in minutes against plan. An overrun beyond it is drawn at the edge. */
 export const SESSION_AXIS = [-30, 30] as const;
 const PLOT_MIN = 120;
+const AXIS_PLAN_W = 40;
 
 /** Where a value sits on the plot, 0..1, clipped to the axis. */
 export function sessionPlace(over: number): number {
@@ -32,7 +33,6 @@ export function laneReadout(l: SessionLane): string {
 export interface SessionStripChartProps {
   lanes: SessionLane[];
   onHold(i: number | null): void;
-  held: number | null;
 }
 
 /** One lane per kind of work, a dot per session against the plan line, and a white bar for the average. Hold and slide to read a lane. */
@@ -51,10 +51,10 @@ export function SessionStripChart({ lanes, onHold }: SessionStripChartProps) {
           {w > 0 && lanes.map((l, i) => <Lane key={l.kind} i={i} lane={l} plotW={plotW} px={px} shared={shared} />)}
         </View>
       </GestureDetector>
-      <View style={[styles.axis, { paddingLeft: LABEL_W, paddingRight: VALUE_W }]}>
-        <Text style={styles.axisText}>{'−30'}</Text>
-        <Text style={[styles.axisText, styles.axisPlan]}>Plan</Text>
-        <Text style={styles.axisText}>+30 min</Text>
+      <View style={[styles.axis, { marginLeft: LABEL_W, width: plotW }]}>
+        <Text style={[styles.axisText, { left: 0 }]}>{'\u221230'}</Text>
+        <Text style={[styles.axisText, styles.axisPlan, { left: plotW / 2 - AXIS_PLAN_W / 2 }]}>Plan</Text>
+        <Text style={[styles.axisText, { right: 0 }]}>+30 min</Text>
       </View>
     </View>
   );
@@ -120,10 +120,7 @@ const styles = StyleSheet.create({
   value: { width: VALUE_W, alignItems: 'flex-end', justifyContent: 'center' },
   valueText: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
   few: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, textAlign: 'right' },
-  axis: { flexDirection: 'row', height: AXIS_H, paddingTop: paper.space.xs },
-  axisText: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  axisStart: { flex: 1, textAlign: 'left' },
-  axisMid: { flex: 1, textAlign: 'center' },
-  axisEnd: { flex: 1, textAlign: 'right' },
-  axisPlan: { color: paper.color.textPrimary },
+  axis: { height: AXIS_H, paddingTop: paper.space.xs },
+  axisText: { position: 'absolute', top: paper.space.xs, color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  axisPlan: { width: AXIS_PLAN_W, textAlign: 'center', color: paper.color.textPrimary },
 });

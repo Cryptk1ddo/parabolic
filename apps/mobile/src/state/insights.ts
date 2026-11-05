@@ -307,14 +307,25 @@ export function sourceName(source: string): string {
 export const KIND_MIN_SESSIONS = 3;
 
 /**
- * Planned against actual focus time over the last `days` days: the average overrun and how many sessions it rests on.
- * The same sessions per kind of work are in `sessionLanes`.
+ * The sessions the Estimates page counts: planned focus sessions of the last `days` days, in the order they began, each with
+ * its task's kind. Sessions whose task is gone are left out, so the headline, the count and the lanes all agree.
  */
-export function estimateOver(a: { now: Instant; tz: string; sessions: FocusSession[]; days: number }): { avgOverPlan: number | null; sessions: number } {
+export function countedSessions(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number }): { session: FocusSession; kind: WorkKind }[] {
   const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
-  const ss = a.sessions.filter(s => s.id !== 'seed-session' && s.plannedMin > 0 && s.startedAt >= from && s.startedAt <= a.now);
+  return a.sessions
+    .filter(s => s.id !== 'seed-session' && s.plannedMin > 0 && s.startedAt >= from && s.startedAt <= a.now)
+    .sort((x, y) => x.startedAt - y.startedAt)
+    .flatMap(session => {
+      const kind = a.tasks.find(t => t.id === session.taskId)?.kind;
+      return kind ? [{ session, kind }] : [];
+    });
+}
+
+/** Planned against actual focus time over the last `days` days: the average overrun and how many sessions it rests on (`countedSessions`). */
+export function estimateOver(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number }): { avgOverPlan: number | null; sessions: number } {
+  const ss = countedSessions(a);
   if (!ss.length) return { avgOverPlan: null, sessions: 0 };
-  return { avgOverPlan: Math.round(ss.reduce((n, s) => n + (s.activeMin - s.plannedMin), 0) / ss.length), sessions: ss.length };
+  return { avgOverPlan: Math.round(ss.reduce((n, x) => n + (x.session.activeMin - x.session.plannedMin), 0) / ss.length), sessions: ss.length };
 }
 
 export interface TimeToStart {
@@ -363,15 +374,8 @@ export interface SessionLane {
  * first, largest overrun first; lanes with too few sessions follow. Sessions for a task that is gone are left out.
  */
 export function sessionLanes(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number }): SessionLane[] {
-  const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
   const kinds = new Map<WorkKind, number[]>();
-  const ss = a.sessions
-    .filter(s => s.id !== 'seed-session' && s.plannedMin > 0 && s.startedAt >= from && s.startedAt <= a.now)
-    .sort((x, y) => x.startedAt - y.startedAt);
-  for (const s of ss) {
-    const kind = a.tasks.find(t => t.id === s.taskId)?.kind;
-    if (kind) kinds.set(kind, [...(kinds.get(kind) ?? []), s.activeMin - s.plannedMin]);
-  }
+  for (const { session: x, kind } of countedSessions(a)) kinds.set(kind, [...(kinds.get(kind) ?? []), x.activeMin - x.plannedMin]);
   const lanes = [...kinds].map(([kind, overs]): SessionLane => ({
     kind, overs, avg: overs.length >= KIND_MIN_SESSIONS ? Math.round(overs.reduce((n, x) => n + x, 0) / overs.length) : null,
   }));
@@ -387,19 +391,19 @@ export function estimatesVerdict(a: { avg: number | null; lanes: SessionLane[]; 
   if (avg == null) return { value: '–', reason: [{ text: 'No focus sessions yet, so there is nothing to compare.' }] };
   if (avg === 0) return { value: '0 min', reason: [{ text: 'Tasks took about as long as planned.' }] };
   const value = `${signedMin(avg)} min`;
+  const plain: ReasonPart[] = [{ text: 'Tasks ran ' }, { text: `${Math.abs(avg)} ${Math.abs(avg) === 1 ? 'minute' : 'minutes'} ${avg > 0 ? 'longer' : 'shorter'}`, strong: true }, { text: ' than planned on average.' }];
+  // "Most of that" is said only for an overrun, and only when one kind with enough sessions holds over half of all the overrun.
+  const sum = (l: SessionLane) => l.overs.reduce((n, x) => n + x, 0);
+  const total = lanes.reduce((n, l) => n + sum(l), 0);
   const known = lanes.filter(l => l.avg != null);
-  const lead = avg > 0
-    ? known.reduce<SessionLane | null>((b, l) => (l.avg! > 0 && (b == null || l.avg! > b.avg!) ? l : b), null)
-    : known.reduce<SessionLane | null>((b, l) => (l.avg! < 0 && (b == null || l.avg! < b.avg!) ? l : b), null);
+  const lead = avg > 0 ? known.reduce<SessionLane | null>((b, l) => (l.avg! > 0 && (b == null || l.avg! > b.avg!) ? l : b), null) : null;
+  if (lanes.length < 2 || !lead || sum(lead) * 2 <= total) return { value, reason: plain };
   const onPlan = known.filter(l => l.avg === 0).map(l => name(l.kind));
-  if (lanes.length < 2 || !lead) {
-    return { value, reason: [{ text: 'Tasks ran ' }, { text: `${Math.abs(avg)} min ${avg > 0 ? 'longer' : 'shorter'}`, strong: true }, { text: ' than planned on average.' }] };
-  }
   const tail = onPlan.length === 0 ? '.'
     : `. ${onPlan.length === 1 ? onPlan[0] : `${onPlan.slice(0, -1).join(', ')} and ${onPlan[onPlan.length - 1]}`} ${onPlan.length === 1 ? 'lands' : 'land'} on plan.`;
   return {
     value,
-    reason: [{ text: 'Most of that is ' }, { text: `${lower(name(lead.kind))}, which runs ${Math.abs(lead.avg!)} min ${avg > 0 ? 'over' : 'under'}`, strong: true }, { text: tail }],
+    reason: [{ text: 'Most of that is ' }, { text: `${lower(name(lead.kind))}, which runs ${lead.avg} min over`, strong: true }, { text: tail }],
   };
 }
 
@@ -410,15 +414,17 @@ export interface TodayEffect { taskId: Id; title: string; kind: WorkKind; planne
  * under `KIND_MIN_SESSIONS` adds nothing. Prefers the earliest task whose kind has an average. `null` with no such task.
  */
 export function todayEffect(a: { lanes: SessionLane[]; plan: PlanBlock[]; tasks: Task[] }): TodayEffect | null {
-  const effects = [...a.plan]
-    .sort((x, y) => x.start - y.start)
-    .flatMap((b): TodayEffect[] => {
-      const t = b.type === 'task' && b.taskId ? a.tasks.find(x => x.id === b.taskId) : undefined;
-      if (!t || t.status === 'done') return [];
-      const plannedMin = Math.round((b.end - b.start) / MINUTE_MS);
-      const avg = a.lanes.find(l => l.kind === t.kind)?.avg ?? null;
-      return [{ taskId: t.id, title: t.title, kind: t.kind, plannedMin, likelyMin: avg != null ? Math.max(0, plannedMin + avg) : plannedMin }];
-    });
+  // A task split over several blocks counts once, with the total of its blocks, at its earliest block.
+  const totals = new Map<Id, number>();
+  for (const b of [...a.plan].sort((x, y) => x.start - y.start)) {
+    if (b.type === 'task' && b.taskId) totals.set(b.taskId, (totals.get(b.taskId) ?? 0) + Math.round((b.end - b.start) / MINUTE_MS));
+  }
+  const effects = [...totals].flatMap(([taskId, plannedMin]): TodayEffect[] => {
+    const t = a.tasks.find(x => x.id === taskId);
+    if (!t || t.status === 'done') return [];
+    const avg = a.lanes.find(l => l.kind === t.kind)?.avg ?? null;
+    return [{ taskId: t.id, title: t.title, kind: t.kind, plannedMin, likelyMin: avg != null ? Math.max(0, plannedMin + avg) : plannedMin }];
+  });
   return effects.find(e => e.likelyMin !== e.plannedMin) ?? effects[0] ?? null;
 }
 
