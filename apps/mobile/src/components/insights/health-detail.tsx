@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries } from '@parabolic/scheduler';
 import { MONTH_NAMES, WEEKDAY_SHORT, addDays, formatDuration, formatHM, startOfDay, toWall, type HealthMetric } from '@parabolic/shared';
 import { HealthChart } from './health-chart';
+import { SleepDetail } from './sleep-detail';
 import { Note } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { paper } from '@/design/paper-tokens';
@@ -31,6 +32,12 @@ const CONFIG: Record<string, Config> = {
 
 /** One health reading in detail: the big value, where it sits against your own range, and the last 14 days. */
 export function HealthDetail({ metric }: { metric: string }) {
+  // Sleep has its own page; HRV and resting heart rate stay on this one until they get theirs.
+  if (metric === 'sleep') return <SleepDetail />;
+  return <HealthDetailLegacy metric={metric} />;
+}
+
+function HealthDetailLegacy({ metric }: { metric: string }) {
   const cfg = CONFIG[metric];
   const { samples, now, tz, adapt } = useStore(useShallow(s => ({ samples: s.samples, now: s.now, tz: s.settings.timeZone, adapt: s.settings.adaptToHealth })));
   const { width } = useWindowDimensions();

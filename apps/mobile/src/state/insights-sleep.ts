@@ -1,0 +1,155 @@
+/**
+ * The Sleep page of Insights: when you slept against your usual times, what it did to today, and what is only being watched.
+ * Pure; time and zone come in as arguments. Every position is by wall-clock time in an explicit zone, so a night that
+ * crosses a clock change lines up with the others. Every number is read from the same inputs the chart draws.
+ */
+import { MIN_BASELINE_DAYS, dailySeries, sleepNights, type CapacityBreakdown, type SleepNight } from '@parabolic/scheduler';
+import {
+  MONTH_NAMES, WEEKDAY_SHORT, addDays, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall,
+  type HealthMetric, type HealthSample, type Instant,
+} from '@parabolic/shared';
+import { usualRange, type ReasonPart } from './insights';
+
+/** Nights drawn on the chart. */
+export const NIGHTS_SHOWN = 14;
+/** The chart's axis runs from 22:00 to 08:00, in minutes after 22:00. */
+export const NIGHT_AXIS_MIN = 600;
+const AXIS_START_MIN = 22 * 60;
+const DAY_MIN = 24 * 60;
+const MINUS = '−';
+
+export interface Band { lo: number; hi: number }
+export interface WatchRow { key: 'respiratory_rate' | 'skin_temp_delta' | 'sleep_hr_min'; label: string; value: string; note: string }
+export interface SleepPage {
+  /** The last 14 nights, oldest first; `null` where there is no reading. The last entry is last night. */
+  nights: (SleepNight | null)[];
+  /** Interquartile range of bed times and wake times, in minutes after 22:00; null under `MIN_BASELINE_DAYS` earlier nights. */
+  usualOnset: Band | null;
+  usualWake: Band | null;
+  verdict: ReasonPart[];
+  /** Points last night's sleep adds to today (negative when it cost points). */
+  pointsToday: number;
+  watching: WatchRow[];
+}
+
+/** Minutes after 22:00 by the wall clock. Times before noon belong to the morning after, so 00:30 is 150 and 08:00 is 600. */
+export function nightMinute(t: Instant, tz: string): number {
+  const m = minuteOfDay(t, tz);
+  return (m < 12 * 60 ? m + DAY_MIN : m) - AXIS_START_MIN;
+}
+
+/** Where a night starts and ends on the axis. The end follows the wall clock, not the length, so a clock change does not shift it. */
+export function nightSpan(n: SleepNight, tz: string): { from: number; to: number } {
+  const from = nightMinute(n.onset, tz);
+  const wall = dayDiff(n.onset, n.wake, tz) * DAY_MIN + minuteOfDay(n.wake, tz) - minuteOfDay(n.onset, tz);
+  return { from, to: from + wall };
+}
+
+/** "23:15–06:30 · 7h 15m": what the title says while a night is held. */
+export function nightReadout(n: SleepNight, tz: string): string {
+  return `${formatHM(n.onset, tz)}–${formatHM(n.wake, tz)} · ${formatDuration(n.asleepMin)}`;
+}
+
+function dayOf(day: number, now: Instant, tz: string) {
+  return toWall(addDays(startOfDay(now, tz), day, tz), tz);
+}
+/** "Tue 27 Oct" for the night that ended `day` days from today (0 is last night). */
+export function nightLabel(day: number, now: Instant, tz: string): string {
+  const w = dayOf(day, now, tz);
+  return `${WEEKDAY_SHORT[w.weekday]} ${w.day} ${MONTH_NAMES[w.month - 1]!.slice(0, 3)}`;
+}
+/** "Thu 22": the short label down the left of the chart. */
+export function nightShort(day: number, now: Instant, tz: string): string {
+  const w = dayOf(day, now, tz);
+  return `${WEEKDAY_SHORT[w.weekday]} ${w.day}`;
+}
+
+function quantile(sorted: number[], q: number): number {
+  const i = (sorted.length - 1) * q;
+  const f = Math.floor(i);
+  return sorted[f]! + (sorted[Math.min(f + 1, sorted.length - 1)]! - sorted[f]!) * (i - f);
+}
+function band(values: number[]): Band | null {
+  if (values.length < MIN_BASELINE_DAYS) return null;
+  const s = [...values].sort((a, b) => a - b);
+  return { lo: quantile(s, 0.25), hi: quantile(s, 0.75) };
+}
+const median = (values: number[]) => quantile([...values].sort((a, b) => a - b), 0.5);
+
+const gap = (min: number) => formatDuration(Math.abs(Math.round(min)));
+const points = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
+
+/** How a time compares with the usual: null when it sits inside the usual band. */
+function against(value: number, usual: Band, earlier: number[]): { text: string } | null {
+  if (value >= usual.lo && value <= usual.hi) return null;
+  const diff = Math.round(value - median(earlier));
+  if (diff === 0) return null;
+  return { text: `${gap(diff)} ${diff > 0 ? 'later' : 'earlier'} than usual` };
+}
+
+function verdictFor(a: { last: SleepNight | null; prior: SleepNight[]; tz: string; onset: Band | null; wake: Band | null; pts: number }): ReasonPart[] {
+  const { last, prior, tz, onset, wake, pts } = a;
+  if (!last) {
+    return [
+      { text: 'Not poor, just unknown', strong: true },
+      { text: '. There is no sleep reading for last night, so it counts as neutral and did not lower today.' },
+    ];
+  }
+  const tail: ReasonPart[] = pts < 0 ? [{ text: ' That took ' }, { text: points(pts), strong: true }, { text: ' off today.' }]
+    : pts > 0 ? [{ text: ' That added ' }, { text: points(pts), strong: true }, { text: ' to today.' }]
+      : [{ text: ' That did not change today.' }];
+  if (!onset || !wake) {
+    return [{ text: `You slept ${formatDuration(last.asleepMin)}. It needs ${MIN_BASELINE_DAYS} nights to learn your usual times; you have ${prior.length}.` }, ...tail];
+  }
+  const o = against(nightMinute(last.onset, tz), onset, prior.map(n => nightMinute(n.onset, tz)));
+  const w = against(nightMinute(last.wake, tz), wake, prior.map(n => nightMinute(n.wake, tz)));
+  const out: ReasonPart[] = [];
+  if (!o && !w) out.push({ text: 'You fell asleep and woke around your usual times.' });
+  else {
+    out.push({ text: 'You fell asleep ' });
+    if (o) out.push({ text: o.text, strong: true }); else out.push({ text: 'around your usual time' });
+    out.push({ text: ' and woke ' });
+    if (w) out.push({ text: w.text, strong: true }); else out.push({ text: 'around your usual time' });
+    out.push({ text: '.' });
+  }
+  const asleep = band(prior.map(n => n.asleepMin));
+  if (asleep && last.asleepMin >= asleep.lo && last.asleepMin <= asleep.hi) out.push({ text: ' Time asleep was within your usual range.' });
+  return [...out, ...tail];
+}
+
+const signed = (v: number, digits: number, unit: string) => `${v < 0 ? MINUS : v > 0 ? '+' : ''}${Math.abs(v).toFixed(digits)} ${unit}`;
+
+function watchingRows(samples: HealthSample[], now: Instant, tz: string): WatchRow[] {
+  const today = (m: HealthMetric) => dailySeries(samples, m, tz, now, 1)[0];
+  const rows: WatchRow[] = [];
+  const rate = today('respiratory_rate');
+  if (rate != null) {
+    const where = usualRange(dailySeries(samples, 'respiratory_rate', tz, now, 60), MIN_BASELINE_DAYS);
+    rows.push({
+      key: 'respiratory_rate', label: 'Breathing rate', value: `${rate.toFixed(1)} per min`,
+      note: !where ? 'Learning your usual range' : rate > where.hi ? 'Above your usual range' : rate < where.lo ? 'Below your usual range' : 'In your usual range',
+    });
+  }
+  const skin = today('skin_temp_delta');
+  if (skin != null) rows.push({ key: 'skin_temp_delta', label: 'Skin temperature', value: signed(skin, 1, '°C'), note: 'Against your own baseline' });
+  const low = today('sleep_hr_min');
+  if (low != null) {
+    const at = samples.filter(s => s.metric === 'sleep_hr_nadir_at' && s.end <= now && dayDiff(now, s.end, tz) === 0).sort((x, y) => y.end - x.end)[0];
+    rows.push({ key: 'sleep_hr_min', label: 'Lowest heart rate', value: `${Math.round(low)} bpm`, note: at ? `At ${formatHM(at.start + at.value * (at.end - at.start), tz)}` : '' });
+  }
+  return rows;
+}
+
+/** Everything the Sleep page shows, from the stored samples and the capacity breakdown for today. */
+export function sleepPage(a: { samples: HealthSample[]; now: Instant; tz: string; breakdown: CapacityBreakdown }): SleepPage {
+  const { samples, now, tz, breakdown } = a;
+  const all = sleepNights(samples, now, tz, 60);
+  const nights = Array.from({ length: NIGHTS_SHOWN }, (_, i) => all.find(n => n.day === i - (NIGHTS_SHOWN - 1)) ?? null);
+  const last = nights[NIGHTS_SHOWN - 1] ?? null;
+  const prior = all.filter(n => n !== last);
+  const usualOnset = band(prior.map(n => nightMinute(n.onset, tz)));
+  const usualWake = band(prior.map(n => nightMinute(n.wake, tz)));
+  const part = breakdown.parts.find(p => p.key === 'sleep');
+  const pointsToday = part && !part.missing ? part.shown : 0;
+  return { nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
+}

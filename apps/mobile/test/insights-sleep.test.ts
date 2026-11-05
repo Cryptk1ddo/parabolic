@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { HOUR, MINUTE, addDays, fromWall, type HealthMetric, type HealthSample, type HealthUnit } from '@parabolic/shared';
+import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
+import type { ReasonPart } from '../src/state/insights';
+import { NIGHT_AXIS_MIN, nightLabel, nightMinute, nightReadout, nightSpan, sleepPage } from '../src/state/insights-sleep';
+
+const TZ = 'Europe/Rome';
+const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
+const now = fromWall(2026, 10, 28, 12, 0, TZ);
+
+const UNIT: Partial<Record<HealthMetric, HealthUnit>> = { sleep_duration: 'min', respiratory_rate: 'brpm', skin_temp_delta: 'degC', sleep_hr_min: 'bpm', sleep_hr_nadir_at: 'frac' };
+let seq = 0;
+const sample = (metric: HealthMetric, value: number, start: number, end: number): HealthSample =>
+  ({ id: `s${seq++}`, metric, value, unit: UNIT[metric] ?? 'min', source: 'health_connect:com.ouraring.oura', start, end });
+
+/** A night that ends on wall day `y-m-d` at `wakeH:wakeM` after going to bed at `onH:onM` the evening before. */
+function night(y: number, m: number, d: number, on: [number, number], wake: [number, number], asleep: number): HealthSample {
+  const wakeAt = fromWall(y, m, d, wake[0], wake[1], TZ);
+  const dayBefore = addDays(fromWall(y, m, d, 12, 0, TZ), -1, TZ);
+  const w = new Date(dayBefore); // only used to read the previous wall date from a UTC instant at noon Rome
+  const onset = fromWall(w.getUTCFullYear(), w.getUTCMonth() + 1, w.getUTCDate(), on[0], on[1], TZ);
+  return sample('sleep_duration', asleep, onset, wakeAt);
+}
+
+/** 14 usual nights ending 14 Oct to 27 Oct, bed 23:00 give or take 10 minutes, up around 07:00. Then `last` on the 28th. */
+function history(last: HealthSample | null, count = 14): HealthSample[] {
+  const out: HealthSample[] = [];
+  for (let i = 0; i < count; i++) {
+    const day = 27 - i;
+    const jitter = (i % 5) * 5 - 10;
+    out.push(night(2026, 10, day, [23, 0 + (jitter < 0 ? 0 : jitter)], [7, (i * 3) % 10], 420 + jitter));
+  }
+  return last ? [...out, last] : out;
+}
+
+const part = (shown: number, facts: CapacityPart['facts'], missing = false): CapacityPart => ({ key: 'sleep', points: shown, shown, missing, facts });
+const breakdown = (sleep: CapacityPart): CapacityBreakdown => ({
+  start: 50, value: 55, bodyShown: sleep.shown, confidence: 'high', usedSignals: 1, hasCheckIn: false,
+  parts: [sleep],
+});
+
+describe('sleepPage', () => {
+  it('says why the night was short and what it did to today', () => {
+    const samples = history(night(2026, 10, 28, [23, 48], [7, 3], 392));
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(-4, { value: 392, baseline: 420 })) });
+    const v = text(page.verdict);
+    expect(v).toContain('48 min later than usual');
+    expect(v).toContain('woke around your usual time');
+    expect(v).toContain('4 points');
+    expect(v).toContain('off today');
+    expect(page.verdict.filter(p => p.strong).map(p => p.text)).toContain('48 min later than usual');
+    expect(page.pointsToday).toBe(-4);
+  });
+
+  it('says so when time asleep is within the usual range, and names no cause', () => {
+    const samples = history(night(2026, 10, 28, [23, 5], [7, 3], 421));
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 421, baseline: 420 })) });
+    const v = text(page.verdict);
+    expect(v).toContain('around your usual times');
+    expect(v).toContain('within your usual range');
+    expect(v).toMatch(/did not change today/);
+    expect(v).not.toMatch(/because|due to/);
+  });
+
+  it('keeps a null for a night with no reading', () => {
+    const base = history(null);
+    const gap = base.filter((_, i) => i !== 4); // drops one night in the middle
+    const samples = [...gap, night(2026, 10, 28, [23, 0], [7, 0], 420)];
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 420, baseline: 420 })) });
+    expect(page.nights).toHaveLength(14);
+    expect(page.nights.filter(n => n === null)).toHaveLength(1);
+    expect(page.nights[13]).not.toBeNull();
+    expect(page.nights[13]?.day).toBe(0);
+  });
+
+  it('says neutral, never poor, when last night has no reading', () => {
+    const page = sleepPage({ samples: history(null), now, tz: TZ, breakdown: breakdown(part(0, {}, true)) });
+    expect(page.nights[13]).toBeNull();
+    const v = text(page.verdict);
+    expect(v).toMatch(/neutral/);
+    expect(v).not.toMatch(/poor (sleep|night)|bad/i);
+    expect(page.pointsToday).toBe(0);
+  });
+
+  it('gives no usual times, and says what it still needs, under the minimum number of nights', () => {
+    const samples = history(night(2026, 10, 28, [23, 48], [7, 3], 392), 3);
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 392 })) });
+    expect(page.usualOnset).toBeNull();
+    expect(page.usualWake).toBeNull();
+    expect(text(page.verdict)).toMatch(/nights to learn/);
+  });
+
+  it('puts the usual times as bands in minutes after 22:00', () => {
+    const page = sleepPage({ samples: history(night(2026, 10, 28, [23, 0], [7, 0], 420)), now, tz: TZ, breakdown: breakdown(part(0, { value: 420, baseline: 420 })) });
+    expect(page.usualOnset).not.toBeNull();
+    expect(page.usualOnset!.lo).toBeGreaterThanOrEqual(55);
+    expect(page.usualOnset!.hi).toBeLessThanOrEqual(80);
+    expect(page.usualWake!.lo).toBeGreaterThanOrEqual(535);
+    expect(page.usualWake!.hi).toBeLessThanOrEqual(550);
+  });
+
+  it('lists breathing, skin temperature and lowest heart rate as not counted', () => {
+    const wake = fromWall(2026, 10, 28, 7, 0, TZ);
+    const onset = wake - 7 * HOUR;
+    const samples = [
+      ...history(night(2026, 10, 28, [23, 0], [7, 0], 420)),
+      sample('respiratory_rate', 14.2, onset, wake),
+      sample('skin_temp_delta', 0.1, onset, wake),
+      sample('sleep_hr_min', 52, onset, wake),
+      sample('sleep_hr_nadir_at', 0.5, onset, wake),
+    ];
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 420, baseline: 420 })) });
+    expect(page.watching.map(w => w.label)).toEqual(['Breathing rate', 'Skin temperature', 'Lowest heart rate']);
+    expect(page.watching[0]?.value).toBe('14.2 per min');
+    expect(page.watching[1]?.value).toBe('+0.1 °C');
+    expect(page.watching[2]?.value).toBe('52 bpm');
+    expect(page.watching[2]?.note).toBe('At 03:30');
+  });
+
+  it('leaves out a watching row with no reading', () => {
+    const wake = fromWall(2026, 10, 28, 7, 0, TZ);
+    const samples = [...history(night(2026, 10, 28, [23, 0], [7, 0], 420)), sample('skin_temp_delta', -0.2, wake - 7 * HOUR, wake)];
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 420, baseline: 420 })) });
+    expect(page.watching.map(w => w.label)).toEqual(['Skin temperature']);
+    expect(page.watching[0]?.value).toBe('−0.2 °C');
+  });
+});
+
+describe('night positions', () => {
+  it('measures from 22:00 by wall clock, so after midnight keeps counting', () => {
+    expect(NIGHT_AXIS_MIN).toBe(600);
+    expect(nightMinute(fromWall(2026, 10, 20, 22, 0, TZ), TZ)).toBe(0);
+    expect(nightMinute(fromWall(2026, 10, 20, 23, 15, TZ), TZ)).toBe(75);
+    expect(nightMinute(fromWall(2026, 10, 21, 0, 30, TZ), TZ)).toBe(150);
+    expect(nightMinute(fromWall(2026, 10, 21, 8, 0, TZ), TZ)).toBe(600);
+  });
+
+  it('places a night across midnight correctly on the day the clocks go back', () => {
+    // Clocks go back at 03:00 on 25 Oct 2026 in Rome: 23:30 to 07:30 is nine hours of real time but eight on the wall.
+    const onset = fromWall(2026, 10, 24, 23, 30, TZ);
+    const wake = fromWall(2026, 10, 25, 7, 30, TZ);
+    expect((wake - onset) / MINUTE).toBe(540);
+    const clockChange = { day: -3, asleepMin: 540, onset, wake, midpoint: (onset + wake) / 2 };
+    const usual = { day: -4, asleepMin: 480, onset: fromWall(2026, 10, 23, 23, 30, TZ), wake: fromWall(2026, 10, 24, 7, 30, TZ), midpoint: 0 };
+    expect(nightSpan(clockChange, TZ)).toEqual({ from: 90, to: 570 });
+    expect(nightSpan(clockChange, TZ)).toEqual(nightSpan(usual, TZ));
+  });
+
+  it('places a night across midnight correctly on the day the clocks go forward', () => {
+    // Clocks go forward at 02:00 on 29 Mar 2026: 23:30 to 07:30 is seven hours of real time.
+    const onset = fromWall(2026, 3, 28, 23, 30, TZ);
+    const wake = fromWall(2026, 3, 29, 7, 30, TZ);
+    expect((wake - onset) / MINUTE).toBe(420);
+    expect(nightSpan({ day: 0, asleepMin: 420, onset, wake, midpoint: 0 }, TZ)).toEqual({ from: 90, to: 570 });
+  });
+
+  it('reads out the held night and the date label', () => {
+    const onset = fromWall(2026, 10, 26, 23, 15, TZ);
+    const wake = fromWall(2026, 10, 27, 6, 30, TZ);
+    const n = { day: -1, asleepMin: 435, onset, wake, midpoint: 0 };
+    expect(nightReadout(n, TZ)).toBe('23:15–06:30 · 7h 15m');
+    expect(nightLabel(-1, now, TZ)).toBe('Tue 27 Oct');
+    expect(nightLabel(0, now, TZ)).toBe('Wed 28 Oct');
+  });
+});
