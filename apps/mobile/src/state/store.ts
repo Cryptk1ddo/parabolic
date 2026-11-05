@@ -190,9 +190,9 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
 /** The first letter for the avatar, or an empty string when there is no name (the avatar then shows a person glyph). */
 export const nameInitial = (name: string) => name.trim().charAt(0).toUpperCase();
 
-export const HEALTH_PERMISSION = 'health_connect:read:sleep,hrv,resting_hr,steps';
+export const HEALTH_PERMISSION = 'health_connect:read:sleep,hrv,resting_hr,steps,respiratory_rate,skin_temp,sleep_hr';
 export const HEALTH_PURPOSE = 'Adjust how much is planned to your recovery, measured against your own baseline.';
-export const HEALTH_CONSENT_VERSION = '1';
+export const HEALTH_CONSENT_VERSION = '2';
 
 let toastSeq = 0;
 

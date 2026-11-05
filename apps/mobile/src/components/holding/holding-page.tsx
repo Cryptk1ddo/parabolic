@@ -18,7 +18,7 @@ const C = paper.color;
 const WEEK = 7 * 24 * 3_600_000;
 
 /**
- * The AI-led holding company: the page left of Home (PAR-074; Paper: "Holding co. (Delegate) / 1 Live").
+ * The AI-led holding company: the page left of Home (PAR-088; Paper: "Holding co. (Delegate) / 1 Live").
  * You manage outcomes, not agents: what needs you, what is running, what is stuck, what shipped.
  * Counts are counts of real records; nothing here shows a percentage or made-up activity.
  */

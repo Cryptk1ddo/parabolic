@@ -1,5 +1,5 @@
 /**
- * The three main pages, left to right: Holding co. (PAR-074), Home in the middle, then Timeline. The app opens on Home.
+ * The three main pages, left to right: Holding co. (PAR-088), Home in the middle, then Timeline. The app opens on Home.
  * Insights is not a page; the readiness ring opens it (Paper: "Round 6c / Readiness stack · motion and map").
  */
 export const PAGE = { holding: 0, home: 1, timeline: 2 } as const;

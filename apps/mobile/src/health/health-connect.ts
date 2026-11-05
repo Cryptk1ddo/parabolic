@@ -2,19 +2,26 @@
  * `HealthProvider` over Health Connect (Android). Read-only: only read permissions are asked for, and no write
  * function of the library is called. A metric without permission reads as an empty list, never an error, so
  * unknown stays distinguishable from poor (ADR 0004). Other platforms report `unavailable`.
+ *
+ * `read('sleep_hr_min')` also returns that night's `sleep_hr_nadir_at`, because both come from the same heart-rate
+ * records under one permission. Heart rate is read one night at a time and only the two reduced values are kept, in
+ * memory; the series itself is dropped and nothing is saved.
  */
 import { Platform } from 'react-native';
 import {
   SdkAvailabilityStatus, getGrantedPermissions, getSdkStatus, initialize, openHealthConnectSettings, readRecords, requestPermission, revokeAllPermissions,
 } from 'react-native-health-connect';
 import type { HealthMetric, HealthPermission, HealthProvider, HealthSample, ProviderAvailability, TimeRange } from '@parabolic/shared';
-import { READ_METRICS, RECORD_TYPE, hrvSamples, restingSamples, sleepSamples, stepsSamples, type ReadMetric } from './health-connect-map';
+import { READ_METRICS, RECORD_TYPE, hrvSamples, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type ReadMetric } from './health-connect-map';
 
 const isRead = (m: HealthMetric): m is ReadMetric => (READ_METRICS as HealthMetric[]).includes(m);
 const PAGE = 1000;
 
 let ready: Promise<boolean> | null = null;
 const init = () => (ready ??= initialize().catch(() => { ready = null; return false; }));
+
+/** Reduced night-time heart rate per night, so each night's series is read once per app run. */
+const nightHr = new Map<string, HealthSample[]>();
 
 async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange): Promise<unknown[]> {
   const out: unknown[] = [];
@@ -28,6 +35,12 @@ async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange)
     pageToken = r.pageToken || undefined;
   } while (pageToken);
   return out;
+}
+
+async function readNightHeartRate(range: TimeRange, timeZone: string): Promise<HealthSample[]> {
+  const sessions = await readAll(RECORD_TYPE.sleep_duration, range).catch(() => []);
+  const nights = sleepSamples(sessions as never, timeZone, range.end);
+  return readNights(nights, night => readAll(RECORD_TYPE.sleep_hr_min, { start: night.start, end: night.end }) as never, nightHr, range.end);
 }
 
 export function healthConnect(tz: () => string): HealthProvider & { openSettings(): void; disconnect(): Promise<void> } {
@@ -55,16 +68,20 @@ export function healthConnect(tz: () => string): HealthProvider & { openSettings
       if (!isRead(metric) || !(await init())) return [];
       const granted = (await this.permissions([metric]))[0]?.state === 'granted';
       if (!granted) return [];
+      if (metric === 'sleep_hr_min') return readNightHeartRate(range, tz());
       const records = await readAll(RECORD_TYPE[metric], range).catch(() => []);
       switch (metric) {
         case 'sleep_duration': return sleepSamples(records as never, tz(), range.end);
         case 'hrv_rmssd': return hrvSamples(records as never);
         case 'resting_hr': return restingSamples(records as never);
         case 'steps': return stepsSamples(records as never);
+        case 'respiratory_rate': return respiratorySamples(records as never);
+        case 'skin_temp_delta': return skinTempSamples(records as never);
       }
     },
     openSettings() { openHealthConnectSettings(); },
     async disconnect() {
+      nightHr.clear();
       if (await init()) await revokeAllPermissions().catch(() => undefined);
     },
   };

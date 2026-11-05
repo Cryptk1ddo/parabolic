@@ -69,7 +69,7 @@ describe('capacity model', () => {
     const dup: HealthSample = { id: 'x', metric: 'sleep_duration', value: 470, unit: 'min', source: 'healthkit:other', start: wake - 470 * MINUTE, end: wake, quality: 'medium' };
     const s1 = signalsForDay(w.samples, [], w.now, tz);
     const s2 = signalsForDay([...w.samples, dup], [], w.now, tz);
-    expect(s2.sleepMin).toBe(s1.sleepMin); // high-quality demo source wins; no sum
+    expect(s2.sleepMin).toBe(s1.sleepMin); // the primary source wins; no sum
   });
 
   it('ignores samples recorded after now', () => {

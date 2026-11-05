@@ -1,0 +1,91 @@
+# Heuristics
+
+Product choices without a strong research basis. They are listed so nobody mistakes them for findings, and so calibration and the scenario suite can be used to revisit them.
+
+## heur.meeting_load
+- Tier: heuristic
+- Claim: Many meeting minutes left in the day lower the energy available for focused work.
+- Sets: meetingLoadPenalty: 45-minute allowance, 1 point per 20 minutes beyond it, at most 5 points
+- Source: heuristic
+- How we apply it: subtracted from capacity for meetings still ahead today
+- Verified: no
+
+## heur.labels
+- Tier: heuristic
+- Claim: Capacity reads better as five plain labels, and a day with no information sits slightly above the middle of the scale.
+- Sets: NEUTRAL_READINESS = 65; labels Peak ≥ 80, Strong ≥ 65, Steady ≥ 50, Low ≥ 35, else Recover
+- Source: heuristic
+- How we apply it: the neutral value is used whenever nothing is known; missing data never moves it down
+- Verified: no
+
+## heur.points
+- Tier: heuristic
+- Claim: The size of each readiness component's effect (its points and caps) is a starting guess; the direction comes from the research entries.
+- Sets: component points and caps in spec section 6.1
+- Source: heuristic
+- How we apply it: starting weights of 1, adjusted per person only by approved calibration
+- Verified: no
+
+## heur.min_baseline_days
+- Tier: heuristic
+- Claim: Five days of history are enough to compare a reading against a personal median, though not to know the normal spread.
+- Sets: MIN_BASELINE_DAYS = 5 (ADR 0004)
+- Source: heuristic
+- How we apply it: a baseline with fewer days is reported as missing, with "n of 5 days"
+- Verified: no
+
+## heur.reference_wake
+- Tier: heuristic
+- Claim: Without sleep data, the daily rhythm assumes a 07:00 wake time.
+- Sets: REFERENCE_WAKE_HOUR = 7
+- Source: heuristic
+- How we apply it: the default anchor for the intraday curve
+- Verified: no
+
+## heur.asleep_factor
+- Tier: heuristic
+- Claim: Before the recorded wake time the person is asleep, so capacity is much lower.
+- Sets: ASLEEP_FACTOR = 0.55
+- Source: heuristic
+- How we apply it: multiplies capacity for times before the known wake time
+- Verified: no
+
+## heur.plausibility
+- Tier: heuristic
+- Claim: Some readings are not physically believable and come from a sensor or sync error, and only physiological metrics are judged against the person's own history; a very long sleep or a very big step day is often real.
+- Sets: PLAUSIBLE ranges (spec 5.2 and 5.6), GATED_METRICS
+- Source: heuristic
+- How we apply it: a reading outside its range counts as missing; the outlier gate (stats.mad) applies only to GATED_METRICS
+- Verified: no
+
+## heur.primary_source
+- Tier: heuristic
+- Claim: Mixing two devices in one baseline compares numbers that are not comparable, so one source is used per metric.
+- Sets: PRIMARY_WINDOW_DAYS = 14
+- Source: heuristic
+- How we apply it: the source with most days in the last 14 local days, newest sample on a tie, else most days in the last 60; other sources are ignored for that metric
+- Verified: no
+
+## heur.hrv_min_sleep
+- Tier: heuristic
+- Claim: HRV measured over a very short night is not representative of a normal night.
+- Sets: HRV_MIN_ASLEEP_MIN = 180
+- Source: heuristic
+- How we apply it: HRV is rejected when that day has a night under 180 minutes; with no sleep data for the day it is not gated, so turning off sleep access does not disable HRV
+- Verified: no
+
+## heur.baseline_window
+- Tier: heuristic
+- Claim: A personal range needs enough days to be stable, and should follow slow change.
+- Sets: BASELINE_DAYS = 60, SPREAD_MIN_DAYS = 14, OUTLIER_MIN_DAYS = 14
+- Source: heuristic
+- How we apply it: the centre uses up to 60 earlier days; the spread and the outlier gate start at 14 days; each day is judged only against the days before it
+- Verified: no
+
+## heur.outlier_direction
+- Tier: heuristic
+- Claim: A reading far from the person's history is more likely a real bad day when it looks worse, and more likely a glitch when it looks better; several days in a row in one direction are a real change.
+- Sets: SHIFT_RUN_DAYS = 3
+- Source: heuristic
+- How we apply it: far from the history (stats.mad), a better-looking reading is dropped and a worse-looking one counts but stays out of the baseline; from the third day in a row in one direction the readings count, and all of them join the baseline
+- Verified: no

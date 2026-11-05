@@ -407,7 +407,7 @@ Focus opened with three animations at once (the stack's cross-fade, a spring zoo
 - **Rules:** `state/focus.ts` (face, default length, snaps, drag to minutes, the line under the dial), pure and tested, including an end time across the hour when the clocks go back.
 - Needs a physical Android check: the opening from Activity, Home's review card, the Timeline and task detail; dragging the dial doesn't fight anything; hardware back during and after the opening; the fuse with Reduce Motion on.
 
-## PAR-071: Plan from the 3-day and week views
+## PAR-085: Plan from the 3-day and week views
 The 3-day and week views are now hour grids like the Day view, laid out like Google Calendar: day columns beside one hour rail. The day names sit above, each with its load bar and its first all-day item.
 - **Any three days:** drag the 3-day view sideways and it lands on the nearest column. A slow drag moves one day and a flick up to three, so it can show yesterday, today and tomorrow, or any other three days in a row. The arrows move it a day at a time. The week still turns a week at a time and always starts on Monday, even when a swipe catches it mid-settle.
 - **Pinch:** both grids zoom the hours like the Day view, and share its zoom.
@@ -417,22 +417,22 @@ The 3-day and week views are now hour grids like the Day view, laid out like Goo
 - **Rules:** `stripSpec`, `stripTarget` and `stripStart` in `state/timeline.ts`, all tested. The column strip is `components/day/column-strip.tsx`.
 - Needs a physical Android check: a sideways drag never fights the vertical scroll or the pinch; the 3-day view lands cleanly on single days; tapping a week column (about 45 pt wide) adds a draft; the draft's corner handles can be grabbed in a week column; holding a task in a column moves it.
 
-## PAR-072: Landscape week fills the screen and can be planned in
+## PAR-086: Landscape week fills the screen and can be planned in
 Designed in Paper first: "Timeline / Week · landscape v2 · Pixel 10a" (924 × 412 dp) and "… · adding". The old landscape week was drawn for an 874 × 402 frame. On the Pixel 10a it kept the larger side margin on both sides and left the status bar showing. Each day header took three rows, and only workday hours were drawn.
 - **Full screen:** the status bar is hidden in landscape. A safe margin is kept only on the side that needs it (the camera hole, or the 3-button bar), with a 12 pt minimum. The controls sit in one 40 pt row (readiness, "20–26 Oct", view and load chips, arrows, you). Day names are one line ("Mon 20", today as a cyan pill, an over-capacity day in amber), over a load line. The 24-hour grid runs to the bottom edge under a short fade.
-- **Same grid as portrait:** landscape now uses the week `MultiDayGrid` (PAR-071). Pinch the hours, swipe a week at a time, tap to add, hold a task to move it.
+- **Same grid as portrait:** landscape now uses the week `MultiDayGrid` (PAR-085). Pinch the hours, swipe a week at a time, tap to add, hold a task to move it.
 - **Adding in landscape:** the quick-create sheet becomes one 56 pt row on the keyboard (✕, title, time, Event, Task, Save). The top bar steps aside while you type, and a newly placed draft scrolls to the top of what is left. Title fields no longer open Android's full-screen landscape keyboard (`disableFullscreenUI`).
 - The plus button sits 24 pt from the safe edge and 16 pt from the bottom in landscape.
 - Needs a physical check on the Pixel 10a in both landscape directions, and with 3-button navigation: nothing under the camera hole, no black band, the status bar returns upright, and the draft is visible above the keyboard.
 
-## PAR-073: Smooth rotation into and out of the landscape week
+## PAR-087: Smooth rotation into and out of the landscape week
 Turning the phone felt laggy and awkward. Native views resize at once, but React lays out the new orientation a few frames later. In between, Android showed the old layout stretched to the new size (a portrait-width page slid across a wide screen). Then the new layout jumped in, and our own view-switch slide played on top.
 - **Veil:** the pager covers just those frames in the background colour. It goes up on the size change (the first moment JS hears of the turn) and lifts two frames after the new layout is committed. The lift uses `spring.snappy` without overshoot, so it is instant with Reduce Motion. Under Android's own rotation animation, the turn reads as one cross-fade.
 - **Lighter first frame:** the 3-day and week strip draws only the days on screen first. The swipe buffers (two more weeks in landscape) follow 260 ms later, after the veil has lifted, and swiping waits until they are there.
 - **No double animation:** the Timeline's view-switch slide is skipped when the change comes from rotating.
 - Needs a physical check on the Pixel 10a: portrait Day → landscape → portrait, and portrait Week → landscape → portrait, both directions, with Reduce Motion on and off. Look for no stretched frame, no slide after the turn, and a swipe working right after rotating.
 
-## PAR-074: Holding co., the page left of Home
+## PAR-088: Holding co., the page left of Home
 A top view of the AI-led organisation, from the "Delegate" function. Atlas, the chief of staff, runs teams of agents; you manage outcomes, not agents. Paper: "Holding co. (Delegate) / 1 Live" (screens 2–15 on that page are follow-ups).
 - **Pager:** three pages now, Holding co. · Home · Timeline. The app still opens on Home. The Search pill widens into "Ask Atlas" on Holding co. and opens Delegate; on the Timeline it becomes three dots. Search finds "Holding co.".
 - **Board:** "2 decisions need you. 4 missions running. 1 blocked." Each number is a count of records; zero lines drop out; "Nothing needs you." when all are zero. Under it, when Atlas last reported and "Demo data".
@@ -444,7 +444,7 @@ A top view of the AI-led organisation, from the "Delegate" function. Atlas, the 
 - **Not in this change:** the decision sheet, mission detail, agent profile and renaming, org chart, shipped history, loading, offline, add agent, and permissions (Paper screens 3–15).
 - Needs a physical Android check: swiping Holding co. ↔ Home ↔ Timeline, including a flick that never skips Home; the Timeline's edge swipe still returns to Home; hardware back from Holding co.; the pill's morph both ways; TalkBack on team rows and the decision card.
 
-## PAR-075: Profile, redesigned as what the planner knows about you
+## PAR-089: Profile, redesigned as what the planner knows about you
 Profile (`/you`) and its pages now explain the person to themselves instead of listing links.
 - **Profile:** your initial in the aurora ring and an editable name, with a live privacy line ("not saved, this session only" if the database couldn't open). **Last seven days:** focused time, tasks done and capacity now, seven bars of focused time (today in cyan, a dot per task done) and one sentence ("Tuesday was your most focused day, at 2 h 10 min"). **How Parabolic plans for you:** the assumptions behind every suggestion, each in plain words: the workday on a 24-hour track with a now tick (opens Settings), your pace from the learned estimate bias ("Deep work takes you about 30% longer than you estimate", said only from a 10% difference), and your energy with where it comes from (opens Health). Then **What it plans around** (Objectives with the next task, Calendars "3 of 4 count as protected time · read only", Health "Learning your baseline · 3 of 5 days") and **Privacy and app**, each row with a coloured status dot.
 - **Objectives:** a progress ring per objective, its goal, the next task (nearest deadline, then importance; amber when due within a day; opens the task) and open/done counts.
@@ -456,7 +456,7 @@ Profile (`/you`) and its pages now explain the person to themselves instead of l
 - **Rules:** `state/profile.ts` (`weekRhythm`, `learnedEstimates`, `objectiveSummary`), pure and tested, including the end of summer time. New shared parts in `components/profile/`.
 - Needs human review: Health Connect and Your data are consent and delete screens (layout only). Needs a physical Android check: the bars growing in, the workday track following the steppers, TalkBack on every row, and long names and calendar titles.
 
-## PAR-076: Quarter view as a runway to your deadlines
+## PAR-090: Quarter view as a runway to your deadlines
 The Quarter view shaded each day by its planned load, but the planner only lays out about a week, so beyond that the shading showed fixed events only and looked emptier than it was. It now shows what is known that far out (Paper: "Timeline / Quarter v2 · Runway" and "· week opened").
 - **Runway:** free focus time left in the quarter (working hours not taken by fixed events, after now, capped by the daily budget) against the work due by its deadlines, with the days left.
 - **Strip:** the quarter as one run of Monday-to-Sunday weeks; weeks already past fold into "Earlier this quarter". Each day is shaded by how much of its working hours fixed events take, busy all-day events (offsite, holiday) are one dashed span with their name, deadlines are outlined (amber when short of time), and the longest stretch with nothing booked (three days or more) is a green span. Each week shows its free hours on the right, amber when a deadline in it is short.
@@ -466,7 +466,7 @@ The Quarter view shaded each day by its planned load, but the planner only lays 
 - **Rules:** `state/quarter.ts` (`buildQuarter`, `focusSlices`, `explainRunway`), pure and tested, including the end of summer time on 25 Oct. The view is `components/day/quarter-view.tsx`. The old QuarterView is removed.
 - Differs from Paper: the planner has no weekends, so free time counts every day the same (the design dimmed Saturday and Sunday). Needs a physical Android check: the strip at Pixel 10a width, the week opening and closing, TalkBack on rows and day bars, and a quarter with no deadlines.
 
-## PAR-075: Holding co. detail screens
+## PAR-091: Holding co. detail screens
 Paper: "Holding co. (Delegate)" 3, 4, 5, 6, 10b, 11 and 15. All demo data, nothing sent anywhere.
 - **Decision** (`holding/decision/[id]`, a sheet): who asked and when, then Why, Touches, Cost, Undo (green) and If not, and the evidence it points to. Approve, Ask why (opens Delegate) and Decline. "Look closer" on Holding co. opens it. Approving queues the mission; declining cancels it and files it in history with your verdict. Both undo.
 - **Mission** (`holding/mission/[id]`): its state as one of the eight, what done means, and the plan's steps (done, running, queued) with when and who, never a percentage. Spend is shown as the tool reported it. Cancel mission (undo) and Decide when a decision is waiting, otherwise Ask Atlas.
@@ -478,7 +478,7 @@ Paper: "Holding co. (Delegate)" 3, 4, 5, 6, 10b, 11 and 15. All demo data, nothi
 - **Not yet:** loading and offline (they need a real source), add an agent or team, and Change it on the decision (needs Atlas to reply).
 - Needs a physical Android check: the decision sheet's detents and pinned actions; renaming with the keyboard open; the permission segments at narrow widths; the org chart spine lining up with the cards; TalkBack on each screen.
 
-## PAR-077: Quarter weeks show the focus time left, worked out in the open
+## PAR-092: Quarter weeks show the focus time left, worked out in the open
 Every week in the Quarter view said about 30 h free. Two reasons: each day's focus time is capped by one daily budget (from today's readiness), so any ordinary week came to 7 × that cap; and the calendar was read only six weeks ahead, so later weeks looked empty.
 - The calendar is now read to the end of next quarter. Days past the read are marked "?" ("Calendar not read this far ahead"), never shown as empty.
 - Deadline work is placed in the earliest focus time before each deadline. Each week shows what is **left** after it, so a week with deadline work drops while a week without keeps its full time. The header chip and the summary say "left" too.
@@ -526,3 +526,48 @@ Approved skies, as `home.aurora` stops `[bright, mid, deep, low]`, drawn by the 
 **PAR-083 · A sky that follows the day (6h).** Blend the skies above by sun position, mixing in OKLab so transitions stay vivid. With no saved city, or with polar day or night, or when a short day puts the positions out of order, use the example schedule on the clock. Every `GlowBackground` follows the current sky: today `home-page.tsx` pins the Today page to `morning` and the Due page to `evening`, and other screens default to `morning`. The sky updates on foreground and on the existing refresh, with no animation of its own. Low capacity stops changing the hue and dims the current sky instead: mix bright 62%, mid 55% and deep 40% toward low, and remove the `dusk` tone. Use `LOW_CAPACITY_THRESHOLD`, where Home has a separate literal 40 (the constant is 45), and do not dim when capacity confidence is low, as the engine already does (hard rule 6). Acceptance: tests for the blend, each fallback, and no dimming at low confidence; on the Pixel, check amber at golden hour and sunset, where it stands out least.
 
 **PAR-084 · Bring Paper in line (2h).** Update the "Parabolic App" Paper tokens and Home frames to the new colours, tiles and skies. Paper draws one diagonal aura and the app draws two radial glows: use the app's. Acceptance: regenerate `paper-tokens.ts` from the new hash with no value changes.
+
+## PAR-073: Research register
+Every number in the capacity model now points to a written source. `docs/research/` holds 29 entries in 8 files (HRV, sleep, circadian, illness, light, calibration, heuristics, Ray Peat hypotheses). Each says what it claims, which constants it sets, where it comes from and how Parabolic uses it. Each has a tier: **research** (published findings), **heuristic** (a product choice, labelled as such) or **hypothesis** (untested; may only define a feature that starts at weight 0, and names the mainstream view beside it).
+- The 7 exported constants in `capacity.ts` carry `// research: <id>` tags (comments only; no behaviour change). A test fails when a constant in `capacity.ts`, `src/signals/` or `src/readiness/` has no tag, a tag names a missing entry, or an entry is malformed.
+- **Needs human review:** all 29 entries are `Verified: no`. Their citations were drafted from memory; a person reads each source, corrects it, adds the DOI and sets `Verified: yes` (process in `docs/research/README.md`). The Peat entries still need the specific newsletter or book. Readiness components (spec work item 6) should not merge before their entries are verified.
+- No UI change, so the physical Android check does not apply.
+
+## PAR-074: Scenario suite
+A labelled suite of what "right" means, for readiness and ranking: `npm run scenarios` prints it as a table. Scenarios are small deterministic worlds (nights with HRV and resting HR, a check-in, tasks, events) built by `buildWorld` in `packages/fixtures/src/scenarios/`, with partial expectations (directions, orders, confidence, reasons), never exact numbers.
+- **Readiness, 16 scenarios:** 8 pass on today's model (short night, missing HRV is neutral and less confident, no wearable reads 65, large HRV drop, night-owl peak, day grouping on the 25 Oct clock change, check-in). 8 are todos naming the work item that will meet them: sleep debt and sleep need (item 6), the HRV noise band (item 6), the strain flag (item 8), device change and outlier rejection (item 4).
+- **Ranking, 15 scenarios:** all pass (deadline today, light work at low capacity, blocked, unblocking, snoozed, done, short opening, deep work on a strong morning, the clock change day, no wearable, approved time kept at 15:00, long deep task left out of a low day). Scenarios that name a condition have a contrast scenario where only that condition differs and the result flips (capacity, the clock-change meeting), so they cannot pass by accident. Every ranked task in every scenario must have a reason (rule 5).
+- No triaged scenarios: everything expected to pass today does. One plan scenario was corrected before it ran: "missing HRV is neutral" now compares against HRV exactly at baseline, since against an above-baseline night it tested the wrong thing.
+- No behaviour or UI change, so the physical Android check does not apply.
+
+## PAR-075: Signals module
+The per-day health code moves out of `capacity.ts` into `packages/scheduler/src/signals/`, with no behaviour change (spec work item 3). A boundary test keeps the module free of I/O. Agents cannot do the Pixel check.
+
+## PAR-076: Which readings count
+Each metric now has one primary source: the one with most days in the last 14, with a device still writing ahead of one that has been quiet for 2 days. A reading outside its plausible range, HRV from a night under 3 hours, or a reading that looks far better than the person's own history (modified z above 3.5, once 14 days exist) counts as missing and never lowers capacity. A reading far on the worse side counts but stays out of the baseline, and three days in a row in one direction are accepted as a real shift. Baselines look back up to 60 days. `signalState` reports each metric against the person's own range (log scale for HRV, smallest worthwhile change of 0.5 spread), and `sleepNights` and `regularity` add sleep timing.
+- Scoring formulas do not change; readiness components (spec work item 6) will read `signalState`. Scores can still move, because the gates change which readings reach the formula and the baseline window grows from 28 to 60 days.
+- Two device-change and outlier scenarios moved from todo to passing. 5 new heuristic entries in the register, all `Verified: no`.
+- After a device switch the baseline starts fresh. The "New device, learning your range" reason and a confidence cap until 14 days belong to spec work item 6.
+- **Spec change for review:** spec 5.1 and 5.2 were changed after final review. Rejecting both directions made the worst mornings read as missing and score above milder ones.
+- Agents cannot do the Pixel check.
+
+## PAR-077: More from Health Connect
+Parabolic now reads 60 days and three new record types: breathing rate, skin temperature (the mean overnight change at the wrist, in °C from the device's own baseline) and heart rate during sleep. Heart rate is read one night at a time and reduced on the phone to two numbers, the lowest 5-minute mean and when it came as a fraction of the night; the series is dropped. Sleep stage minutes stay on the night's sample. None of this is scored yet, and it goes through the same primary source and quality gates as everything else. Nothing is saved: readings stay in memory, and Health Connect stays where they live. A cold start reads each night's heart rate again, after the other readings have already been published, and one refresh runs at a time.
+- **Needs human review:** three Android permissions (`READ_RESPIRATORY_RATE`, `READ_SKIN_TEMPERATURE`, `READ_HEART_RATE`), and the consent record now names the new readings (version 2). A consent from before this reads only the four original readings until the person taps "Allow new readings".
+- **Needs a physical Android check, which agents cannot do:** rebuild the app, since permissions changed. If already connected, tap "Allow new readings"; the new readings are not read until then, and that records the new consent. Check that Fitbit writes these types to Health Connect. A type Fitbit does not write simply stays missing.
+
+## Issue numbers changed on 2026-11-05
+The screens and the Fitbit signal layer were numbered separately, so some numbers were used twice. Backlog entries and code comments now use the new numbers. Commit messages can't change, so they still say the old ones:
+
+| New number | Issue | Commit messages say |
+| --- | --- | --- |
+| PAR-085 | Plan from the 3-day and week views | PAR-071 |
+| PAR-086 | Landscape week | PAR-072 |
+| PAR-087 | Smooth rotation | PAR-073 |
+| PAR-088 | Holding co. page | PAR-074 |
+| PAR-089 | Profile | PAR-075 |
+| PAR-090 | Quarter runway | PAR-076 |
+| PAR-091 | Holding co. detail screens | PAR-074, PAR-075 |
+| PAR-092 | Quarter weeks | PAR-077 |
+
+In commit messages, PAR-075 to PAR-077 can mean either side. The Fitbit commits are the ones on `docs/readiness-research-spec`.

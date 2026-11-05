@@ -6,7 +6,7 @@ import { Screen } from '@/components/screen';
 import { Group, IconMark, InfoRow, Pill, Pledge, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { health, refreshHealth } from '@/health/use-health-sync';
-import { READ_METRICS, type ReadMetric } from '@/health/health-connect-map';
+import { READ_METRICS, consentOutdated, type ReadMetric } from '@/health/health-connect-map';
 import { paper } from '@/design/paper-tokens';
 import { useStore } from '@/state/store';
 
@@ -16,6 +16,9 @@ const WHY: Record<ReadMetric, { title: string; why: string; icon: string }> = {
   hrv_rmssd: { title: 'Heart-rate variability', why: 'A recovery signal, compared only with your own baseline.', icon: 'pulse' },
   resting_hr: { title: 'Resting heart rate', why: 'A strain signal, compared only with your own baseline.', icon: 'heart' },
   steps: { title: 'Steps', why: 'Movement so far today; a small nudge either way.', icon: 'steps' },
+  respiratory_rate: { title: 'Breathing rate', why: 'Breaths per minute while you sleep, compared only with your own range.', icon: 'waves' },
+  skin_temp_delta: { title: 'Skin temperature', why: 'How warm your wrist was overnight against your own baseline. It is not a fever reading.', icon: 'target' },
+  sleep_hr_min: { title: 'Heart rate during sleep', why: 'Only the lowest point of each night and when it came are kept. The rest is not saved.', icon: 'heart' },
 };
 const PLAY_STORE = 'market://details?id=com.google.android.apps.healthdata';
 
@@ -107,6 +110,7 @@ export default function HealthConnectScreen() {
           <Text style={profileText.lede}>Health Connect isn’t available on this device.</Text>
         ) : connected ? (
           <>
+            {consentOutdated(consent) && <Button label="Allow new readings" onPress={ask} disabled={busy || demo} />}
             <Button kind="secondary" label="Choose what to share" onPress={() => health.openSettings()} />
             <Button kind="danger" label="Disconnect" onPress={drop} disabled={busy} />
           </>

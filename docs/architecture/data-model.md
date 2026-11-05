@@ -9,7 +9,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 | `Project` | name, goal | SQLCipher | yes (ADR 0002) |
 | `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart, plannedStart | SQLCipher | yes |
 | `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
-| `HealthSample` | metric, value, unit, source, start, end, quality | SQLCipher; idempotent on (source, metric, start, end) | **never** |
+| `HealthSample` | metric, value, unit, source, start, end, quality, stages (sleep only). Metrics: sleep_duration, sleep_consistency, hrv_rmssd, resting_hr, steps, respiratory_rate, skin_temp_delta, sleep_hr_min, sleep_hr_nadir_at | SQLCipher; idempotent on (source, metric, start, end) | **never** |
 | `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |
 | Settings | `EngineSettings`, estimate bias, onboarding done, view choices; key-value `meta` table | SQLCipher | no |
 | `Consent` | permission, purpose, version, grantedAt, revokedAt | SQLCipher | no |
