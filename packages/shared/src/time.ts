@@ -147,6 +147,12 @@ export function dayDiff(a: Instant, b: Instant, timeZone: string): number {
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** The local calendar date as 'YYYY-MM-DD'. Stays the same name for that date whatever zone the phone is in later. */
+export function dateKey(t: Instant, timeZone: string): string {
+  const w = toWall(t, timeZone);
+  return `${String(w.year).padStart(4, '0')}-${pad2(w.month)}-${pad2(w.day)}`;
+}
+
 export function formatHM(t: Instant, timeZone: string): string {
   const w = toWall(t, timeZone);
   return `${pad2(w.hour)}:${pad2(w.minute)}`;

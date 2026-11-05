@@ -582,9 +582,11 @@ The merge commit `4268543` calls these PAR-085 to PAR-092; they became PAR-101 t
 - Agents cannot do the Pixel check. Not yet checked on the physical Android device.
 
 ## PAR-120: Daily estimate record
-Starts keeping one `EstimateDay` per day (`id` is the day's start, plus `day`, `readiness`, `estimateAt10`, `plannedCount`) so the Insights estimate check can later compare each morning's estimate with how the day went. It ships early because the record can only collect from the day it exists. `estimateAt10` is the capacity model's value at 10:00 local, so a first open at 21:00 still records the 10:00 number.
+Starts keeping one `EstimateDay` per day (`id` and `date` are the local date as `YYYY-MM-DD`, plus `day`, `readiness`, `estimateAt10`, `plannedCount`) so the Insights estimate check can later compare each morning's estimate with how the day went. It ships early because the record can only collect from the day it exists. `estimateAt10` is the capacity model's value at 10:00 local, so a first open at 21:00 still records the 10:00 number.
 - Stored in a new `estimate_days` table (migration 2; the first migration is untouched), kept by the store, exported (`EXPORT_VERSION` is now 2, new `estimateDays` field), deleted by "Delete everything" and counted on the Your data screen.
-- Written once per day by `useRecordEstimateDay`, never in demo mode and not before saved data has loaded. Derived numbers only; no health reading is stored.
+- Written once per date by `useRecordEstimateDay`, never in demo mode and not before saved data has loaded. Derived numbers only; no health reading is stored.
+- It waits for fresh reads (`healthReadAt`, `calendarReadAt`): a read counts only when it started on the current local day and after the app last returned to the foreground, so an app left open overnight cannot freeze yesterday's samples into today's record. With health connected it also waits for last night's sleep until 10:00 (`ESTIMATE_RECORD_CUTOFF_MIN`), then records with whatever exists; missing data stays neutral. A failed read still counts as finished. `wipe()` forgets both reads.
+- Days are compared by date, so a time zone change cannot zero earlier days: a completed task's date uses the zone the phone is in now.
 - `plannedCount` is the tasks left in today's plan plus those already done today, so a late first open does not record a tiny plan.
 - Needs human review: it touches the export and delete flows.
 - Not yet checked on the physical Android device.

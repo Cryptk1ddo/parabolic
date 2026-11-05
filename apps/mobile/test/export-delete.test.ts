@@ -25,7 +25,7 @@ describe('export', () => {
 
   it('includes estimate days in the export', () => {
     useStore.getState().reset();
-    useStore.setState({ estimateDays: [{ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
+    useStore.setState({ estimateDays: [{ id: '1970-01-01', date: '1970-01-01', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
     const s = useStore.getState();
     expect(buildExport(s, s.now, TZ).estimateDays).toEqual(s.estimateDays);
   });
@@ -48,7 +48,7 @@ describe('delete everything', () => {
     const db = nodeDriver();
     const p = await attachPersistence(useStore, db);
     useStore.getState().saveCheckIn({ energy: 50 });
-    useStore.setState({ estimateDays: [{ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
+    useStore.setState({ estimateDays: [{ id: '1970-01-01', date: '1970-01-01', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
     await p.flush();
     expect((await load(db))?.estimateDays).toHaveLength(1);
     await p.wipe();

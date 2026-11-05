@@ -121,8 +121,8 @@ describe('the daily estimate record', () => {
     const { createCapacityModel } = await import('@parabolic/scheduler');
     const file = tempFile();
     const p = await attach(nodeDriver(file));
-    const saved = { id: '1', day: 1, readiness: 61, estimateAt10: 63, plannedCount: 5 };
-    useStore.setState({ onboarded: true, storage: 'encrypted', healthRead: true, calendarRead: true, estimateDays: [saved] });
+    const saved = { id: '1970-01-01', date: '1970-01-01', day: 1, readiness: 61, estimateAt10: 63, plannedCount: 5 };
+    useStore.setState({ onboarded: true, storage: 'encrypted', healthReadAt: Date.now(), calendarReadAt: Date.now(), estimateDays: [saved] });
     await p.flush();
 
     useStore.getState().setDemo(true);
@@ -134,14 +134,14 @@ describe('the daily estimate record', () => {
       now: s.now, settings: s.settings, tasks: [], events: [],
       capacity: createCapacityModel({ samples: [], reports: [], events: [], settings: s.settings, asOf: s.now }),
     };
-    useStore.setState({ onboarded: true, healthRead: true, calendarRead: true });
+    useStore.setState({ onboarded: true, healthReadAt: Date.now(), calendarReadAt: Date.now() });
     recordTodaysEstimate(input, 0);
     expect(useStore.getState().estimateDays).toEqual([]);
 
     await p.flush();
     expect(useStore.getState().estimateDays).toEqual([saved]);
     recordTodaysEstimate(input, 0);
-    expect(useStore.getState().estimateDays.find(e => e.id === '1')).toEqual(saved);
+    expect(useStore.getState().estimateDays.find(e => e.id === '1970-01-01')).toEqual(saved);
   });
 });
 

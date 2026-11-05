@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HOUR, MINUTE, addDays, atMinuteOfDay, dayDiff, formatDeadline, fromWall, minuteOfDay, offsetMinutes, startOfDay, toWall,
+  HOUR, MINUTE, addDays, atMinuteOfDay, dateKey, dayDiff, formatDeadline, fromWall, minuteOfDay, offsetMinutes, startOfDay, toWall,
 } from '../src';
 
 const ROME = 'Europe/Rome';
@@ -79,5 +79,14 @@ describe('time zones', () => {
     expect(formatDeadline(fromWall(2026, 10, 21, 9, 0, ROME), now, ROME)).toBe('Tomorrow');
     expect(formatDeadline(fromWall(2026, 10, 23, 18, 0, ROME), now, ROME)).toBe('Fri');
     expect(formatDeadline(now - MINUTE, now, ROME)).toBe('Overdue');
+  });
+
+  it('names the local date, including on the days the clocks change', () => {
+    expect(dateKey(fromWall(2026, 10, 25, 0, 30, ROME), ROME)).toBe('2026-10-25');
+    expect(dateKey(fromWall(2026, 10, 25, 23, 30, ROME), ROME)).toBe('2026-10-25');
+    expect(dateKey(fromWall(2026, 3, 29, 1, 30, ROME), ROME)).toBe('2026-03-29');
+    expect(dateKey(fromWall(2026, 3, 29, 23, 59, ROME), ROME)).toBe('2026-03-29');
+    expect(dateKey(Date.UTC(2026, 9, 20, 23, 30), 'Asia/Tokyo')).toBe('2026-10-21');
+    expect(dateKey(Date.UTC(2026, 9, 20, 23, 30), 'America/Los_Angeles')).toBe('2026-10-20');
   });
 });

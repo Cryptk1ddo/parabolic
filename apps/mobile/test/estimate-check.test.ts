@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fromWall, type EstimateDay, type HealthSample, type Task } from '@parabolic/shared';
+import { dateKey, fromWall, type EstimateDay, type HealthSample, type Task } from '@parabolic/shared';
 import {
   ESTIMATE_MIN_DAYS, PATTERN, PATTERN_MIN_DAYS, collectingFoot, estimateCheck, estimateReason, estimateRowValue, estimateStatement,
   fitLine, leaveOneOut, missRow, READY_FOOT, type CheckedDay,
@@ -15,7 +15,8 @@ const text = (r: { text: string }[]) => r.map(p => p.text).join('');
 const dayAt = (y: number, m: number, d: number) => fromWall(y, m, d, 0, 0, TZ);
 const record = (y: number, m: number, d: number, estimateAt10: number, plannedCount: number): EstimateDay => {
   const day = dayAt(y, m, d);
-  return { id: String(day), day, readiness: 60, estimateAt10, plannedCount };
+  const date = dateKey(day, TZ);
+  return { id: date, date, day, readiness: 60, estimateAt10, plannedCount };
 };
 const doneTask = (i: number, completedAt: number): Task => ({
   id: `t${i}`, title: 't', projectId: 'p', importance: 50, urgency: 50, estimateMin: 30, baseEstimateMin: 30, demand: 'medium', kind: 'deep',
@@ -56,6 +57,32 @@ describe('the least squares fit', () => {
     // Leaving out (0,1) leaves (1,3) and (2,2): b = -1, a = 4, so x = 0 predicts 4 and the residual is 1 - 4 = -3.
     // Leaving out (1,3) leaves (0,1) and (2,2): b = 0.5, a = 1, so x = 1 predicts 1.5 and the residual is 3 - 1.5 = 1.5.
     expect(leaveOneOut([[0, 1], [1, 3], [2, 2]])).toEqual([-3, 1.5, -3]);
+  });
+});
+
+describe('estimateCheck across a time zone change', () => {
+  it('keeps earlier days counts when the phone has moved to another zone', () => {
+    const NY = 'America/New_York';
+    const days: EstimateDay[] = [];
+    const tasks: Task[] = [];
+    for (let k = 1; k <= 20; k++) {
+      const day = fromWall(2026, 10, 9 + k, 0, 0, NY);
+      const date = dateKey(day, NY);
+      days.push({ id: date, date, day, readiness: 60, estimateAt10: 5 * k, plannedCount: 20 });
+      // Done at 14:00 in New York, which is 20:00 the same date in Rome.
+      for (let i = 0; i < k; i++) tasks.push(doneTask(n++, fromWall(2026, 10, 9 + k, 14, 0, NY)));
+    }
+    const r = estimateCheck({ days, tasks, samples: [], now: NOW, tz: TZ });
+    expect(r.state).toBe('ready');
+    expect(r.days.map(d => d.done)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(r.days.map(d => d.share)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) / 20));
+  });
+
+  it('counts a date once even if two records share it', () => {
+    const a = record(2026, 10, 12, 40, 10);
+    const dup = { ...a, estimateAt10: 99 };
+    const r = estimateCheck({ days: [a, dup], tasks: [], samples: [], now: NOW, tz: TZ });
+    expect(r.daysSoFar).toBe(1);
   });
 });
 

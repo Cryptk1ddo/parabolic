@@ -57,7 +57,7 @@ describe('estimate days', () => {
     await migrate(db);
     const repos = createRepositories(db);
     expect(await repos.tasks.list()).toEqual([t]);
-    await repos.estimateDays.upsert({ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 });
+    await repos.estimateDays.upsert({ id: '1970-01-01', date: '1970-01-01', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 });
     expect(await repos.estimateDays.list()).toHaveLength(1);
     await clearAll(db);
     expect(await repos.estimateDays.list()).toEqual([]);

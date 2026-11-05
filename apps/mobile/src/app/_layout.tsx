@@ -9,7 +9,7 @@ import { paper } from '@/design/paper-tokens';
 
 import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
-import { useDeviceClock } from '@/state/clock';
+import { useDeviceClock, useForegroundMark } from '@/state/clock';
 import { useStore } from '@/state/store';
 import { useRecordEstimateDay } from '@/state/estimate-days';
 import { useStorage } from '@/storage/use-storage';
@@ -25,6 +25,7 @@ const theme = {
 };
 
 export default function RootLayout() {
+  useForegroundMark();
   useStorage();
   useRecordEstimateDay();
   useCalendarSync();

@@ -119,8 +119,10 @@ interface Actions {
   setStorage(storage: Storage): void;
   /** The person's saved data is in the store (persistence calls this after each load, including a first launch with nothing saved). */
   setDataLoaded(loaded: boolean): void;
-  /** This launch's first read of a source has finished, whether it worked, failed or was not needed. */
-  markRead(source: 'health' | 'calendar'): void;
+  /** A read of a source that began at `startedAt` has finished, whether it worked, failed or was not needed. */
+  markRead(source: 'health' | 'calendar', startedAt: Instant, finishedAt: Instant): void;
+  /** The app came back to the foreground; reads that began earlier no longer count toward the daily record. */
+  markForeground(at: Instant): void;
   setName(name: string): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
   wipe(): void;
@@ -149,9 +151,11 @@ export type AppStore = Data & Actions & {
   storage: Storage;
   /** False from the moment demo mode is turned off until the person's own data has been reloaded. Not saved. */
   dataLoaded: boolean;
-  /** Per launch: the first health read and the first calendar read have finished. Not saved. */
-  healthRead: boolean;
-  calendarRead: boolean;
+  /** When the latest read of each source finished, counting only reads that started today and after the app last came to the foreground. Not saved. */
+  healthReadAt: Instant | null;
+  calendarReadAt: Instant | null;
+  /** When the app last came back to the foreground (0 until it has). Not saved. */
+  foregroundAt: Instant;
   /** null until the person has chosen; then every calendar starts on. */
   calendarIds: Id[] | null;
   /** What the person wants to be called; empty until they say. */
@@ -216,8 +220,9 @@ export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
   storage: 'loading',
   dataLoaded: false,
-  healthRead: false,
-  calendarRead: false,
+  healthReadAt: null,
+  calendarReadAt: null,
+  foregroundAt: 0,
   calendarIds: null,
   healthConsent: null,
   name: '',
@@ -438,7 +443,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   setDemo(on) {
     if (on === get().demo) return;
     // Off: the person's data is not back yet, and the sources are read again.
-    set(on ? initial() : { ...empty(), dataLoaded: false, healthRead: false, calendarRead: false });
+    set(on ? initial() : { ...empty(), dataLoaded: false, healthReadAt: null, calendarReadAt: null });
   },
 
   hydrate(saved) {
@@ -458,8 +463,16 @@ export const useStore = create<AppStore>()((set, get) => ({
   setDataLoaded(dataLoaded) {
     set({ dataLoaded });
   },
-  markRead(source) {
-    set(source === 'health' ? { healthRead: true } : { calendarRead: true });
+  markRead(source, startedAt, finishedAt) {
+    set(s => {
+      // Stale reads do not count: one that began before midnight or before the app last came back to the foreground
+      // (its samples may be old), or one that finished before onboarding was complete.
+      if (!s.onboarded || startedAt < startOfDay(finishedAt, s.settings.timeZone) || startedAt < s.foregroundAt) return {};
+      return source === 'health' ? { healthReadAt: finishedAt } : { calendarReadAt: finishedAt };
+    });
+  },
+  markForeground(at) {
+    set({ foregroundAt: at });
   },
   setStorage(storage) {
     set({ storage });
@@ -468,7 +481,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

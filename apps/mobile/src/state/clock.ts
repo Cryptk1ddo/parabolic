@@ -24,3 +24,17 @@ export function useDeviceClock(): void {
     };
   }, []);
 }
+
+/**
+ * Notes each return to the foreground in the store, so reads that began earlier stop counting toward the daily record.
+ * Call it before the sync hooks: listeners run in the order they were added, and a read that starts on the same
+ * event must begin after the mark.
+ */
+export function useForegroundMark(): void {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') useStore.getState().markForeground(Date.now());
+    });
+    return () => sub.remove();
+  }, []);
+}

@@ -4,23 +4,26 @@
  * screen compares these with how the day went. Derived numbers only; no health reading is stored here.
  */
 import { useEffect } from 'react';
-import { atMinuteOfDay, startOfDay, type EstimateDay } from '@parabolic/shared';
-import type { EngineInput, PlanBlock } from '@parabolic/scheduler';
+import { atMinuteOfDay, dateKey, minuteOfDay, startOfDay, type EstimateDay, type HealthSample, type Instant } from '@parabolic/shared';
+import { dailyValues, type EngineInput, type PlanBlock } from '@parabolic/scheduler';
 import { usePlans, useEngineInput } from './engine';
 import { useStore } from './store';
 
 /** 10:00 local, so every day is compared at the same hour. */
 const COMPARE_AT_MIN = 10 * 60;
+/** With health connected, today's record waits for last night's sleep until this local time, then goes ahead without it. */
+export const ESTIMATE_RECORD_CUTOFF_MIN = 10 * 60;
 
 /** Today's record, or null when today already has one. Pure. */
 export function estimateDayFor(a: { input: EngineInput; plannedCount: number; existing: EstimateDay[] }): EstimateDay | null {
   const { input, plannedCount, existing } = a;
   const tz = input.settings.timeZone;
   const day = startOfDay(input.now, tz);
-  const id = String(day);
-  if (existing.some(e => e.id === id)) return null;
+  const date = dateKey(input.now, tz);
+  if (existing.some(e => e.date === date)) return null;
   return {
-    id,
+    id: date,
+    date,
     day,
     readiness: input.capacity.at(input.now).readiness,
     estimateAt10: input.capacity.at(atMinuteOfDay(day, COMPARE_AT_MIN, tz)).value,
@@ -34,9 +37,9 @@ export function estimateDayFor(a: { input: EngineInput; plannedCount: number; ex
  */
 export function plannedCountFor(input: EngineInput, todaysPlan: readonly PlanBlock[]): number {
   const tz = input.settings.timeZone;
-  const day = startOfDay(input.now, tz);
+  const date = dateKey(input.now, tz);
   const left = todaysPlan.filter(b => b.type === 'task').length;
-  const done = input.tasks.filter(t => t.status === 'done' && t.completedAt != null && startOfDay(t.completedAt, tz) === day).length;
+  const done = input.tasks.filter(t => t.status === 'done' && t.completedAt != null && dateKey(t.completedAt, tz) === date).length;
   return left + done;
 }
 
@@ -47,24 +50,44 @@ export interface RecordReadiness {
   /** The person's saved data is in the store (false while demo mode is being turned off). */
   dataLoaded: boolean;
   healthConnected: boolean;
-  healthRead: boolean;
-  calendarRead: boolean;
+  /** When the latest health read that started today (and after the app last came to the foreground) finished; null if none. */
+  healthReadAt: Instant | null;
+  calendarReadAt: Instant | null;
+  /** When the app last came back to the foreground. */
+  foregroundAt: Instant;
+  now: Instant;
+  tz: string;
+  /** Last night's sleep (the one that ended this morning) is in the readings. */
+  sleepToday: boolean;
 }
 
 /**
- * Whether today's record may be written now. It waits for the person's own data and for this launch's first health
- * and calendar reads, so the 10:00 estimate is not frozen from missing inputs. A read that failed counts as finished,
- * and health that is not connected is not waited for: missing data stays neutral and never blocks the record.
+ * Whether today's record may be written now. It waits for the person's own data and for reads made today, after the
+ * app last came back to the foreground, so the 10:00 estimate is never frozen from yesterday's samples or from inputs
+ * that were not read yet. With health connected it also waits for last night's sleep until `ESTIMATE_RECORD_CUTOFF_MIN`;
+ * after that it goes ahead with whatever exists, and missing data stays neutral. A read that failed counts as finished.
  */
 export function readyToRecord(a: RecordReadiness): boolean {
   if (a.demo || !a.onboarded || a.storage === 'loading') return false;
   if (a.storage === 'encrypted' && !a.dataLoaded) return false;
-  return (!a.healthConnected || a.healthRead) && a.calendarRead;
+  const since = Math.max(startOfDay(a.now, a.tz), a.foregroundAt);
+  const fresh = (at: Instant | null) => at != null && at >= since;
+  if (!fresh(a.calendarReadAt)) return false;
+  if (!a.healthConnected) return true;
+  if (!fresh(a.healthReadAt)) return false;
+  return a.sleepToday || minuteOfDay(a.now, a.tz) >= ESTIMATE_RECORD_CUTOFF_MIN;
+}
+
+/** Whether a night that ended today is among the readings. */
+export function hasSleepToday(samples: HealthSample[], now: Instant, tz: string): boolean {
+  return dailyValues(samples.filter(x => x.end <= now), 'sleep_duration', tz, now).has(0);
 }
 
 const readinessOf = (s: ReturnType<typeof useStore.getState>): RecordReadiness => ({
   demo: s.demo, onboarded: s.onboarded, storage: s.storage, dataLoaded: s.dataLoaded,
-  healthConnected: s.healthConsent != null && s.healthConsent.revokedAt == null, healthRead: s.healthRead, calendarRead: s.calendarRead,
+  healthConnected: s.healthConsent != null && s.healthConsent.revokedAt == null,
+  healthReadAt: s.healthReadAt, calendarReadAt: s.calendarReadAt, foregroundAt: s.foregroundAt,
+  now: s.now, tz: s.settings.timeZone, sleepToday: hasSleepToday(s.samples, s.now, s.settings.timeZone),
 });
 
 /** Saves today's record unless there is one already, once `readyToRecord` allows it. */

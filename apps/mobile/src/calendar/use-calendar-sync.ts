@@ -15,6 +15,7 @@ const REFRESH_MS = 5 * MINUTE;
 export async function refreshCalendar(): Promise<void> {
   const s = useStore.getState();
   if (s.demo || s.storage === 'loading') return;
+  const startedAt = Date.now();
   try {
     if ((await deviceCalendar.permission()) !== 'granted') return;
     let ids = s.calendarIds;
@@ -26,14 +27,15 @@ export async function refreshCalendar(): Promise<void> {
     const { events, labels } = await deviceCalendar.read(readWindow(Date.now(), s.settings.timeZone), ids);
     useStore.getState().setCalendarEvents(events, labels);
   } finally {
-    // Done for this launch whether it worked, failed or there is no permission.
-    useStore.getState().markRead('calendar');
+    // Done whether it worked, failed or there is no permission.
+    useStore.getState().markRead('calendar', startedAt, Date.now());
   }
 }
 
 export function useCalendarSync(): void {
   const ready = useStore(s => s.storage !== 'loading' && !s.demo);
   const ids = useStore(s => s.calendarIds);
+  const onboarded = useStore(s => s.onboarded);
   useEffect(() => {
     if (!ready) return;
     const sync = () => { refreshCalendar().catch(() => undefined); };
@@ -41,5 +43,5 @@ export function useCalendarSync(): void {
     const iv = setInterval(sync, REFRESH_MS);
     const sub = AppState.addEventListener('change', st => { if (st === 'active') sync(); });
     return () => { clearInterval(iv); sub.remove(); };
-  }, [ready, ids]);
+  }, [ready, ids, onboarded]);
 }

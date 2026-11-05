@@ -4,7 +4,7 @@
  * day "matched" when it falls inside the band around that line. This grades the estimate, never the person. Pure: the
  * time and the zone come in as arguments, and nothing here changes a weight or a plan.
  */
-import { MONTH_NAMES, WEEKDAY_SHORT, dayDiff, pad2, startOfDay, toWall, type EstimateDay, type HealthSample, type Instant, type Task } from '@parabolic/shared';
+import { MONTH_NAMES, WEEKDAY_SHORT, dateKey, dayDiff, fromWall, pad2, startOfDay, toWall, type EstimateDay, type HealthSample, type Instant, type Task } from '@parabolic/shared';
 import { computeBaseline, dailyValues } from '@parabolic/scheduler';
 import type { ReasonPart } from './insights';
 
@@ -81,24 +81,35 @@ function sampleSd(xs: number[]): number {
   return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1));
 }
 
+/** Noon on a 'YYYY-MM-DD' date in the zone: far from any midnight, so it names that date in the zone. */
+function noonOf(date: string, tz: string): Instant {
+  const [y, m, d] = date.split('-').map(Number);
+  return fromWall(y ?? 1970, m ?? 1, d ?? 1, 12, 0, tz);
+}
+
 export function estimateCheck(a: { days: EstimateDay[]; tasks: Task[]; samples: HealthSample[]; now: Instant; tz: string }): EstimateCheck {
   const { tasks, samples, now, tz } = a;
-  const today = startOfDay(now, tz);
-  const doneByDay = new Map<Instant, number>();
+  const today = dateKey(now, tz);
+  // Days are compared by local date. A completed task's date uses the zone the phone is in now, so a move to another
+  // zone cannot make earlier days look like they had nothing done.
+  const doneByDate = new Map<string, number>();
   for (const t of tasks) {
     if (t.status !== 'done' || t.completedAt == null) continue;
-    const d = startOfDay(t.completedAt, tz);
-    doneByDay.set(d, (doneByDay.get(d) ?? 0) + 1);
+    const d = dateKey(t.completedAt, tz);
+    doneByDate.set(d, (doneByDate.get(d) ?? 0) + 1);
   }
   const sleepByOffset = dailyValues(samples, 'sleep_duration', tz, now);
+  const seen = new Set<string>();
   const usable = a.days
-    .filter(e => e.plannedCount > 0 && e.day < today)
-    .sort((x, y) => x.day - y.day);
+    .filter(e => e.plannedCount > 0 && e.date < today)
+    .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0))
+    .filter(e => (seen.has(e.date) ? false : (seen.add(e.date), true)));
   const counted = usable.map((e): CheckedDay => {
-    const done = doneByDay.get(e.day) ?? 0;
+    const done = doneByDate.get(e.date) ?? 0;
+    const day = startOfDay(noonOf(e.date, tz), tz);
     return {
-      day: e.day, estimate: e.estimateAt10, share: Math.min(1, done / e.plannedCount), matched: null, residual: null,
-      done, planned: e.plannedCount, sleepMin: sleepByOffset.get(dayDiff(now, e.day, tz)) ?? null,
+      day, estimate: e.estimateAt10, share: Math.min(1, done / e.plannedCount), matched: null, residual: null,
+      done, planned: e.plannedCount, sleepMin: sleepByOffset.get(dayDiff(now, day, tz)) ?? null,
     };
   });
   const daysSoFar = counted.length;

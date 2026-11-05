@@ -122,9 +122,11 @@ export interface HealthSample {
  * A derived number, never a health reading. Stored on the phone, included in export and delete.
  */
 export interface EstimateDay {
-  /** The day's start as a string. */
+  /** The local date when recorded, 'YYYY-MM-DD'. One record per date. */
   id: Id;
-  /** Start of the local day. */
+  /** The local date when recorded, 'YYYY-MM-DD'. Compared as a date, so a later change of time zone cannot move a day. */
+  date: string;
+  /** Start of that local day in the zone it was recorded in. */
   day: Instant;
   /** Readiness when the engine first ran that day. */
   readiness: number;

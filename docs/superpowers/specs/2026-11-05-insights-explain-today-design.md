@@ -158,7 +158,7 @@ The thresholds and minimum sizes are heuristics and get `heur.links_*` register 
 
 There is no record of what the app estimated on a past day, so this screen cannot work backwards. It starts empty and fills up.
 
-- New stored record, one per day: `{ day, readiness, estimateAt10, plannedCount }`. It is written the first time the engine runs that day. `estimateAt10` is `model.at(10:00)`, so every day is compared at the same hour.
+- New stored record, one per local date: `{ id, date, day, readiness, estimateAt10, plannedCount }`, where `id` and `date` are the date as `YYYY-MM-DD` and days are compared by date. It is written the first time the engine runs that day, once fresh health and calendar reads have finished (health also waits for last night's sleep until 10:00). `estimateAt10` is `model.at(10:00)`, so every day is compared at the same hour.
 - Outcome: the share of the day's planned tasks done by the end of the day, from existing task records.
 - From 20 days, fit a line of outcome against estimate with leave-one-out residuals. A day "matched" when its residual is inside the band. Below 20 days the screen shows how many days it has so far.
 - "Where it missed" lists the largest misses with the facts of that day. A pattern sentence such as "tends to underrate you after a short night" needs at least 5 days with the same sign.
