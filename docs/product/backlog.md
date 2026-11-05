@@ -383,3 +383,10 @@ A labelled suite of what "right" means, for readiness and ranking: `npm run scen
 
 ## PAR-075: Signals module
 The per-day health code moves out of `capacity.ts` into `packages/scheduler/src/signals/`, with no behaviour change (spec work item 3). A boundary test keeps the module free of I/O. Agents cannot do the Pixel check.
+
+## PAR-076: Which readings count
+Each metric now has one primary source: the one with most days in the last 14. A reading outside its plausible range, HRV from a night under 3 hours, or a heart reading far outside the person's own history (modified z above 3.5, once 14 days exist) counts as missing and never lowers capacity. Baselines look back up to 60 days. `signalState` reports each metric against the person's own range (log scale for HRV, smallest worthwhile change of 0.5 spread), and `sleepNights` and `regularity` add sleep timing.
+- Scoring formulas do not change; readiness components (spec work item 6) will read `signalState`. Scores can still move, because the gates change which readings reach the formula and the baseline window grows from 28 to 60 days.
+- Two device-change and outlier scenarios moved from todo to passing. 4 new heuristic entries in the register, all `Verified: no`.
+- A new tracker's readings are ignored until it has most days in the last 14 (spec 5.1), so right after a switch those metrics read as missing for about a week.
+- Agents cannot do the Pixel check.
