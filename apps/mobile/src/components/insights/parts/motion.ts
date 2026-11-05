@@ -3,7 +3,7 @@
  * Holding dims the other marks over 120 ms and letting go restores them over 200 ms; rows move on `spring.snappy`.
  * Reduce Motion shows everything at once, while holding and ticks still work.
  */
-import { Easing, ReduceMotion, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Easing, ReduceMotion, withTiming } from 'react-native-reanimated';
 import { spring } from '@/design/motion';
 
 export const DIM_MS = 120;
@@ -18,9 +18,4 @@ export function holdOpacity(held: number, i: number) {
   'worklet';
   const dim = held >= 0 && held !== i;
   return withTiming(dim ? DIMMED : 1, { duration: dim ? DIM_MS : RESTORE_MS, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System });
-}
-
-/** Animated style that dims mark `i` while another mark is held. */
-export function useHeldOpacity(held: SharedValue<number>, i: number) {
-  return useAnimatedStyle(() => ({ opacity: holdOpacity(held.get(), i) }));
 }

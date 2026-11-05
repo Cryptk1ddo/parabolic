@@ -8,6 +8,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 | `FixedEvent` | start, end, source, calendarId, kind | read live from device calendar; never written back. Time blocks made in Parabolic (source `parabolic`) are kept in SQLCipher | no |
 | `Project` | name, goal | SQLCipher | yes (ADR 0002) |
 | `FocusSession` | startedAt, endedAt, plannedMin, activeMin, interruptions, outcome, focusRating, estimateFeel, capacityAtStart, plannedStart | SQLCipher | yes |
+| `EstimateDay` | id and date (the local date when recorded, `YYYY-MM-DD`; one record per date), day (start of that local day), readiness, estimateAt10 (the capacity model's value at 10:00 local), plannedCount. Derived numbers only, no health reading. Compared by date, so a time zone change cannot move a day | SQLCipher (`estimate_days`); included in export and delete | **never** |
 | `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
 | `HealthSample` | metric, value, unit, source, start, end, quality, stages (sleep only). Metrics: sleep_duration, sleep_consistency, hrv_rmssd, resting_hr, steps, respiratory_rate, skin_temp_delta, sleep_hr_min, sleep_hr_nadir_at | SQLCipher; idempotent on (source, metric, start, end) | **never** |
 | `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |

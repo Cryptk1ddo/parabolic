@@ -173,3 +173,25 @@ export function sleepPage(a: { samples: HealthSample[]; now: Instant; tz: string
   const pointsToday = part && !part.missing ? part.shown : 0;
   return { outside: nights.some(n => n != null && nightPlacement(n, tz) == null), nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
 }
+
+export interface CountedRow { title: string; detail?: string; value: string }
+
+/**
+ * The rows of "Counted today" on the Sleep page: time asleep, and sleep consistency when the bridge counts it, so the
+ * page adds up to the same sleep points as the bridge. A missing reading says so and counts as neutral.
+ */
+export function countedRows(b: CapacityBreakdown): CountedRow[] {
+  const sleep = b.parts.find(p => p.key === 'sleep');
+  const rows: CountedRow[] = [];
+  if (sleep && !sleep.missing) {
+    const detail = sleep.facts.baseline == null ? undefined : sleep.facts.baselineIsDefault ? 'Against 7 hours until it learns yours' : `Usual ${formatDuration(sleep.facts.baseline)}`;
+    rows.push({ title: 'Time asleep', ...(detail ? { detail } : {}), value: signedPoints(sleep.shown) });
+  } else {
+    rows.push({ title: 'Time asleep', detail: 'Counted as neutral until it arrives', value: 'No reading' });
+  }
+  const consistency = b.parts.find(p => p.key === 'sleep_consistency');
+  if (consistency && !consistency.missing) {
+    rows.push({ title: 'Sleep consistency', ...(consistency.facts.value != null ? { detail: `${Math.round(consistency.facts.value)} out of 100` } : {}), value: signedPoints(consistency.shown) });
+  }
+  return rows;
+}

@@ -160,6 +160,17 @@ export function estimateReason(r: EstimateCheck): ReasonPart[] {
   return r.pattern ? [{ text: `${first} ` }, { text: PATTERN_LEAD, strong: true }, { text: PATTERN_TAIL }] : [{ text: first }];
 }
 
+/** The health readings the check may look at: none when health signals are off. */
+export const samplesForCheck = (adaptToHealth: boolean, samples: HealthSample[]): HealthSample[] => (adaptToHealth ? samples : []);
+
+/** What a screen reader says about the scatter. */
+export function estimateSummary(r: EstimateCheck): string {
+  if (r.state === 'collecting') {
+    return `${r.daysSoFar} recorded ${r.daysSoFar === 1 ? 'day' : 'days'} so far, each a dot of morning estimate against the share of the plan done. No expected range yet. Use the list for every day.`;
+  }
+  return `${r.total} recorded days. Each dot is a morning estimate against the share of the plan done. ${r.matched} fell inside the expected range. Use the list for every day.`;
+}
+
 /** The value on Today's row. */
 export const estimateRowValue = (r: EstimateCheck): string =>
   (r.state === 'collecting' ? `${r.daysSoFar} of ${ESTIMATE_MIN_DAYS} days` : `${r.matched} of ${r.total}`);

@@ -266,3 +266,24 @@ export function confidenceRow(b: CapacityBreakdown, signalsOff = false): { value
   const detail = n > 0 ? (b.hasCheckIn ? `${signals} and your check-in` : `${signals}, no check-in yet`) : (b.hasCheckIn ? 'No signals, with your check-in' : 'No signals and no check-in yet');
   return { value, detail };
 }
+
+/** What a screen reader says about the curve. `nowValue` is the model's exact value now, not the nearest sampled point. */
+export function curveSummary(a: { nowValue: number; stretch: BestStretch | null; tz: string }): string {
+  const { nowValue, stretch, tz } = a;
+  return `Estimated capacity from 06:00 to 23:00. ${nowValue} now.${stretch ? ` Best stretch left ${formatHM(stretch.start, tz)} to ${formatHM(stretch.end, tz)}, around ${stretch.value}.` : ''} Use the list for every hour.`;
+}
+
+/** Space kept between two axis labels, in points. */
+const LABEL_GAP = 4;
+
+/**
+ * The axis labels that fit: given in order of priority (the first is always kept), a label is dropped when it would sit
+ * on one already kept. `x` is the centre and `width` the label's width.
+ */
+export function visibleLabels<T extends { x: number; width: number }>(labels: readonly T[]): T[] {
+  const kept: T[] = [];
+  for (const l of labels) {
+    if (kept.every(k => Math.abs(k.x - l.x) >= (k.width + l.width) / 2 + LABEL_GAP)) kept.push(l);
+  }
+  return kept;
+}

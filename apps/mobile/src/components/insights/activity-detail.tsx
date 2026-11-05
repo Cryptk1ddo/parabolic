@@ -174,7 +174,7 @@ function EstimatePage() {
   const plan = useDayPlan(today);
   const est = useMemo(() => estimateOver({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
   const lanes = useMemo(() => sessionLanes({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
-  const start = useMemo(() => timeToStart({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
+  const start = useMemo(() => timeToStart({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
   const left = useMemo(() => (plan ?? NO_PLAN).filter(b => b.end > now), [plan, now]);
   const effect = useMemo(() => todayEffect({ lanes, plan: left, tasks }), [lanes, left, tasks]);
   const starting = startText(start);

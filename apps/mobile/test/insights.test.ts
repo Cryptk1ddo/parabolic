@@ -162,7 +162,18 @@ describe('health sources', () => {
   });
 });
 
+const s0 = (id: string, startedMin: number, plannedMin: number) => ({
+  ...ses(id, 25, 25, DAY + startedMin * MINUTE), plannedStart: DAY + plannedMin * MINUTE,
+}) as FocusSession;
+
 describe('time to start', () => {
+  it('leaves out sessions whose task is gone, as the Estimates page does', () => {
+    const gone = { ...s0('x', 9 * 60 + 30, 9 * 60), taskId: 'deleted' } as FocusSession;
+    const kept = [s0('a', 9 * 60 + 2, 9 * 60), s0('b', 11 * 60 + 40, 11 * 60), s0('c', 14 * 60 + 8, 14 * 60)];
+    const r = timeToStart({ now: DAY + 20 * 60 * MINUTE, tz: TZ, tasks: [task('a')], sessions: [...kept, gone], days: 14 });
+    expect(r).toEqual({ sessions: 3, medianMin: 8, onTime: 1 });
+  });
+
   const NOW_ = DAY + 20 * 60 * MINUTE;
   const s = (id: string, startedMin: number, plannedMin?: number) => ({
     ...ses(id, 25, 25, DAY + startedMin * MINUTE), ...(plannedMin != null ? { plannedStart: DAY + plannedMin * MINUTE } : {}),
@@ -170,13 +181,13 @@ describe('time to start', () => {
 
   it('counts only start times the person set, and takes the median', () => {
     const sessions = [s('a', 9 * 60 + 2, 9 * 60), s('b', 11 * 60 + 40, 11 * 60), s('c', 14 * 60 + 8, 14 * 60), s('free', 16 * 60)];
-    expect(timeToStart({ now: NOW_, tz: TZ, sessions, days: 14 })).toEqual({ sessions: 3, medianMin: 8, onTime: 1 });
+    expect(timeToStart({ now: NOW_, tz: TZ, tasks: [task('a')], sessions, days: 14 })).toEqual({ sessions: 3, medianMin: 8, onTime: 1 });
   });
 
   it('reads early starts as negative, and says too few under three', () => {
-    expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 4, 10 * 60)], days: 14 }))
+    expect(timeToStart({ now: NOW_, tz: TZ, tasks: [task('a')], sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 4, 10 * 60)], days: 14 }))
       .toEqual({ sessions: 2, medianMin: null, onTime: 1 });
-    expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 6, 10 * 60), s('c', 11 * 60, 11 * 60)], days: 14 }).medianMin).toBe(-6);
+    expect(timeToStart({ now: NOW_, tz: TZ, tasks: [task('a')], sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 6, 10 * 60), s('c', 11 * 60, 11 * 60)], days: 14 }).medianMin).toBe(-6);
   });
 });
 

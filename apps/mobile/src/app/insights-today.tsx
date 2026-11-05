@@ -15,8 +15,8 @@ import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
-import { estimateCheck, estimateRowValue } from '@/state/estimate-check';
-import { bestStretch, bridgeRows, confidenceRow, daySamples, toggleOpen, todayVerdict, wallHour, type BestStretch, type BridgeKey, type CurvePt } from '@/state/insights-today';
+import { estimateCheck, estimateRowValue, samplesForCheck } from '@/state/estimate-check';
+import { bestStretch, bridgeRows, confidenceRow, curveSummary, daySamples, toggleOpen, todayVerdict, visibleLabels, wallHour, type BestStretch, type BridgeKey, type CurvePt } from '@/state/insights-today';
 import { useStore } from '@/state/store';
 
 /** Today in detail: what capacity is now, how it was built step by step, and how it runs for the rest of the day. */
@@ -48,7 +48,7 @@ export default function InsightsToday() {
   const onToggle = useCallback((k: BridgeKey) => setOpened(o => toggleOpen(o, k)), []);
   const onNavigate = useCallback((route: string) => router.push(route as never), []);
   const sure = confidenceRow(breakdown, signalsOff);
-  const check = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples, now: input.now, tz }), [estimateDays, tasks, samples, input.now, tz]);
+  const check = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples: samplesForCheck(!signalsOff, samples), now: input.now, tz }), [estimateDays, tasks, samples, signalsOff, input.now, tz]);
   const anyMissing = !signalsOff && breakdown.parts.some(p => p.missing && p.key !== 'sleep_consistency' && p.key !== 'movement');
 
   return (
@@ -62,7 +62,7 @@ export default function InsightsToday() {
         {noReading ? <Button label="Check in" kind="secondary" compact onPress={() => router.push('/check-in')} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
       <Bridge rows={rows} total={breakdown.value} onToggle={onToggle} onNavigate={onNavigate} />
-      <RestOfToday pts={pts} now={input.now} nowH={wallHour(input.now, tz)} stretch={stretch} tz={tz} />
+      <RestOfToday pts={pts} now={input.now} nowH={wallHour(input.now, tz)} nowValue={est.value} stretch={stretch} tz={tz} />
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">How sure this is</Text>
         <WorkingRow title="Confidence" detail={sure.detail} value={sure.value} />
@@ -96,7 +96,7 @@ const H = 118, PLOT = 92, X0 = 6;
 const COBALT_LATER = `${paper.color.accentCobalt}8C`;
 
 /** The curve across the rest of the day: past solid, future lighter, the best stretch marked. Hold to read a moment. */
-function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: CurvePt[]; now: Instant; nowH: number; stretch: BestStretch | null; tz: string }) {
+function RestOfToday({ pts, now, nowH, nowValue, stretch, tz }: { pts: CurvePt[]; now: Instant; nowH: number; nowValue: number; stretch: BestStretch | null; tz: string }) {
   const [w, setW] = useState(0);
   const [held, setHeld] = useState<number | null>(null);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
@@ -114,11 +114,19 @@ function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: CurvePt[]; now: Ins
   const line = (a: CurvePt[]) => a.map((p, i) => `${i ? 'L' : 'M'}${sx(p.h).toFixed(1)} ${sy(p.value).toFixed(1)}`).join(' ');
   const cur = pts.reduce((b, p) => (Math.abs(p.t - now) < Math.abs(b.t - now) ? p : b), pts[0]!);
   const heldPt = held != null ? pts[held] : undefined;
-  const mark = heldPt ?? cur;
+  // Not held: the dot sits at the exact moment and value now, not at the nearest 15-minute point.
+  const mark = heldPt ?? (nowH >= 6 && nowH <= 23 ? { h: nowH, value: nowValue } : cur);
   const hm = (t: Instant) => formatHM(t, tz);
   const mid = stretch ? sx(hOf((stretch.start + stretch.end) / 2)) : 0;
   const title = heldPt ? `${hm(heldPt.t)} · ${heldPt.value}` : 'The rest of today';
-  const summary = `Estimated capacity from 06:00 to 23:00. ${cur.value} now.${stretch ? ` Best stretch left ${hm(stretch.start)} to ${hm(stretch.end)}, around ${stretch.value}.` : ''} Use the list for every hour.`;
+  const summary = curveSummary({ nowValue, stretch, tz });
+  // In order of priority: where it is now, then the best stretch, then the fixed hours. A label that would sit on one kept is dropped.
+  const labels = visibleLabels([
+    ...(nowH >= 6 && nowH <= 23 ? [{ key: 'now', x: sx(nowH), width: 28, text: 'Now', bold: true }] : []),
+    ...(stretch ? [{ key: 'stretch', x: mid, width: 44, text: `${hm(stretch.start).slice(0, 2)}–${hm(stretch.end).slice(0, 2)}`, bold: false }] : []),
+    { key: '09:00', x: sx(9), width: 44, text: '09:00', bold: false },
+    { key: '21:00', x: sx(21), width: 44, text: '21:00', bold: false },
+  ]);
   const hourly = pts.filter(p => Number.isInteger(p.h));
 
   const chart = (
@@ -135,10 +143,9 @@ function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: CurvePt[]; now: Ins
               <Circle cx={sx(mark.h)} cy={sy(mark.value)} r={6} fill={paper.color.bg} />
               <Circle cx={sx(mark.h)} cy={sy(mark.value)} r={4} fill={paper.color.textPrimary} />
               {stretch && !heldPt ? <SvgText x={mid} y={14} textAnchor="middle" fontSize={13} fontWeight="700" fill={paper.color.textPrimary}>{stretch.value}</SvgText> : null}
-              <SvgText x={sx(9)} y={H - 8} textAnchor="middle" fontSize={13} fill={paper.color.textTertiary}>09:00</SvgText>
-              {nowH >= 6 && nowH <= 23 ? <SvgText x={sx(nowH)} y={H - 8} textAnchor="middle" fontSize={13} fontWeight="700" fill={paper.color.textPrimary}>Now</SvgText> : null}
-              {stretch ? <SvgText x={mid} y={H - 8} textAnchor="middle" fontSize={13} fill={paper.color.textSecondary}>{`${hm(stretch.start).slice(0, 2)}–${hm(stretch.end).slice(0, 2)}`}</SvgText> : null}
-              <SvgText x={sx(21)} y={H - 8} textAnchor="middle" fontSize={13} fill={paper.color.textTertiary}>21:00</SvgText>
+              {labels.map(l => (
+                <SvgText key={l.key} x={l.x} y={H - 8} textAnchor="middle" fontSize={13} fontWeight={l.bold ? '700' : undefined} fill={l.bold ? paper.color.textPrimary : l.key === 'stretch' ? paper.color.textSecondary : paper.color.textTertiary}>{l.text}</SvgText>
+              ))}
             </Svg>
           )}
         </View>

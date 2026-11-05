@@ -351,10 +351,11 @@ export interface TimeToStart {
  * count (`FocusSession.plannedStart`), never ones the planner chose without them. The median, so one late start does
  * not swamp the rest.
  */
-export function timeToStart(a: { now: Instant; tz: string; sessions: FocusSession[]; days: number }): TimeToStart {
-  const from = addDays(startOfDay(a.now, a.tz), -(a.days - 1), a.tz);
-  const delays = a.sessions
-    .filter(s => s.plannedStart != null && s.startedAt >= from && s.startedAt <= a.now)
+export function timeToStart(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; days: number }): TimeToStart {
+  // The same sessions the Estimates page counts, so a task that is gone is left out here too.
+  const delays = countedSessions(a)
+    .map(c => c.session)
+    .filter(s => s.plannedStart != null)
     .map(s => Math.round((s.startedAt - s.plannedStart!) / 60_000)) // filtered to sessions with a planned start
     .sort((x, y) => x - y);
   const n = delays.length;

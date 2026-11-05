@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialChartMode, nearestIndex } from '../src/state/chart-hold';
+import { hintSlot, initialChartMode, nearestIndex } from '../src/state/chart-hold';
 
 describe('initialChartMode', () => {
   it('draws neither pane until the screen reader check resolves', () => {
@@ -45,5 +45,21 @@ describe('nearestIndex', () => {
 
   it('works for a vertical axis listed top to bottom', () => {
     expect(nearestIndex(118, [0, 60, 120, 180])).toBe(2);
+  });
+});
+
+describe('hintSlot', () => {
+  it('keeps what the chart is about after the first hold, and drops only "hold to read"', () => {
+    expect(hintSlot({ hint: 'hold to read', lead: 'Last 14 nights', readout: '', seen: false, mode: 'chart' })).toBe('Last 14 nights · hold to read');
+    expect(hintSlot({ hint: 'hold to read', lead: 'Last 14 nights', readout: '', seen: true, mode: 'chart' })).toBe('Last 14 nights');
+    expect(hintSlot({ hint: 'hold to read', lead: 'Last 14 nights', readout: '', seen: false, mode: 'list' })).toBe('Last 14 nights');
+  });
+  it('shows what is held in place of both', () => {
+    expect(hintSlot({ hint: 'hold to read', lead: 'Last 14 nights', readout: '7h 12m', seen: false, mode: 'chart' })).toBe('7h 12m');
+  });
+  it('has no slot without a readout, unless there is a hint to show', () => {
+    expect(hintSlot({ hint: 'hold to read', seen: false, mode: 'chart' })).toBe('hold to read');
+    expect(hintSlot({ hint: 'hold to read', seen: true, mode: 'chart' })).toBeNull();
+    expect(hintSlot({ readout: '', seen: true, mode: 'chart' })).toBe('');
   });
 });

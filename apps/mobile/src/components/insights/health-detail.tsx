@@ -99,7 +99,8 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
         <View style={styles.block}>
           <ChartOrList
             title={held != null ? dayLabel(held) : isHrv ? 'Against your range' : 'Against your usual'}
-            hint="Last 14 days · hold to read"
+            hint="hold to read"
+            lead="Last 14 days"
             readout={held == null ? '' : readout(held)}
             summary={chartSummary(page, unit, learning)}
             chart={chart}

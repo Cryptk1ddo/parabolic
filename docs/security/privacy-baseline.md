@@ -7,7 +7,8 @@ This is an engineering baseline, not legal advice. A qualified EU privacy/regula
 | --- | --- | --- |
 | Health (GDPR Art. 9) | sleep, HRV, resting HR, steps, energy/fatigue check-ins | on-device only, encrypted at rest, never synced, never sent to an LLM |
 | Planning | tasks, sessions, recommendations | on-device, encrypted; synced only after ADR 0002, end-to-end encrypted |
-| Calendar | external events | read live, cached only for the current planning window, never written |
+| Calendar | external events | read live (60 days back, up to the end of next quarter), held in memory only, never written |
+| Derived from health | the daily estimate record (`EstimateDay`: readiness, the 10:00 estimate, tasks planned) | numbers derived from health signals, no reading itself; on-device, encrypted, never synced; included in export and delete |
 
 ## Controls (Sprint 1 unless noted)
 - SQLCipher via `expo-sqlite`; key generated on first launch and held in `expo-secure-store` (Keychain / Android Keystore).

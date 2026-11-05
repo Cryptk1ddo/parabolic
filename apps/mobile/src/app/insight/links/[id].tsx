@@ -32,7 +32,8 @@ export default function LinkScreen() {
         <View style={styles.block}>
           <ChartOrList
             title="Every day behind it"
-            hint={`${linkLead(result.id)}, hold to read`}
+            hint="hold to read"
+            lead={linkLead(result.id)}
             readout={held != null ? linkDayReadout(result, held, tz) : ''}
             summary={`${days.length} ${result.id === 'weekend_shift' ? 'weeks' : 'days'} in two groups, ${labels.withLabel} and ${labels.withoutLabel}, each with its average. Touch and hold to read one, or use the list.`}
             chart={

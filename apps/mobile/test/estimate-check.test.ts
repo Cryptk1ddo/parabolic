@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dateKey, fromWall, type EstimateDay, type HealthSample, type Task } from '@parabolic/shared';
 import {
-  ESTIMATE_MATCH_BAND, ESTIMATE_MIN_DAYS, ESTIMATE_MIN_RISE, PATTERN, PATTERN_MIN_DAYS, collectingFoot, estimateCheck, estimateReason, estimateRowValue, estimateStatement,
+  ESTIMATE_MATCH_BAND, ESTIMATE_MIN_DAYS, ESTIMATE_MIN_RISE, PATTERN, estimateSummary, samplesForCheck, PATTERN_MIN_DAYS, collectingFoot, estimateCheck, estimateReason, estimateRowValue, estimateStatement,
   fitLine, leaveOneOut, missRow, READY_FOOT, type CheckedDay,
 } from '../src/state/estimate-check';
 
@@ -301,6 +301,27 @@ describe('words', () => {
       missRow(day(41, 0.2, 6, 7, 350), TZ).title, missRow(day(41, -0.2, 6, 7, 350), TZ).title];
     expect(all.join(' ')).not.toMatch(/check-?in/i);
     expect(all.join(' ')).not.toMatch(/\b(poor|bad|fail|failed|lazy|worse|worst|weak|behind|disappoint)/i);
+  });
+});
+
+describe('chart summary and health signals', () => {
+  it('says recorded days in the chart summary', () => {
+    const ready = run(twenty({ 10: 16 }));
+    expect(estimateSummary(ready)).toBe('20 recorded days. Each dot is a morning estimate against the share of the plan done. 19 fell inside the expected range. Use the list for every day.');
+    const one = run({ days: [record(2026, 10, 20, 50, 4)], tasks: [] });
+    expect(estimateSummary(one)).toBe('1 recorded day so far, each a dot of morning estimate against the share of the plan done. No expected range yet. Use the list for every day.');
+    const six = run({ days: [1, 2, 3, 4, 5, 6].map(d => record(2026, 10, 20 + d, 50, 4)), tasks: [] });
+    expect(estimateSummary(six)).toContain('6 recorded days so far, each a dot');
+  });
+
+  it('reads no health samples when signals are off, so no sleep or pattern is shown', () => {
+    const { days, tasks } = twenty({ 2: 5, 4: 7, 6: 9, 8: 11, 10: 13 });
+    const samples = days.map((_, i) => sleep(2026, 10, 10 + i, [2, 4, 6, 8, 10].includes(i + 1) ? 380 : 450));
+    expect(run({ days, tasks, samples }).pattern).toBe(PATTERN);
+    const off = run({ days, tasks, samples: samplesForCheck(false, samples) });
+    expect(off.pattern).toBeNull();
+    expect(off.days.every(d => d.sleepMin == null)).toBe(true);
+    expect(samplesForCheck(true, samples)).toBe(samples);
   });
 });
 

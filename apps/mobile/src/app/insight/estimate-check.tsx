@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { startOfDay } from '@parabolic/shared';
+import { dateKey } from '@parabolic/shared';
 import { Screen } from '@/components/screen';
 import { EstimateScatter, MATCHED_COLOR, MISSED_COLOR, RANGE_COLOR } from '@/components/insights/estimate-scatter';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
@@ -10,7 +10,7 @@ import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import {
-  ESTIMATE_MIN_DAYS, READY_FOOT, collectingFoot, estimateCheck, estimateDayDate, estimateReadout, estimateReason, estimateStatement, missRow,
+  ESTIMATE_MIN_DAYS, READY_FOOT, collectingFoot, estimateCheck, estimateDayDate, estimateReadout, estimateReason, estimateStatement, estimateSummary, missRow, samplesForCheck,
 } from '@/state/estimate-check';
 import { useStore } from '@/state/store';
 
@@ -21,8 +21,9 @@ export default function EstimateCheckScreen() {
   const tasks = useStore(s => s.tasks);
   const samples = useStore(s => s.samples);
   const tz = input.settings.timeZone;
-  const r = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples, now: input.now, tz }), [estimateDays, tasks, samples, input.now, tz]);
-  const todays = estimateDays.find(e => e.day === startOfDay(input.now, tz));
+  const adapt = input.settings.adaptToHealth;
+  const r = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples: samplesForCheck(adapt, samples), now: input.now, tz }), [estimateDays, tasks, samples, adapt, input.now, tz]);
+  const todays = estimateDays.find(e => e.date === dateKey(input.now, tz));
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
   const collecting = r.state === 'collecting';
@@ -42,9 +43,7 @@ export default function EstimateCheckScreen() {
           hint="hold to read"
           readout={heldDay ? estimateReadout(heldDay, tz) : ''}
           lead={collecting ? undefined : `Last ${r.total} recorded days`}
-          summary={collecting
-            ? `${r.daysSoFar} days so far, each a dot of morning estimate against the share of the plan done. No expected range yet. Use the list for every day.`
-            : `${r.total} days. Each dot is a morning estimate against the share of the plan done. ${r.matched} fell inside the expected range. Use the list for every day.`}
+          summary={estimateSummary(r)}
           chart={
             <View style={styles.chart}>
               <EstimateScatter days={r.days} line={r.line} band={r.band} misses={r.misses} tz={tz} onHold={onHold} {...(collecting ? { placeholder: 'Your expected range appears here' } : {})} />

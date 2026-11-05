@@ -24,10 +24,15 @@ const theme = {
   colors: { ...DarkTheme.colors, background: paper.color.bg, card: paper.color.bg, text: paper.color.textPrimary, border: paper.color.surfaceChip, primary: paper.color.accentCobalt },
 };
 
+/** Keeps the daily estimate record. Its own component, so the root does not re-render on every engine change. */
+function RecordEstimateDay() {
+  useRecordEstimateDay();
+  return null;
+}
+
 export default function RootLayout() {
   useForegroundMark();
   useStorage();
-  useRecordEstimateDay();
   useCalendarSync();
   useHealthSync();
   useDeviceClock();
@@ -39,6 +44,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: paper.color.bg }}>
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
+        <RecordEstimateDay />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: paper.color.bg } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />

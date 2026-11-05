@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR, MINUTE, addDays, fromWall, type HealthMetric, type HealthSample, type HealthUnit } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { NIGHT_AXIS_MIN, nightLabel, nightMinute, nightPlacement, nightReadout, nightSpan, points, signedPoints, sleepPage } from '../src/state/insights-sleep';
+import { NIGHT_AXIS_MIN, countedRows, nightLabel, nightMinute, nightPlacement, nightReadout, nightSpan, points, signedPoints, sleepPage } from '../src/state/insights-sleep';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -206,5 +206,25 @@ describe('points text', () => {
     expect(signedPoints(-4)).toBe('−4 points');
     expect(signedPoints(2)).toBe('+2 points');
     expect(signedPoints(0)).toBe('0 points');
+  });
+});
+
+describe('what the Sleep page counts today', () => {
+  const part = (key: CapacityPart['key'], shown: number, facts: CapacityPart['facts'] = {}, missing = false): CapacityPart => ({ key, points: shown, shown, missing, facts });
+  const bd = (parts: CapacityPart[]): CapacityBreakdown => ({ start: 50, value: 50, bodyShown: 0, confidence: 'medium', usedSignals: 1, hasCheckIn: false, parts });
+
+  it('lists time asleep, and sleep consistency when the bridge counts it', () => {
+    const rows = countedRows(bd([part('sleep', -4, { value: 392, baseline: 432, baselineIsDefault: false }), part('sleep_consistency', 1, { value: 75, baseline: 70 })]));
+    expect(rows).toEqual([
+      { title: 'Time asleep', detail: 'Usual 7h 12m', value: '−4 points' },
+      { title: 'Sleep consistency', detail: '75 out of 100', value: '+1 point' },
+    ]);
+  });
+  it('leaves consistency out when it is not counted, and says 7 hours when sleep has no baseline', () => {
+    const rows = countedRows(bd([part('sleep', -4, { value: 392, baseline: 420, baselineIsDefault: true }), part('sleep_consistency', 0, {}, true)]));
+    expect(rows).toEqual([{ title: 'Time asleep', detail: 'Against 7 hours until it learns yours', value: '−4 points' }]);
+  });
+  it('says neutral when there is no sleep reading', () => {
+    expect(countedRows(bd([part('sleep', 0, {}, true)]))).toEqual([{ title: 'Time asleep', detail: 'Counted as neutral until it arrives', value: 'No reading' }]);
   });
 });

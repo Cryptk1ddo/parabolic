@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromWall } from '@parabolic/shared';
+import { MIGRATIONS, createRepositories, migrate } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
 import { DELETE_WORD, EXPORT_FORMAT, buildExport, deleteConfirmed, exportFileName } from '../src/state/export';
 import { attachPersistence, load } from '../src/state/persistence';
@@ -90,5 +91,15 @@ describe('the person’s name', () => {
     p.stop();
     expect(useStore.getState().name).toBe('');
     expect((await load(db))?.name).toBe('');
+  });
+});
+
+describe('an older database', () => {
+  it('loads estimate days as empty after the first-version schema is brought up to date', async () => {
+    const db = nodeDriver();
+    await migrate(db, MIGRATIONS.slice(0, 1));
+    await createRepositories(db).meta.set('settings', { ...useStore.getState().settings });
+    await migrate(db);
+    expect((await load(db))?.estimateDays).toEqual([]);
   });
 });

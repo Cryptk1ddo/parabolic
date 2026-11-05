@@ -25,3 +25,15 @@ export function nearestIndex(x: number, xs: number[]): number {
   }
   return best;
 }
+
+/**
+ * The line beside a chart's title. A held mark's readout wins. Otherwise `lead` (what the chart is about, such as
+ * "Last 14 nights") always stays, and "hold to read" is added only until a chart has been held once and only on the chart.
+ * With a readout prop given (even empty) the slot always exists, so holding never changes the height; without one it is
+ * the hint alone, or null when there is none to show.
+ */
+export function hintSlot(a: { hint?: string; lead?: string; readout?: string; seen: boolean; mode: ChartMode | null }): string | null {
+  const hinted = a.hint && !a.seen && a.mode === 'chart' ? a.hint : '';
+  if (a.readout === undefined) return hinted || null;
+  return a.readout || (a.lead ? (hinted ? `${a.lead} · ${hinted}` : a.lead) : hinted);
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR, fromWall, startOfDay, minuteOfDay } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart, CapacityPartKey } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { bestStretch, bridgeRows, bridgeScale, confidenceRow, daySamples, partExplanation, toggleOpen, todayVerdict, wallHour } from '../src/state/insights-today';
+import { bestStretch, curveSummary, visibleLabels, bridgeRows, bridgeScale, confidenceRow, daySamples, partExplanation, toggleOpen, todayVerdict, wallHour } from '../src/state/insights-today';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -255,5 +255,22 @@ describe('opening a child of the body', () => {
     expect(toggleOpen('body', 'body')).toBeNull();
     expect(toggleOpen(null, 'body')).toBe('body');
     expect(toggleOpen('body', 'check_in')).toBe('check_in');
+  });
+});
+
+describe('the rest of today', () => {
+  it('says the exact value now, not the nearest 15-minute point', () => {
+    expect(curveSummary({ nowValue: 57, stretch: null, tz: TZ })).toBe('Estimated capacity from 06:00 to 23:00. 57 now. Use the list for every hour.');
+    expect(curveSummary({ nowValue: 57, stretch: { start: at(16), end: at(18), value: 60 }, tz: TZ }))
+      .toBe('Estimated capacity from 06:00 to 23:00. 57 now. Best stretch left 16:00 to 18:00, around 60. Use the list for every hour.');
+  });
+
+  it('drops an axis label that would sit on one already kept, in order of priority', () => {
+    const labels = [
+      { key: 'now', x: 100, width: 30 }, { key: 'stretch', x: 190, width: 44 }, { key: '09:00', x: 110, width: 44 }, { key: '21:00', x: 300, width: 44 },
+    ];
+    expect(visibleLabels(labels).map(l => l.key)).toEqual(['now', 'stretch', '21:00']);
+    expect(visibleLabels([{ key: 'a', x: 50, width: 40 }, { key: 'b', x: 95, width: 40 }]).map(l => l.key)).toEqual(['a', 'b']);
+    expect(visibleLabels([{ key: 'a', x: 50, width: 40 }, { key: 'b', x: 85, width: 40 }]).map(l => l.key)).toEqual(['a']);
   });
 });

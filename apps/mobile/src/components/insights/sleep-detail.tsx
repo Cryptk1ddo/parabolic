@@ -12,7 +12,7 @@ import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
-import { NIGHTS_SHOWN, nightLabel, nightReadout, signedPoints, sleepPage, type SleepPage } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, countedRows, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
 import { linksDeeper, linksPage } from '@/state/insights-links';
 import { useLinks } from '@/components/insights/use-links';
 import { useStore } from '@/state/store';
@@ -49,9 +49,7 @@ export function SleepDetail() {
   if (!adapt) return <Screen title="Sleep"><Text style={styles.off}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
 
   const last = page.nights[NIGHTS_SHOWN - 1] ?? null;
-  const part = breakdown.parts.find(p => p.key === 'sleep');
   const heldNight = held != null ? page.nights[held] ?? null : null;
-  const pts = signedPoints(page.pointsToday);
 
   return (
     <Screen title="Sleep">
@@ -59,7 +57,8 @@ export function SleepDetail() {
       <View style={styles.block}>
         <ChartOrList
           title={held != null ? nightLabel(held - (NIGHTS_SHOWN - 1), now, tz) : 'When you slept'}
-          hint="Last 14 nights · hold to read"
+          hint="hold to read"
+          lead="Last 14 nights"
           readout={held == null ? '' : heldNight ? nightReadout(heldNight, tz) : 'No reading. Counted as neutral.'}
           summary={chartSummary(page)}
           chart={
@@ -80,9 +79,7 @@ export function SleepDetail() {
       </View>
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">Counted today</Text>
-        {part && !part.missing
-          ? <WorkingRow title="Time asleep" {...(part.facts.baseline != null ? { detail: part.facts.baselineIsDefault ? 'Against 7 hours until it learns yours' : `Usual ${formatDuration(part.facts.baseline)}` } : {})} value={pts} />
-          : <WorkingRow title="Time asleep" detail="Counted as neutral until it arrives" value="No reading" />}
+        {countedRows(breakdown).map(r => <WorkingRow key={r.title} title={r.title} {...(r.detail ? { detail: r.detail } : {})} value={r.value} />)}
       </View>
       {page.watching.length > 0 && (
         <View style={styles.block}>

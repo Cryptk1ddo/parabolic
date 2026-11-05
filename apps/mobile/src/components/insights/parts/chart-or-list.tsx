@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { initialChartMode, type ChartMode } from '@/state/chart-hold';
+import { hintSlot, initialChartMode, type ChartMode } from '@/state/chart-hold';
 import { useStore } from '@/state/store';
 
 export interface ChartOrListProps {
@@ -33,8 +33,7 @@ export function ChartOrList({ title, hint, readout, lead, chart, list, summary }
   const [reader, setReader] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<Mode | null>(null);
   const mode = chosen ?? initialChartMode(reader);
-  const hinted = hint && !seen && mode === 'chart' ? hint : '';
-  const slot = readout !== undefined ? (readout || (lead ? (hinted ? `${lead} · ${hinted}` : lead) : hinted)) : hinted || null;
+  const slot = hintSlot({ ...(hint !== undefined ? { hint } : {}), ...(lead !== undefined ? { lead } : {}), ...(readout !== undefined ? { readout } : {}), seen, mode });
 
   useEffect(() => {
     let live = true;
