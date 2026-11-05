@@ -5,7 +5,7 @@
 import type { Id } from '@parabolic/shared';
 import type { SqlDriver } from './driver';
 import { DOC_TABLES, type DocTable } from './migrations';
-import { createRepositories } from './repositories';
+import { createRepositories, docRepository } from './repositories';
 
 export interface CollectionChange<T> { upserts: T[]; removes: Id[] }
 
@@ -40,8 +40,9 @@ export async function applyChanges(db: SqlDriver, c: Changes): Promise<void> {
     for (const table of DOC_TABLES) {
       const d = c.docs[table];
       if (!d) continue;
-      for (const id of d.removes) await repos[table].remove(id);
-      for (const item of d.upserts) await repos[table].upsert(item as never);
+      const repo = docRepository<{ id: Id }>(tx, table);
+      for (const id of d.removes) await repo.remove(id);
+      for (const item of d.upserts) await repo.upsert(item);
     }
     for (const [key, value] of Object.entries(c.meta)) await repos.meta.set(key, value);
   });

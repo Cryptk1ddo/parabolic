@@ -3,7 +3,7 @@
  * (projects, the person's own time blocks, and settings as key-value). See `migrations.ts` for the schema.
  */
 import type {
-  FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Project, Recommendation, Repositories, Repository, SubjectiveReport, Task, TimeRange,
+  EstimateDay, FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Project, Recommendation, Repositories, Repository, SubjectiveReport, Task, TimeRange,
 } from '@parabolic/shared';
 import type { SqlDriver } from './driver';
 import type { DocTable } from './migrations';
@@ -16,6 +16,8 @@ export interface KeyValue {
 
 export interface LocalRepositories extends Repositories {
   projects: Repository<Project>;
+  /** What the app estimated each day (PAR-120). Derived numbers only. */
+  estimateDays: Repository<EstimateDay>;
   /** Time blocks made in Parabolic (source 'parabolic'). Calendar events are read live and never stored here. */
   events: Repository<FixedEvent>;
   meta: KeyValue;
@@ -96,6 +98,7 @@ export function createRepositories(db: SqlDriver): LocalRepositories {
     recommendations: docRepository<Recommendation>(db, 'recommendations'),
     projects: docRepository<Project>(db, 'projects'),
     events: docRepository<FixedEvent>(db, 'events'),
+    estimateDays: docRepository<EstimateDay>(db, 'estimate_days'),
     healthSamples: healthSamples(db),
     meta: keyValue(db),
   };

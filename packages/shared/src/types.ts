@@ -117,6 +117,23 @@ export interface HealthSample {
   stages?: SleepStageMinutes;
 }
 
+/**
+ * What the app estimated on one day, kept so a later screen can compare it with how the day went.
+ * A derived number, never a health reading. Stored on the phone, included in export and delete.
+ */
+export interface EstimateDay {
+  /** The day's start as a string. */
+  id: Id;
+  /** Start of the local day. */
+  day: Instant;
+  /** Readiness when the engine first ran that day. */
+  readiness: number;
+  /** The capacity model's value at 10:00 local that day, so every day is compared at the same hour. */
+  estimateAt10: number;
+  /** Tasks in the day plan when the record was made. */
+  plannedCount: number;
+}
+
 export interface SubjectiveReport {
   id: Id;
   recordedAt: Instant;

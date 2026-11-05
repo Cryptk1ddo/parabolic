@@ -21,6 +21,7 @@ export default function DataScreen() {
   const sessions = useStore(s => s.sessions.length);
   const checkIns = useStore(s => s.reports.length);
   const decisions = useStore(s => s.recommendations.filter(r => r.decision != null).length);
+  const estimateDays = useStore(s => s.estimateDays.length);
   const blocks = useStore(s => s.events.filter(e => e.source === 'parabolic').length);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,7 @@ export default function DataScreen() {
 
   const kept: [string, number][] = [
     ['Tasks', tasks], ['Objectives', projects], ['Focus sessions', sessions],
-    ['Check-ins', checkIns], ['Decisions', decisions], ['Time blocks', blocks],
+    ['Check-ins', checkIns], ['Decisions', decisions], ['Time blocks', blocks], ['Daily estimates', estimateDays],
   ];
 
   return (

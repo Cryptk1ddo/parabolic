@@ -6,7 +6,7 @@ import { formatHM, toWall, type HealthSample, type Instant } from '@parabolic/sh
 import type { Kept } from './persistence';
 
 export const EXPORT_FORMAT = 'parabolic-export';
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2; // 2: estimateDays (PAR-120)
 
 export function buildExport(s: Kept & { samples: HealthSample[] }, at: Instant, tz: string) {
   return {
@@ -21,6 +21,7 @@ export function buildExport(s: Kept & { samples: HealthSample[] }, at: Instant, 
     focusSessions: s.sessions,
     checkIns: s.reports,
     decisions: s.recommendations,
+    estimateDays: s.estimateDays,
     timeBlocks: s.events.filter(e => e.source === 'parabolic'),
     calendarIds: s.calendarIds,
     healthSamples: s.samples,

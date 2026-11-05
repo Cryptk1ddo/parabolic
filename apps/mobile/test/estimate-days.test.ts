@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, fromWall, startOfDay, type EstimateDay } from '@parabolic/shared';
+import { createCapacityModel, type EngineInput } from '@parabolic/scheduler';
+import { estimateDayFor, recordTodaysEstimate } from '../src/state/estimate-days';
+import { useStore } from '../src/state/store';
+
+const TZ = 'Europe/Rome';
+const settings = { ...DEFAULT_SETTINGS, timeZone: TZ, adaptToHealth: false };
+const at = (y: number, m: number, d: number, hm: string) => fromWall(y, m, d, Number(hm.slice(0, 2)), Number(hm.slice(3)), TZ);
+
+function openedAt(now: number): EngineInput {
+  return {
+    now, settings, tasks: [], events: [],
+    capacity: createCapacityModel({ samples: [], reports: [{ id: 'c', recordedAt: now, energy: 70 }], events: [], settings, asOf: now }),
+  };
+}
+
+describe('estimateDayFor', () => {
+  it('records the 10:00 estimate once a day', () => {
+    const input = openedAt(at(2026, 11, 2, '09:15'));
+    const first = estimateDayFor({ input, plannedCount: 4, existing: [] });
+    expect(first).not.toBeNull();
+    expect(estimateDayFor({ input, plannedCount: 4, existing: [first!] })).toBeNull();
+  });
+
+  it('records the 10:00 estimate even when first opened at 21:00', () => {
+    const input = openedAt(at(2026, 11, 2, '21:00'));
+    const rec = estimateDayFor({ input, plannedCount: 0, existing: [] })!;
+    expect(rec.estimateAt10).toBe(input.capacity.at(at(2026, 11, 2, '10:00')).value);
+    expect(rec.readiness).toBe(input.capacity.at(input.now).readiness);
+    expect(rec.day).toBe(startOfDay(input.now, TZ));
+    expect(rec.id).toBe(String(rec.day));
+    expect(rec.plannedCount).toBe(0);
+  });
+
+  it('keeps earlier days and records a new day', () => {
+    const old: EstimateDay = { id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 };
+    expect(estimateDayFor({ input: openedAt(at(2026, 11, 2, '09:00')), plannedCount: 2, existing: [old] })).not.toBeNull();
+  });
+
+  it('uses the right 10:00 on the day the clocks go back', () => {
+    // 25 Oct 2026 is 25 hours long in Rome; 10:00 is after the repeated hour, so it is 10:00 local, not 9:00 or 11:00.
+    const input = openedAt(at(2026, 10, 25, '08:00'));
+    const rec = estimateDayFor({ input, plannedCount: 1, existing: [] })!;
+    expect(rec.day).toBe(fromWall(2026, 10, 25, 0, 0, TZ));
+    expect(rec.estimateAt10).toBe(input.capacity.at(fromWall(2026, 10, 25, 10, 0, TZ)).value);
+    expect(fromWall(2026, 10, 25, 10, 0, TZ) - rec.day).toBe(11 * 3600_000);
+  });
+
+  it('stores derived numbers only', () => {
+    const rec = estimateDayFor({ input: openedAt(at(2026, 11, 2, '09:00')), plannedCount: 1, existing: [] })!;
+    expect(Object.keys(rec).sort()).toEqual(['day', 'estimateAt10', 'id', 'plannedCount', 'readiness']);
+  });
+});
+
+describe('recordTodaysEstimate', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('never records in demo mode', () => {
+    useStore.setState({ demo: true });
+    recordTodaysEstimate(openedAt(useStore.getState().now), 3);
+    expect(useStore.getState().estimateDays).toEqual([]);
+  });
+
+  it('records once outside demo mode', () => {
+    useStore.setState({ demo: false, storage: 'memory', estimateDays: [] });
+    const input = openedAt(useStore.getState().now);
+    recordTodaysEstimate(input, 3);
+    recordTodaysEstimate(input, 5);
+    expect(useStore.getState().estimateDays).toHaveLength(1);
+    expect(useStore.getState().estimateDays[0]?.plannedCount).toBe(3);
+  });
+});

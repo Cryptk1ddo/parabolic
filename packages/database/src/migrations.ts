@@ -8,12 +8,14 @@
  */
 import type { SqlDriver } from './driver';
 
-export const DOC_TABLES = ['tasks', 'sessions', 'reports', 'recommendations', 'projects', 'events'] as const;
+/** The tables the first migration made. Frozen: later tables get their own migration. */
+const FIRST_DOC_TABLES = ['tasks', 'sessions', 'reports', 'recommendations', 'projects', 'events'] as const;
+export const DOC_TABLES = [...FIRST_DOC_TABLES, 'estimate_days'] as const;
 export type DocTable = (typeof DOC_TABLES)[number];
 
 export const MIGRATIONS: string[] = [
   `
-  ${DOC_TABLES.map(t => `CREATE TABLE ${t} (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);`).join('\n  ')}
+  ${FIRST_DOC_TABLES.map(t => `CREATE TABLE ${t} (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);`).join('\n  ')}
   CREATE TABLE health_samples (
     id TEXT PRIMARY KEY NOT NULL,
     source TEXT NOT NULL,
@@ -26,6 +28,8 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX health_samples_metric_start ON health_samples (metric, start);
   CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
   `,
+  // PAR-120: one derived estimate record per day.
+  `CREATE TABLE estimate_days (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);`,
 ];
 
 export async function schemaVersion(db: SqlDriver): Promise<number> {

@@ -11,6 +11,7 @@ import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
 import { useDeviceClock } from '@/state/clock';
 import { useStore } from '@/state/store';
+import { useRecordEstimateDay } from '@/state/estimate-days';
 import { useStorage } from '@/storage/use-storage';
 import { useCalendarSync } from '@/calendar/use-calendar-sync';
 import { useHealthSync } from '@/health/use-health-sync';
@@ -25,6 +26,7 @@ const theme = {
 
 export default function RootLayout() {
   useStorage();
+  useRecordEstimateDay();
   useCalendarSync();
   useHealthSync();
   useDeviceClock();

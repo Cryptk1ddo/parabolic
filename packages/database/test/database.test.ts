@@ -48,6 +48,22 @@ describe('migrations', () => {
   });
 });
 
+describe('estimate days', () => {
+  it('migrate an existing database without losing tasks', async () => {
+    const db = nodeDriver();
+    await migrate(db, MIGRATIONS.slice(0, 1));
+    const t = world().tasks[0]!;
+    await createRepositories(db).tasks.upsert(t);
+    await migrate(db);
+    const repos = createRepositories(db);
+    expect(await repos.tasks.list()).toEqual([t]);
+    await repos.estimateDays.upsert({ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 });
+    expect(await repos.estimateDays.list()).toHaveLength(1);
+    await clearAll(db);
+    expect(await repos.estimateDays.list()).toEqual([]);
+  });
+});
+
 describe('repositories', () => {
   it('keep tasks, sessions, decisions and settings across a relaunch', async () => {
     const file = tempFile();

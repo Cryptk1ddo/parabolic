@@ -14,13 +14,20 @@ describe('export', () => {
     const s = useStore.getState();
     const out = buildExport(s, s.now, TZ);
     expect(out.format).toBe(EXPORT_FORMAT);
-    expect(out.version).toBe(1);
+    expect(out.version).toBe(2);
     expect(out.tasks).toBe(s.tasks);
     expect(out.checkIns.at(-1)).toMatchObject({ energy: 70, notes: 'fine' });
     expect(out.projects).toBe(s.projects);
     expect(out.focusSessions).toBe(s.sessions);
     expect(out.timeBlocks.every(e => e.source === 'parabolic')).toBe(true);
     expect(JSON.parse(JSON.stringify(out))).toEqual(out);
+  });
+
+  it('includes estimate days in the export', () => {
+    useStore.getState().reset();
+    useStore.setState({ estimateDays: [{ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
+    const s = useStore.getState();
+    expect(buildExport(s, s.now, TZ).estimateDays).toEqual(s.estimateDays);
   });
 
   it('names the file by the local date and time', () => {
@@ -41,10 +48,14 @@ describe('delete everything', () => {
     const db = nodeDriver();
     const p = await attachPersistence(useStore, db);
     useStore.getState().saveCheckIn({ energy: 50 });
+    useStore.setState({ estimateDays: [{ id: '1', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 }] });
+    await p.flush();
+    expect((await load(db))?.estimateDays).toHaveLength(1);
     await p.wipe();
     p.stop();
 
     const s = useStore.getState();
+    expect(s.estimateDays).toEqual([]);
     expect(s.tasks).toEqual([]);
     expect(s.reports).toEqual([]);
     expect(s.projects).toEqual([]);
@@ -54,7 +65,7 @@ describe('delete everything', () => {
     expect(s.demo).toBe(false);
     // The database holds what a first launch saves, and nothing from before.
     const saved = await load(db);
-    expect(saved).toMatchObject({ tasks: [], reports: [], projects: [], sessions: [], recommendations: [], events: [], onboarded: false });
+    expect(saved).toMatchObject({ tasks: [], reports: [], projects: [], sessions: [], recommendations: [], events: [], estimateDays: [], onboarded: false });
     expect(saved).not.toHaveProperty('calendarIds');
 
     // What is set up after the delete survives the next launch.

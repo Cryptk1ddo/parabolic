@@ -14,7 +14,7 @@ import type { TimelineView } from './timeline';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
-  type Consent, type SubjectiveReport, type Task,
+  type Consent, type EstimateDay, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
 
 export function deviceTimeZone(): string {
@@ -48,6 +48,8 @@ interface Data {
   events: FixedEvent[];
   samples: HealthSample[];
   reports: SubjectiveReport[];
+  /** One derived estimate record per day (PAR-120). Never written in demo mode. */
+  estimateDays: EstimateDay[];
   sessions: FocusSession[];
   recommendations: Recommendation[];
   bias: EstimateBias;
@@ -110,6 +112,10 @@ interface Actions {
   setDemo(on: boolean): void;
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
   hydrate(saved: Partial<Kept>): void;
+  /** Keeps one estimate record per day. Ignored in demo mode, so the demo world never writes one. */
+  recordEstimateDay(record: EstimateDay): void;
+  /** Keeps one estimate record per day. Ignored in demo mode, so the demo world never writes one. */
+  recordEstimateDay(record: EstimateDay): void;
   setStorage(storage: Storage): void;
   setName(name: string): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
@@ -153,7 +159,7 @@ function empty(): Data {
   return {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
-    projects: [], tasks: [], events: [], samples: [], reports: [], sessions: [], recommendations: [],
+    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], sessions: [], recommendations: [],
     bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
@@ -173,6 +179,7 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
     events: [...w.events, ...demoMonthEvents(w.day0, w.settings.timeZone)],
     samples: w.samples,
     reports: w.reports,
+    estimateDays: [],
     sessions: [{
       id: 'seed-session', taskId: 'l0', startedAt: w.now - 115 * MINUTE, endedAt: w.now - 60 * MINUTE, plannedMin: 50, activeMin: 55,
       interruptions: 1, outcome: 'done', focusRating: 4, estimateFeel: 'longer',
@@ -427,6 +434,9 @@ export const useStore = create<AppStore>()((set, get) => ({
       events: [...s.events.filter(e => e.source !== 'parabolic'), ...(saved.events ?? [])],
       skipped: [],
     });
+  },
+  recordEstimateDay(record) {
+    set(s => (s.demo || s.estimateDays.some(e => e.id === record.id) ? {} : { estimateDays: [...s.estimateDays, record] }));
   },
   setStorage(storage) {
     set({ storage });
