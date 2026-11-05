@@ -55,7 +55,7 @@ describe('research register in this repository', () => {
   it('keeps the research register valid', () => {
     const { entries, errors } = loadRegister();
     expect(errors).toEqual([]);
-    expect(entries).toHaveLength(33);
+    expect(entries).toHaveLength(34);
     const unverified = entries.filter(e => !e.verified).length;
     console.info(`Research register: ${unverified} of ${entries.length} entries not yet verified by a person.`);
   });

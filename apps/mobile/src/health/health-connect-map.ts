@@ -20,6 +20,9 @@ export const READ_METRICS = Object.keys(RECORD_TYPE) as ReadMetric[];
 
 /** The days read on each refresh, for the 60-day baseline. Health Connect gives about 30 days before the first grant, and everything after it. */
 export const READ_DAYS = 60;
+const CONSENT_V1_METRICS: ReadMetric[] = ['sleep_duration', 'hrv_rmssd', 'resting_hr', 'steps'];
+/** A night with no heart rate is checked again for this long, in case the data arrives late. */
+const NIGHT_RETRY_MS = 24 * 3_600_000;
 /** Night-time heart rate is reduced to the lowest mean over this many minutes. */
 export const SLEEP_HR_WINDOW_MIN = 5;
 
@@ -136,6 +139,63 @@ export function nightHeartRate(night: HealthSample, records: HeartRateRecord[]):
     { ...base, id: `hc:sleep_hr_min:${night.id}`, metric: 'sleep_hr_min', value: Math.round(lowest * 10) / 10, unit: 'bpm' },
     { ...base, id: `hc:sleep_hr_nadir_at:${night.id}`, metric: 'sleep_hr_nadir_at', value: (lowestAt + width / 2 - night.start) / (night.end - night.start), unit: 'frac' },
   ];
+}
+
+/** Nights already reduced are served from `cache`. A failed read is not remembered; nor is a recent night with no data yet. */
+export async function readNights(
+  nights: HealthSample[], read: (night: HealthSample) => Promise<HeartRateRecord[]>, cache: Map<string, HealthSample[]>, now: Instant,
+): Promise<HealthSample[]> {
+  const out: HealthSample[] = [];
+  for (const night of nights) {
+    const key = `${night.id}:${night.end}`;
+    let reduced = cache.get(key);
+    if (!reduced) {
+      try {
+        reduced = nightHeartRate(night, await read(night));
+      } catch {
+        continue;
+      }
+      if (reduced.length || now - night.end > NIGHT_RETRY_MS) cache.set(key, reduced);
+    }
+    out.push(...reduced);
+  }
+  return out;
+}
+
+/** The heart-rate scan reads night by night, so the other readings are published without waiting for it. */
+export async function readInSteps(
+  metrics: readonly ReadMetric[], read: (metric: ReadMetric) => Promise<HealthSample[]>, publish: (samples: HealthSample[]) => void,
+): Promise<void> {
+  const quick = (await Promise.all(metrics.filter(m => m !== 'sleep_hr_min').map(read))).flat();
+  publish(quick);
+  if (metrics.includes('sleep_hr_min')) publish([...quick, ...(await read('sleep_hr_min'))]);
+}
+
+/** One run at a time. A call during a run waits for it and asks for one more, so nothing asked for is lost. */
+export function singleFlight(run: () => Promise<void>): () => Promise<void> {
+  let current: Promise<void> | null = null;
+  let again = false;
+  return () => {
+    if (current) { again = true; return current; }
+    current = (async () => {
+      try {
+        do { again = false; await run(); } while (again);
+      } finally {
+        current = null;
+      }
+    })();
+    return current;
+  };
+}
+
+/** What a consent record covers. Version 1 named the four original readings; later versions name everything read. */
+export function consentedMetrics(consent: { version: string }): ReadMetric[] {
+  return consent.version === '1' ? CONSENT_V1_METRICS : READ_METRICS;
+}
+
+/** A live consent from before the current readings: ask again rather than read beyond what it names. */
+export function consentOutdated(consent: { version: string; revokedAt?: number } | null): boolean {
+  return consent != null && consent.revokedAt == null && consent.version === '1';
 }
 
 function instant<R extends Meta & { time: string }>(

@@ -81,6 +81,8 @@ describe('signal state', () => {
   it('says rejected when today was gated out, and leaves it out of today', () => {
     const s = signalState([...rhrBase(20), sample('resting_hr', 200)], 'resting_hr', NOW, TZ);
     expect(s.quality).toBe('rejected');
+    expect(signalState([...rhrBase(20), sample('resting_hr', 80)], 'resting_hr', NOW, TZ)).toMatchObject({ quality: 'ok', today: 80, band: 'above' });
+    expect(signalState([...rhrBase(20), sample('resting_hr', 80, -8), sample('resting_hr', 56)], 'resting_hr', NOW, TZ).baseline.days).toBe(20);
     expect(s.today).toBeUndefined();
   });
   it('names the primary source and keeps others out of the baseline', () => {

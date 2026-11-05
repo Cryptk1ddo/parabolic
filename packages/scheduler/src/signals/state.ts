@@ -42,7 +42,7 @@ export function signalState(samples: HealthSample[], metric: HealthMetric, now: 
     ? recent.reduce((a, b) => a + b, 0) / recent.length
     : undefined;
 
-  const history = ok.filter(([d]) => d < 0 && d >= -BASELINE_DAYS).map(([, d]) => toScale(d.value));
+  const history = ok.filter(([d, g]) => g.inBaseline && d < 0 && d >= -BASELINE_DAYS).map(([, d]) => toScale(d.value));
   const centreScaled = history.length >= MIN_BASELINE_DAYS ? median(history) : undefined;
   const deviation = history.length >= SPREAD_MIN_DAYS ? mad(history) : undefined;
   const spread = deviation ? MAD_TO_SD * deviation : undefined;

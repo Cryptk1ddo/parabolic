@@ -40,7 +40,7 @@ export function dailyValues(samples: HealthSample[], metric: HealthMetric, timeZ
 export function computeBaseline(samples: HealthSample[], now: Instant, timeZone: string, days = BASELINE_DAYS): PhysioBaseline {
   const res: PhysioBaseline = { days: {} };
   const pick = (metric: HealthMetric) => {
-    const vals = [...dailyValues(samples, metric, timeZone, now)].filter(([d]) => d < 0 && d >= -days).map(([, v]) => v);
+    const vals = [...gatedDaily(samples, metric, now, timeZone)].filter(([d, g]) => g.inBaseline && d < 0 && d >= -days).map(([, g]) => g.value);
     res.days[metric] = vals.length;
     return vals.length >= MIN_BASELINE_DAYS ? median(vals) : undefined;
   };

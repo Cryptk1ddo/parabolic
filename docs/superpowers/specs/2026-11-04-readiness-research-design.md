@@ -109,7 +109,7 @@ New pure module `packages/scheduler/src/signals/`. The per-day de-duplication, b
 
 ### 5.1 Source selection
 
-For each metric, the **primary source** is the source with the most days of data in the last 14 local days (tie: most recent sample). Baselines use only the primary source. When the primary source changes, its baseline starts fresh: confidence drops and the reason says "New device, learning your range". Days from the old source are not averaged in.
+For each metric, the **primary source** is the source with the most days of data in the last 14 local days (tie: most recent sample). Baselines use only the primary source. A source with data today or yesterday goes ahead of one without (`heur.primary_source`), so a switch takes 2 days rather than a week. When the primary source changes, its baseline starts fresh: confidence drops and the reason says "New device, learning your range". Days from the old source are not averaged in.
 
 ### 5.2 Quality gates
 
@@ -117,7 +117,9 @@ A sample counts only if:
 
 - it is within the plausibility range: RMSSD 5–250 ms, resting HR 30–120 bpm, sleep 60–960 min, steps 0–100 000;
 - for HRV, the night it belongs to has ≥ 180 min asleep;
-- its modified z-score against the primary source's last 60 days satisfies |z| ≤ 3.5 (`stats.mad`), once ≥ 14 days exist.
+- it does not look far better than the primary source's last 60 days: modified z-score beyond 3.5 in the better direction (`stats.mad`), once ≥ 14 days exist. The deviation has a floor per metric, so a tight history does not make ordinary movement look extreme.
+
+A reading far on the **worse** side counts, because a sick morning is what the model is for, but stays out of the baseline. Three days in a row in one direction are a real shift: from the third on they count, and all of them join the baseline (`heur.outlier_direction`). Changed after final review of PAR-076: the first version rejected both directions, which made the worst mornings read as missing and scored them above milder ones, and locked a metric out for weeks after a lasting change.
 
 A rejected sample counts as **missing**. It never lowers capacity (rule 6).
 

@@ -12,7 +12,7 @@ import {
   SdkAvailabilityStatus, getGrantedPermissions, getSdkStatus, initialize, openHealthConnectSettings, readRecords, requestPermission, revokeAllPermissions,
 } from 'react-native-health-connect';
 import type { HealthMetric, HealthPermission, HealthProvider, HealthSample, ProviderAvailability, TimeRange } from '@parabolic/shared';
-import { READ_METRICS, RECORD_TYPE, hrvSamples, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type ReadMetric } from './health-connect-map';
+import { READ_METRICS, RECORD_TYPE, hrvSamples, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type ReadMetric } from './health-connect-map';
 
 const isRead = (m: HealthMetric): m is ReadMetric => (READ_METRICS as HealthMetric[]).includes(m);
 const PAGE = 1000;
@@ -20,9 +20,8 @@ const PAGE = 1000;
 let ready: Promise<boolean> | null = null;
 const init = () => (ready ??= initialize().catch(() => { ready = null; return false; }));
 
-/** Reduced night-time heart rate per night, so each night's series is read once. A recent night with no data yet is retried. */
+/** Reduced night-time heart rate per night, so each night's series is read once per app run. */
 const nightHr = new Map<string, HealthSample[]>();
-const RETRY_MS = 24 * 3_600_000;
 
 async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange): Promise<unknown[]> {
   const out: unknown[] = [];
@@ -40,18 +39,8 @@ async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange)
 
 async function readNightHeartRate(range: TimeRange, timeZone: string): Promise<HealthSample[]> {
   const sessions = await readAll(RECORD_TYPE.sleep_duration, range).catch(() => []);
-  const out: HealthSample[] = [];
-  for (const night of sleepSamples(sessions as never, timeZone, range.end)) {
-    const key = `${night.id}:${night.end}`;
-    let reduced = nightHr.get(key);
-    if (!reduced) {
-      const records = await readAll(RECORD_TYPE.sleep_hr_min, { start: night.start, end: night.end }).catch(() => []);
-      reduced = nightHeartRate(night, records as never);
-      if (reduced.length || range.end - night.end > RETRY_MS) nightHr.set(key, reduced);
-    }
-    out.push(...reduced);
-  }
-  return out;
+  const nights = sleepSamples(sessions as never, timeZone, range.end);
+  return readNights(nights, night => readAll(RECORD_TYPE.sleep_hr_min, { start: night.start, end: night.end }) as never, nightHr, range.end);
 }
 
 export function healthConnect(tz: () => string): HealthProvider & { openSettings(): void; disconnect(): Promise<void> } {

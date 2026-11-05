@@ -81,3 +81,11 @@ Product choices without a strong research basis. They are listed so nobody mista
 - Source: heuristic
 - How we apply it: the centre uses up to 60 earlier days; the spread and the outlier gate start at 14 days; each day is judged only against the days before it
 - Verified: no
+
+## heur.outlier_direction
+- Tier: heuristic
+- Claim: A reading far from the person's history is more likely a real bad day when it looks worse, and more likely a glitch when it looks better; several days in a row in one direction are a real change.
+- Sets: SHIFT_RUN_DAYS = 3
+- Source: heuristic
+- How we apply it: far from the history (stats.mad), a better-looking reading is dropped and a worse-looking one counts but stays out of the baseline; from the third day in a row in one direction the readings count, and all of them join the baseline
+- Verified: no

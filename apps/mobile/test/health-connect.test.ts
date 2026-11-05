@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, fromWall } from '@parabolic/shared';
+import { DEFAULT_SETTINGS, fromWall, type HealthSample } from '@parabolic/shared';
 import { computeBaseline, createCapacityModel } from '@parabolic/scheduler';
-import { HEALTH_PERMISSION } from '../src/state/store';
+import { HEALTH_CONSENT_VERSION, HEALTH_PERMISSION } from '../src/state/store';
 import { readFileSync } from 'node:fs';
 import {
-  READ_DAYS, RECORD_TYPE, hrvSamples, minutesAsleep, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples,
+  READ_DAYS, READ_METRICS, RECORD_TYPE, consentOutdated, consentedMetrics, hrvSamples, readInSteps, readNights, singleFlight, minutesAsleep, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples,
   type HeartRateRecord, type SleepRecord,
 } from '../src/health/health-connect-map';
 
@@ -167,5 +167,84 @@ describe('what Parabolic asks Health Connect for', () => {
   });
   it('names the new readings in the consent record', () => {
     expect(HEALTH_PERMISSION).toBe('health_connect:read:sleep,hrv,resting_hr,steps,respiratory_rate,skin_temp,sleep_hr');
+  });
+});
+
+describe('reading nights of heart rate', () => {
+  const NIGHT_END = fromWall(2026, 11, 1, 7, 0, TZ);
+  const night = (id: string, end = NIGHT_END): HealthSample => ({ id, metric: 'sleep_duration' as const, value: 400, unit: 'min' as const, source: 'health_connect:com.ouraring.oura', start: end - 8 * 3600_000, end });
+  const rec = (n: HealthSample): HeartRateRecord => ({
+    ...oura, startTime: new Date(n.start).toISOString(), endTime: new Date(n.end).toISOString(),
+    samples: Array.from({ length: 60 }, (_, i) => ({ time: new Date(n.start + i * 60_000).toISOString(), beatsPerMinute: 55 })),
+  });
+
+  it('reads a night once', async () => {
+    const cache = new Map<string, HealthSample[]>();
+    let reads = 0;
+    const read = async (n: HealthSample) => { reads++; return [rec(n)]; };
+    const a = await readNights([night('a')], read, cache, NOW);
+    const b = await readNights([night('a')], read, cache, NOW);
+    expect(reads).toBe(1);
+    expect(a).toHaveLength(2);
+    expect(b).toEqual(a);
+  });
+  it('tries again next time after a failed read, and still returns the other nights', async () => {
+    const cache = new Map<string, HealthSample[]>();
+    let fail = true;
+    const read = async (n: HealthSample) => { if (n.id === 'bad' && fail) throw new Error('rate limited'); return [rec(n)]; };
+    const nights = [night('bad'), night('ok', NIGHT_END - 86_400_000)];
+    expect(await readNights(nights, read, cache, NOW)).toHaveLength(2);
+    fail = false;
+    expect(await readNights(nights, read, cache, NOW)).toHaveLength(4);
+  });
+  it('keeps checking a recent night with no data, and remembers an old one', async () => {
+    const cache = new Map<string, HealthSample[]>();
+    let reads = 0;
+    const read = async () => { reads++; return []; };
+    await readNights([night('recent', NOW - 3600_000), night('old', NOW - 3 * 86_400_000)], read, cache, NOW);
+    await readNights([night('recent', NOW - 3600_000), night('old', NOW - 3 * 86_400_000)], read, cache, NOW);
+    expect(reads).toBe(3);
+  });
+});
+
+describe('refreshing health readings', () => {
+  it('publishes the quick readings before the heart-rate scan finishes', async () => {
+    let finish: (v: never[]) => void = () => undefined;
+    const published: number[] = [];
+    const sample = { metric: 'steps' } as never;
+    const run = readInSteps(['steps', 'sleep_hr_min'], m => (m === 'sleep_hr_min' ? new Promise<never[]>(r => { finish = r; }) : Promise.resolve([sample])), s => published.push(s.length));
+    await new Promise(r => setTimeout(r, 0));
+    expect(published).toEqual([1]);
+    finish([]);
+    await run;
+    expect(published).toEqual([1, 1]);
+  });
+  it('runs one refresh at a time, and once more if asked meanwhile', async () => {
+    let runs = 0;
+    let release: () => void = () => undefined;
+    const go = singleFlight(() => { runs++; return new Promise<void>(r => { release = r; }); });
+    const first = go();
+    void go();
+    void go();
+    expect(runs).toBe(1);
+    release();
+    await new Promise(r => setTimeout(r, 0));
+    expect(runs).toBe(2);
+    release();
+    await first;
+    expect(runs).toBe(2);
+  });
+});
+
+describe('consent for the new readings', () => {
+  it('reads only what an older consent named', () => {
+    expect(consentedMetrics({ version: '1' })).toEqual(['sleep_duration', 'hrv_rmssd', 'resting_hr', 'steps']);
+    expect(consentedMetrics({ version: HEALTH_CONSENT_VERSION })).toEqual(READ_METRICS);
+  });
+  it('knows when to ask again', () => {
+    expect(consentOutdated({ version: '1' })).toBe(true);
+    expect(consentOutdated({ version: HEALTH_CONSENT_VERSION })).toBe(false);
+    expect(consentOutdated(null)).toBe(false);
+    expect(consentOutdated({ version: '1', revokedAt: 5 })).toBe(false);
   });
 });

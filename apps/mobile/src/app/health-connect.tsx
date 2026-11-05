@@ -6,7 +6,7 @@ import { Screen } from '@/components/screen';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { health, refreshHealth } from '@/health/use-health-sync';
-import { READ_METRICS, type ReadMetric } from '@/health/health-connect-map';
+import { READ_METRICS, consentOutdated, type ReadMetric } from '@/health/health-connect-map';
 import { useStore } from '@/state/store';
 
 /** Why each reading is asked for, shown before the system dialog and again here at any time (PAR-022). */
@@ -99,6 +99,7 @@ export default function HealthConnectScreen() {
         <Note>Health Connect isn’t available on this device.</Note>
       ) : connected ? (
         <>
+          {consentOutdated(consent) && <Button label="Allow new readings" onPress={ask} disabled={busy || demo} />}
           <Button kind="secondary" label="Choose what to share" onPress={() => health.openSettings()} />
           <Button kind="danger" label="Disconnect" onPress={drop} disabled={busy} />
         </>

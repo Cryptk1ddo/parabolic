@@ -3,7 +3,7 @@
 ## stats.mad
 - Tier: research
 - Claim: The modified z-score, 0.6745·(x − median)/MAD, flags outliers robustly; values with |modified z| above 3.5 are likely outliers.
-- Sets: OUTLIER_Z = 3.5, MAD_TO_SD = 1.4826
+- Sets: OUTLIER_Z = 3.5, MAD_TO_SD = 1.4826, OUTLIER_MAD_FLOOR (a heuristic minimum per metric)
 - Source: Iglewicz B, Hoaglin DC. How to Detect and Handle Outliers. ASQC Quality Press; 1993.
 - Evidence: statistics reference
 - Population caveats: none; assumes roughly symmetric data, which holds better for ln(RMSSD) than for RMSSD
