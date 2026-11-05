@@ -342,8 +342,8 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
             <Defs>
               <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
                 <Stop offset="0" stopColor={paper.color.accentCobalt} stopOpacity={0.55} />
-                <Stop offset="0.4" stopColor={paper.color.accentIndigo} stopOpacity={0.22} />
-                <Stop offset="1" stopColor={paper.color.accentIndigo} stopOpacity={0} />
+                <Stop offset="0.4" stopColor={paper.color.accentCobalt} stopOpacity={0.22} />
+                <Stop offset="1" stopColor={paper.color.accentCobalt} stopOpacity={0} />
               </RadialGradient>
             </Defs>
             <Rect width={HALO} height={HALO} fill="url(#halo)" />
@@ -382,7 +382,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
           {talking && (
             <>
               <Animated.View pointerEvents="none" style={[styles.glow, { top: H - GLOW_H, width: W }, glowStyle]}>
-                <EdgeGlow id="glow" w={W} from={paper.color.accentCobalt} to={paper.color.accentIndigo} />
+                <EdgeGlow id="glow" w={W} from={paper.color.accentCobalt} to={paper.color.accentCobalt} />
               </Animated.View>
               <Animated.View pointerEvents="none" style={[styles.glow, { top: H - GLOW_H, width: W }, glowCancelStyle]}>
                 <EdgeGlow id="glowCancel" w={W} from={paper.color.danger} to={paper.color.danger} />

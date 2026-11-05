@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   initial: { color: C.textPrimary, fontSize: 13, fontWeight: '700' },
   youLabel: { color: C.textPrimary, fontSize: 13, fontWeight: '700' },
   vline: { width: 1.5, height: 18, backgroundColor: LINE },
-  atlas: { width: 280, alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 20, backgroundColor: '#0E1A33', borderWidth: StyleSheet.hairlineWidth, borderColor: '#7C9CFF66' },
+  atlas: { width: 280, alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 20, backgroundColor: '#0E1A33', borderWidth: StyleSheet.hairlineWidth, borderColor: '#38A8FF66' },
   atlasHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   atlasName: { color: C.textPrimary, fontSize: 17, fontWeight: '700' },
   atlasRole: { color: C.textTertiary, fontSize: 15 },

@@ -55,7 +55,7 @@ export default function DecisionSheet() {
         {rows.filter(([, v]) => v).map(([k, v, good], i, all) => (
           <View key={k} style={[styles.row, i < all.length - 1 && styles.line]} accessible accessibilityLabel={`${k}: ${v}`}>
             <Text style={styles.key}>{k}</Text>
-            <Text style={[styles.value, good && { color: C.path }]}>{v}</Text>
+            <Text style={[styles.value, good && { color: C.textPrimary }]}>{v}</Text>
           </View>
         ))}
       </View>

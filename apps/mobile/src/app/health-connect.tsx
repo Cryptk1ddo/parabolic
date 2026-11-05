@@ -76,7 +76,7 @@ export default function HealthConnectScreen() {
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
           <IconMark icon="heart" size={28} />
-          <Pill label={demo ? 'Demo data' : connected ? 'Connected' : 'Not connected'} tint={demo ? 'amber' : connected ? 'path' : 'plain'} />
+          <Pill label={demo ? 'Demo data' : connected ? 'Connected' : 'Not connected'} />
         </View>
         <Text style={styles.headline}>{connected ? `Reading ${allowed} of ${READ_METRICS.length} signals` : 'Optional, read only, on this phone'}</Text>
         <Text style={profileText.lede}>
@@ -91,7 +91,7 @@ export default function HealthConnectScreen() {
         {READ_METRICS.map(m => (
           <InfoRow key={m} icon={WHY[m].icon} title={WHY[m].title} detail={WHY[m].why}
             label={`${WHY[m].title}. ${WHY[m].why}${connected ? (granted(m) ? ' Allowed.' : ' Not allowed.') : ''}`}
-            trailing={connected ? <Pill label={granted(m) ? 'Allowed' : 'Off'} tint={granted(m) ? 'path' : 'plain'} /> : undefined} />
+            trailing={connected ? <Pill label={granted(m) ? 'Allowed' : 'Off'} /> : undefined} />
         ))}
       </Group>
 
@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
   hero: { gap: 12 },
   heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headline: { ...paper.type.title, color: paper.color.textPrimary },
-  demo: { color: paper.color.accentYellow, fontSize: 13, lineHeight: 18 },
+  demo: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   small: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

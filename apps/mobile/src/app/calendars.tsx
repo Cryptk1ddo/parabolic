@@ -28,7 +28,7 @@ export default function CalendarsScreen() {
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
           <IconMark icon="calendar" size={28} />
-          <Pill label={demo ? 'Demo events' : 'Read only'} tint={demo ? 'amber' : 'indigo'} />
+          <Pill label={demo ? 'Demo events' : 'Read only'} />
         </View>
         {permission === 'granted' ? (
           <>
@@ -73,13 +73,13 @@ export default function CalendarsScreen() {
 function CalendarRow({ c, on, onChange }: { c: CalendarInfo; on: boolean; onChange(v: boolean): void }) {
   return (
     <View style={styles.row}>
-      <View style={[styles.swatch, { backgroundColor: c.color ?? paper.color.accentIndigo }, !on && styles.swatchOff]} />
+      <View style={[styles.swatch, { backgroundColor: c.color ?? paper.color.accentCobalt }, !on && styles.swatchOff]} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[styles.title, !on && { color: paper.color.textSecondary }]} numberOfLines={1}>{c.title}</Text>
         <Text style={styles.sub}>{on ? 'Protected time' : 'Ignored when planning'}</Text>
       </View>
       <Switch value={on} onValueChange={v => { haptic.tick(); onChange(v); }} accessibilityLabel={`${c.title} counts as protected time`}
-        trackColor={{ true: paper.color.path, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />
+        trackColor={{ true: paper.color.accentCobalt, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />
     </View>
   );
 }
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   hero: { gap: 12 },
   heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headline: { ...paper.type.title, color: paper.color.textPrimary },
-  demo: { color: paper.color.accentYellow, fontSize: 13, lineHeight: 18 },
+  demo: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, minHeight: 64, paddingVertical: 10 },
   swatch: { width: 12, height: 12, borderRadius: 6 },
   swatchOff: { opacity: 0.35 },

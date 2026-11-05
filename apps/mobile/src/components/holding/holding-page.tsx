@@ -197,9 +197,9 @@ function Glow() {
     <Svg style={StyleSheet.absoluteFill} pointerEvents="none" width="100%" height={620}>
       <Defs>
         <RadialGradient id="holding-glow" cx="0" cy="0" rx="560" ry="560" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#7C9CFF" stopOpacity={0.55} />
-          <Stop offset="0.26" stopColor="#3A50AA" stopOpacity={0.3} />
-          <Stop offset="0.46" stopColor="#121E40" stopOpacity={0.18} />
+          <Stop offset="0" stopColor="#38A8FF" stopOpacity={0.55} />
+          <Stop offset="0.26" stopColor="#0B62E8" stopOpacity={0.3} />
+          <Stop offset="0.46" stopColor="#073A9C" stopOpacity={0.18} />
           <Stop offset="0.7" stopColor={C.bg} stopOpacity={0} />
         </RadialGradient>
       </Defs>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   agent: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   agentName: { width: 76, color: C.textPrimary, fontWeight: '700' },
   shipped: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 },
-  shippedDay: { width: 44, color: C.path, fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  shippedDay: { width: 44, color: C.textSecondary, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   shippedEmpty: { paddingVertical: 10 },
   privacy: { flexDirection: 'row', gap: 10, paddingTop: 22, alignItems: 'flex-start' },
   empty: { paddingTop: 28, gap: 8 },

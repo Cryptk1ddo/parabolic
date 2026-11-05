@@ -23,8 +23,8 @@ export function DayStrip({ day, blocks, settings, width }: { day: Instant; block
       <View style={[styles.track, { width }]}>
         {blocks.map((b, i) => (
           <View key={i} style={[styles.block, { left: px(mins(b.start)), width: Math.max(4, px(mins(b.end)) - px(mins(b.start))) },
-            b.kind === 'event' && { backgroundColor: paper.color.accentIndigo + '59' },
-            b.kind === 'task' && { backgroundColor: paper.color.path + '59' },
+            b.kind === 'event' && { backgroundColor: paper.color.textSecondary + '59' },
+            b.kind === 'task' && { backgroundColor: paper.color.accentCobalt + '59' },
             b.kind === 'draft' && styles.draft]} />
         ))}
       </View>

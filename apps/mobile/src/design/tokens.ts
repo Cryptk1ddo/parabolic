@@ -7,8 +7,8 @@ import { Platform } from 'react-native';
 export const projectHue: Record<string, string> = {
   studio: '#38A8FF',
   parabolic: '#F7FAFF',
-  physical: '#3DEBB0',
-  polymath: '#7C9CFF',
+  physical: '#6FC4F5',
+  polymath: '#A9B8CF',
 };
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;

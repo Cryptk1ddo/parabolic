@@ -24,9 +24,9 @@ interface Config {
 }
 
 const CONFIG: Record<string, Config> = {
-  sleep: { title: 'Sleep', lead: 'Last night', metric: 'sleep_duration', kind: 'bars', color: paper.color.accentViolet, fmt: v => formatDuration(Math.round(v)), lowerIsWorse: true },
-  hrv: { title: 'Heart rate variability', lead: 'Last night', metric: 'hrv_rmssd', kind: 'line', color: paper.color.path, fmt: v => `${Math.round(v)} ms`, lowerIsWorse: true },
-  rhr: { title: 'Resting heart rate', lead: 'Today', metric: 'resting_hr', kind: 'line', color: paper.color.accentYellow, fmt: v => `${Math.round(v)} bpm`, lowerIsWorse: false },
+  sleep: { title: 'Sleep', lead: 'Last night', metric: 'sleep_duration', kind: 'bars', color: paper.color.accentCobalt, fmt: v => formatDuration(Math.round(v)), lowerIsWorse: true },
+  hrv: { title: 'Heart rate variability', lead: 'Last night', metric: 'hrv_rmssd', kind: 'line', color: paper.color.accentCobalt, fmt: v => `${Math.round(v)} ms`, lowerIsWorse: true },
+  rhr: { title: 'Resting heart rate', lead: 'Today', metric: 'resting_hr', kind: 'line', color: paper.color.accentCobalt, fmt: v => `${Math.round(v)} bpm`, lowerIsWorse: false },
 };
 
 /** One health reading in detail: the big value, where it sits against your own range, and the last 14 days. */

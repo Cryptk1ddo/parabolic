@@ -13,10 +13,10 @@ export const day = {
   },
   chip: {
     // Solid: markers sit in the gutter beside the grid, never over a block.
-    inertia_end: { text: '#FFB347', border: '#FFB347', bg: '#101725' },
-    rise: { text: '#3DEBB0', border: '#3DEBB0', bg: '#04221A' },
-    dip: { text: '#FF7D6E', border: '#FF7D6E', bg: '#2D100D' },
-    wind_down: { text: '#A58BFF', border: '#A58BFF', bg: '#180E30' },
+    inertia_end: { text: '#CEDBEE', border: '#CEDBEE', bg: '#101725' },
+    rise: { text: '#CEDBEE', border: '#CEDBEE', bg: '#101725' },
+    dip: { text: '#CEDBEE', border: '#CEDBEE', bg: '#101725' },
+    wind_down: { text: '#CEDBEE', border: '#CEDBEE', bg: '#101725' },
   },
   /** The Day view's own colours (Paper: "Timeline / Today"). Block fills come from `paper.gradient`. */
   color: {
@@ -27,7 +27,7 @@ export const day = {
     lockIcon: '#FFFFFF99',
     checkbox: '#FFFFFFCC',
     grip: '#FFFFFF80',
-    doneCheck: '#25492F',
+    doneCheck: '#0B1526',
     openFill: '#0C1C38',
     rail: '#FFFFFF1A',
     railPast: '#38A8FF99',

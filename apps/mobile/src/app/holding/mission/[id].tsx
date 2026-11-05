@@ -15,7 +15,7 @@ import { useStore } from '@/state/store';
 const C = paper.color;
 const TONE: Record<MissionState, string> = {
   proposed: C.textSecondary, awaiting: C.accentYellow, queued: C.textSecondary, running: C.accentCobalt,
-  blocked: C.danger, failed: C.danger, completed: C.path, cancelled: C.textTertiary,
+  blocked: C.danger, failed: C.danger, completed: C.textPrimary, cancelled: C.textTertiary,
 };
 
 /**
@@ -98,11 +98,11 @@ function StepRow({ s, last, when }: { s: Step; last: boolean; when(at: number): 
     <View style={styles.step} accessible accessibilityLabel={`${s.title}. ${s.state === 'done' ? 'Done' : s.state === 'running' ? 'In progress' : 'Queued'}. ${detail}`}>
       <View style={styles.rail}>
         {s.state === 'done' ? (
-          <View style={[styles.node, { backgroundColor: C.path }]}><Icon n="check" s={12} c={C.bg} w={3} /></View>
+          <View style={[styles.node, { backgroundColor: C.textPrimary }]}><Icon n="check" s={12} c={C.bg} w={3} /></View>
         ) : s.state === 'running' ? (
           <View style={[styles.node, styles.nodeRun]}><View style={styles.nodeCore} /></View>
         ) : <View style={[styles.node, styles.nodeQueued]} />}
-        {!last ? <View style={[styles.railLine, s.state === 'done' && { backgroundColor: C.sageLine }]} /> : null}
+        {!last ? <View style={[styles.railLine, s.state === 'done' && { backgroundColor: C.eventOutline }]} /> : null}
       </View>
       <View style={styles.stepBody}>
         <Text style={[styles.stepTitle, s.state === 'running' && { color: C.accentCobalt }, s.state === 'queued' && { color: C.textSecondary }]}>{s.title}</Text>

@@ -7,8 +7,8 @@ const H = 30;
 
 /** Fills and outlines per kind. Done is path green, fixed is indigo, planned is an outline, a pending move is amber. */
 const LOOK: Record<StripKind, object> = {
-  done: { backgroundColor: paper.color.path, borderRadius: 2 },
-  event: { backgroundColor: paper.color.accentIndigo, opacity: 0.75 },
+  done: { backgroundColor: paper.color.accentCobalt, borderRadius: 2 },
+  event: { backgroundColor: paper.color.textSecondary, opacity: 0.75 },
   task: { borderWidth: 1.5, borderColor: '#F7FAFF80' },
   now: { backgroundColor: paper.color.accentCobalt },
   from: { borderWidth: 1.5, borderColor: paper.color.accentYellow, borderStyle: 'dashed', opacity: 0.6 },

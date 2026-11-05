@@ -89,7 +89,7 @@ const FILL: Record<DayLook, string> = {
   focus: vertical(...paper.gradient.eventFocus),
 };
 /** The wake-up glow: violet fading in to amber at waking. */
-const SUN_GRADIENT = `linear-gradient(to bottom, ${alpha(paper.color.accentViolet, 0)} 0%, ${alpha(paper.color.sunMid, 0.85)} 45%, ${paper.color.accentYellow} 100%)`;
+const SUN_GRADIENT = `linear-gradient(to bottom, ${alpha(paper.color.textPrimary, 0)} 0%, ${alpha(paper.color.icon, 0.85)} 45%, ${paper.color.textPrimary} 100%)`;
 /** The day fades out under the page pill and the FAB. */
 const DAY_FADE = vertical(alpha(paper.color.bg, 0), paper.color.bg);
 
@@ -522,7 +522,7 @@ const ColumnHead = memo(function ColumnHead({ day: d0, narrow, inline, onOpenDay
           <Text style={[styles.colPillDate, today && styles.colPillTodayText]}>{w.day}</Text>
         </View>
         <View style={styles.colLoadInline}>
-          <View style={[styles.colLoadFill, { height: 2, width: `${Math.min(1, ratio) * 100}%`, backgroundColor: over ? paper.color.accentYellow : paper.color.path }]} />
+          <View style={[styles.colLoadFill, { height: 2, width: `${Math.min(1, ratio) * 100}%`, backgroundColor: over ? paper.color.accentYellow : paper.color.accentCobalt }]} />
         </View>
       </Press>
     );
@@ -1051,10 +1051,10 @@ const styles = StyleSheet.create({
   sun: { flex: 1, overflow: 'hidden', borderRadius: SUN_W / 2, alignItems: 'center', justifyContent: 'flex-end', backgroundImage: SUN_GRADIENT },
   sunIcon: { marginBottom: 7 },
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
-  rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 16, backgroundColor: paper.color.accentIndigo + '1F' },
-  rainLine: { position: 'absolute', left: -(L.blockLeft - 8) + 2, top: 0, bottom: 0, width: 3, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 16, backgroundColor: paper.color.accentCobalt + '1F' },
+  rainLine: { position: 'absolute', left: -(L.blockLeft - 8) + 2, top: 0, bottom: 0, width: 3, borderRadius: 2, backgroundColor: paper.color.accentCobalt },
   rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.surfaceBadge },
-  rainChipText: { color: paper.color.accentIndigo, fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  rainChipText: { color: paper.color.accentCobalt, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   frame: { position: 'absolute' },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },
   blockCompact: { paddingLeft: 4, paddingRight: 3 },

@@ -9,8 +9,8 @@ import type { Chip, HeroWindow } from '@/state/activity-day';
 import type { WhyLine } from '@/state/next-actions';
 
 export const FACTOR_TONE: Record<FactorKey, string> = {
-  energy_match: paper.color.path, time_fit: paper.color.accentCobalt, urgency: paper.color.accentYellow, strategic: paper.color.accentViolet,
-  unblocks: paper.color.accentIndigo, completion: paper.color.path, switching: paper.color.textTertiary,
+  energy_match: paper.color.accentCobalt, time_fit: paper.color.accentCobalt, urgency: paper.color.accentCobalt, strategic: paper.color.accentCobalt,
+  unblocks: paper.color.accentCobalt, completion: paper.color.accentCobalt, switching: paper.color.textTertiary,
 };
 
 /** The window bar: the task's share filled, the rest dashed, the event that ends it as a post. */
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 20 },
   fill: { height: 12, borderRadius: 4 },
   spare: { height: 12, borderRadius: 4, backgroundColor: '#DCE8FF14', borderWidth: 1, borderColor: '#DCE8FF33', borderStyle: 'dashed' },
-  post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.textTertiary },
   labels: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   label: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
   reason: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24 },

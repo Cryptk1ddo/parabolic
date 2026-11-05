@@ -26,7 +26,7 @@ export default function Brief() {
   const [level, setLevel] = useState<Autonomy>('draft');
   const [notes, setNotes] = useState(true);
   const [deadline, setDeadline] = useState(true);
-  if (!task) return <Sheet title="This task no longer exists." tone="violet"><View /></Sheet>;
+  if (!task) return <Sheet title="This task no longer exists." tone="cobalt"><View /></Sheet>;
   const d = delegability(task);
   const blurb = LEVELS.find(l => l.id === level)!.blurb;
 
@@ -38,7 +38,7 @@ export default function Brief() {
   };
 
   return (
-    <Sheet title={task.title} tone="violet" footerNote="Nothing is sent: no assistant is connected. The brief is saved here." footer={{ label: 'Save brief', onPress: save }}>
+    <Sheet title={task.title} tone="cobalt" footerNote="Nothing is sent: no assistant is connected. The brief is saved here." footer={{ label: 'Save brief', onPress: save }}>
         <Text style={styles.sub}>{d.label}. {d.reason}</Text>
 
         <Text style={styles.section}>How much it does alone</Text>

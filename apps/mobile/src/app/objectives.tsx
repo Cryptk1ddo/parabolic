@@ -12,7 +12,7 @@ import { useEngineInput } from '@/state/engine';
 import { dueWords, objectiveSummary, type ObjectiveSummary } from '@/state/profile';
 import { useStore } from '@/state/store';
 
-const FALLBACK = [paper.color.accentCobalt, paper.color.path, paper.color.accentIndigo, paper.color.accentViolet];
+const FALLBACK = [paper.color.accentCobalt, '#6FC4F5', '#9ADBFF', paper.color.icon];
 
 /** Every objective with how far it has come and the one task that moves it next. */
 export default function ObjectivesScreen() {

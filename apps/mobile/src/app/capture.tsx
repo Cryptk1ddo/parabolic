@@ -89,7 +89,7 @@ export default function Capture() {
   const footer = { label: !typed ? 'Add task' : slot ? `Add to ${dayWord(slot.start)}, ${formatHM(slot.start, tz)}` : 'Add to queue', onPress: add, disabled: !typed };
 
   return (
-    <Sheet tone="cyan" footer={footer} contentStyle={styles.body}>
+    <Sheet tone="cobalt" footer={footer} contentStyle={styles.body}>
         <TextInput value={text} onChangeText={set} autoFocus multiline placeholder="What needs doing?" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="Task" blurOnSubmit returnKeyType="done" submitBehavior="blurAndSubmit" />
 

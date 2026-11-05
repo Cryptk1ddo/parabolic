@@ -4,15 +4,15 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Button, CloseButton, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 
-/** The glow at the top of a sheet takes the colour of what the sheet is for. */
-const TONE = { cyan: paper.color.accentCobalt, indigo: paper.color.accentIndigo, amber: paper.color.accentYellow, violet: paper.color.accentViolet } as const;
+/** The glow at the top of a sheet: cobalt, or amber when the sheet is waiting on a decision. */
+const TONE = { cobalt: paper.color.accentCobalt, amber: paper.color.accentYellow } as const;
 
 /**
  * The frame of every bottom sheet (Paper: "Round 5 / Sheet" boards): a soft glow, a round close button, a large title,
  * a scrolling body and one pinned action that says what will happen. The surface is solid. The sheet's own grabber and
  * corners come from the route options in `_layout.tsx`.
  */
-export function Sheet({ title, tone = 'cyan', footer, footerExtra, footerNote, contentStyle, children }: {
+export function Sheet({ title, tone = 'cobalt', footer, footerExtra, footerNote, contentStyle, children }: {
   title?: string;
   tone?: keyof typeof TONE;
   footer?: { label: string; onPress(): void; disabled?: boolean };

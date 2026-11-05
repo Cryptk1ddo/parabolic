@@ -75,7 +75,7 @@ export default function EventEditor() {
   const footer = { label: existing ? 'Save changes' : `Add to ${dateText(draft.start, tz).split(' ')[0]}, ${formatHM(draft.start, tz)}`, onPress: save };
 
   return (
-    <Sheet tone="indigo" footer={footer} contentStyle={styles.body}>
+    <Sheet tone="cobalt" footer={footer} contentStyle={styles.body}>
         <View style={styles.head}>
           <TextInput value={draft.title} onChangeText={t => set({ ...draft, title: t })} autoFocus={!existing} placeholder="Title" placeholderTextColor={paper.color.textTertiary}
             style={styles.title} accessibilityLabel="Title" returnKeyType="done" />
@@ -142,7 +142,7 @@ function When({ label, date, time, open, dateKey, timeKey, toggle }: { label: st
 
 function Note({ text }: { text: string }) {
   return (
-    <Sheet tone="indigo" title="Event" footer={{ label: 'Done', onPress: () => router.back() }}>
+    <Sheet tone="cobalt" title="Event" footer={{ label: 'Done', onPress: () => router.back() }}>
       <Text style={styles.sub}>{text}</Text>
     </Sheet>
   );

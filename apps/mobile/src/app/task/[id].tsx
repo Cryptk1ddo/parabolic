@@ -53,7 +53,7 @@ export default function TaskSheet() {
   };
 
   return (
-    <Sheet tone="cyan" contentStyle={styles.body}>
+    <Sheet tone="cobalt" contentStyle={styles.body}>
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: projectHue[task.projectId] ?? paper.color.textPrimary }]} />
         <T v="eyebrow" c={projectHue[task.projectId] ?? paper.color.textPrimary}>{project?.name}</T>
@@ -70,7 +70,7 @@ export default function TaskSheet() {
             const on = preview?.id === rec.id;
             return (
               <Press key={s.start} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tick(); setPreview(rec); }}
-                style={[styles.slot, on && { borderColor: paper.color.sageLine, backgroundColor: paper.color.pathFill }]}>
+                style={[styles.slot, on && { borderColor: paper.color.eventOutline, backgroundColor: paper.color.surfaceChip }]}>
                 <Icon n="calendar" s={16} />
                 <View style={{ flex: 1 }}>
                   <T v="body" style={{ fontWeight: '400' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
@@ -83,7 +83,7 @@ export default function TaskSheet() {
           {!slots.length && <T v="callout" c={paper.color.textSecondary}>No opening fits it before tomorrow evening. Break it into steps or shorten the estimate.</T>}
           {preview && (
             <Animated.View entering={FadeIn} style={styles.preview}>
-              <T v="eyebrow" c={paper.color.path}>Preview</T>
+              <T v="eyebrow" c={paper.color.textPrimary}>Preview</T>
               <T v="callout">{preview.reason}</T>
               <ApproveButton onApprove={() => approve(preview)} onDone={() => router.back()} />
             </Animated.View>
@@ -111,7 +111,7 @@ export default function TaskSheet() {
               <T v="eyebrow" c={paper.color.textSecondary}>Steps</T>
               {task.steps.map(s => (
                 <Press key={s.id} accessibilityRole="checkbox" accessibilityState={{ checked: s.done }} onPress={() => { haptic.tick(); toggleStep(task.id, s.id); }} style={styles.step}>
-                  <View style={[styles.box, s.done && { backgroundColor: paper.color.path, borderColor: paper.color.path }]}>{s.done && <Icon n="check" s={12} c={paper.color.bg} />}</View>
+                  <View style={[styles.box, s.done && { backgroundColor: paper.color.textPrimary, borderColor: paper.color.textPrimary }]}>{s.done && <Icon n="check" s={12} c={paper.color.bg} />}</View>
                   <T v="callout" c={s.done ? paper.color.textTertiary : paper.color.textPrimary}>{s.text}</T>
                 </Press>
               ))}
@@ -173,5 +173,5 @@ const styles = StyleSheet.create({
   bar: { width: 70, height: 4, borderRadius: 2, backgroundColor: paper.color.raised, overflow: 'hidden' },
   barFill: { height: 4, backgroundColor: paper.color.textPrimary, borderRadius: 2 },
   slot: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: paper.color.menu, borderWidth: 1, borderColor: paper.color.surfaceChip },
-  preview: { gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: paper.color.sageLine },
+  preview: { gap: 10, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: paper.color.eventOutline },
 });

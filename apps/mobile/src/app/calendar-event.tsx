@@ -13,7 +13,7 @@ import { deviceRef, openable, type EventDetail, type Person } from '@/calendar/d
 
 const RSVP_LABEL: Record<Person['rsvp'], string> = { going: 'Going', maybe: 'Maybe', declined: 'Declined', waiting: 'No reply' };
 const RSVP_COLOR: Record<Person['rsvp'], string> = {
-  going: paper.color.path, maybe: paper.color.accentYellow, declined: paper.color.danger, waiting: paper.color.textTertiary,
+  going: paper.color.textPrimary, maybe: paper.color.textSecondary, declined: paper.color.textTertiary, waiting: paper.color.textTertiary,
 };
 
 /**
@@ -38,7 +38,7 @@ export default function CalendarEventSheet() {
   }, [id, tz]);
 
   if (!event) {
-    return <Sheet tone="indigo"><T v="heading">This event is no longer in your calendar.</T></Sheet>;
+    return <Sheet tone="cobalt"><T v="heading">This event is no longer in your calendar.</T></Sheet>;
   }
 
   const open = (url: string) => { if (!openable(url)) return; haptic.tap(); Linking.openURL(url).catch(() => useStore.getState().showToast('Could not open that link.')); };
@@ -46,14 +46,14 @@ export default function CalendarEventSheet() {
   const where = d?.location ?? event.detail ?? null;
 
   return (
-    <Sheet tone="indigo" contentStyle={styles.body}
+    <Sheet tone="cobalt" contentStyle={styles.body}
       footer={fromDevice ? {
         label: 'Open in Calendar',
         onPress: () => { haptic.tap(); openInCalendarApp(event.id).catch(() => useStore.getState().showToast('Could not open your calendar app.')); },
       } : undefined}
       footerNote={fromDevice ? 'Read-only here. Change it in your calendar and it updates in Parabolic.' : undefined}>
       <View style={styles.source}>
-        <View style={[styles.swatch, { backgroundColor: d?.color ?? paper.color.accentIndigo }]} />
+        <View style={[styles.swatch, { backgroundColor: d?.color ?? paper.color.accentCobalt }]} />
         <T v="caption" c={paper.color.textSecondary} numberOfLines={1} style={styles.grow}>{d?.source ?? 'Your calendar'}</T>
       </View>
       <T v="display" accessibilityRole="header">{event.title}</T>
@@ -180,5 +180,5 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   avatar: { width: 32, height: 32, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700' },
-  planner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 16, backgroundColor: paper.color.indigoFill },
+  planner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 16, backgroundColor: paper.color.surfaceChip },
 });

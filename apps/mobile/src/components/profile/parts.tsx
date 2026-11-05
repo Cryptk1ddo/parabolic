@@ -8,12 +8,8 @@ import { paper } from '@/design/paper-tokens';
 import { HIT } from '@/design/tokens';
 
 /** The accent a pill or pledge takes. */
-export type Tint = 'cyan' | 'path' | 'indigo' | 'violet' | 'amber' | 'danger' | 'plain';
+export type Tint = 'amber' | 'danger' | 'plain';
 export const TINT: Record<Tint, { ink: string; fill: string }> = {
-  cyan: { ink: paper.color.accentCobalt, fill: paper.color.intelFill },
-  path: { ink: paper.color.path, fill: paper.color.pathFill },
-  indigo: { ink: paper.color.accentIndigo, fill: paper.color.indigoFill },
-  violet: { ink: paper.color.accentViolet, fill: paper.color.violetFill },
   amber: { ink: paper.color.accentYellow, fill: paper.color.surfaceChip },
   danger: { ink: paper.color.danger, fill: paper.color.dangerFill },
   plain: { ink: paper.color.textPrimary, fill: paper.color.surfaceChip },
@@ -21,7 +17,7 @@ export const TINT: Record<Tint, { ink: string; fill: string }> = {
 
 /** How a status line reads: a coloured dot says on, needs you, or off, before the words say it. */
 export type Tone = 'on' | 'needs' | 'off' | 'demo';
-const TONE: Record<Tone, string> = { on: paper.color.path, needs: paper.color.accentYellow, off: paper.color.textTertiary, demo: paper.color.accentYellow };
+const TONE: Record<Tone, string> = { on: paper.color.accentCobalt, needs: paper.color.accentYellow, off: paper.color.textTertiary, demo: paper.color.textTertiary };
 
 /** A white line icon in a slot two points wider than itself, so rows line up. */
 export function IconMark({ icon, size = 22 }: { icon: string; size?: number }) {
@@ -92,7 +88,7 @@ export function InfoRow({ icon, title, detail, trailing, label }: { icon?: strin
 }
 
 /** One promise, with a tick: what the app does or never does with the person's data. */
-export function Pledge({ children, icon = 'check', tint = 'path' }: { children: string; icon?: string; tint?: Tint }) {
+export function Pledge({ children, icon = 'check', tint = 'plain' }: { children: string; icon?: string; tint?: Tint }) {
   return (
     <View style={styles.promise} accessible accessibilityLabel={children}>
       <View style={styles.promiseMark}><Icon n={icon} s={16} c={tint === 'danger' ? paper.color.danger : paper.color.textPrimary} /></View>

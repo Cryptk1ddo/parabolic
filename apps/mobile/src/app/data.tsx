@@ -64,7 +64,7 @@ export default function DataScreen() {
       <Card style={styles.hero}>
         <View style={styles.heroHead}>
           <IconMark icon="shield" size={28} />
-          <Pill label={demo ? 'Demo data' : storage === 'memory' ? 'Memory only' : 'Encrypted'} tint={demo || storage === 'memory' ? 'amber' : 'violet'} />
+          <Pill label={demo ? 'Demo data' : storage === 'memory' ? 'Memory only' : 'Encrypted'} tint={!demo && storage === 'memory' ? 'amber' : 'plain'} />
         </View>
         <Text style={styles.headline}>Everything Parabolic keeps is on this phone</Text>
         <Text style={profileText.lede}>
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   hero: { gap: 12 },
   heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headline: { ...paper.type.title, color: paper.color.textPrimary },
-  demo: { color: paper.color.accentYellow, fontSize: 13, lineHeight: 18 },
+  demo: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   cell: { width: '33.33%', gap: 2 },
   cellN: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },

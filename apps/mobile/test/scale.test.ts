@@ -17,6 +17,9 @@ describe('colour direction', () => {
   it('uses no cyan-family colour', () => {
     expect(find(/#(35E6F5|00FBFF|00E5FF|D6F7FF|F4FCFF)[0-9A-Fa-f]{0,2}\b|rgba\(214,\s*247,\s*255/gi)).toEqual([]);
   });
+  it('uses no mint, indigo or violet accent', () => {
+    expect(find(/#(3DEBB0|7C9CFF|A58BFF)[0-9A-Fa-f]{0,2}\b/gi)).toEqual([]);
+  });
   it('draws no icon lighter than the default weight', () => {
     expect(find(/<Icon\b[^>]*\bw=\{(?:[01](?:\.\d+)?|2(?:\.[0-4]\d*)?)\}/g)).toEqual([]);
   });

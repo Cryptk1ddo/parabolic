@@ -57,9 +57,9 @@ export function unrubber(pull: number) {
 }
 
 export const TONE: Record<ReviewTone, { ring: string; fill: string }> = {
-  move: { ring: paper.color.accentIndigo, fill: paper.color.surfaceBadge },
+  move: { ring: paper.color.accentYellow, fill: paper.color.surfaceBadge },
   later: { ring: paper.color.accentYellow, fill: paper.color.surfaceBadge },
-  start: { ring: paper.color.accentCobalt, fill: paper.color.surfaceBadge },
+  start: { ring: paper.color.accentYellow, fill: paper.color.surfaceBadge },
 };
 
 /**
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   badge: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 18, fontWeight: '800', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   label: { position: 'absolute', width: 72, textAlign: 'center', color: paper.color.textPrimary, fontSize: 13, lineHeight: 16 },
   insights: { fontWeight: '700' },
-  armed: { color: paper.color.accentIndigo, fontWeight: '700' },
+  armed: { color: paper.color.accentYellow, fontWeight: '700' },
   empty: { position: 'absolute', right: home.layout.sideInset, gap: 2 },
   emptyTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   emptySub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },

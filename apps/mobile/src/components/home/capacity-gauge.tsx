@@ -10,9 +10,9 @@ import { paper } from '@/design/paper-tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** The arc's colours by level: strong is cyan to aqua, steady amber, low coral to amber. */
+/** The arc's colours by level: strong is cobalt to ice, steady is steel, low is amber. A low score is not a danger. */
 export function gaugeColors(v: number): [string, string] {
-  return v >= 65 ? [paper.color.accentCobalt, paper.color.path] : v >= 50 ? [paper.color.accentYellow, '#FFD98A'] : [paper.color.danger, paper.color.accentYellow];
+  return v >= 65 ? [paper.color.accentCobalt, '#9ADBFF'] : v >= 50 ? [paper.color.textTertiary, paper.color.icon] : [paper.color.accentYellow, '#FFD98A'];
 }
 
 /** The level colour on its own, for other screens that draw readiness (Insights). */

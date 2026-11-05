@@ -53,12 +53,12 @@ export default function HealthScreen() {
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.eyebrow}>Capacity at {formatHM(input.now, tz)}</Text>
             <Text style={styles.label}>{cap.label}</Text>
-            <Pill label={`${cap.confidence[0]?.toUpperCase()}${cap.confidence.slice(1)} confidence`} tint={cap.confidence === 'low' ? 'plain' : 'cyan'} />
+            <Pill label={`${cap.confidence[0]?.toUpperCase()}${cap.confidence.slice(1)} confidence`} />
           </View>
         </View>
         <View style={styles.parts}>
-          <Part label="Recovery" value={cap.recovery} tone={paper.color.path} />
-          <Part label="How you feel" value={cap.subjective} tone={paper.color.accentIndigo} />
+          <Part label="Recovery" value={cap.recovery} tone={paper.color.accentCobalt} />
+          <Part label="How you feel" value={cap.subjective} tone={paper.color.textSecondary} />
           <Part label="Readiness" value={cap.readiness} tone={paper.color.accentCobalt} />
         </View>
         {cap.missing.length > 0 && <Text style={styles.missing}>Not known yet: {cap.missing.join(', ')}. Unknown counts as neutral, never as poor; it only lowers confidence.</Text>}
@@ -90,10 +90,10 @@ export default function HealthScreen() {
         <InfoRow icon="pulse" title="Adapt to health signals"
           detail={input.settings.adaptToHealth ? 'On: a low-recovery day can suggest a lighter plan. You approve each change.' : 'Off: only your calendar and how you feel count.'}
           trailing={<Switch value={input.settings.adaptToHealth} onValueChange={v => { haptic.tick(); setAdapt(v); }} accessibilityLabel="Adapt to health signals"
-            trackColor={{ true: paper.color.path, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />} />
+            trackColor={{ true: paper.color.accentCobalt, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />} />
       </Group>
 
-      <Group title="Your baselines" trailing={<Pill label={source} tint={demo ? 'amber' : connected ? 'path' : 'plain'} />} flush={false}
+      <Group title="Your baselines" trailing={<Pill label={source} />} flush={false}
         note={`Signals count only against your own baseline, once there are ${MIN_BASELINE_DAYS} days. ${demo ? 'Demo data: all values are made up.' : connected ? 'Readings come from Health Connect and stay on this phone.' : 'With no health source, your check-in and calendar set your capacity.'}`}>
         {METRICS.map(m => {
           const days = Math.min(baseline.days[m.key] ?? 0, MIN_BASELINE_DAYS);
@@ -102,10 +102,10 @@ export default function HealthScreen() {
             <View key={m.key} style={styles.metric} accessible accessibilityLabel={`${m.label} baseline, ${days} of ${MIN_BASELINE_DAYS} days${ready ? ', ready' : ''}`}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.metricTitle}>{m.label}</Text>
-                <Text style={[styles.metricSub, ready && { color: paper.color.path }]}>{ready ? 'Baseline ready' : days ? `Learning · ${days} of ${MIN_BASELINE_DAYS} days` : 'No readings yet'}</Text>
+                <Text style={[styles.metricSub, ready && { color: paper.color.textPrimary }]}>{ready ? 'Baseline ready' : days ? `Learning · ${days} of ${MIN_BASELINE_DAYS} days` : 'No readings yet'}</Text>
               </View>
               <View style={styles.nights}>
-                {Array.from({ length: MIN_BASELINE_DAYS }, (_, k) => <View key={k} style={[styles.night, k < days && { backgroundColor: ready ? paper.color.path : paper.color.accentCobalt }]} />)}
+                {Array.from({ length: MIN_BASELINE_DAYS }, (_, k) => <View key={k} style={[styles.night, k < days && { backgroundColor: ready ? paper.color.accentCobalt : paper.color.accentCobalt }]} />)}
               </View>
             </View>
           );

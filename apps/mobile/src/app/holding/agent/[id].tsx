@@ -104,8 +104,8 @@ export default function AgentScreen() {
       {agent.permissions?.length ? (
         <>
           <View style={styles.tiles}>
-            <View style={[styles.tile, { backgroundColor: '#3DEBB01A' }]}>
-              <Text style={[styles.tileHead, { color: C.path }]}>Does alone</Text>
+            <View style={[styles.tile, { backgroundColor: C.surfaceChip }]}>
+              <Text style={[styles.tileHead, { color: C.textPrimary }]}>Does alone</Text>
               <Text style={styles.tileBody}>{perms.alone.join(', ') || 'Nothing'}</Text>
             </View>
             <View style={[styles.tile, { backgroundColor: C.surfaceChip }]}>
@@ -126,7 +126,7 @@ export default function AgentScreen() {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  eyebrow: { color: C.accentIndigo, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  eyebrow: { color: C.textSecondary, fontSize: 13, fontWeight: '700', lineHeight: 17 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   name: { flexShrink: 1, color: C.textPrimary, fontSize: 48, fontWeight: '800', letterSpacing: -1.9, lineHeight: 56 },
   renameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },

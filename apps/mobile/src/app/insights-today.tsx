@@ -50,7 +50,7 @@ export default function InsightsToday() {
                 <Text style={styles.sessionTitle} numberOfLines={1}>{t?.title ?? 'Task'}</Text>
                 <Text style={styles.body}>{formatDuration(s.activeMin)} of {s.plannedMin} min · focus {s.focusRating ?? '–'}/5 · {s.outcome === 'done' ? 'done' : s.outcome === 'partial' ? 'partly done' : 'not finished'}</Text>
               </View>
-              <Text style={[styles.delta, { color: diff > 0 ? paper.color.accentYellow : paper.color.path }]}>{diff >= 0 ? '+' : ''}{diff}m</Text>
+              <Text style={[styles.delta, { color: diff > 0 ? paper.color.accentYellow : paper.color.textPrimary }]}>{diff >= 0 ? '+' : ''}{diff}m</Text>
             </View>
           );
         })}
@@ -79,7 +79,7 @@ function CapacityChart({ pts, nowH }: { pts: [number, number][]; nowH: number })
       <Path d={d} stroke={paper.color.accentCobalt} strokeWidth={1.8} fill="none" />
       {nowH >= 6 && nowH <= 23 && (
         <>
-          <Line x1={sx(nowH)} x2={sx(nowH)} y1={y0} y2={sy(0)} stroke={paper.color.accentYellow} strokeDasharray="3 3" />
+          <Line x1={sx(nowH)} x2={sx(nowH)} y1={y0} y2={sy(0)} stroke={paper.color.textSecondary} strokeDasharray="3 3" />
           <Circle cx={sx(nowH)} cy={sy(nowV)} r={4.5} fill={paper.color.textPrimary} stroke={paper.color.bg} strokeWidth={2} />
         </>
       )}

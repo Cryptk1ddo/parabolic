@@ -76,7 +76,7 @@ export function FocusDial(p: {
     const at = (r: number) => ({ x: C + r * Math.sin(a), y: C - r * Math.cos(a) });
     const i = at(R - 16);
     const o = at(R + 26);
-    return <Line x1={i.x} y1={i.y} x2={o.x} y2={o.y} stroke={paper.color.accentIndigo} strokeWidth={4} strokeLinecap="round" />;
+    return <Line x1={i.x} y1={i.y} x2={o.x} y2={o.y} stroke={paper.color.accentCobalt} strokeWidth={4} strokeLinecap="round" />;
   })();
 
   return (

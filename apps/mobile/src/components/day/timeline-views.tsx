@@ -11,7 +11,7 @@ import type { DayItem } from '@/state/timeline';
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : i.tone === 'physical' ? paper.color.accentYellow : paper.color.accentCobalt);
+const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : paper.color.accentCobalt);
 
 /** Month grid with a few dots per day, and the selected day's agenda underneath. */
 export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top, bottom, onSelect, onOpenDay }: {
