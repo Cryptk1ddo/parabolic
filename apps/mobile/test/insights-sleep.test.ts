@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR, MINUTE, addDays, fromWall, type HealthMetric, type HealthSample, type HealthUnit } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { NIGHT_AXIS_MIN, nightLabel, nightMinute, nightReadout, nightSpan, sleepPage } from '../src/state/insights-sleep';
+import { NIGHT_AXIS_MIN, nightLabel, nightMinute, nightPlacement, nightReadout, nightSpan, points, signedPoints, sleepPage } from '../src/state/insights-sleep';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -161,5 +161,50 @@ describe('night positions', () => {
     expect(nightReadout(n, TZ)).toBe('23:15–06:30 · 7h 15m');
     expect(nightLabel(-1, now, TZ)).toBe('Tue 27 Oct');
     expect(nightLabel(0, now, TZ)).toBe('Wed 28 Oct');
+  });
+});
+
+describe('nights outside the axis', () => {
+  const span = (on: [number, number, number, number], off: [number, number, number, number], asleep: number) => {
+    const onset = fromWall(on[0], on[1], on[2], on[3], 0, TZ);
+    const wake = fromWall(off[0], off[1], off[2], off[3], 0, TZ);
+    return { day: 0, asleepMin: asleep, onset, wake, midpoint: (onset + wake) / 2 };
+  };
+  it('does not place a night from 08:30 to 16:00, or a nap at 14:00', () => {
+    expect(nightPlacement(span([2026, 10, 27, 8], [2026, 10, 27, 16], 450), TZ)).toBeNull();
+    expect(nightPlacement(span([2026, 10, 27, 14], [2026, 10, 27, 15], 60), TZ)).toBeNull();
+  });
+  it('clips a night from 21:00 to 07:00 at 22:00 and a night to 09:00 at 08:00', () => {
+    expect(nightPlacement(span([2026, 10, 26, 21], [2026, 10, 27, 7], 540), TZ)).toEqual({ from: 0, to: 540 });
+    expect(nightPlacement(span([2026, 10, 26, 23], [2026, 10, 27, 9], 540), TZ)).toEqual({ from: 60, to: 600 });
+  });
+  it('raises the note, keeps the night in the list, and keeps it out of the usual times', () => {
+    const base = history(night(2026, 10, 28, [23, 0], [7, 0], 420));
+    const day = fromWall(2026, 10, 23, 8, 30, TZ);
+    const d23 = fromWall(2026, 10, 23, 0, 0, TZ), d24 = fromWall(2026, 10, 24, 0, 0, TZ);
+    const samples = [...base.filter(x => x.end < d23 || x.end >= d24), sample('sleep_duration', 450, day, fromWall(2026, 10, 23, 16, 0, TZ))];
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 420, baseline: 420 })) });
+    expect(page.outside).toBe(true);
+    expect(page.nights.some(n => n && nightPlacement(n, TZ) == null)).toBe(true);
+    expect(page.usualOnset!.hi).toBeLessThanOrEqual(80);
+  });
+  it('does not call a last night outside the axis a late bedtime', () => {
+    const samples = [...history(null), sample('sleep_duration', 450, fromWall(2026, 10, 28, 8, 30, TZ), fromWall(2026, 10, 28, 11, 30, TZ))];
+    const page = sleepPage({ samples, now, tz: TZ, breakdown: breakdown(part(0, { value: 450, baseline: 420 })) });
+    const v = text(page.verdict);
+    expect(v).toContain('outside');
+    expect(v).not.toMatch(/later than usual|earlier than usual/);
+  });
+  it('is not raised when every night is inside', () => {
+    expect(sleepPage({ samples: history(night(2026, 10, 28, [23, 0], [7, 0], 420)), now, tz: TZ, breakdown: breakdown(part(0, {})) }).outside).toBe(false);
+  });
+});
+
+describe('points text', () => {
+  it('uses one point and a true minus', () => {
+    expect(points(-1)).toBe('1 point');
+    expect(signedPoints(-4)).toBe('−4 points');
+    expect(signedPoints(2)).toBe('+2 points');
+    expect(signedPoints(0)).toBe('0 points');
   });
 });

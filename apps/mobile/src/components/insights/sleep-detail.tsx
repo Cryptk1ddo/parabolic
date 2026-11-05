@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { capacityParts } from '@parabolic/scheduler';
 import { formatDuration, formatHM } from '@parabolic/shared';
 import { Screen } from '@/components/screen';
@@ -11,10 +12,9 @@ import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
-import { NIGHTS_SHOWN, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, nightLabel, nightReadout, signedPoints, sleepPage, type SleepPage } from '@/state/insights-sleep';
 import { useStore } from '@/state/store';
 
-const MINUS = '−';
 /** Screens reached from the Sleep page. Empty until a later task adds a row, and the heading stays hidden until then. */
 export interface DeeperRow { key: string; title: string; value: string; route: string }
 const DEEPER: DeeperRow[] = [];
@@ -45,7 +45,7 @@ export function SleepDetail() {
   const last = page.nights[NIGHTS_SHOWN - 1] ?? null;
   const part = breakdown.parts.find(p => p.key === 'sleep');
   const heldNight = held != null ? page.nights[held] ?? null : null;
-  const pts = `${page.pointsToday < 0 ? MINUS : page.pointsToday > 0 ? '+' : ''}${Math.abs(page.pointsToday)} ${Math.abs(page.pointsToday) === 1 ? 'point' : 'points'}`;
+  const pts = signedPoints(page.pointsToday);
 
   return (
     <Screen title="Sleep">
@@ -53,17 +53,18 @@ export function SleepDetail() {
       <View style={styles.block}>
         <ChartOrList
           title={held != null ? nightLabel(held - (NIGHTS_SHOWN - 1), now, tz) : 'When you slept'}
-          {...(held != null ? {} : { hint: 'Last 14 nights · hold to read' })}
+          hint="Last 14 nights · hold to read"
+          readout={held == null ? '' : heldNight ? nightReadout(heldNight, tz) : 'No reading. Counted as neutral.'}
           summary={chartSummary(page)}
           chart={
             <View style={styles.chart}>
-              {held != null ? <Text style={styles.readout} accessibilityLiveRegion="polite">{heldNight ? nightReadout(heldNight, tz) : 'No reading. Counted as neutral.'}</Text> : null}
               <NightWindowsChart nights={page.nights} usualOnset={page.usualOnset} usualWake={page.usualWake} now={now} tz={tz} onHold={onHold} held={held} />
               <ChartLegend items={[
-                { label: 'Your usual times', color: paper.color.accentCobalt },
+                { label: 'Your usual times', color: `${paper.color.accentCobalt}3D` },
                 { label: 'Last night', color: paper.color.textPrimary },
                 { label: 'No reading', color: paper.color.textTertiary, dashed: true },
               ]} />
+              {page.outside ? <Text style={styles.note}>Some sleep falls outside this view</Text> : null}
             </View>
           }
           list={<View>{page.nights.map((n, i) => (
@@ -96,7 +97,7 @@ export function GoDeeper({ rows }: { rows: DeeperRow[] }) {
   return (
     <View style={styles.block}>
       <Text style={styles.heading} accessibilityRole="header">Go deeper</Text>
-      {rows.map(r => <WorkingRow key={r.key} title={r.title} value={r.value} onPress={() => { /* routes are added with their screens */ }} />)}
+      {rows.map(r => <WorkingRow key={r.key} title={r.title} value={r.value} onPress={() => router.push(r.route as never)} />)}
     </View>
   );
 }
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
   chart: { gap: paper.space.md },
   heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
-  readout: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
   off: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

@@ -10,6 +10,11 @@ export interface ChartOrListProps {
   title: string;
   /** Shown beside the title until the person has held a chart once, such as "hold to read". */
   hint?: string;
+  /**
+   * What a held mark says, in the hint slot beside the title. When this prop is given (even as an empty string) the slot
+   * always keeps its line, so holding never changes the height. A non-empty readout wins over the hint.
+   */
+  readout?: string;
   chart: ReactNode;
   /** Every value, as text. */
   list: ReactNode;
@@ -20,12 +25,14 @@ export interface ChartOrListProps {
 type Mode = ChartMode;
 
 /** A chart with a Chart and List control. The list holds every value; with a screen reader on, focus starts on the list. */
-export function ChartOrList({ title, hint, chart, list, summary }: ChartOrListProps) {
+export function ChartOrList({ title, hint, readout, chart, list, summary }: ChartOrListProps) {
   const seen = useStore(s => s.chartHoldSeen);
   // null until the screen reader check resolves; neither pane is drawn before then, so focus never lands on the wrong one.
   const [reader, setReader] = useState<boolean | null>(null);
   const [chosen, setChosen] = useState<Mode | null>(null);
   const mode = chosen ?? initialChartMode(reader);
+  const hinted = hint && !seen && mode === 'chart' ? hint : '';
+  const slot = readout !== undefined ? (readout || hinted) : hinted || null;
 
   useEffect(() => {
     let live = true;
@@ -40,7 +47,7 @@ export function ChartOrList({ title, hint, chart, list, summary }: ChartOrListPr
       <View style={styles.head}>
         <View style={styles.titles}>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
-          {hint && !seen && mode === 'chart' ? <Text style={styles.hint}>{hint}</Text> : null}
+          {slot != null ? <Text style={styles.hint} numberOfLines={1} adjustsFontSizeToFit>{slot || ' '}</Text> : null}
         </View>
         <View style={styles.control} accessibilityRole="tablist">
           {(['chart', 'list'] as const).map(m => (
@@ -61,7 +68,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: paper.space.md },
   titles: { flex: 1 },
   title: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '700' },
-  hint: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
+  hint: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
   control: { flexDirection: 'row', backgroundColor: paper.color.surfaceChip, borderRadius: 999, padding: 2 },
   seg: { minHeight: 44, minWidth: 56, paddingHorizontal: paper.space.md, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   segOn: { backgroundColor: paper.color.surfaceSelected },

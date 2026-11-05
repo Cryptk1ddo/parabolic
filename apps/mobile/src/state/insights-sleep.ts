@@ -16,11 +16,14 @@ export const NIGHTS_SHOWN = 14;
 export const NIGHT_AXIS_MIN = 600;
 const AXIS_START_MIN = 22 * 60;
 const DAY_MIN = 24 * 60;
-const MINUS = '−';
+/** A true minus sign, shared by every signed number on the page. */
+export const MINUS = '−';
 
 export interface Band { lo: number; hi: number }
 export interface WatchRow { key: 'respiratory_rate' | 'skin_temp_delta' | 'sleep_hr_min'; label: string; value: string; note: string }
 export interface SleepPage {
+  /** True when a night of the 14 falls wholly outside the 22:00 to 08:00 axis, so the chart leaves it out and says so. */
+  outside: boolean;
   /** The last 14 nights, oldest first; `null` where there is no reading. The last entry is last night. */
   nights: (SleepNight | null)[];
   /** Interquartile range of bed times and wake times, in minutes after 22:00; null under `MIN_BASELINE_DAYS` earlier nights. */
@@ -43,6 +46,16 @@ export function nightSpan(n: SleepNight, tz: string): { from: number; to: number
   const from = nightMinute(n.onset, tz);
   const wall = dayDiff(n.onset, n.wake, tz) * DAY_MIN + minuteOfDay(n.wake, tz) - minuteOfDay(n.onset, tz);
   return { from, to: from + wall };
+}
+
+/**
+ * Where a night is drawn: its span clipped to the axis, or null when it lies wholly outside 22:00 to 08:00 (a day sleep, a nap).
+ * A night that starts before 22:00 or ends after 08:00 is clipped, so nothing is ever drawn past either edge.
+ */
+export function nightPlacement(n: SleepNight, tz: string): { from: number; to: number } | null {
+  const s = nightSpan(n, tz);
+  if (s.to <= 0 || s.from >= NIGHT_AXIS_MIN) return null;
+  return { from: Math.max(0, s.from), to: Math.min(NIGHT_AXIS_MIN, s.to) };
 }
 
 /** "23:15–06:30 · 7h 15m": what the title says while a night is held. */
@@ -77,7 +90,10 @@ function band(values: number[]): Band | null {
 const median = (values: number[]) => quantile([...values].sort((a, b) => a - b), 0.5);
 
 const gap = (min: number) => formatDuration(Math.abs(Math.round(min)));
-const points = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
+/** "4 points", "1 point": the size of a change, without a sign. */
+export const points = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
+/** "−4 points", "+2 points", "0 points". */
+export const signedPoints = (n: number) => `${n < 0 ? MINUS : n > 0 ? '+' : ''}${points(n)}`;
 
 /** How a time compares with the usual: null when it sits inside the usual band. */
 function against(value: number, usual: Band, earlier: number[]): { text: string } | null {
@@ -98,6 +114,9 @@ function verdictFor(a: { last: SleepNight | null; prior: SleepNight[]; tz: strin
   const tail: ReasonPart[] = pts < 0 ? [{ text: ' That took ' }, { text: points(pts), strong: true }, { text: ' off today.' }]
     : pts > 0 ? [{ text: ' That added ' }, { text: points(pts), strong: true }, { text: ' to today.' }]
       : [{ text: ' That did not change today.' }];
+  if (!nightPlacement(last, tz)) {
+    return [{ text: `You slept ${formatDuration(last.asleepMin)}, outside the 22:00 to 08:00 hours this page charts, so it is not compared with your usual times.` }, ...tail];
+  }
   if (!onset || !wake) {
     return [{ text: `You slept ${formatDuration(last.asleepMin)}. It needs ${MIN_BASELINE_DAYS} nights to learn your usual times; you have ${prior.length}.` }, ...tail];
   }
@@ -146,10 +165,11 @@ export function sleepPage(a: { samples: HealthSample[]; now: Instant; tz: string
   const all = sleepNights(samples, now, tz, 60);
   const nights = Array.from({ length: NIGHTS_SHOWN }, (_, i) => all.find(n => n.day === i - (NIGHTS_SHOWN - 1)) ?? null);
   const last = nights[NIGHTS_SHOWN - 1] ?? null;
-  const prior = all.filter(n => n !== last);
+  // Day sleep and naps are not bed or wake times, so they never shape the usual bands or read as a late bedtime.
+  const prior = all.filter(n => n !== last && nightPlacement(n, tz) != null);
   const usualOnset = band(prior.map(n => nightMinute(n.onset, tz)));
   const usualWake = band(prior.map(n => nightMinute(n.wake, tz)));
   const part = breakdown.parts.find(p => p.key === 'sleep');
   const pointsToday = part && !part.missing ? part.shown : 0;
-  return { nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
+  return { outside: nights.some(n => n != null && nightPlacement(n, tz) == null), nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
 }

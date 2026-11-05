@@ -8,7 +8,7 @@ import type { Instant } from '@parabolic/shared';
 import { useChartHold } from '@/components/insights/parts/use-chart-hold';
 import { holdOpacity } from '@/components/insights/parts/motion';
 import { paper } from '@/design/paper-tokens';
-import { NIGHTS_SHOWN, NIGHT_AXIS_MIN, nightShort, nightSpan, type Band } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, NIGHT_AXIS_MIN, nightShort, nightPlacement, type Band } from '@/state/insights-sleep';
 
 /** Geometry from the "Sleep" frame: rows 17 tall, bars 9 tall with radius 4, a 44 wide label column, a 22 tall time axis. */
 const ROW = 17, BAR = 9, BAR_TOP = 4, LABEL = 44, AXIS_H = 22;
@@ -67,16 +67,17 @@ export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHo
                 return (
                   <G key={i}>
                     {showLabel ? <SvgText x={0} y={i * ROW + 12.5} fontSize={13} fontWeight={on ? '700' : '400'} fill={on ? paper.color.textPrimary : paper.color.textTertiary}>{nightShort(i - last, now, tz)}</SvgText> : null}
-                    {n ? null : <Line x1={LABEL + 10} x2={w - 10} y1={rowX(i)} y2={rowX(i)} stroke={paper.color.textTertiary} strokeOpacity={0.55} strokeLinecap="round" strokeDasharray="2 5" />}
+                    {n === null ? <Line x1={LABEL + 10} x2={w - 10} y1={rowX(i)} y2={rowX(i)} stroke={paper.color.textTertiary} strokeOpacity={0.55} strokeLinecap="round" strokeDasharray="2 5" /> : null}
                   </G>
                 );
               })}
             </Svg>
             {nights.map((n, i) => {
               if (!n) return null;
-              const s = nightSpan(n, tz);
+              const s = nightPlacement(n, tz);
+              if (!s) return null;
               const left = px(s.from), right = px(s.to);
-              return <Bar key={i} i={i} held={held} shared={shared} left={left} width={Math.max(4, right - left)} color={i === last && held == null ? paper.color.textPrimary : paper.color.accentCobalt} />;
+              return <Bar key={i} i={i} held={held} shared={shared} left={left} width={Math.max(0, right - left)} color={i === last && held == null ? paper.color.textPrimary : paper.color.accentCobalt} />;
             })}
           </>
         )}
