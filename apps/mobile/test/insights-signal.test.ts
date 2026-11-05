@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, fromWall, type HealthMetric, type HealthSample } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { dayWord, signalPage } from '../src/state/insights-signal';
+import { dayWord, linePath, signalPage } from '../src/state/insights-signal';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -20,37 +20,46 @@ function days(metric: HealthMetric, values: (number | undefined)[]): HealthSampl
   return out;
 }
 
-const breakdown = (key: 'hrv' | 'resting_hr', shown: number, missing = false): CapacityBreakdown => {
-  const p: CapacityPart = { key, points: shown, shown, missing, facts: {} };
+const breakdown = (key: 'hrv' | 'resting_hr', shown: number, missing = false, baseline?: number): CapacityBreakdown => {
+  const p: CapacityPart = { key, points: shown, shown, missing, facts: baseline != null ? { baseline } : {} };
   return { start: 50, value: 55, bodyShown: shown, confidence: 'high', usedSignals: 1, hasCheckIn: false, parts: [p] };
 };
 
 const usualHrv = [50, 48, 52, 49, 51, 47, 53, 50, 49, 52, 48, 51, 50];
 const usualRhr = [58, 57, 59, 58, 59, 58, 57, 59, 58, 58, 59, 57, 58];
 
+const strong = (r: ReasonPart[]) => r.filter(p => p.strong).map(p => p.text);
+
 describe('signalPage', () => {
-  it('says inside your usual range and the points it added', () => {
+  it('says inside your usual range, how far from your average, and the points it added', () => {
     const samples = days('hrv_rmssd', [...usualHrv, 52]);
-    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', 3) });
+    const page = signalPage({ metric: 'hrv_rmssd', samples, now, tz: TZ, breakdown: breakdown('hrv', 3, false, 48.7) });
     expect(page.state).toBe('ok');
     expect(page.range).not.toBeNull();
     expect(page.points).toBe(3);
-    const v = text(page.verdict);
-    expect(v).toContain(`${Math.round(page.range!.lo)} to ${Math.round(page.range!.hi)} ms`);
-    expect(v).toContain('Inside your usual range');
-    expect(v).toContain('added 3 points');
+    expect(text(page.verdict)).toBe('Inside your usual range, and 3 ms above your average. That added 3 points to today.');
+    expect(strong(page.verdict)).toEqual(['Inside your usual range', '3 points']);
     expect(page.series).toHaveLength(14);
   });
 
-  it('counts days in a row over your usual', () => {
-    const one = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [...usualRhr, 66]), now, tz: TZ, breakdown: breakdown('resting_hr', -2) });
+  it('counts days in a row over your usual, against the one baseline the model used', () => {
+    const one = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [...usualRhr, 66]), now, tz: TZ, breakdown: breakdown('resting_hr', -2, false, 58) });
     expect(one.run).toBe(1);
-    expect(text(one.verdict)).toContain('Above your usual range');
-    const two = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [...usualRhr.slice(0, 12), 66, 67]), now, tz: TZ, breakdown: breakdown('resting_hr', -3) });
+    expect(text(one.verdict)).toBe('8 bpm over your usual. That took 2 points off today.');
+    const two = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [...usualRhr.slice(0, 12), 60, 60]), now, tz: TZ, breakdown: breakdown('resting_hr', -2, false, 58) });
     expect(two.run).toBe(2);
-    expect(two.daysOver).toBe(2);
-    expect(text(two.verdict)).toContain('the second day in a row');
-    expect(text(two.verdict)).toContain('took 3 points off');
+    expect(text(two.verdict)).toBe('2 bpm over your usual, the second day in a row. That took 2 points off today.');
+    expect(strong(two.verdict)).toEqual(['2 bpm over your usual', '2 points']);
+    // 59 is a whole bpm over 58, so it counts; days with readings are the denominator.
+    expect(two.daysOver).toBe(two.diffs.filter(d => d != null && d > 0).length);
+    expect(two.readings).toBe(14);
+  });
+
+  it('treats a rounded difference of 0 as exactly usual, not over', () => {
+    const page = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [...usualRhr, 58]), now, tz: TZ, breakdown: breakdown('resting_hr', 0, false, 58.4) });
+    expect(page.diffs[13]).toBe(0);
+    expect(page.run).toBe(0);
+    expect(text(page.verdict)).toBe('At your usual. That did not change today.');
   });
 
   it('words the run from the count without inventing ordinals', () => {
@@ -61,18 +70,35 @@ describe('signalPage', () => {
 
   it('tells a day at exactly your usual from a day with no reading', () => {
     const series = [...usualRhr.slice(0, 11), undefined, 58, 58];
-    const page = signalPage({ metric: 'resting_hr', samples: days('resting_hr', series), now, tz: TZ, breakdown: breakdown('resting_hr', 0) });
+    const page = signalPage({ metric: 'resting_hr', samples: days('resting_hr', series), now, tz: TZ, breakdown: breakdown('resting_hr', 0, false, 58) });
     expect(page.usual).toBe(58);
     expect(page.diffs[13]).toBe(0);
     expect(page.diffs[11]).toBeUndefined();
     expect(page.series[11]).toBeUndefined();
   });
 
+  it('rounds points first and says nothing changed when they round to 0', () => {
+    const page = signalPage({ metric: 'hrv_rmssd', samples: days('hrv_rmssd', [...usualHrv, 51]), now, tz: TZ, breakdown: breakdown('hrv', 0.4, false, 50) });
+    expect(page.points).toBe(0);
+    expect(text(page.verdict)).toContain('That did not change today.');
+    const neg = signalPage({ metric: 'hrv_rmssd', samples: days('hrv_rmssd', [...usualHrv, 51]), now, tz: TZ, breakdown: breakdown('hrv', -0.4, false, 50) });
+    expect(neg.points).toBe(0);
+    expect(text(neg.verdict)).toContain('That did not change today.');
+  });
+
   it('says no reading today is neutral, not poor', () => {
-    const page = signalPage({ metric: 'hrv_rmssd', samples: days('hrv_rmssd', [...usualHrv, undefined]), now, tz: TZ, breakdown: breakdown('hrv', 0, true) });
+    const page = signalPage({ metric: 'hrv_rmssd', samples: days('hrv_rmssd', [...usualHrv, undefined]), now, tz: TZ, breakdown: breakdown('hrv', 0, true, 50) });
     expect(page.state).toBe('ok');
     expect(page.points).toBe(0);
     expect(text(page.verdict)).toContain('Not poor, just unknown');
+    expect(text(page.verdict)).toContain('no reading today');
+  });
+
+  it('says a rejected reading was set aside, not that there is none', () => {
+    const page = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [200]), now, tz: TZ, breakdown: breakdown('resting_hr', 0, true) });
+    expect(page.state).toBe('none');
+    expect(text(page.verdict)).toContain('set aside');
+    expect(text(page.verdict)).not.toContain('no reading yet');
   });
 
   it('stays neutral while learning', () => {
@@ -81,7 +107,9 @@ describe('signalPage', () => {
     expect(page.points).toBe(0);
     expect(page.range).toBeNull();
     expect(page.nightsSoFar).toBe(3);
-    expect(text(page.verdict)).toContain('3 of 5 nights');
+    expect(text(page.verdict)).toBe("Still learning what's usual for you. Until then, HRV counts as neutral. It can't raise or lower today.");
+    const rhr = signalPage({ metric: 'resting_hr', samples: days('resting_hr', [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 58, 59, 58, 58]), now, tz: TZ, breakdown: breakdown('resting_hr', 4) });
+    expect(text(rhr.verdict)).toContain('Until then, Resting heart rate counts as neutral.');
   });
 
   it('is none with no readings at all', () => {
@@ -89,5 +117,22 @@ describe('signalPage', () => {
     expect(page.state).toBe('none');
     expect(page.points).toBe(0);
     expect(page.range).toBeNull();
+  });
+});
+
+describe('linePath', () => {
+  const x = (i: number) => i * 10;
+  const y = (v: number) => 100 - v;
+
+  it('breaks the line at a day with no reading', () => {
+    const p = linePath([10, 20, undefined, 30, 40], x, y);
+    expect(p.d).toBe('M0.0 90.0 L10.0 80.0 M30.0 70.0 L40.0 60.0 ');
+    expect(p.dots).toEqual([]);
+  });
+
+  it('still draws a lone reading between two gaps, as a dot', () => {
+    const p = linePath([10, undefined, 30, undefined, 50], x, y);
+    expect(p.dots).toEqual([0, 2, 4]);
+    expect(p.d).toBe('');
   });
 });

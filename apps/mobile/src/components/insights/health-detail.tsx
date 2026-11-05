@@ -17,8 +17,8 @@ import { MIN_NIGHTS, SIGNAL_DAYS, UNIT, signalPage, type SignalPage } from '@/st
 import { useStore } from '@/state/store';
 
 const PAGES = {
-  hrv: { title: 'HRV', label: 'HRV, last night', metric: 'hrv_rmssd', kind: 'line', chartTitle: 'Last 14 nights' },
-  rhr: { title: 'Resting heart rate', label: 'Resting heart rate, today', metric: 'resting_hr', kind: 'bars', chartTitle: 'Against your usual' },
+  hrv: { title: 'HRV', label: 'HRV, last night', metric: 'hrv_rmssd', kind: 'line' },
+  rhr: { title: 'Resting heart rate', label: 'Resting heart rate, today', metric: 'resting_hr', kind: 'bars' },
 } as const;
 
 /** One health reading in detail. Sleep, HRV and resting heart rate each have their own page. */
@@ -65,29 +65,44 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
   };
   const learning = page.state === 'learning';
   const more = MIN_NIGHTS - page.nightsSoFar;
+  const isHrv = which === 'hrv';
+
+  const chart = (
+    <View style={styles.chart}>
+      {learning ? (
+        <View>
+          <UsualDifferenceChart kind="line" page={page} now={now} tz={tz} onHold={onHold} held={held} />
+          <View pointerEvents="none" style={styles.centred}><Text style={styles.sub}>Your range appears here</Text></View>
+        </View>
+      ) : (
+        <>
+          <UsualDifferenceChart kind={cfg.kind === 'line' ? 'line' : 'bars'} page={page} now={now} tz={tz} onHold={onHold} held={held} />
+          <ChartLegend items={legend(cfg.kind)} />
+          {isHrv ? <Text style={styles.note}>The gap is a night with no reading</Text> : null}
+        </>
+      )}
+    </View>
+  );
 
   return (
     <Screen title={cfg.title}>
       <Verdict label={cfg.label} {...(latest != null ? { value: String(Math.round(latest)), unit } : { statement: 'No reading' })} reason={page.verdict} />
+      {learning && (
+        <View style={styles.block} accessible accessibilityLabel={`${page.nightsSoFar} of ${MIN_NIGHTS} nights`}>
+          <Text style={styles.heading} accessibilityRole="header">{`${page.nightsSoFar} of ${MIN_NIGHTS} nights`}</Text>
+          <View style={styles.dots}>
+            {Array.from({ length: MIN_NIGHTS }, (_, i) => <View key={i} style={[styles.dot, i < page.nightsSoFar && styles.dotOn]} />)}
+          </View>
+        </View>
+      )}
       {page.state !== 'none' && (
         <View style={styles.block}>
           <ChartOrList
-            title={held != null ? dayLabel(held) : cfg.chartTitle}
+            title={held != null ? dayLabel(held) : isHrv ? 'Against your range' : 'Against your usual'}
             hint="Last 14 days · hold to read"
             readout={held == null ? '' : readout(held)}
             summary={chartSummary(page, unit, learning)}
-            chart={
-              <View style={styles.chart}>
-                {learning
-                  ? <Text style={styles.sub}>{`Your range appears after ${more} more ${more === 1 ? 'night' : 'nights'}. The readings so far are in the list.`}</Text>
-                  : (
-                    <>
-                      <UsualDifferenceChart kind={cfg.kind === 'line' ? 'line' : 'bars'} page={page} now={now} tz={tz} onHold={onHold} held={held} />
-                      <ChartLegend items={legend(cfg.kind)} />
-                    </>
-                  )}
-              </View>
-            }
+            chart={chart}
             list={<View>{page.series.map((v, i) => (
               <WorkingRow key={i} title={dayLabel(i)} detail={v == null ? 'Counted as neutral' : cfg.kind === 'bars' ? fromUsual(page.diffs[i]) : undefined}
                 value={v == null ? 'No reading' : `${Math.round(v)} ${unit}`} />
@@ -96,17 +111,28 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
         </View>
       )}
       <View style={styles.block}>
-        <Text style={styles.heading} accessibilityRole="header">How this was read</Text>
-        {latest != null
-          ? <WorkingRow title={cfg.kind === 'bars' ? 'Today’s reading' : 'Last night’s reading'} {...(source ? { detail: source } : {})} value={`${Math.round(latest)} ${unit}`} />
-          : <WorkingRow title={cfg.kind === 'bars' ? 'Today’s reading' : 'Last night’s reading'} detail="Counted as neutral until it arrives" value="No reading" />}
-        {page.range
-          ? <WorkingRow title="Your usual range" detail="Where your recent readings usually fall" value={`${Math.round(page.range.lo)} to ${Math.round(page.range.hi)} ${unit}`} />
-          : <WorkingRow title="Your usual range" detail={`Needs ${MIN_NIGHTS} earlier nights to learn it`} value={`${page.nightsSoFar} of ${MIN_NIGHTS} nights`} />}
-        {page.state === 'ok' && cfg.kind === 'bars' && page.daysOver > 0 ? <WorkingRow title="Days above your usual" detail="In the last 14 days" value={String(page.daysOver)} /> : null}
-        <WorkingRow title="Counted today" {...(page.state === 'ok' ? {} : { detail: 'Counted as neutral until it has a range' })} value={signedPoints(page.points)} />
+        {page.state === 'ok' && page.usual != null ? (
+          <>
+            <Text style={styles.heading} accessibilityRole="header">How this was read</Text>
+            {isHrv ? (
+              <>
+                <WorkingRow title="Your average" detail={`Over ${page.baselineDays} nights`} value={`${page.usual.toFixed(1)} ms`} />
+                <WorkingRow title="This week" detail="Average of the last 7 nights" value={page.week} />
+                <WorkingRow title="Counted today" detail="Against your average" value={signedPoints(page.points)} />
+              </>
+            ) : (
+              <>
+                <WorkingRow title="Your usual" detail={`Over ${page.baselineDays} days`} value={`${Math.round(page.usual)} bpm`} />
+                <WorkingRow title="Days over your usual" value={`${page.daysOver} of ${page.readings}`} />
+                <WorkingRow title="Counted today" detail="Against your usual" value={signedPoints(page.points)} />
+              </>
+            )}
+          </>
+        ) : (
+          <WorkingRow title="Counted today" detail={learning ? `Needs ${more} more ${more === 1 ? 'night' : 'nights'}` : 'Counted as neutral until it has readings'} value={signedPoints(0)} />
+        )}
       </View>
-      <Text style={styles.foot}>{`Only ever compared with you, never with other people. ${source ? `From ${source}. ` : ''}This stays on your phone.`}</Text>
+      <Text style={styles.foot}>{`Only ever compared with you, never with other people. ${source ? `${source}. ` : ''}This stays on your phone.`}</Text>
     </Screen>
   );
 }
@@ -116,7 +142,6 @@ function legend(kind: 'line' | 'bars') {
     ? [
       { label: 'Your usual range', color: `${paper.color.accentCobalt}29` },
       { label: 'Last night', color: paper.color.textPrimary },
-      { label: 'No reading', color: paper.color.textTertiary, dashed: true },
     ]
     : [
       { label: 'Above your usual', color: paper.color.accentYellow },
@@ -137,6 +162,11 @@ const styles = StyleSheet.create({
   block: { gap: paper.space.sm },
   chart: { gap: paper.space.md },
   heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
+  centred: { position: 'absolute', left: 0, right: 0, top: 0, height: 140, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', gap: paper.space.sm },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: paper.color.accentCobalt },
+  dotOn: { backgroundColor: paper.color.accentCobalt },
   sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22 },
   off: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },

@@ -8,7 +8,7 @@ import { holdOpacity } from '@/components/insights/parts/motion';
 import { useChartHold } from '@/components/insights/parts/use-chart-hold';
 import { paper } from '@/design/paper-tokens';
 import { nightShort } from '@/state/insights-sleep';
-import { SIGNAL_DAYS, type SignalPage } from '@/state/insights-signal';
+import { SIGNAL_DAYS, linePath, type SignalPage } from '@/state/insights-signal';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -47,21 +47,12 @@ export function UsualDifferenceChart({ kind, page, now, tz, onHold, held }: Usua
     if (kind !== 'line' || !w) return null;
     const vals = page.series.filter((v): v is number => v != null);
     if (!vals.length) return null;
-    const lo = Math.min(...vals, page.range?.lo ?? Infinity);
-    const hi = Math.max(...vals, page.range?.hi ?? -Infinity);
+    const lo = Math.min(...vals, page.range?.lo ?? Infinity, page.usual ?? Infinity);
+    const hi = Math.max(...vals, page.range?.hi ?? -Infinity, page.usual ?? -Infinity);
     const pad = Math.max(1, (hi - lo) * 0.15);
     const y = (v: number) => 6 + (1 - (v - (lo - pad)) / (hi + pad - (lo - pad))) * (H - 12);
-    let d = '';
-    let len = 0;
-    let prev = -1;
-    page.series.forEach((v, i) => {
-      if (v == null) { prev = -1; return; }
-      d += `${prev < 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
-      if (prev >= 0) len += Math.hypot(x(i) - x(prev), y(v) - y(page.series[prev]!));
-      prev = i;
-    });
-    return { d, len: Math.ceil(len) + 1, y };
-  }, [kind, w, page.series, page.range, x]);
+    return { ...linePath(page.series, x, y), y };
+  }, [kind, w, page.series, page.range, page.usual, x]);
 
   const lineProps = useAnimatedProps(() => ({ strokeDashoffset: (line?.len ?? 0) * (1 - t.get()) }));
 
@@ -99,6 +90,7 @@ export function UsualDifferenceChart({ kind, page, now, tz, onHold, held }: Usua
               <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, dimAll]}>
                 <Svg width={w} height={H}>
                   <AnimatedPath d={line.d} fill="none" stroke={paper.color.accentCobalt} strokeWidth={LINE_W} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={line.len} animatedProps={lineProps} />
+                  {line.dots.map(i => <Circle key={i} cx={x(i)} cy={line.y(page.series[i]!)} r={LINE_W + 0.5} fill={paper.color.accentCobalt} />)}
                 </Svg>
               </Animated.View>
             ) : null}
@@ -124,16 +116,15 @@ function DiffMark({ i, d, cx, zero, scale, shared, t }: { i: number; d: number |
     height: grow * t.get(),
     top: up ? zero - grow * t.get() : zero,
   }));
-  if (d == null) {
-    // No reading: a dashed mark on the zero line, never a zero or a low bar.
-    return <View pointerEvents="none" style={[styles.gap, { left: cx - BAR_W / 2, top: zero - 8 }]} />;
-  }
-  if (d === 0) return <View pointerEvents="none" style={[styles.usual, { left: cx - 3, top: zero - 3 }]} />;
+  const dim = useAnimatedStyle(() => ({ opacity: holdOpacity(shared.get(), i) }));
+  // No reading: a dashed mark on the zero line, never a zero or a low bar.
+  if (d == null) return <Animated.View pointerEvents="none" style={[styles.gap, { left: cx - BAR_W / 2, top: zero - 8 }, dim]} />;
+  if (d === 0) return <Animated.View pointerEvents="none" style={[styles.usual, { left: cx - 3, top: zero - 3 }, dim]} />;
   return <Animated.View pointerEvents="none" style={[styles.bar, { left: cx - BAR_W / 2, backgroundColor: up ? paper.color.accentYellow : paper.color.accentCobalt }, style]} />;
 }
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', width: BAR_W, borderRadius: BAR_R },
   usual: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: paper.color.textSecondary },
-  gap: { position: 'absolute', width: BAR_W, height: 16, borderRadius: BAR_R, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.textTertiary, opacity: 0.55 },
+  gap: { position: 'absolute', width: BAR_W, height: 16, borderRadius: BAR_R, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.textTertiary },
 });

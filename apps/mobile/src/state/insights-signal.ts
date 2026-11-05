@@ -4,7 +4,7 @@
  * The range, the usual value, the run of days and the sentence all read the same series the chart draws. Both signals
  * are only ever compared with the person's own history (AGENTS.md rule 6).
  */
-import { MIN_BASELINE_DAYS, dailySeries, signalState, type CapacityBreakdown } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalState, type CapacityBreakdown } from '@parabolic/scheduler';
 import type { HealthSample, Instant } from '@parabolic/shared';
 import { usualRange, type ReasonPart } from './insights';
 import { points } from './insights-sleep';
@@ -22,20 +22,28 @@ export interface SignalPage {
   series: (number | undefined)[];
   /** The span the readings usually fall in; null while learning. */
   range: { lo: number; hi: number } | null;
-  /** The middle of the earlier readings; null while learning. */
+  /** The one baseline everything compares with: the value `capacityParts` used. Null while learning. */
   usual: number | null;
-  /** Each reading minus `usual`; 0 for a day at exactly your usual, `undefined` for a day with no reading. */
+  /** Each reading minus `usual`, rounded to whole units; 0 for a day at exactly your usual, `undefined` for a day with no reading. */
   diffs: (number | undefined)[];
   verdict: ReasonPart[];
   /** Points today's reading adds to capacity (negative when it cost points); 0 while learning or with no reading. */
   points: number;
   /** Earlier readings in the 14 days, for "3 of 5 nights". */
   nightsSoFar: number;
-  /** Days of the 14 above the usual range. */
+  /** Days with a reading that sit over `usual` by at least one whole unit. */
   daysOver: number;
-  /** Days in a row above the usual range, ending today. */
+  /** Days with a reading, out of the 14. */
+  readings: number;
+  /** Days in a row over `usual`, ending today. */
   run: number;
+  /** Days that went into the baseline. */
+  baselineDays: number;
+  /** The last 7 days against the baseline, from `signalState`. */
+  week: 'Steady' | 'Higher' | 'Lower';
 }
+
+export const NAME: Record<SignalMetric, string> = { hrv_rmssd: 'HRV', resting_hr: 'Resting heart rate' };
 
 export const UNIT: Record<SignalMetric, string> = { hrv_rmssd: 'ms', resting_hr: 'bpm' };
 
@@ -46,11 +54,26 @@ export function dayWord(run: number): string {
   return `${run} days in a row`;
 }
 
-const median = (v: number[]) => {
-  const s = [...v].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-};
+export interface LinePath { d: string; len: number; /** Readings with a gap on both sides: drawn as dots, since a line needs two points. */ dots: number[] }
+
+/** The path of a line chart with a break at every day with no reading. A lone reading is returned in `dots`. */
+export function linePath(series: (number | undefined)[], x: (i: number) => number, y: (v: number) => number): LinePath {
+  let d = '';
+  let len = 0;
+  let prev = -1;
+  const dots: number[] = [];
+  series.forEach((v, i) => {
+    if (v == null) { prev = -1; return; }
+    if (prev < 0 && series[i + 1] == null) { dots.push(i); return; }
+    d += `${prev < 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
+    if (prev >= 0) len += Math.hypot(x(i) - x(prev), y(v) - y(series[prev]!));
+    prev = i;
+  });
+  return { d, len: Math.ceil(len) + 1, dots };
+}
+
+/** The size of a change in whole points; 0 for anything that rounds to nothing. */
+const wholePoints = (v: number) => Math.round(v) || 0;
 
 function tail(pts: number): ReasonPart[] {
   return pts < 0 ? [{ text: ' That took ' }, { text: points(pts), strong: true }, { text: ' off today.' }]
@@ -61,40 +84,54 @@ function tail(pts: number): ReasonPart[] {
 export function signalPage(a: { metric: SignalMetric; samples: HealthSample[]; now: Instant; tz: string; breakdown: CapacityBreakdown }): SignalPage {
   const { metric, samples, now, tz, breakdown } = a;
   const unit = UNIT[metric];
+  const name = NAME[metric];
   const series = dailySeries(samples, metric, tz, now, SIGNAL_DAYS);
   const range = usualRange(series, MIN_BASELINE_DAYS);
   const prior = series.slice(0, -1).filter((v): v is number => v != null);
-  const usual = range ? median(prior) : null;
+  const part = breakdown.parts.find(p => p.key === (metric === 'hrv_rmssd' ? 'hrv' : 'resting_hr'));
+  const base = computeBaseline(samples, now, tz);
+  // The value the capacity model compared with; the same baseline when today has no reading and the part is missing.
+  const baseline = part?.facts.baseline ?? (metric === 'hrv_rmssd' ? base.hrvMs : base.restingHr) ?? null;
   const latest = series[SIGNAL_DAYS - 1];
-  const diffs = series.map(v => (v == null || usual == null ? undefined : v - usual));
   const nightsSoFar = prior.length;
-  const hasAny = series.some(v => v != null);
-  const state: SignalPage['state'] = !hasAny ? 'none' : range ? 'ok' : 'learning';
+  const readings = series.filter(v => v != null).length;
+  const state: SignalPage['state'] = readings === 0 ? 'none' : range && baseline != null ? 'ok' : 'learning';
+  const usual = state === 'ok' ? baseline : null;
+  const diffs = series.map(v => (v == null || usual == null ? undefined : Math.round(v - usual) || 0));
   let run = 0;
   let daysOver = 0;
-  if (range) {
-    for (let i = SIGNAL_DAYS - 1; i >= 0 && series[i] != null && series[i]! > range.hi; i--) run++;
-    daysOver = series.filter(v => v != null && v > range.hi).length;
+  if (usual != null) {
+    for (let i = SIGNAL_DAYS - 1; i >= 0 && (diffs[i] ?? 0) > 0; i--) run++;
+    daysOver = diffs.filter(d => d != null && d > 0).length;
   }
-  const part = breakdown.parts.find(p => p.key === (metric === 'hrv_rmssd' ? 'hrv' : 'resting_hr'));
-  const pts = state === 'ok' && latest != null && part && !part.missing ? part.shown : 0;
+  const pts = state === 'ok' && latest != null && part && !part.missing ? wholePoints(part.shown) : 0;
+  const sig = signalState(samples, metric, now, tz);
+  const week = sig.band === 'above' ? 'Higher' : sig.band === 'below' ? 'Lower' : 'Steady';
 
   let verdict: ReasonPart[];
-  if (state === 'none') {
-    verdict = [{ text: 'Not poor, just unknown', strong: true }, { text: '. There is no reading yet, so it counts as neutral and did not lower today.' }];
-  } else if (state === 'learning') {
-    verdict = [{ text: `Learning your usual range: ${nightsSoFar} of ${MIN_BASELINE_DAYS} nights. Until then it counts for 0 points, and a missing reading never lowers today.` }];
+  if (state === 'learning') {
+    verdict = [{ text: `Still learning what's usual for you. Until then, ${name} counts as neutral. It can't raise or lower today.` }];
   } else if (latest == null) {
-    const set = signalState(samples, metric, now, tz).quality === 'rejected';
-    verdict = [{ text: 'Not poor, just unknown', strong: true }, { text: set ? '. Today’s reading looked unbelievable, so it was set aside and counts as neutral.' : '. There is no reading today, so it counts as neutral and did not lower today.' }];
+    const set = sig.quality === 'rejected';
+    verdict = [{ text: 'Not poor, just unknown', strong: true }, { text: set
+      ? '. Today’s reading looked unbelievable, so it was set aside. It counts as neutral and did not lower today.'
+      : state === 'none' ? '. There is no reading yet, so it counts as neutral and did not lower today.' : '. There is no reading today, so it counts as neutral and did not lower today.' }];
   } else {
-    const span = `${Math.round(range!.lo)} to ${Math.round(range!.hi)} ${unit}`;
-    const where = latest > range!.hi ? 'Above' : latest < range!.lo ? 'Below' : 'Inside';
-    verdict = [
-      { text: `${where} your usual range of ` }, { text: span, strong: true },
-      ...(where === 'Above' && run >= 2 ? [{ text: `, ${dayWord(run)}` }] : []),
-      { text: '.' }, ...tail(pts),
-    ];
+    const d = diffs[SIGNAL_DAYS - 1] ?? 0;
+    if (metric === 'hrv_rmssd') {
+      const where = latest > range!.hi ? 'Above' : latest < range!.lo ? 'Below' : 'Inside';
+      verdict = [
+        { text: `${where} your usual range`, strong: true },
+        { text: d === 0 ? ', and at your average.' : `, and ${Math.abs(d)} ${unit} ${d > 0 ? 'above' : 'below'} your average.` },
+        ...tail(pts),
+      ];
+    } else {
+      verdict = [
+        d === 0 ? { text: 'At your usual', strong: true } : { text: `${Math.abs(d)} ${unit} ${d > 0 ? 'over' : 'under'} your usual`, strong: true },
+        ...(d > 0 && run >= 2 ? [{ text: `, ${dayWord(run)}` }] : []),
+        { text: '.' }, ...tail(pts),
+      ];
+    }
   }
-  return { state, series, range, usual, diffs, verdict, points: pts, nightsSoFar, daysOver, run };
+  return { state, series, range: state === 'ok' ? range : null, usual, diffs, verdict, points: pts, nightsSoFar, daysOver, readings, run, baselineDays: (metric === 'hrv_rmssd' ? base.days.hrv_rmssd : base.days.resting_hr) ?? 0, week };
 }
