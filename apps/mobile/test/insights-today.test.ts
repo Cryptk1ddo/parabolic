@@ -173,6 +173,26 @@ describe('confidenceRow', () => {
   });
 });
 
+describe('with health signals off', () => {
+  const SAID = 'Health signals are off in Settings, so this comes from your check-in, the time of day and your meetings.';
+  const justCheckIn: CapacityBreakdown = { ...none, start: 78, value: 70, hasCheckIn: true, confidence: 'medium', parts: none.parts.map(p => (p.key === 'check_in' ? checkIn : p)) };
+
+  it('says so in the verdict, with or without a check-in, and not "no readings have arrived"', () => {
+    expect(text(todayVerdict(none, null, TZ, true))).toBe(SAID);
+    expect(text(todayVerdict(justCheckIn, null, TZ, true))).toBe(SAID);
+    expect(text(todayVerdict(none, { start: at(16), end: at(18), value: 60 }, TZ, true))).toBe(`${SAID} Your best stretch left is 16:00 to 18:00.`);
+    expect(text(todayVerdict(none, null, TZ, false))).toContain('Not poor, just unknown');
+  });
+  it('names what the confidence rests on', () => {
+    expect(confidenceRow(none, true)).toEqual({ value: 'Low', detail: 'The time of day and your meetings, no check-in yet' });
+    expect(confidenceRow(justCheckIn, true)).toEqual({ value: 'Medium', detail: 'Your check-in, the time of day and your meetings' });
+  });
+  it('hides the signal rows', () => {
+    expect(bridgeRows(none, null, true).map(r => r.label)).toEqual(['Start', 'Your check-in', 'Time of day', 'Meetings', 'Capacity now']);
+    expect(bridgeRows(none, null, false).map(r => r.label)).toContain('Your body');
+  });
+});
+
 describe('todayVerdict zone', () => {
   it('formats the stretch in the given zone, not UTC', () => {
     const s = { start: fromWall(2026, 10, 20, 16, 0, TZ), end: fromWall(2026, 10, 20, 18, 0, TZ), value: 60 };

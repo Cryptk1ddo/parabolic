@@ -42,7 +42,12 @@ const NAME: Record<CapacityPartKey | 'body', string> = {
 const LEAD: Record<string, string> = { body: 'Your body', check_in: 'Your check-in', time_of_day: 'The time of day', meetings: 'Your meetings', limit: 'The limit' };
 
 /** One sentence on what moved today the most, then the best stretch left. With nothing read, unknown is said as unknown. */
-export function todayVerdict(b: CapacityBreakdown, stretch: BestStretch | null, tz: string): ReasonPart[] {
+export function todayVerdict(b: CapacityBreakdown, stretch: BestStretch | null, tz: string, signalsOff = false): ReasonPart[] {
+  if (signalsOff) {
+    const out: ReasonPart[] = [{ text: 'Health signals are off in Settings, so this comes from your check-in, the time of day and your meetings.' }];
+    if (stretch) out.push({ text: ' Your best stretch left is ' }, { text: `${formatHM(stretch.start, tz)} to ${formatHM(stretch.end, tz)}`, strong: true }, { text: '.' });
+    return out;
+  }
   if (b.usedSignals === 0 && !b.hasCheckIn) {
     return [
       { text: 'Not poor, just unknown', strong: true },
@@ -206,7 +211,7 @@ function stepRow(p: CapacityPart, from: number, opened: BridgeKey | null): Bridg
  * One row is open at a time. Your body opens into its signals (and stays open while one of them explains itself); sleep, HRV and resting heart rate lead to their pages.
  * Sleep consistency and movement are left out when there is no reading for them.
  */
-export function bridgeRows(b: CapacityBreakdown, opened: BridgeKey | null): BridgeRow[] {
+export function bridgeRows(b: CapacityBreakdown, opened: BridgeKey | null, signalsOff = false): BridgeRow[] {
   const rows: BridgeRow[] = [];
   const byKey = (k: CapacityPartKey) => b.parts.find(p => p.key === k);
   rows.push({ key: 'start', kind: 'start', label: 'Start', detail: b.usedSignals === 0 && !b.hasCheckIn ? 'Neutral score' : 'Where today began', value: b.start, valueText: String(b.start), missing: false, from: b.start, to: b.start, open: false, openable: false });
@@ -224,7 +229,8 @@ export function bridgeRows(b: CapacityBreakdown, opened: BridgeKey | null): Brid
     lo = Math.min(lo, kidLevel); hi = Math.max(hi, kidLevel);
   }
   const bodyOpen = opened === 'body' || (opened != null && (BODY_KEYS as string[]).includes(opened));
-  rows.push({
+  // With signals off there is no body to show: its rows would only read "No reading" for something nobody is reading.
+  if (!signalsOff) rows.push({
     key: 'body', kind: 'step', label: NAME.body, detail: b.usedSignals === 1 ? '1 signal' : `${b.usedSignals} signals`, value: b.bodyShown, valueText: signed(b.bodyShown),
     missing: b.usedSignals === 0, from: level, to: level + b.bodyShown, open: bodyOpen, openable: true, childSpan: [lo, hi], ...(bodyOpen ? { children: kids } : {}),
   });
@@ -252,8 +258,9 @@ export function bridgeScale(rows: BridgeRow[], width: number): BridgeScale {
 }
 
 /** The confidence line under "How sure this is". */
-export function confidenceRow(b: CapacityBreakdown): { value: string; detail: string } {
+export function confidenceRow(b: CapacityBreakdown, signalsOff = false): { value: string; detail: string } {
   const value = b.confidence === 'high' ? 'High' : b.confidence === 'medium' ? 'Medium' : 'Low';
+  if (signalsOff) return { value, detail: b.hasCheckIn ? 'Your check-in, the time of day and your meetings' : 'The time of day and your meetings, no check-in yet' };
   const n = b.usedSignals;
   const signals = n === 1 ? '1 signal' : `${n} signals`;
   const detail = n > 0 ? (b.hasCheckIn ? `${signals} and your check-in` : `${signals}, no check-in yet`) : (b.hasCheckIn ? 'No signals, with your check-in' : 'No signals and no check-in yet');

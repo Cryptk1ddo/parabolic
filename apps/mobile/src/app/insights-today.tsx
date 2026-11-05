@@ -40,15 +40,16 @@ export default function InsightsToday() {
   const pts = useMemo(() => daySamples(input.now, tz, t => input.capacity.at(t).value), [input, tz]);
   const stretch = useMemo(() => bestStretch(pts, input.now), [pts, input.now]);
 
+  const signalsOff = !input.settings.adaptToHealth;
   const noReading = breakdown.usedSignals === 0 && !breakdown.hasCheckIn;
-  // With nothing read, the signal rows are the story, so they start open.
-  const [opened, setOpened] = useState<BridgeKey | null>(noReading ? 'body' : null);
-  const rows = useMemo(() => bridgeRows(breakdown, opened), [breakdown, opened]);
+  // With nothing read, the signal rows are the story, so they start open. With signals off there are none.
+  const [opened, setOpened] = useState<BridgeKey | null>(noReading && !signalsOff ? 'body' : null);
+  const rows = useMemo(() => bridgeRows(breakdown, opened, signalsOff), [breakdown, opened, signalsOff]);
   const onToggle = useCallback((k: BridgeKey) => setOpened(o => toggleOpen(o, k)), []);
   const onNavigate = useCallback((route: string) => router.push(route as never), []);
-  const sure = confidenceRow(breakdown);
+  const sure = confidenceRow(breakdown, signalsOff);
   const check = useMemo(() => estimateCheck({ days: estimateDays, tasks, samples, now: input.now, tz }), [estimateDays, tasks, samples, input.now, tz]);
-  const anyMissing = breakdown.parts.some(p => p.missing && p.key !== 'sleep_consistency' && p.key !== 'movement');
+  const anyMissing = !signalsOff && breakdown.parts.some(p => p.missing && p.key !== 'sleep_consistency' && p.key !== 'movement');
 
   return (
     <Screen title="Today">
@@ -57,7 +58,7 @@ export default function InsightsToday() {
         {demo && <Tag label="Demo data" />}
       </View>
       <View style={styles.block}>
-        <Verdict label={`Capacity now, ${formatHM(input.now, tz)}`} value={String(est.value)} unit={est.label} reason={todayVerdict(breakdown, stretch, tz)} />
+        <Verdict label={`Capacity now, ${formatHM(input.now, tz)}`} value={String(est.value)} unit={est.label} reason={todayVerdict(breakdown, stretch, tz, signalsOff)} />
         {noReading ? <Button label="Check in" kind="secondary" compact onPress={() => router.push('/check-in')} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
       <Bridge rows={rows} total={breakdown.value} onToggle={onToggle} onNavigate={onNavigate} />
