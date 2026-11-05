@@ -41,8 +41,15 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="feed" />
           <Stack.Screen name="delegate" />
+          <Stack.Screen name="holding/decision/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
+          <Stack.Screen name="holding/mission/[id]" />
+          <Stack.Screen name="holding/agent/[id]" />
+          <Stack.Screen name="holding/permissions/[id]" />
+          <Stack.Screen name="holding/org" />
+          <Stack.Screen name="holding/shipped" />
           <Stack.Screen name="delegate-brief" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="search" options={{ animation: stackAnimation.search }} />
+          <Stack.Screen name="insights" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="insights-today" />
           <Stack.Screen name="insight/[metric]" />
           <Stack.Screen name="you" />
@@ -52,11 +59,12 @@ export default function RootLayout() {
           <Stack.Screen name="data" />
           <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />
-          <Stack.Screen name="focus/[id]" options={{ presentation: 'fullScreenModal', animation: stackAnimation.focus, gestureEnabled: false }} />
+          <Stack.Screen name="focus/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="task-edit" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="weather-city" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="check-in" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
+          <Stack.Screen name="calendar-event" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="event" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="capture" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
         </Stack>

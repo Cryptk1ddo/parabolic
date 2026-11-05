@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { itemNote, todayAgenda, yesterdayReview } from '../src/state/vertical-home';
+import { dueAndWaiting, itemNote, todayAgenda } from '../src/state/vertical-home';
 import type { DayItem } from '../src/state/timeline';
 
 const TZ = 'Europe/Rome';
 const T = (h: number, m = 0, d = 20) => fromWall(2026, 10, d, h, m, TZ);
 const NOW = T(8, 45);
 const item = (id: string, a: [number, number], b: [number, number], extra: Partial<DayItem> = {}): DayItem => ({
-  id, title: id, start: T(a[0], a[1]), end: T(b[0], b[1]), tone: 'medium', icon: 'ring', fixed: false, past: false, ...extra,
+  id, title: id, start: T(a[0], a[1]), end: T(b[0], b[1]), tone: 'medium', icon: 'ring', fixed: false, past: false, look: 'task', ...extra,
 });
 
 describe('todayAgenda', () => {
@@ -46,31 +46,51 @@ describe('todayAgenda', () => {
   });
 });
 
-describe('yesterdayReview', () => {
-  const Y = (h: number) => T(h, 0, 19);
-  const task = (id: string, extra: Partial<Task> = {}): Task => ({
-    id, title: id, projectId: 'p', importance: 50, urgency: 50, estimateMin: 90, baseEstimateMin: 90, demand: 'medium', kind: 'deep',
-    dependsOn: [], status: 'todo', steps: [], skipCount: 0, createdAt: 0, updatedAt: 0, ...extra,
-  });
-  const session = (id: string, taskId: string, active: number, outcome: FocusSession['outcome'] = 'done'): FocusSession =>
-    ({ id, taskId, startedAt: Y(10), endedAt: Y(10) + active * MINUTE, plannedMin: active, activeMin: active, interruptions: 0, outcome } as FocusSession);
+describe('dueAndWaiting', () => {
+  const task = (title: string, extra: Partial<Task> = {}): Task => ({
+    id: title, title, projectId: 'p', importance: 50, urgency: 50, estimateMin: 60, baseEstimateMin: 60, demand: 'medium', kind: 'deep',
+    dependsOn: [], status: 'todo', steps: [], skipCount: 0, ...extra,
+  } as Task);
+  const tasks = [
+    task('Later', { deadline: T(18, 0, 30) }),
+    task('Late', { deadline: T(17, 0, 19) }),
+    task('Tonight', { deadline: T(18, 0), estimateMin: 90 }),
+    task('Tomorrow', { deadline: T(12, 0, 21), scheduledAt: T(10, 0, 21) }),
+    task('Friday', { deadline: T(12, 0, 23) }),
+    task('Done', { deadline: T(18, 0), status: 'done' }),
+    task('No deadline'),
+    task('Blocked', { dependsOn: ['Tonight'] }),
+    task('Free', { dependsOn: ['Done'] }),
+  ];
 
-  it('lists what was done, what the person moved, and what is still open, with no score', () => {
-    const tasks = [task('Review PR', { status: 'done', completedAt: Y(11) }), task('Report', { scheduledAt: Y(14) }), task('Today only', { status: 'done', completedAt: NOW - MINUTE })];
-    const recs = [{ id: 'r', taskId: 'Review PR', decision: 'approved', decidedAt: Y(12), proposedStart: Y(13) + 30 * MINUTE } as Recommendation];
-    const sessions = [session('s1', 'Report', 30, 'partial'), session('seed-session', 'Report', 999)];
-    const r = yesterdayReview({ now: NOW, tz: TZ, tasks, sessions, recs, sleepMin: 432 });
-    expect(r).toEqual({
-      sleepMin: 432, focusMin: 30,
-      done: [{ id: 'Review PR', title: 'Review PR' }],
-      moved: [{ id: 'r', title: 'Review PR', to: '13:30' }],
-      notFinished: [{ id: 'Report', title: 'Report', left: '1h left' }],
-    });
+  it('lists open deadlines soonest first, grouped by when they fall', () => {
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs: [] });
+    expect(r.due.map(d => [d.title, d.group, d.when])).toEqual([
+      ['Late', 'overdue', 'Overdue'], ['Tonight', 'today', '18:00'], ['Tomorrow', 'tomorrow', 'Tomorrow'], ['Friday', 'week', 'Fri'], ['Later', 'later', '30 Oct'],
+    ]);
   });
 
-  it('says "not started" for a planned task with no session and ignores anything not from yesterday', () => {
-    const r = yesterdayReview({ now: NOW, tz: TZ, tasks: [task('Planned', { scheduledAt: Y(9) }), task('Later', { scheduledAt: T(15) })], sessions: [], recs: [] });
-    expect(r.notFinished).toEqual([{ id: 'Planned', title: 'Planned', left: 'not started' }]);
-    expect(r.sleepMin).toBeNull();
+  it('says how much work is left and when it starts if the person set a start', () => {
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs: [] });
+    expect(r.due.find(d => d.title === 'Tonight')?.note).toBe('1h 30m of work');
+    expect(r.due.find(d => d.title === 'Tomorrow')?.note).toBe('1h of work, starts tomorrow 10:00');
+  });
+
+  it('waits on saved briefs for open tasks and on unfinished tasks it depends on', () => {
+    const handoffs = [
+      { id: 'h:Friday', kind: 'task' as const, title: 'Friday', taskId: 'Friday', savedAt: T(8, 0) },
+      { id: 'h:Done', kind: 'task' as const, title: 'Done', taskId: 'Done', savedAt: T(8, 0) },
+      { id: 'm1', kind: 'make' as const, title: 'A deck', savedAt: T(8, 0) },
+    ];
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs });
+    expect(r.waiting.map(w => [w.title, w.on])).toEqual([
+      ['Friday', 'Brief saved today. No assistant is connected yet.'],
+      ['A deck', 'Brief saved today. No assistant is connected yet.'],
+      ['Blocked', 'Waits on Tonight'],
+    ]);
+  });
+
+  it('is empty on a first launch', () => {
+    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [], handoffs: [] })).toEqual({ due: [], waiting: [] });
   });
 });

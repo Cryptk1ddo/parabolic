@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import type { EnergyCurve } from '@parabolic/scheduler';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -18,12 +18,12 @@ export function energyColor(rel: number) {
 }
 
 /**
- * The energy curve drawn down the left edge: time runs down, energy pushes the line
- * to the right. Scaled to the day's own range so the rhythm is visible; colour shows
- * where each moment sits within that range, and sleep is drawn in its own tint.
+ * The energy curve down the left edge (Paper: "Timeline / Today"): time runs down and energy widens the cyan
+ * fill out from the rail, edged by a dashed line. Scaled to the day's own range so the rhythm is visible;
+ * asleep the fill is at its narrowest.
  */
 export const EnergyGutter = memo(function EnergyGutter({ curve, yOf, height }: { curve: EnergyCurve; yOf(t: number): number; height: number }) {
-  const { d, stops } = useMemo(() => {
+  const { d, area } = useMemo(() => {
     const wake = curve.wakeAt;
     // Scale to the core waking day (inertia over → 13 h awake), so dips sit left and peaks bulge right.
     // The early morning and late evening fall below that range and hug the left edge, as in the mockup.
@@ -33,11 +33,12 @@ export const EnergyGutter = memo(function EnergyGutter({ curve, yOf, height }: {
     const lo = Math.min(...ref.map(p => p.value));
     const hi = Math.max(...ref.map(p => p.value));
     const span = Math.max(hi - lo, 1);
-    const W = day.layout.gutter;
+    const R = day.layout.rail;
+    // Most energy reaches 14 pt from the left edge; least leaves a 14 pt sliver against the rail.
     const pts = curve.points.map(p => {
       const asleep = wake != null && p.t < wake;
       const rel = asleep ? 0 : Math.max(0, Math.min(1, (p.value - lo) / span));
-      return { x: 2.5 + rel * (W - 5), y: yOf(p.t), rel, asleep };
+      return { x: R - 14 - rel * (R - 28), y: yOf(p.t) };
     });
     // Quadratic segments through midpoints: smooth without overshoot.
     let path = `M ${pts[0]!.x.toFixed(1)} ${pts[0]!.y.toFixed(1)}`;
@@ -48,23 +49,14 @@ export const EnergyGutter = memo(function EnergyGutter({ curve, yOf, height }: {
     }
     const last = pts[pts.length - 1]!;
     path += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
-    const st = pts.filter((_, i) => i % 2 === 0).map(p => ({
-      offset: Math.max(0, Math.min(1, p.y / height)),
-      color: p.asleep ? paper.color.accentViolet : energyColor(p.rel),
-      opacity: p.asleep ? 0.55 : 1,
-    }));
-    return { d: path, stops: st };
-  }, [curve, yOf, height]);
+    const fill = `${path} L ${R} ${last.y.toFixed(1)} L ${R} ${pts[0]!.y.toFixed(1)} Z`;
+    return { d: path, area: fill };
+  }, [curve, yOf]);
 
   return (
     <Svg width={day.layout.gutter} height={height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-      <Defs>
-        <LinearGradient id="energy" x1="0" y1="0" x2="0" y2={height} gradientUnits="userSpaceOnUse">
-          {stops.map((s, i) => <Stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity} />)}
-        </LinearGradient>
-      </Defs>
-      <Path d={d} stroke="url(#energy)" strokeWidth={7} strokeOpacity={0.18} fill="none" strokeLinecap="round" />
-      <Path d={d} stroke="url(#energy)" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={area} fill={day.color.energyFill} />
+      <Path d={d} stroke={day.color.energyLine} strokeWidth={1.6} strokeDasharray="3 3" strokeOpacity={0.85} fill="none" strokeLinecap="round" />
     </Svg>
   );
 });

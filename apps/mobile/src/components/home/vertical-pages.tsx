@@ -5,15 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
 import { addDays, formatDuration, formatHM, startOfDay } from '@parabolic/shared';
-import { dailySeries, proposeMove, slotsFor } from '@parabolic/scheduler';
 import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
 import { LedgerRow } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { useDayPlan, useEngineInput, useRanking } from '@/state/engine';
+import { useDayPlan, useRanking } from '@/state/engine';
 import { buildDayItems } from '@/state/timeline';
-import { todayAgenda, yesterdayReview, type AgendaRow } from '@/state/vertical-home';
+import { dueAndWaiting, todayAgenda, type AgendaRow } from '@/state/vertical-home';
+import { useHandoffs } from '@/state/handoffs';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import { rainToday, rainWindows, umbrellaText } from '@/weather/rain';
@@ -106,72 +106,55 @@ function AgendaRowView({ row, tz }: { row: AgendaRow; tz: string }) {
     haptic.tap();
     if (it.taskId) router.push(`/task/${it.taskId}`);
     else if (it.eventId && it.editable) router.push({ pathname: '/event', params: { id: it.eventId } });
-    else if (it.eventId) useStore.getState().showToast('From your calendar. Change it there.');
+    else if (it.eventId) router.push({ pathname: '/calendar-event', params: { id: it.eventId } });
   };
   return <LedgerRow lane={formatHM(it.start, tz)} title={it.title} detail={row.note} onPress={open} label={`${it.title} at ${formatHM(it.start, tz)}, ${row.note}`} />;
 }
 
-/** Swipe down from Home: what yesterday held and what carries into today, in the same voice. No score, no streak. */
-export function YesterdayPage({ edge }: { edge: Edge }) {
+/** Below Today, two swipes up from Home: what is due, soonest first, and what is waiting on something else. Tapping a row opens it. */
+export function DuePage({ edge }: { edge: Edge }) {
   const insets = useSafeAreaInsets();
-  const input = useEngineInput();
-  const { now, tz, tasks, sessions, recs, samples, adapt, decide, toast } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, adapt: s.settings.adaptToHealth,
-    decide: s.decideRecommendation, toast: s.showToast,
-  })));
+  const { now, tz, tasks } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks })));
+  const handoffs = useHandoffs(s => s.handoffs);
   const scroll = useEdgeScroll(edge);
-  const sleep = adapt ? dailySeries(samples, 'sleep_duration', tz, now, 2)[0] : undefined;
-  const r = useMemo(() => yesterdayReview({ now, tz, tasks, sessions, recs, sleepMin: sleep }), [now, tz, tasks, sessions, recs, sleep]);
-  const carried = r.notFinished.slice(0, 2).map(n => {
-    const slot = slotsFor(n.id, input, 1)[0];
-    return { ...n, slot, rec: slot ? proposeMove(n.id, slot, input) : null };
-  });
+  const { due, waiting } = useMemo(() => dueAndWaiting({ now, tz, tasks, handoffs }), [now, tz, tasks, handoffs]);
+  const soon = due.filter(d => d.group !== 'later').length;
+  const overdue = due.filter(d => d.group === 'overdue').length;
   const clauses: Part[][] = [];
-  if (r.sleepMin != null) clauses.push([{ t: 'slept ' }, { t: formatDuration(Math.round(r.sleepMin)), s: true }]);
-  if (r.focusMin > 0) clauses.push([{ t: 'focused for ' }, { t: formatDuration(r.focusMin), s: true }]);
-  if (r.done.length > 0) clauses.push([{ t: 'finished ' }, { t: `${r.done.length} ${r.done.length === 1 ? 'task' : 'tasks'}`, s: true }]);
-  const parts: Part[] = clauses.length === 0 ? [{ t: 'Yesterday. Nothing was recorded.' }] : [{ t: 'Yesterday. You ' }, ...clauses.flatMap((c, i) => [...(i === 0 ? [] : [{ t: i === clauses.length - 1 ? ' and ' : ', ' }]), ...c]), { t: '.' }];
+  if (soon > 0) clauses.push([{ t: `${soon} ${soon === 1 ? 'task' : 'tasks'}`, s: true }, { t: ' due this week' }]);
+  if (overdue > 0) clauses.push([{ t: `${overdue}`, s: true }, { t: ' overdue' }]);
+  if (waiting.length > 0) clauses.push([{ t: `${waiting.length}`, s: true }, { t: ' waiting on something else' }]);
+  const parts: Part[] = clauses.length === 0
+    ? [{ t: due.length ? 'Coming up. Nothing is due this week.' : 'Coming up. Nothing has a deadline and nothing is waiting.' }]
+    : [{ t: 'Coming up. ' }, ...clauses.flatMap((c, i) => [...(i === 0 ? [] : [{ t: i === clauses.length - 1 ? ' and ' : ', ' }]), ...c]), { t: '.' }];
+  const openTask = (id: string) => { haptic.tap(); router.push(`/task/${id}`); };
 
   return (
     <View style={styles.page}>
       <Animated.ScrollView {...scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.body, { paddingTop: insets.top + 44 }]}>
         <Sentence parts={parts} />
-        <View style={styles.list}>
-          {r.done.map((d, i) => <LedgerRow key={`d${d.id}`} lane={i === 0 ? 'Done' : ''} laneWidth={LANE} title={d.title} />)}
-          {r.moved.map((m, i) => <LedgerRow key={`m${m.id}`} lane={i === 0 ? 'Moved' : ''} laneWidth={LANE} title={m.title} detail={`to ${m.to}, you approved it`} />)}
-          {r.notFinished.map((n, i) => <LedgerRow key={`n${n.id}`} lane={i === 0 ? 'Left over' : ''} laneWidth={LANE} title={n.title} detail={n.left} />)}
-        </View>
-
-        {carried.length > 0 && (
-          <View style={[styles.list, { marginTop: 8 }]}>
-            {carried.map(c => (
-              <LedgerRow key={c.id} lane="Today" laneWidth={LANE} title={c.title}
-                detail={`carries into today. ${c.slot ? `${formatHM(c.slot.start, tz)} is the first opening that fits.` : 'No opening is left today.'}`}>
-
-                  <View style={styles.actions}>
-                    {c.rec && c.slot && (
-                      <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Keep ${formatHM(c.slot.start, tz)} for ${c.title}`} style={styles.keep}
-                        onPress={() => {
-                          try {
-                            decide(c.rec!, 'approved');
-                            haptic.success();
-                            toast(`${c.title} at ${formatHM(c.slot!.start, tz)}. Fixed events untouched.`, () => decide({ ...c.rec!, decision: 'approved' }, 'undone'));
-                          } catch (e) {
-                            haptic.warn();
-                            toast(e instanceof Error ? e.message : 'That time no longer fits.');
-                          }
-                        }}>
-                        <Text style={styles.keepText}>Keep {formatHM(c.slot.start, tz)}</Text>
-                      </Press>
-                    )}
-                    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Pick another time for ${c.title}`} style={styles.chip}
-                      onPress={() => { haptic.tap(); router.push(`/task/${c.id}?later=1`); }}>
-                      <Text style={styles.chipText}>Pick another time</Text>
-                    </Press>
-                  </View>
-              </LedgerRow>
+        {due.length > 0 && (
+          <View style={styles.list}>
+            {due.map(d => (
+              <LedgerRow key={d.id} lane={d.when} laneWidth={LANE} title={d.title} detail={d.note}
+                detailColor={d.group === 'overdue' ? C.accentYellow : undefined} onPress={() => openTask(d.id)}
+                label={`${d.title}, due ${d.group === 'overdue' ? 'already' : d.when}. ${d.note}. Open task.`} />
             ))}
           </View>
+        )}
+        {waiting.length > 0 && (
+          <View style={[styles.list, due.length > 0 && { marginTop: 40 }]}>
+            {waiting.map((w, i) => (
+              <LedgerRow key={w.id} lane={i === 0 ? 'Waiting' : ''} laneWidth={LANE} title={w.title} detail={w.on}
+                onPress={() => (w.taskId ? openTask(w.taskId) : (haptic.tap(), router.push('/delegate')))}
+                label={`${w.title}. ${w.on}. ${w.taskId ? 'Open task.' : 'Open Delegate.'}`} />
+            ))}
+          </View>
+        )}
+        {due.length === 0 && waiting.length === 0 && (
+          <Press to={0.94} accessibilityRole="button" accessibilityLabel="Capture a task" onPress={() => { haptic.tap(); router.push('/capture'); }} style={styles.pill}>
+            <Text style={styles.pillText}>Capture something</Text>
+          </Press>
         )}
       </Animated.ScrollView>
     </View>
@@ -187,9 +170,4 @@ const styles = StyleSheet.create({
   gapText: { color: C.textTertiary, fontSize: 15, lineHeight: 20, paddingLeft: 64, marginVertical: -6 },
   pill: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
   pillText: { color: C.textPrimary, fontSize: 15, fontWeight: '700' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
-  keep: { height: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: C.fabFill, alignItems: 'center', justifyContent: 'center' },
-  keepText: { color: C.bg, fontSize: 15, fontWeight: '700' },
-  chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: C.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  chipText: { color: C.textPrimary, fontSize: 15, fontWeight: '700' },
 });

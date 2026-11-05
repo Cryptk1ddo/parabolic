@@ -5,11 +5,13 @@
  */
 import { Platform } from 'react-native';
 import {
-  EntityTypes, getCalendarPermissionsAsync, getCalendarsAsync, getEventsAsync, requestCalendarPermissionsAsync, type PermissionResponse,
+  EntityTypes, getAttendeesForEventAsync, getCalendarPermissionsAsync, getCalendarsAsync, getEventAsync, getEventsAsync,
+  openEventInCalendar, openEventInCalendarAsync, requestCalendarPermissionsAsync, type PermissionResponse,
 } from 'expo-calendar/legacy';
 import type { CalendarInfo, CalendarProvider, FixedEvent, Id, PermissionState, TimeRange } from '@parabolic/shared';
 import { useStore } from '@/state/store';
 import { toDayLabels, toFixedEvents } from './map';
+import { deviceRef, toEventDetail, type EventDetail } from './details';
 
 function state(p: PermissionResponse): PermissionState {
   if (p.granted) return 'granted';
@@ -54,3 +56,35 @@ export const createDeviceCalendar = (tz: () => string): DeviceCalendar => ({
 });
 
 export const deviceCalendar = createDeviceCalendar(() => useStore.getState().settings.timeZone);
+
+/**
+ * Everything the phone's calendar knows about one event, read when its sheet opens and not kept. `fixedId` is the
+ * `FixedEvent` id, which names the occurrence of a repeating event. Null for events made in Parabolic, or when the
+ * event is gone or calendar access was taken away.
+ */
+export async function readEventDetail(fixedId: string, tz: string, fmtDate: (d: Date) => string): Promise<EventDetail | null> {
+  const ref = deviceRef(fixedId);
+  if (!ref || Platform.OS === 'web') return null;
+  if ((await deviceCalendar.permission()) !== 'granted') return null;
+  const at = { instanceStartDate: new Date(ref.start) };
+  const event = await getEventAsync(ref.id, at).catch(() => null);
+  if (!event) return null;
+  const [attendees, calendars] = await Promise.all([
+    getAttendeesForEventAsync(ref.id, at).catch(() => []),
+    deviceCalendar.listCalendars().catch(() => []),
+  ]);
+  const cal = calendars.find(c => c.id === event.calendarId);
+  return toEventDetail({
+    event, attendees, tz, fmtDate,
+    calendar: cal ? { title: cal.title, ...(cal.color ? { color: cal.color } : {}), ...(cal.accountName ? { accountName: cal.accountName } : {}) } : null,
+  });
+}
+
+/** Shows the event in the phone's own calendar app (Google Calendar, Samsung Calendar…), where it can be changed. */
+export async function openInCalendarApp(fixedId: string): Promise<boolean> {
+  const ref = deviceRef(fixedId);
+  if (!ref) return false;
+  if (Platform.OS === 'android') { openEventInCalendar(ref.id); return true; }
+  if (Platform.OS === 'ios') { await openEventInCalendarAsync({ id: ref.id, instanceStartDate: new Date(ref.start) }); return true; }
+  return false;
+}

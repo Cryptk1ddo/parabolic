@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, fromWall } from '@parabolic/shared';
 import { createCapacityModel, dailyBudget, energyCurve, lowCapacityAdjustments, planDays, rankNow, type EngineInput } from '@parabolic/scheduler';
 import { buildActivity } from '../src/state/activity';
 import { dayStats, estimateOver } from '../src/state/insights';
-import { yesterdayReview } from '../src/state/vertical-home';
+import { dueAndWaiting } from '../src/state/vertical-home';
 
 const TZ = 'Europe/Rome';
 const NOW = fromWall(2026, 11, 2, 9, 15, TZ);
@@ -33,6 +33,6 @@ describe('a first launch with nothing in it', () => {
     expect(buildActivity({ now: NOW, tz: TZ, tasks: [], sessions: [], recs: [], pending: [], events: [], reports: [] }).map(i => i.kind)).toEqual(['checkin']);
     expect(dayStats({ day: NOW, tz: TZ, tasks: [], sessions: [], recs: [] })).toBeDefined();
     expect(estimateOver({ now: NOW, tz: TZ, tasks: [], sessions: [], days: 14, max: 3 })).toEqual({ avgOverPlan: null, sessions: 0, byKind: [], rows: [] });
-    expect(yesterdayReview({ now: NOW, tz: TZ, tasks: [], sessions: [], recs: [] })).toBeDefined();
+    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [], handoffs: [] })).toEqual({ due: [], waiting: [] });
   });
 });

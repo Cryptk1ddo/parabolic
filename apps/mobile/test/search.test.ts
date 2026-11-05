@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FixedEvent, type Project, type Task } from '@parabolic/shared';
-import { searchAll } from '../src/state/search';
+import { searchAll, searchResults } from '../src/state/search';
 
 const TZ = 'Europe/Rome';
 const NOW = fromWall(2026, 10, 20, 10, 0, TZ);
@@ -58,9 +58,50 @@ describe('searchAll', () => {
     expect(e.target).toEqual({ kind: 'day', day: data.events[0]!.start });
   });
 
-  it('caps each group', () => {
+  it('shows the best five per group under All, more in one scope, and counts them all', () => {
     const many = Array.from({ length: 12 }, (_, i) => task(`m${i}`, `Memo ${i}`));
-    expect(searchAll('memo', 'tasks', { ...data, tasks: many }).length).toBe(5);
+    const d = { ...data, tasks: many };
+    expect(searchAll('memo', 'all', d).filter(h => h.group === 'tasks').length).toBe(5);
+    expect(searchAll('memo', 'tasks', d).length).toBe(12);
+    expect(searchResults('memo', 'all', d).total.tasks).toBe(12);
+  });
+
+  it('ignores case and accents, and keeps the highlight on the original letters', () => {
+    const d = { ...data, tasks: [task('c', 'Call Zoë at the Café')] };
+    const [hit] = searchAll('cafe', 'tasks', d);
+    expect(hit!.match).toEqual([16, 20]);
+    expect(hit!.title.slice(16, 20)).toBe('Café');
+    expect(searchAll('ZOE', 'tasks', d)).toHaveLength(1);
+  });
+
+  it('matches every word of the query in any order', () => {
+    const d = { ...data, tasks: [task('a', 'Client call: Halden'), task('b', 'Call the plumber')] };
+    expect(searchAll('call client', 'tasks', d).map(h => h.id)).toEqual(['t:a']);
+    expect(searchAll('halden call', 'tasks', d)[0]!.match).toEqual([13, 19]);
+  });
+
+  it('lists open tasks before finished ones', () => {
+    const d = { ...data, tasks: [task('a', 'Report A', { status: 'done' }), task('b', 'Report B')] };
+    expect(searchAll('report', 'tasks', d).map(h => h.id)).toEqual(['t:b', 't:a']);
+  });
+
+  it('puts upcoming events first and folds repeats into the next one under All', () => {
+    const at = (id: string, day: number, h: number): FixedEvent => ({ id, title: 'Stand-up', start: fromWall(2026, 10, day, h, 0, TZ), end: fromWall(2026, 10, day, h, 15, TZ), kind: 'meeting', source: 'device_calendar' });
+    const events = [at('past', 19, 9), at('later', 23, 9), at('today', 20, 11), at('tomorrow', 21, 9)];
+    const d = { ...data, events };
+    const all = searchAll('stand', 'all', d).filter(h => h.group === 'events');
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id: 'e:today', subtitle: 'Today · 11:00 – 11:15', trailing: '+3 more', past: false });
+    const scoped = searchAll('stand', 'events', d);
+    expect(scoped.map(h => h.id)).toEqual(['e:today', 'e:tomorrow', 'e:later', 'e:past']);
+    expect(scoped[1]!.subtitle).toBe('Tomorrow · 09:00 – 09:15');
+    expect(scoped[3]).toMatchObject({ subtitle: 'Yesterday · 09:00 – 09:15', past: true });
+    expect(searchResults('stand', 'all', d).total.events).toBe(4);
     expect(MINUTE).toBeGreaterThan(0);
+  });
+
+  it('names the month for an event outside this month', () => {
+    const e: FixedEvent = { id: 'x', title: 'Offsite', start: fromWall(2026, 12, 3, 9, 0, TZ), end: fromWall(2026, 12, 3, 17, 0, TZ), kind: 'meeting', source: 'device_calendar' };
+    expect(searchAll('offsite', 'events', { ...data, events: [e] })[0]!.subtitle).toBe('Thu 3 Dec · 09:00 – 17:00');
   });
 });

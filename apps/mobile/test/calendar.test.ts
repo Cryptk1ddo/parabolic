@@ -73,11 +73,12 @@ describe('device events as protected time', () => {
     expect(eventKind('Dentist')).toBe('other');
   });
 
-  it('read a week back and six weeks ahead, by local days across DST', () => {
+  it('read a week back and to the end of next quarter, by local days across DST', () => {
     const now = fromWall(2026, 10, 20, 9, 0, TZ); // the clocks change on 25 Oct
     const w = readWindow(now, TZ);
     expect(w.start).toBe(fromWall(2026, 10, 13, 0, 0, TZ));
-    expect(w.end).toBe(fromWall(2026, 12, 1, 0, 0, TZ));
+    expect(w.end).toBe(fromWall(2027, 4, 1, 0, 0, TZ));
+    expect(readWindow(fromWall(2026, 12, 31, 23, 0, TZ), TZ).end).toBe(fromWall(2027, 4, 1, 0, 0, TZ));
   });
 });
 
@@ -93,6 +94,18 @@ describe('calendar events in the store', () => {
     expect(useStore.getState().events).toEqual([own, cal]);
     useStore.getState().setCalendarEvents([]);
     expect(useStore.getState().events).toEqual([own]);
+  });
+
+  it('leave the store untouched when a read finds nothing new, so the plan is not rebuilt', () => {
+    const label = { ...cal, id: 'label:x', allDay: true };
+    useStore.getState().setCalendarEvents([cal], [label]);
+    const { events, dayLabels } = useStore.getState();
+    useStore.getState().setCalendarEvents([{ ...cal }], [{ ...label }]);
+    expect(useStore.getState().events).toBe(events);
+    expect(useStore.getState().dayLabels).toBe(dayLabels);
+    useStore.getState().setCalendarEvents([{ ...cal, title: 'Moved' }], [label]);
+    expect(useStore.getState().events).not.toBe(events);
+    expect(useStore.getState().dayLabels).toBe(dayLabels);
   });
 
   it('keep day labels apart from the events the planner sees', () => {

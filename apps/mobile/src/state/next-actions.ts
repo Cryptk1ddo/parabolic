@@ -2,7 +2,8 @@
 import { formatDeadline, formatDuration, formatHM, HOUR, type Instant, type Recommendation, type Task } from '@parabolic/shared';
 import { type CapacityEstimate, type FactorKey, type RankedTask, type Window } from '@parabolic/scheduler';
 
-export interface WhyLine { key: FactorKey; title: string; detail: string }
+/** `points` is how much the factor added to the score, for the bars under "Why first". */
+export interface WhyLine { key: FactorKey; title: string; detail: string; points: number }
 
 export interface WhyContext {
   now: Instant;
@@ -25,7 +26,7 @@ export function whyLines(item: RankedTask, c: WhyContext): WhyLine[] {
   const winMin = c.window?.minutes ?? 0;
   const until = c.window?.until ? ` before ${c.window.until}` : '';
   const f = (k: FactorKey) => item.factors.find(x => x.key === k);
-  const out: (WhyLine & { points: number })[] = [];
+  const out: WhyLine[] = [];
   const add = (k: FactorKey, title: string, detail: string) => out.push({ key: k, title, detail, points: f(k)?.points ?? 0 });
 
   const energy = f('energy_match');
@@ -56,7 +57,7 @@ export function whyLines(item: RankedTask, c: WhyContext): WhyLine[] {
   const sw = f('switching');
   if (sw && sw.value === 1) add('switching', 'Same project as your last task', 'Less switching between kinds of work.');
 
-  return out.sort((a, b) => b.points - a.points).slice(0, 4).map(({ points: _p, ...line }) => line);
+  return out.sort((a, b) => b.points - a.points).slice(0, 4);
 }
 
 /** The short line under a task in the list: what is due soon, or the strongest reason. */

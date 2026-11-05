@@ -1,5 +1,5 @@
-/** Rules for the two pages above and below Home: the rest of today, and yesterday. Pure; built only from what the app recorded. */
-import { MINUTE, addDays, dayDiff, formatDuration, formatHM, startOfDay, type FocusSession, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+/** Rules for the two pages above and below Home: what is due and waiting, and the rest of today. Pure; built only from what the app recorded. */
+import { MINUTE, MONTH_NAMES, WEEKDAY_SHORT, dayDiff, formatDuration, formatHM, toWall, type Instant, type Task } from '@parabolic/shared';
 import type { DayItem } from './timeline';
 
 export type AgendaRow =
@@ -39,34 +39,58 @@ export function todayAgenda(a: { now: Instant; items: DayItem[]; rain: { start: 
   return rows;
 }
 
-export interface YesterdayReview {
-  sleepMin: number | null;
-  focusMin: number;
-  done: { id: string; title: string }[];
-  /** Suggestions the person approved yesterday that moved something. */
-  moved: { id: string; title: string; to: string }[];
-  notFinished: { id: string; title: string; left: string }[];
+export type DueGroup = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later';
+export interface DueRow { id: string; title: string; deadline: Instant; group: DueGroup; when: string; note: string }
+export interface WaitRow { id: string; taskId?: string; title: string; on: string }
+/** The parts of a saved delegation brief this page reads. */
+export interface SavedBrief { id: string; kind: 'task' | 'make'; title: string; taskId?: string; savedAt: Instant }
+
+/** Short day words for the page above Home: a clock time today, "Tomorrow", a weekday this week, otherwise a date. */
+function dayWord(t: Instant, now: Instant, tz: string): string {
+  const d = dayDiff(now, t, tz);
+  const w = toWall(t, tz);
+  if (d === 0) return formatHM(t, tz);
+  if (d === 1) return 'Tomorrow';
+  if (d > 1 && d < 7) return WEEKDAY_SHORT[w.weekday]!;
+  return `${w.day} ${MONTH_NAMES[w.month - 1]!.slice(0, 3)}`;
 }
 
-/** A plain review of the day before: what was done, what moved because the person said so, what is still open. No score. */
-export function yesterdayReview(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; recs: Recommendation[]; sleepMin?: number }): YesterdayReview {
-  const day = addDays(startOfDay(a.now, a.tz), -1, a.tz);
-  const on = (t: Instant | undefined) => t != null && dayDiff(day, t, a.tz) === 0;
-  const byId = new Map(a.tasks.map(t => [t.id, t]));
-  const ss = a.sessions.filter(s => s.id !== 'seed-session' && on(s.startedAt));
-  const done = a.tasks.filter(t => t.status === 'done' && on(t.completedAt)).map(t => ({ id: t.id, title: t.title }));
-  const moved = a.recs
-    .filter(r => r.decision === 'approved' && on(r.decidedAt) && r.proposedStart != null && byId.has(r.taskId))
-    .map(r => ({ id: r.id, title: byId.get(r.taskId)!.title, to: dayDiff(day, r.proposedStart!, a.tz) === 0 ? formatHM(r.proposedStart!, a.tz) : `${dayDiff(day, r.proposedStart!, a.tz) === 1 ? 'today' : 'later'} ${formatHM(r.proposedStart!, a.tz)}` }));
+/** "at 14:00" today, "tomorrow 10:00", "Fri 10:00", "30 Oct 10:00". */
+function startWord(t: Instant, now: Instant, tz: string): string {
+  const d = dayDiff(now, t, tz);
+  if (d === 0) return `at ${formatHM(t, tz)}`;
+  return `${d === 1 ? 'tomorrow' : dayWord(t, now, tz)} ${formatHM(t, tz)}`;
+}
+
+/**
+ * Swipe down from Home: what is due and what is waiting on something else. Deadlines are open tasks, soonest first.
+ * Waiting is a brief saved for an assistant (nothing is sent until one is connected) or a task whose prerequisite is unfinished.
+ */
+export function dueAndWaiting(a: { now: Instant; tz: string; tasks: Task[]; handoffs: SavedBrief[] }): { due: DueRow[]; waiting: WaitRow[] } {
+  const { now, tz } = a;
   const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
-  const touched = new Set<string>([
-    ...a.tasks.filter(t => open(t) && on(t.scheduledAt)).map(t => t.id),
-    ...ss.filter(s => s.outcome !== 'done' && byId.get(s.taskId) && open(byId.get(s.taskId)!)).map(s => s.taskId),
-  ]);
-  const notFinished = [...touched].map(id => {
-    const t = byId.get(id)!;
-    const spent = ss.filter(s => s.taskId === id).reduce((n, s) => n + s.activeMin, 0);
-    return { id, title: t.title, left: spent > 0 ? `${formatDuration(Math.max(5, t.estimateMin - spent))} left` : 'not started' };
+  const byId = new Map(a.tasks.map(t => [t.id, t]));
+  const due = a.tasks
+    .filter((t): t is Task & { deadline: Instant } => open(t) && t.deadline != null)
+    .sort((x, y) => x.deadline - y.deadline)
+    .map(t => {
+      const d = dayDiff(now, t.deadline, tz);
+      const group: DueGroup = t.deadline < now ? 'overdue' : d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 7 ? 'week' : 'later';
+      const at = t.scheduledAt;
+      const starts = at != null && at > now ? `, starts ${startWord(at, now, tz)}` : '';
+      return { id: t.id, title: t.title, deadline: t.deadline, group, when: group === 'overdue' ? 'Overdue' : dayWord(t.deadline, now, tz), note: `${formatDuration(t.estimateMin)} of work${starts}` };
+    });
+  const briefs = a.handoffs
+    .filter(h => h.kind === 'make' || (h.taskId != null && byId.has(h.taskId) && open(byId.get(h.taskId)!)))
+    .map(h => {
+      const d = dayDiff(h.savedAt, now, tz);
+      const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+      return { id: h.id, taskId: h.taskId, title: h.title, on: `Brief saved ${when}. No assistant is connected yet.` };
+    });
+  const blocked = a.tasks.flatMap(t => {
+    if (!open(t)) return [];
+    const blocker = t.dependsOn.map(id => byId.get(id)).find(b => b != null && open(b));
+    return blocker ? [{ id: `b:${t.id}`, taskId: t.id, title: t.title, on: `Waits on ${blocker.title}` }] : [];
   });
-  return { sleepMin: a.sleepMin ?? null, focusMin: ss.reduce((n, s) => n + s.activeMin, 0), done, moved, notFinished };
+  return { due, waiting: [...briefs, ...blocked] };
 }

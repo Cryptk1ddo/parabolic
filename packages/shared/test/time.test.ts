@@ -12,6 +12,26 @@ describe('time zones', () => {
     expect(toWall(t, ROME)).toMatchObject({ year: 2026, month: 10, day: 20, hour: 10, minute: 40, weekday: 2 });
   });
 
+  it('gives the same wall time when asked again, in each zone, across the fall-back hour', () => {
+    // 25 Oct 2026, 00:00 to 02:00 UTC: Rome shows 02:xx twice. Cached answers must match fresh ones, per zone.
+    const start = Date.UTC(2026, 9, 25, 0, 0);
+    const fresh = (t: number, tz: string) => {
+      const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', day: '2-digit' }).formatToParts(new Date(t));
+      const n = (k: string) => Number(p.find(x => x.type === k)?.value);
+      return { day: n('day'), hour: n('hour') % 24, minute: n('minute') };
+    };
+    for (let t = start; t < start + 2 * HOUR; t += 15 * MINUTE) {
+      for (const tz of [ROME, 'America/New_York']) {
+        const first = toWall(t, tz);
+        expect(toWall(t, tz)).toBe(first);
+        expect(first).toMatchObject(fresh(t, tz));
+        expect(Object.isFrozen(first)).toBe(true);
+      }
+    }
+    expect(toWall(start + 30 * MINUTE, ROME).hour).toBe(2);
+    expect(toWall(start + 90 * MINUTE, ROME).hour).toBe(2);
+  });
+
   it('knows the offset in summer and winter', () => {
     expect(offsetMinutes(Date.UTC(2026, 6, 1), ROME)).toBe(120);
     expect(offsetMinutes(Date.UTC(2026, 11, 1), ROME)).toBe(60);

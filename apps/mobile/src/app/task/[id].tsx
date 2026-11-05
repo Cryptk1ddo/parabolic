@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { openFocus, tapPoint } from '@/components/focus/open';
 import { router, useLocalSearchParams } from 'expo-router';
 import { dayDiff, formatDeadline, formatDuration, formatHM, repeatLabel, type Recommendation } from '@parabolic/shared';
 import { blockersOf, proposeMove, rankNow, slotAt, slotsFor } from '@parabolic/scheduler';
@@ -136,7 +137,7 @@ export default function TaskSheet() {
 
           {task.status !== 'done' && !blockers.length && (
             <View style={{ gap: 8 }}>
-              <Button label="Start focus" icon="play" onPress={() => { router.back(); router.push(`/focus/${task.id}`); }} />
+              <Button label="Start focus" icon="play" onPress={e => { const at = tapPoint(e); router.back(); openFocus(task.id, at); }} />
               <Button kind="secondary" label="Move to a later time" onPress={() => router.setParams({ later: '1' })} />
             </View>
           )}

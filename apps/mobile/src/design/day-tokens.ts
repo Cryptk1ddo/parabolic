@@ -18,14 +18,33 @@ export const day = {
     dip: { text: '#FF7D6E', border: '#FF7D6E', bg: '#2D100D' },
     wind_down: { text: '#A58BFF', border: '#A58BFF', bg: '#180E30' },
   },
+  /** The Day view's own colours (Paper: "Timeline / Today"). Block fills come from `paper.gradient`. */
+  color: {
+    hourLabel: '#888888',
+    hourLine: '#FFFFFF14',
+    blockBorder: '#FFFFFF26',
+    blockSub: '#FFFFFFB3',
+    lockIcon: '#FFFFFF99',
+    checkbox: '#FFFFFFCC',
+    grip: '#FFFFFF80',
+    doneCheck: '#25492F',
+    openFill: '#0C2A31',
+    rail: '#FFFFFF1A',
+    railPast: '#00FBFF99',
+    energyFill: '#00E5FF24',
+    energyLine: '#00FBFF',
+  },
   layout: {
-    perMinute: 1.51, // 90.6 pt per hour (11 AM y212 → 7 PM y936)
-    blockLeft: 64,
-    blockRight: 11,
-    blockRadius: 12,
-    shortBlock: 30, // pt; shorter blocks use one compact line
-    hourLabelLeft: 26,
-    gutter: 22, // energy curve lives in x 0…22
+    perMinute: 56 / 60, // 56 pt per hour (09 y172 → 18 y676)
+    blockLeft: 74,
+    blockRight: 16,
+    blockRadius: 14,
+    shortBlock: 34, // pt; shorter blocks use one compact line, with the start time on the right
+    hourLabelLeft: 0,
+    hourLabelWidth: 50, // right-aligned, ending 8 pt before the rail
+    hourLineLeft: 68,
+    gutter: 58, // energy curve lives in x 0…58; the rail sits on its right edge
+    rail: 58,
     pillInset: 6,
     pillTop: 3,
     pillHeight: 52,

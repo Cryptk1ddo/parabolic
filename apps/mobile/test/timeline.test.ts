@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, viewDays, viewTitle, type DayItem } from '../src/state/timeline';
+import { allDayOn, buildDayItems, eventLook, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, stripSpec, stripStart, stripTarget, viewDays, viewTitle, wallMinute, type DayItem } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -28,7 +28,7 @@ describe('arrows', () => {
   it('step by the size of the view', () => {
     const tue = at(10, 20);
     expect(wall(shiftSelected('day', tue, 1, ROME)).day).toBe(21);
-    expect(wall(shiftSelected('three', tue, 1, ROME)).day).toBe(23);
+    expect(wall(shiftSelected('three', tue, 1, ROME)).day).toBe(21); // any three days in a row, so a day at a time
     expect(wall(shiftSelected('week', tue, -1, ROME)).day).toBe(13);
   });
 
@@ -43,8 +43,8 @@ describe('arrows', () => {
   });
 
   it('cross the DST change by wall-clock days', () => {
-    const next = shiftSelected('three', at(10, 24), 1, ROME);
-    expect(wall(next)).toMatchObject({ month: 10, day: 27, hour: 0 });
+    expect(wall(shiftSelected('three', at(10, 25), 1, ROME))).toMatchObject({ month: 10, day: 26, hour: 0 });
+    expect(wall(shiftSelected('week', at(10, 22), 1, ROME))).toMatchObject({ month: 10, day: 29, hour: 0 });
   });
 });
 
@@ -84,13 +84,28 @@ describe('day items and load', () => {
     expect(items[1]!.fixed).toBe(false);
   });
 
+  it('draws calendar events as read-only with "calendar" after the times, and finished focus with its minutes', () => {
+    const events = [{ id: 'e1', title: 'UI demo', start: d0 + 900 * MINUTE, end: d0 + 960 * MINUTE, source: 'device_calendar' as const, kind: 'meeting' as const }];
+    const plan = [block('a', 'event', 900, 60, { eventId: 'e1' })];
+    const sessions = [{ id: 's', taskId: 'x', startedAt: d0 + 570 * MINUTE, endedAt: d0 + 625 * MINUTE, plannedMin: 60, activeMin: 55, interruptions: 0, outcome: 'done' as const }];
+    const items = buildDayItems({ plan, tasks: [], events, sessions, now: d0 + 700 * MINUTE, d0, d1 });
+    expect(items.find(i => i.id === 'a')).toMatchObject({ look: 'event', note: 'calendar', fromCalendar: true });
+    expect(items.find(i => i.id === 'se:s')).toMatchObject({ look: 'focus', note: '55 min focused' });
+  });
+
+  it('tells meals and training apart from other events', () => {
+    expect(eventLook({ kind: 'personal', title: 'Lunch with Ana' })).toBe('meal');
+    expect(eventLook({ kind: 'training', title: 'Resistance training' })).toBe('training');
+    expect(eventLook({ kind: 'meeting', title: 'Launch review' })).toBe('event');
+  });
+
   it('counts open minutes', () => {
     expect(openMinutes([block('o1', 'open', 540, 30), block('o2', 'open', 700, 35), block('t', 'task', 600, 30)])).toBe(65);
     expect(openMinutes(null)).toBe(0);
   });
 
   it('computes load from flexible work only, against the budget', () => {
-    const mk = (fixed: boolean, min: number): DayItem => ({ id: String(Math.random()), start: d0, end: d0 + min * MINUTE, title: 't', tone: 'medium', icon: 'bolt', fixed, past: false });
+    const mk = (fixed: boolean, min: number): DayItem => ({ id: String(Math.random()), start: d0, end: d0 + min * MINUTE, title: 't', tone: 'medium', icon: 'bolt', fixed, past: false, look: fixed ? 'event' : 'task' });
     expect(dayLoad([mk(true, 60), mk(false, 120), mk(false, 60)], 240)).toEqual({ taskMin: 180, ratio: 0.75 });
     expect(dayLoad([mk(false, 300)], 240).ratio).toBeGreaterThan(1);
     expect(dayLoad([], 0)).toEqual({ taskMin: 0, ratio: 0 });
@@ -99,7 +114,7 @@ describe('day items and load', () => {
 
 describe('lanes', () => {
   const item = (id: string, sh: number, sm: number, eh: number, em: number): DayItem => ({
-    id, start: at(10, 28, sh) + sm * MINUTE, end: at(10, 28, eh) + em * MINUTE, title: id, tone: 'medium', icon: 'ring', fixed: false, past: false,
+    id, start: at(10, 28, sh) + sm * MINUTE, end: at(10, 28, eh) + em * MINUTE, title: id, tone: 'medium', icon: 'ring', fixed: false, past: false, look: 'task',
   });
 
   it('gives a lone item the full width', () => {
@@ -165,5 +180,47 @@ describe('all-day events on the Day view', () => {
     expect(allDayOn([ooo], d1, fromWall(2026, 11, 4, 0, 0, tz))).toHaveLength(1);
     const items = buildDayItems({ plan: null, tasks: [], events: [ooo, standup], sessions: [], now: d0, d0, d1 });
     expect(items.map(i => i.title)).toEqual(['Standup']);
+  });
+});
+
+describe('3-day and week strips', () => {
+  const colW = 110;
+  const three = { ...stripSpec('three'), colW, base: 0 };
+  const week = { ...stripSpec('week'), colW: 50, base: 7 };
+
+  it('start the 3-day view on the selected day and the week on its Monday', () => {
+    expect(wall(stripStart('three', at(10, 21), ROME)).day).toBe(21);
+    expect(wall(stripStart('week', at(10, 21), ROME)).day).toBe(19);
+  });
+
+  it('land a slow 3-day drag on the nearest column, so the view can start on any day', () => {
+    expect(stripTarget({ ...three, start: 0, pos: 0.6, vx: 0 })).toBe(1);
+    expect(stripTarget({ ...three, start: 0, pos: -0.4, vx: 0 })).toBe(0);
+    expect(stripTarget({ ...three, start: 4, pos: 2.7, vx: 0 })).toBe(3);
+  });
+
+  it('carry a 3-day flick further, but never past the columns already drawn', () => {
+    expect(stripTarget({ ...three, start: 0, pos: 0.5, vx: -1200 })).toBe(3);
+    expect(stripTarget({ ...three, start: 0, pos: 0.5, vx: -9000 })).toBe(3);
+    expect(stripTarget({ ...three, start: 0, pos: -0.5, vx: 9000 })).toBe(-3);
+  });
+
+  it('turn the week a whole week at a time, or stay', () => {
+    expect(stripTarget({ ...week, start: 7, pos: 7.5, vx: 0 })).toBe(7);
+    expect(stripTarget({ ...week, start: 7, pos: 9, vx: 0 })).toBe(14);
+    expect(stripTarget({ ...week, start: 7, pos: 7.2, vx: 800 })).toBe(0);
+  });
+
+  it('keep the week starting on Monday when a swipe begins while the last one is still settling', () => {
+    // Caught at 11.3 on the way from week 7 to week 14: lands on 14, or flicked on, on 21. Never on 18.
+    expect(stripTarget({ ...week, start: 11.3, pos: 11.3, vx: 0 })).toBe(14);
+    expect(stripTarget({ ...week, start: 11.3, pos: 12, vx: -800 })).toBe(21);
+  });
+
+  it('place blocks by the wall clock, so columns line up on the day the clocks go back', () => {
+    const d0 = at(10, 25, 0); // Sunday 25 Oct 2026: 25 hours long in Rome
+    expect(wallMinute(at(10, 25, 10), d0, ROME)).toBe(600);
+    expect(wallMinute(at(10, 26, 0), d0, ROME)).toBe(24 * 60);
+    expect(wallMinute(d0 - 3_600_000, d0, ROME)).toBe(0);
   });
 });

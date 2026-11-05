@@ -2,7 +2,7 @@
  * Device calendar events as `FixedEvent`s. Pure. Parabolic only reads the calendar: these events are protected time
  * the planner works around, never something it moves (AGENTS.md rule 3).
  */
-import { addDays, fromWall, startOfDay, type EventKind, type FixedEvent, type Instant } from '@parabolic/shared';
+import { addDays, addMonths, fromWall, startOfDay, toWall, type EventKind, type FixedEvent, type Instant } from '@parabolic/shared';
 
 /** The fields we read from expo-calendar's event; nothing else is kept. */
 export interface DeviceEvent {
@@ -18,10 +18,15 @@ export interface DeviceEvent {
   location?: string | null;
 }
 
-/** A week back (for Yesterday and Insights) and six weeks ahead (the Month view). Calendar data is not stored. */
+/**
+ * A week back (for Insights) and up to the end of next quarter, so the Quarter view sees every event in this one and
+ * the next. Calendar data is not stored.
+ */
 export function readWindow(now: Instant, tz: string): { start: Instant; end: Instant } {
   const today = startOfDay(now, tz);
-  return { start: addDays(today, -7, tz), end: addDays(today, 42, tz) };
+  const w = toWall(today, tz);
+  const quarter = fromWall(w.year, w.month - ((w.month - 1) % 3), 1, 0, 0, tz);
+  return { start: addDays(today, -7, tz), end: addMonths(quarter, 6, tz) };
 }
 
 const MEETING = /\b(meet(ing)?|call|sync|stand-?up|1:1|one[- ]on[- ]one|interview|review|demo|retro|workshop|catch[- ]?up|zoom|teams|webinar)\b/i;

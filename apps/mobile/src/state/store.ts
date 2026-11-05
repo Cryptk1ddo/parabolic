@@ -126,6 +126,11 @@ interface Actions {
   setCalendarEvents(events: FixedEvent[], labels?: FixedEvent[]): void;
 }
 
+/** Same records in the same order. Background reads repeat every few minutes and usually find nothing new. */
+function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && (a.length === 0 || JSON.stringify(a) === JSON.stringify(b));
+}
+
 /** `loading` until the database has opened; `encrypted` once changes are saved; `memory` when it could not open and nothing is kept. */
 export type Storage = 'loading' | 'encrypted' | 'memory';
 
@@ -448,9 +453,17 @@ export const useStore = create<AppStore>()((set, get) => ({
     }));
   },
   setHealthSamples(samples) {
-    set(s => (s.demo || !s.healthConsent || s.healthConsent.revokedAt != null ? {} : { samples }));
+    set(s => (s.demo || !s.healthConsent || s.healthConsent.revokedAt != null || sameList(s.samples, samples) ? {} : { samples }));
   },
   setCalendarEvents(events, labels = []) {
-    set(s => (s.demo ? {} : { events: [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')], dayLabels: labels }));
+    set(s => {
+      if (s.demo) return {};
+      const next = [...s.events.filter(e => e.source === 'parabolic'), ...events.filter(e => e.source === 'device_calendar')];
+      const out: Partial<Data> = {};
+      // A read that found nothing new keeps the same arrays, so the plan is not rebuilt and nothing re-renders.
+      if (!sameList(s.events, next)) out.events = next;
+      if (!sameList(s.dayLabels, labels)) out.dayLabels = labels;
+      return out;
+    });
   },
 }));

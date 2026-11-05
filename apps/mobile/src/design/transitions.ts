@@ -1,15 +1,15 @@
 /**
  * Transitions (PAR-030, redone). One rule: motion follows the finger, then settles with a named spring.
- *  - The three main pages (Insights, Home, Timeline) share one track. Every page's look is a pure
+ *  - The two main pages (Home, Timeline) share one track; Insights opens from the readiness ring. Every page's look is a pure
  *    function of the pager position, so it tracks the drag and reverses exactly (`pageStyle`).
  *  - Pushed screens (Activity feed, Profile, Settings, task detail) use the platform's own push and
  *    swipe-back. Nothing is layered on top of it: no zoom-ins, no staggered rises.
- *  - Search and Focus cross-fade; sheets are native sheets.
+ *  - Search cross-fades; sheets are native sheets. Focus opens itself over the screen it came from (PAR-072).
  */
 import { Extrapolation, interpolate } from 'react-native-reanimated';
 
 /**
- * Style for page `index` while the pager sits at `pos` (page units, 0…2). The page being left dims and
+ * Style for page `index` while the pager sits at `pos` (page units, 0…1). The page being left dims and
  * recedes; the page arriving fades up. Pages never move toward each other, so they cannot overlap. Worklet: call inside useAnimatedStyle.
  */
 export function pageStyle(pos: number, index: number, width: number) {
@@ -29,5 +29,4 @@ export function pageStyle(pos: number, index: number, width: number) {
 /** Native-stack animation per route; the default push everywhere except these. */
 export const stackAnimation = {
   search: 'fade',
-  focus: 'fade',
 } as const;

@@ -4,54 +4,84 @@ import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
-import { formatDuration, formatHM } from '@parabolic/shared';
-import type { FactorKey, Ranking } from '@parabolic/scheduler';
+import { formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
+import { LOW_CAPACITY_THRESHOLD, freeIntervals, minutesOf, type Ranking } from '@parabolic/scheduler';
 
+import { openFocus } from '@/components/focus/open';
+import { DayStrip } from '@/components/activity/day-strip';
+import { NothingFitsCard, NowCard } from '@/components/activity/now-card';
 import { GlowBackground } from '@/components/home/glow-background';
-import { PAGE } from '@/components/pages';
 import { Press } from '@/components/press';
 import { BackButton, Icon, IconButton, Ring } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 
-import { usePendingAdjustments, useRanking } from '@/state/engine';
+import { buildActivity, type ActivityItem } from '@/state/activity';
+import {
+  dayStrip, dayTitle, factorChips, freeLeftLine, gapRows, heroMeta, heroWindow, nextPlanned, reasonWeights, type GapRow,
+} from '@/state/activity-day';
+import { useEngineInput, usePendingAdjustments, usePlans, useRanking } from '@/state/engine';
 import { VISIBLE_AFTER, pendingTitle, rowNote, whyLines } from '@/state/next-actions';
 import { useStore } from '@/state/store';
 
-const DOT: Record<FactorKey, string> = {
-  energy_match: paper.color.path, time_fit: paper.color.accentCyan, urgency: paper.color.accentYellow, strategic: paper.color.accentViolet,
-  unblocks: paper.color.accentIndigo, completion: paper.color.path, switching: paper.color.textTertiary,
-};
 const layout = LinearTransition.springify().damping(26).stiffness(260).reduceMotion(ReduceMotion.System);
+const EARLIER_SHOWN = 2;
 
 /**
- * Next actions: one thing to do now with the reason on request, a short ranked list after it, and anything that
- * needs an approval last. The old card feed is gone; its five-option checkpoint is kept as the cut after the list.
+ * Activity (PAR-071): today as one scroll around now. A strip of the whole day, what's been done, the one thing to do
+ * now inside its real window, then the shortlist at the times the plan gives it. The five-item cut stays (rule 9).
+ * Paper: "Round 7 / Activity".
  */
-export default function FeedScreen() {
+export default function ActivityScreen() {
   const ranking = useRanking();
   const pending = usePendingAdjustments();
-  const { now, settings, projects, tasks } = useStore(useShallow(s => ({ now: s.now, settings: s.settings, projects: s.projects, tasks: s.tasks })));
-  const { complete, skip, snooze, decide, toast, requestPage } = useStore(useShallow(s => ({
-    complete: s.complete, skip: s.skip, snooze: s.snooze, decide: s.decideRecommendation, toast: s.showToast, requestPage: s.requestPage,
+  const plans = usePlans();
+  const input = useEngineInput();
+  const { now, settings, projects, tasks, events, sessions, recs } = useStore(useShallow(s => ({
+    now: s.now, settings: s.settings, projects: s.projects, tasks: s.tasks, events: s.events, sessions: s.sessions, recs: s.recommendations,
+  })));
+  const { complete, snooze, decide, toast } = useStore(useShallow(s => ({
+    complete: s.complete, snooze: s.snooze, decide: s.decideRecommendation, toast: s.showToast,
   })));
   const tz = settings.timeZone;
   const [why, setWhy] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [allEarlier, setAllEarlier] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const shift = useRerankNotice(ranking);
 
-  const ctx = useMemo(() => ({ now, tz, window: ranking.window, capacity: ranking.capacity, projectName: (id: string) => projects.find(p => p.id === id)?.name }), [now, tz, ranking.window, ranking.capacity, projects]);
+  const projectName = (id: string) => projects.find(p => p.id === id)?.name;
+  const ctx = useMemo(() => ({ now, tz, window: ranking.window, capacity: ranking.capacity, projectName: (id: string) => projects.find(p => p.id === id)?.name }),
+    [now, tz, ranking.window, ranking.capacity, projects]);
   const top = ranking.ranked[0];
   const rest = ranking.ranked.slice(1);
   const shown = showAll ? rest : rest.slice(0, VISIBLE_AFTER);
   const lines = useMemo(() => (top ? whyLines(top, ctx) : []), [top, ctx]);
+  const low = ranking.capacity.value < LOW_CAPACITY_THRESHOLD;
+  const tone = low && !top ? paper.color.accentViolet : paper.color.accentCyan;
 
-  const win = ranking.window;
-  const avail = !win ? 'No opening left in the next two days'
-    : win.current ? `In ${win.current.title} until ${formatHM(win.current.end, tz)} · then ${formatDuration(win.minutes)} free`
-      : win.tomorrow ? `Today is full · next opening tomorrow ${formatHM(win.start, tz)}`
-        : win.later ? `Next opening ${formatHM(win.start, tz)} · ${formatDuration(win.minutes)}`
-          : `${formatDuration(win.minutes)} free${win.until ? ` · until ${win.until} at ${formatHM(win.end, tz)}` : ''}`;
+  const strip = useMemo(() => dayStrip({
+    now, tz, workdayStart: settings.workdayStart, workdayEnd: settings.workdayEnd, events, tasks, plan: plans[0] ?? [], pending, heroId: top?.task.id,
+  }), [now, tz, settings.workdayStart, settings.workdayEnd, events, tasks, plans, pending, top?.task.id]);
+  const earlier = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending: [], limit: 50 })
+    .filter(i => i.kind === 'done' || i.kind === 'focus' || i.kind === 'moved' || i.kind === 'added'), [now, tz, tasks, sessions, recs]);
+  const doneToday = earlier.filter(i => i.kind === 'done').length;
+  const freeMin = useMemo(() => freeIntervals(now, now, events, tasks, input.settings).reduce((m, iv) => m + minutesOf(iv), 0), [now, events, tasks, input.settings]);
+  const rows = useMemo(() => gapRows({ now, tz, shown, plans, events, pending, tasks }), [now, tz, shown, plans, events, pending, tasks]);
+  const win = heroWindow(ranking.window, top?.task.estimateMin ?? 0, tz);
+  const waitingCount = ranking.blocked.length + ranking.deferred.length;
+
+  const approve = (rec: Recommendation) => {
+    const title = pendingTitle(rec, tasks, now, tz);
+    try {
+      decide(rec, 'approved');
+      haptic.success();
+      toast(`${title.replace(/^Move/, 'Moved')}. Fixed events untouched.`, () => decide({ ...rec, decision: 'approved' }, 'undone'));
+    } catch (e) {
+      haptic.warn();
+      toast(e instanceof Error ? e.message : 'That move no longer fits.');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -61,15 +91,41 @@ export default function FeedScreen() {
         <View style={styles.barRight}>
           <IconButton icon="plus" label="Capture a task" tint={paper.color.textPrimary} onPress={() => router.push('/capture')} />
           <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
-            onPress={() => { haptic.tap(); requestPage(PAGE.insights); router.back(); }} style={styles.ready}>
-            <Ring value={ranking.capacity.value} />
+            onPress={() => { haptic.tap(); router.replace('/insights'); }} style={styles.ready}>
+            <Ring value={ranking.capacity.value} tone={tone} />
           </Press>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title} accessibilityRole="header">Next actions</Text>
-        <Text style={styles.avail} numberOfLines={2}>{avail}</Text>
+        <View style={{ gap: 4 }}>
+          <Text style={styles.title} accessibilityRole="header">Activity</Text>
+          <Text style={styles.sub}>
+            {dayTitle(now, tz)} · {doneToday > 0 && <Text style={styles.doneText}>{doneToday} done</Text>}{doneToday > 0 && ' · '}{freeLeftLine(freeMin)}
+          </Text>
+        </View>
+
+        <DayStrip strip={strip} tone={tone} label={`Today: ${doneToday} done, ${freeLeftLine(freeMin)}. Now ${formatHM(now, tz)}.`} />
+
+        {earlier.length > 0 && (
+          <Animated.View layout={layout} style={{ gap: 12 }}>
+            <View style={styles.headRow}>
+              <Text style={styles.small} accessibilityRole="header">Earlier today</Text>
+              {earlier.length > EARLIER_SHOWN && (
+                <Press to={0.94} accessibilityRole="button" accessibilityState={{ expanded: allEarlier }} hitSlop={12} onPress={() => { haptic.tick(); setAllEarlier(v => !v); }}>
+                  <Text style={styles.smallLink}>{allEarlier ? 'Show less' : `Show all ${earlier.length}`}</Text>
+                </Press>
+              )}
+            </View>
+            {(allEarlier ? earlier : earlier.slice(0, EARLIER_SHOWN)).map(it => <EarlierRow key={it.id} item={it} time={formatHM(it.at, tz)} />)}
+          </Animated.View>
+        )}
+
+        <View style={styles.nowRow} accessible accessibilityLabel={`Now, ${formatHM(now, tz)}`}>
+          <Text style={[styles.nowText, { color: tone }]}>Now {formatHM(now, tz)}</Text>
+          <View style={[styles.nowLine, { backgroundColor: tone }]} />
+        </View>
+
         {shift && (
           <Animated.View entering={FadeIn} exiting={FadeOut} layout={layout} style={styles.shift} accessibilityLiveRegion="polite">
             <Icon n="layers" s={14} c={paper.color.accentCyan} />
@@ -77,117 +133,152 @@ export default function FeedScreen() {
           </Animated.View>
         )}
 
-        {top ? (
-          <Animated.View layout={layout} style={{ gap: 12 }}>
-            <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${top.task.title}. Open details.`} onPress={() => { haptic.tap(); router.push(`/task/${top.task.id}`); }}>
-              <Text style={styles.hero}>{top.task.title}</Text>
-            </Press>
-            <Text style={styles.reason}>{top.reason}</Text>
-            <View style={styles.actions}>
-              <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Start ${top.task.title}`} onPress={() => { haptic.tap(); router.push(`/focus/${top.task.id}`); }} style={styles.start}>
-                <Text style={styles.startText}>Start</Text>
-              </Press>
-              <Press to={0.94} accessibilityRole="button" accessibilityState={{ expanded: why }} accessibilityLabel="Why this, why now?" onPress={() => { haptic.tick(); setWhy(w => !w); }} style={[styles.whyBtn, why && styles.whyOn]}>
-                <Text style={styles.whyText}>Why this, why now?</Text>
-              </Press>
-            </View>
+        <Animated.View layout={layout} style={{ marginTop: -8 }}>
+          {top ? (
+            <NowCard
+              win={win} title={top.task.title} meta={heroMeta(top.task, projectName(top.task.projectId))} reason={top.reason}
+              chips={factorChips(lines, top, now, tz)} lines={lines} weights={reasonWeights(lines)}
+              why={why} onWhy={() => setWhy(w => !w)}
+              onOpen={() => router.push(`/task/${top.task.id}`)}
+              startLabel={`Start ${formatDuration(top.task.estimateMin)} focus`}
+              onStart={at => openFocus(top.task.id, at)}
+              onDone={() => { complete(top.task.id); setWhy(false); }}
+              onLater={() => { snooze(top.task.id, 60); setWhy(false); }}
+            />
+          ) : (
+            <NothingFits ranking={ranking} plans={plans} low={low} tone={tone} tz={tz} now={now} waitingCount={waitingCount} />
+          )}
+        </Animated.View>
 
-            {why && (
-              <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} style={{ gap: 0 }}>
-                <Text style={styles.h}>Why {top.task.title} is first</Text>
-                {lines.map((l, i) => (
-                  <View key={l.key} style={[styles.whyRow, i === lines.length - 1 && styles.last]}>
-                    <View style={[styles.dot, { backgroundColor: DOT[l.key] }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.whyTitle}>{l.title}</Text>
-                      <Text style={styles.sub}>{l.detail}</Text>
-                    </View>
-                  </View>
-                ))}
-                <View style={styles.actions}>
-                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Mark done" onPress={() => { haptic.success(); complete(top.task.id); toast(`Done: ${top.task.title}.`); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Done</Text></Press>
-                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Not now, ask again in an hour" onPress={() => { haptic.tick(); snooze(top.task.id, 60); toast('Back in an hour.'); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Not now</Text></Press>
-                  <Press to={0.94} accessibilityRole="button" accessibilityLabel="Show the next one" onPress={() => { haptic.tick(); skip(top.task.id); setWhy(false); }} style={styles.chip}><Text style={styles.chipText}>Show the next one</Text></Press>
-                </View>
-                <Text style={styles.foot}>Ranking uses energy fit, deadline and effort. Nothing changes your plan until you approve it.</Text>
+        {rows.length > 0 && (
+          <Animated.View layout={layout}>
+            <View style={[styles.headRow, { paddingBottom: 4 }]}>
+              <Text style={styles.h} accessibilityRole="header">Then, in the gaps</Text>
+              <Text style={styles.smallMuted}>{1 + shown.length} of {ranking.ranked.length} open</Text>
+            </View>
+            {rows.map((r, i) => (
+              <Gap key={r.id} row={r} first={i === 0} ctx={{ now, tz, tasks }} note={r.kind === 'task' ? (r.note ?? rowNote(r.item, ctx)) : ''}
+                onApprove={approve} onDismiss={rec => { haptic.tick(); decide(rec, 'dismissed'); }} />
+            ))}
+          </Animated.View>
+        )}
+
+        {(rest.length > VISIBLE_AFTER || waitingCount > 0) && (
+          <Animated.View layout={layout} style={styles.cut}>
+            {!showAll && rest.length > VISIBLE_AFTER && (
+              <Text style={styles.smallBody}>That’s the five strongest. Showing more rarely makes the choice easier.</Text>
+            )}
+            <View style={styles.cutActions}>
+              {!showAll && rest.length > VISIBLE_AFTER && (
+                <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Show the remaining ${rest.length - VISIBLE_AFTER} tasks`} onPress={() => { haptic.tick(); setShowAll(true); }} style={styles.chip}>
+                  <Text style={styles.chipText}>Show {rest.length - VISIBLE_AFTER} more</Text>
+                </Press>
+              )}
+              {waitingCount > 0 && (
+                <Press to={0.94} accessibilityRole="button" accessibilityState={{ expanded: waiting }} onPress={() => { haptic.tick(); setWaiting(v => !v); }} style={styles.ghost}>
+                  <Text style={styles.ghostText}>{waitingCount} waiting on something</Text>
+                </Press>
+              )}
+            </View>
+            {waiting && (
+              <Animated.View entering={FadeIn.duration(160)} style={{ gap: 6 }}>
+                {ranking.blocked.map(b => <Text key={b.task.id} style={styles.smallBody}>{b.task.title} · after “{b.blockers[0]?.title ?? 'another task'}”</Text>)}
+                {ranking.deferred.map(d => <Text key={d.task.id} style={styles.smallBody}>{d.task.title} · back at {formatHM(d.until, tz)}</Text>)}
               </Animated.View>
             )}
-          </Animated.View>
-        ) : (
-          <View style={{ gap: 10 }}>
-            <Text style={styles.hero}>Nothing left that fits right now.</Text>
-            <Text style={styles.reason}>Everything open is waiting on something, or has been moved later. Capture something new, or take the break.</Text>
-          </View>
-        )}
-
-        {shown.length > 0 && (
-          <Animated.View layout={layout}>
-            <Text style={styles.h}>After that</Text>
-            {shown.map((r, i) => (
-              <Press key={r.task.id} to={0.98} accessibilityRole="button" accessibilityLabel={`${i + 2}. ${r.task.title}. ${rowNote(r, ctx)}. ${formatDuration(r.task.estimateMin)}. Open details.`}
-                onPress={() => { haptic.tap(); router.push(`/task/${r.task.id}`); }} style={[styles.row, i === shown.length - 1 && !(!showAll && rest.length > VISIBLE_AFTER) && styles.last]}>
-                <Text style={styles.rank}>{i + 2}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>{r.task.title}</Text>
-                  <Text style={styles.sub} numberOfLines={1}>{rowNote(r, ctx)}</Text>
-                </View>
-                <Text style={styles.rowMeta}>{formatDuration(r.task.estimateMin)}</Text>
-              </Press>
-            ))}
-            {!showAll && rest.length > VISIBLE_AFTER && (
-              <View style={styles.cut}>
-                <Text style={styles.sub}>These are the five strongest. Showing more rarely makes the choice easier.</Text>
-                <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Show the remaining ${rest.length - VISIBLE_AFTER} tasks`} onPress={() => { haptic.tick(); setShowAll(true); }} style={styles.more}>
-                  <Text style={styles.chipText}>Show the remaining {rest.length - VISIBLE_AFTER}</Text>
-                </Press>
-              </View>
-            )}
-          </Animated.View>
-        )}
-
-        {pending.length > 0 && (
-          <Animated.View layout={layout}>
-            <Text style={styles.h}>Waiting for you</Text>
-            {pending.map(rec => (
-              <View key={rec.id} style={styles.wait}>
-                <View style={styles.tile}><Icon n="right" s={20} c={paper.color.accentYellow} w={2} /></View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle}>{pendingTitle(rec, tasks, now, tz)}</Text>
-                  <Text style={styles.sub}>{rec.reason}</Text>
-                  <View style={[styles.actions, { marginTop: 8 }]}>
-                    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Approve: ${pendingTitle(rec, tasks, now, tz)}`}
-                      onPress={() => {
-                        try {
-                          decide(rec, 'approved');
-                          haptic.success();
-                          toast(`${pendingTitle(rec, tasks, now, tz)}. Fixed events untouched.`, () => decide({ ...rec, decision: 'approved' }, 'undone'));
-                        } catch (e) {
-                          haptic.warn();
-                          toast(e instanceof Error ? e.message : 'That move no longer fits.');
-                        }
-                      }} style={styles.approve}>
-                      <Text style={styles.approveText}>Approve</Text>
-                    </Press>
-                    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Not now: ${pendingTitle(rec, tasks, now, tz)}`}
-                      onPress={() => { haptic.tick(); decide(rec, 'dismissed'); }} style={styles.chip}>
-                      <Text style={styles.chipText}>Not now</Text>
-                    </Press>
-                  </View>
-                </View>
-              </View>
-            ))}
-          </Animated.View>
-        )}
-
-        {(ranking.blocked.length > 0 || ranking.deferred.length > 0) && (
-          <Animated.View layout={layout} style={{ gap: 6 }}>
-            <Text style={styles.h}>Not available right now</Text>
-            {ranking.blocked.map(b => <Text key={b.task.id} style={styles.sub}>{b.task.title} · after “{b.blockers[0]!.title}”</Text>)}
-            {ranking.deferred.map(d => <Text key={d.task.id} style={styles.sub}>{d.task.title} · back at {formatHM(d.until, tz)}</Text>)}
           </Animated.View>
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const EARLIER_LOOK: Record<string, { icon: string; c: string; bg: string }> = {
+  done: { icon: 'check', c: paper.color.path, bg: paper.color.pathFill },
+  moved: { icon: 'right', c: paper.color.accentIndigo, bg: paper.color.tileMoved },
+  focus: { icon: 'target', c: paper.color.accentCyan, bg: paper.color.intelFill },
+  added: { icon: 'plus', c: paper.color.accentCyan, bg: paper.color.tileAdded },
+};
+
+function EarlierRow({ item, time }: { item: ActivityItem; time: string }) {
+  const look = EARLIER_LOOK[item.kind] ?? EARLIER_LOOK.done!;
+  return (
+    <View style={styles.earlier} accessible accessibilityLabel={`${time}. ${item.title}, ${item.detail}.`}>
+      <Text style={styles.gutter}>{time}</Text>
+      <View style={[styles.badge, { backgroundColor: look.bg }]}><Icon n={look.icon} s={11} c={look.c} w={3.2} /></View>
+      <Text style={styles.earlierText} numberOfLines={1}><Text style={styles.earlierTitle}>{item.title}</Text> · {item.detail}</Text>
+    </View>
+  );
+}
+
+function Gap({ row, first, note, ctx, onApprove, onDismiss }: {
+  row: GapRow; first: boolean; note: string; ctx: { now: number; tz: string; tasks: ReturnType<typeof useStore.getState>['tasks'] };
+  onApprove: (r: Recommendation) => void; onDismiss: (r: Recommendation) => void;
+}) {
+  if (row.kind === 'event') {
+    const min = Math.round((row.event.end - row.event.start) / 60_000);
+    return (
+      <View style={[styles.gap, styles.gapEvent, !first && styles.rule]} accessible accessibilityLabel={`${row.label}. ${row.event.title}, fixed, ${formatDuration(min)}.`}>
+        <Text style={styles.gutter}>{row.label}</Text>
+        <View style={styles.rail}><View style={styles.post} /></View>
+        <Text style={[styles.flex, styles.muted]} numberOfLines={1}>{row.event.title} · fixed</Text>
+        <Text style={[styles.trail, styles.mutedSmall]}>{formatDuration(min)}</Text>
+      </View>
+    );
+  }
+  if (row.kind === 'approval') {
+    const title = pendingTitle(row.rec, ctx.tasks, ctx.now, ctx.tz);
+    const task = ctx.tasks.find(t => t.id === row.rec.taskId);
+    const keep = task?.scheduledAt != null ? `Keep ${formatHM(task.scheduledAt, ctx.tz)}` : 'Not now';
+    return (
+      <View style={[styles.approval, !first && styles.rule]}>
+        <Text style={[styles.gutter, { color: paper.color.accentYellow, paddingTop: 3 }]}>{row.label}</Text>
+        <View style={[styles.badge, { backgroundColor: paper.color.tileNeeds, marginTop: 1 }]}><Icon n="right" s={11} c={paper.color.accentYellow} w={3.2} /></View>
+        <View style={[styles.flex, { gap: 10 }]}>
+          <View style={{ gap: 2 }}>
+            <Text style={styles.rowTitle}>{title}?</Text>
+            <Text style={styles.note}>{row.rec.reason} Fixed events stay put.</Text>
+          </View>
+          <View style={styles.cutActions}>
+            <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Approve: ${title}`} onPress={() => onApprove(row.rec)} style={styles.approve}>
+              <Text style={styles.approveText}>Approve move</Text>
+            </Press>
+            <Press to={0.94} accessibilityRole="button" accessibilityLabel={`${keep}: ${title}`} onPress={() => onDismiss(row.rec)} style={styles.chip}>
+              <Text style={styles.chipText}>{keep}</Text>
+            </Press>
+          </View>
+        </View>
+      </View>
+    );
+  }
+  const t = row.item.task;
+  return (
+    <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${row.label}. Number ${row.rank}: ${t.title}. ${note}. ${formatDuration(t.estimateMin)}. Open details.`}
+      onPress={() => { haptic.tap(); router.push(`/task/${t.id}`); }} style={[styles.gap, styles.gapTask, !first && styles.rule]}>
+      <Text style={[styles.gutter, { color: paper.color.textSecondary }]}>{row.label}</Text>
+      <View style={styles.rank}><Text style={styles.rankText}>{row.rank}</Text></View>
+      <View style={[styles.flex, { gap: 2 }]}>
+        <Text style={styles.rowTitle} numberOfLines={1}>{t.title}</Text>
+        <Text style={styles.note} numberOfLines={1}>{note}</Text>
+      </View>
+      <Text style={styles.trail}>{formatDuration(t.estimateMin)}</Text>
+    </Press>
+  );
+}
+
+function NothingFits({ ranking, plans, low, tone, tz, now, waitingCount }: {
+  ranking: Ranking; plans: ReturnType<typeof usePlans>; low: boolean; tone: string; tz: string; now: number; waitingCount: number;
+}) {
+  const win = heroWindow(ranking.window, 0, tz);
+  const next = nextPlanned(plans, now);
+  const why = low ? `Capacity is ${ranking.capacity.value}. A short break helps more than squeezing in work.`
+    : waitingCount > 0 ? 'Everything open is waiting on something, or has been moved later.'
+      : 'Nothing open is left. Capture something new, or take the break.';
+  const after = next ? ` Next up: ${next.title} at ${formatHM(next.start, tz)}.` : '';
+  return (
+    <NothingFitsCard tone={tone} win={win} title="Nothing fits right now"
+      sub={waitingCount > 0 ? `${waitingCount} ${waitingCount === 1 ? 'task is' : 'tasks are'} waiting on something.` : 'Your list is clear.'}
+      reason={why + after} />
   );
 }
 
@@ -201,7 +292,7 @@ function useRerankNotice(r: Ranking): string | null {
     const p = prev.current;
     prev.current = { topId, cap };
     if (!topId || !p.topId || p.topId === topId) return;
-    const title = r.ranked[0]!.task.title;
+    const title = r.ranked[0]?.task.title ?? '';
     const text = Math.abs(p.cap - cap) >= 5
       ? `Capacity ${p.cap} → ${cap}. “${title}” moved to the top.`
       : `“${title}” is now the best use of the next ${formatDuration(r.window?.minutes ?? 60)}.`;
@@ -217,36 +308,47 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16 },
   barRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ready: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: paper.space.lg, paddingBottom: 48, gap: 20 },
+  body: { paddingHorizontal: paper.space.lg, paddingTop: 12, paddingBottom: 48, gap: 24 },
   title: { color: paper.color.textPrimary, ...paper.type.headline },
-  avail: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 19, marginTop: -14 },
+  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  doneText: { color: paper.color.path, fontWeight: '700' },
+  headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  small: { color: paper.color.textSecondary, ...paper.type.label },
+  smallLink: { color: paper.color.textTertiary, ...paper.type.label },
+  smallMuted: { color: paper.color.textTertiary, ...paper.type.label },
+  smallBody: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
+  earlier: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  earlierText: { flex: 1, color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  earlierTitle: { color: paper.color.textPrimary, fontWeight: '700' },
+  gutter: { width: 44, color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  badge: { width: 20, height: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  nowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
+  nowText: { fontSize: 13, lineHeight: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  nowLine: { flex: 1, height: 1.5, opacity: 0.5 },
   shift: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderRadius: paper.radius.md, backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine },
   shiftText: { flex: 1, color: paper.color.textPrimary, fontSize: 13, lineHeight: 17 },
-  hero: { color: paper.color.textPrimary, fontSize: 36, lineHeight: 42, fontWeight: '800', letterSpacing: -1.2 },
-  reason: { color: paper.color.textSecondary, fontSize: 17, lineHeight: 24 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  start: { height: 48, paddingHorizontal: 26, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
-  startText: { color: paper.color.bg, fontSize: 15, fontWeight: '700' },
-  whyBtn: { height: 48, paddingHorizontal: 22, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
-  whyOn: { backgroundColor: paper.color.intelFill, borderColor: paper.color.intelLine },
-  whyText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
-  h: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '700', paddingBottom: 6 },
-  whyRow: { flexDirection: 'row', gap: 14, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  last: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
-  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
-  whyTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
-  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 19 },
+  h: { color: paper.color.textPrimary, ...paper.type.title },
+  gap: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  gapEvent: { minHeight: 48 },
+  gapTask: { minHeight: 64 },
+  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
+  rail: { width: 20, alignItems: 'center' },
+  post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  rank: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: '#D6F7FF59', alignItems: 'center', justifyContent: 'center' },
+  rankText: { color: paper.color.textSecondary, fontSize: 11, fontWeight: '800' },
+  flex: { flex: 1 },
+  muted: { color: paper.color.textTertiary, fontSize: 15, lineHeight: 21 },
+  mutedSmall: { color: paper.color.textTertiary, fontWeight: '400' },
+  rowTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  note: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
+  trail: { width: 56, textAlign: 'right', color: paper.color.textSecondary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  approval: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
+  approve: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.accentYellow, alignItems: 'center', justifyContent: 'center' },
+  approveText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
+  cut: { gap: 10, paddingTop: 16, marginTop: -8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
+  cutActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   chipText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
-  foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, marginTop: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  rank: { width: 20, color: paper.color.textTertiary, fontSize: 17, fontVariant: ['tabular-nums'] },
-  rowTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  rowMeta: { color: paper.color.textSecondary, fontSize: 15, fontVariant: ['tabular-nums'] },
-  cut: { gap: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip, alignItems: 'flex-start' },
-  more: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  wait: { flexDirection: 'row', gap: 14, paddingVertical: 12 },
-  tile: { width: 44, height: 44, borderRadius: 16, backgroundColor: paper.color.tileNeeds, alignItems: 'center', justifyContent: 'center' },
-  approve: { height: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
-  approveText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
+  ghost: { minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: paper.color.textSecondary, fontSize: 15, fontWeight: '700' },
 });

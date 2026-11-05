@@ -52,7 +52,26 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
-export function toWall(t: Instant, timeZone: string): Wall {
+/**
+ * `Intl` formatting is the slowest step in the engine, and startOfDay, addDays and dayDiff each call `toWall` several
+ * times for the same few instants. A bounded cache per zone keeps the result exact and pure (same instant and zone,
+ * same wall time) while the formatter runs once per instant. Results are shared, so they are read-only.
+ */
+const WALL_CACHE_MAX = 20_000;
+const walls = new Map<string, Map<number, Readonly<Wall>>>();
+
+export function toWall(t: Instant, timeZone: string): Readonly<Wall> {
+  let byT = walls.get(timeZone);
+  if (!byT) { byT = new Map(); walls.set(timeZone, byT); }
+  const hit = byT.get(t);
+  if (hit) return hit;
+  const w = Object.freeze(computeWall(t, timeZone));
+  if (byT.size >= WALL_CACHE_MAX) byT.clear();
+  byT.set(t, w);
+  return w;
+}
+
+function computeWall(t: Instant, timeZone: string): Wall {
   const parts = formatter(timeZone).formatToParts(new Date(t));
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '0';
   return {

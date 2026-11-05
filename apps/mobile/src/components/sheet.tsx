@@ -12,10 +12,12 @@ const TONE = { cyan: paper.color.accentCyan, indigo: paper.color.accentIndigo, a
  * a scrolling body and one pinned action that says what will happen. The surface is solid. The sheet's own grabber and
  * corners come from the route options in `_layout.tsx`.
  */
-export function Sheet({ title, tone = 'cyan', footer, footerNote, contentStyle, children }: {
+export function Sheet({ title, tone = 'cyan', footer, footerExtra, footerNote, contentStyle, children }: {
   title?: string;
   tone?: keyof typeof TONE;
   footer?: { label: string; onPress(): void; disabled?: boolean };
+  /** Secondary actions under the pinned one, e.g. Decline. */
+  footerExtra?: ReactNode;
   /** One quiet line above the pinned action. */
   footerNote?: string;
   contentStyle?: StyleProp<ViewStyle>;
@@ -44,6 +46,7 @@ export function Sheet({ title, tone = 'cyan', footer, footerNote, contentStyle, 
         <View style={styles.footer}>
           {footerNote ? <T v="caption" c={paper.color.textSecondary} style={{ textAlign: 'center' }}>{footerNote}</T> : null}
           <Button label={footer.label} onPress={footer.onPress} disabled={footer.disabled} />
+          {footerExtra}
         </View>
       )}
     </KeyboardAvoidingView>

@@ -69,6 +69,10 @@ export const paper = {
     bufferStripe: 'rgba(214,247,255,0.05)',
     sunTop: 'rgba(165,139,255,0)',
     sunMid: '#6A5FB0',
+    // Profile area: a soft fill behind each accent's icon tile.
+    indigoFill: '#7C9CFF26',
+    violetFill: '#A58BFF26',
+    dangerFill: '#FF7D6E1F',
   },
 
   /** Aurora background stops, top-left to bottom-right (CSS 225°). Used at AD alpha with a 50 px blur. */

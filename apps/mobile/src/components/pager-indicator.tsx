@@ -6,33 +6,41 @@ import { haptic } from '@/design/motion';
 import { PAGE } from './pages';
 
 /**
- * One control, two forms. On Home it is a "Search" pill. Swiping to Insights or Timeline, the label
- * fades, the magnifier shrinks into a dot and the pill settles into three page dots. Every value is
- * a function of the pager position `pos` (0 Insights, 1 Home, 2 Timeline), so it follows the finger and
- * reverses exactly. Tapping a dot goes to that page; tapping the current dot opens search.
+ * One control, three forms. On Home it is a "Search" pill. Swiping right to Holding co., it widens into
+ * "Ask Atlas", which opens Delegate. Swiping left to the Timeline, the label fades, the magnifier shrinks
+ * into a dot and the pill settles into three page dots. Every value is a function of the pager position
+ * `pos` (0 Holding co., 1 Home, 2 Timeline), so it follows the finger and reverses exactly. Tapping a dot
+ * goes to that page; tapping the current dot opens search.
  */
-export function PagerIndicator({ pos, page, bottom, onSearch, onPage }: { pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onPage(n: number): void }) {
-  // away = 0 on Home, 1 on either neighbour
+export function PagerIndicator({ pos, page, bottom, onSearch, onAtlas, onPage }: {
+  pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onAtlas(): void; onPage(n: number): void;
+}) {
+  // left = 0 on Home, 1 on Holding co.; right = 0 on Home, 1 on the Timeline
   const box = useAnimatedStyle(() => {
-    const away = Math.min(1, Math.abs(pos.value - 1));
+    const right = Math.min(1, Math.max(0, pos.value - PAGE.home));
+    const left = Math.min(1, Math.max(0, PAGE.home - pos.value));
     return {
-      width: interpolate(away, [0, 0.5, 1], [100, 66, 80], Extrapolation.CLAMP),
-      height: interpolate(away, [0, 0.5, 1], [34, 30, 28], Extrapolation.CLAMP),
+      width: right > 0 ? interpolate(right, [0, 0.5, 1], [100, 76, 74], Extrapolation.CLAMP) : interpolate(left, [0, 1], [100, 128], Extrapolation.CLAMP),
+      height: interpolate(right, [0, 0.5, 1], [34, 30, 28], Extrapolation.CLAMP),
     };
   });
   const label = useAnimatedStyle(() => {
-    const away = Math.min(1, Math.abs(pos.value - 1));
+    const away = Math.min(1, Math.abs(pos.value - PAGE.home));
     return { opacity: interpolate(away, [0, 0.35], [1, 0], Extrapolation.CLAMP), transform: [{ scale: interpolate(away, [0, 0.35], [1, 0.7], Extrapolation.CLAMP) }] };
   });
-  const dots = useAnimatedStyle(() => ({ opacity: interpolate(Math.min(1, Math.abs(pos.value - 1)), [0.25, 0.8], [0, 1], Extrapolation.CLAMP) }));
+  const atlas = useAnimatedStyle(() => {
+    const left = Math.min(1, Math.max(0, PAGE.home - pos.value));
+    return { opacity: interpolate(left, [0.4, 0.9], [0, 1], Extrapolation.CLAMP), transform: [{ scale: interpolate(left, [0.4, 0.9], [0.8, 1], Extrapolation.CLAMP) }] };
+  });
+  const dots = useAnimatedStyle(() => ({ opacity: interpolate(Math.min(1, Math.max(0, pos.value - PAGE.home)), [0.25, 0.8], [0, 1], Extrapolation.CLAMP) }));
   const useDot = (i: number) => useAnimatedStyle(() => ({
     width: interpolate(Math.abs(pos.value - i), [0, 1], [14, 7], Extrapolation.CLAMP),
     opacity: interpolate(Math.abs(pos.value - i), [0, 1], [0.95, 0.3], Extrapolation.CLAMP),
   }));
-  const d0 = useDot(PAGE.insights);
+  const d0 = useDot(PAGE.holding);
   const d1 = useDot(PAGE.home);
   const d2 = useDot(PAGE.timeline);
-  const names = ['Insights', 'Home', 'Timeline'];
+  const names = ['Holding co.', 'Home', 'Timeline'];
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
@@ -40,6 +48,10 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onPage }: { pos: S
         <Animated.View pointerEvents="none" style={[styles.label, label]}>
           <Icon n="search" s={14} c={paper.color.textPrimary} w={2.4} />
           <Text style={styles.labelText}>Search</Text>
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.label, atlas]}>
+          <Icon n="spark" s={14} c={paper.color.accentIndigo} w={2.4} />
+          <Text style={styles.labelText}>Ask Atlas</Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.dots, dots]}>
           <Animated.View style={[styles.dot, d0]} />
@@ -49,11 +61,14 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onPage }: { pos: S
         {page === PAGE.home ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Search" style={StyleSheet.absoluteFill} hitSlop={6}
             onPress={() => { haptic.tap(); onSearch(); }} />
+        ) : page === PAGE.holding ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Ask Atlas" accessibilityHint="Opens Delegate" style={StyleSheet.absoluteFill} hitSlop={6}
+            onPress={() => { haptic.tap(); onAtlas(); }} />
         ) : (
           <View style={[StyleSheet.absoluteFill, styles.thirds]}>
             {names.map((n, i) => (
-              <Pressable key={n} accessibilityRole="button" accessibilityLabel={i === page ? `Page ${i + 1} of 3, ${n}. Search` : `Go to ${n}`} style={styles.third}
-                hitSlop={{ top: 8, bottom: 8, left: i === 0 ? 8 : 0, right: i === 2 ? 8 : 0 }}
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={i === page ? `Page ${i + 1} of ${names.length}, ${n}. Search` : `Go to ${n}`} style={styles.third}
+                hitSlop={{ top: 8, bottom: 8, left: i === 0 ? 8 : 0, right: i === names.length - 1 ? 8 : 0 }}
                 onPress={() => { if (i === page) { haptic.tap(); onSearch(); } else { haptic.tick(); onPage(i); } }} />
             ))}
           </View>

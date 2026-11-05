@@ -1,10 +1,13 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import Svg, { Defs, LinearGradient, Line, Pattern, Rect, Stop } from 'react-native-svg';
-import Animated, { FadeIn, FadeOut, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
+import { StatusBar } from 'expo-status-bar';
+import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
+import Animated, {
+  FadeIn, FadeOut, scrollTo, useAnimatedProps, useAnimatedReaction, useFrameCallback, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue,
+} from 'react-native-reanimated';
+import { GestureDetector, usePanGesture, usePinchGesture, type PinchGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -12,30 +15,55 @@ import {
 } from '@parabolic/shared';
 import { slotAt, type EnergyMarker, type PlanBlock } from '@parabolic/scheduler';
 import { SunGlyph } from '@/components/home/glyphs';
+import { openFocus, tapPoint, type Point } from '@/components/focus/open';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
+import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
-import { useDayBudget, useDayPlan, useEngineInput, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
-import { BUSY_RATIO, VIEW_OPTIONS, allDayOn, quarterMonths, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, viewDays, viewTitle, type DayItem, type TimelineView } from '@/state/timeline';
+import { currentEngineInput, useDayBudget, useDayPlan, useEnergyCurve, useRangePlans, useRanking } from '@/state/engine';
+import {
+  BUSY_RATIO, VIEW_OPTIONS, allDayOn, buildDayItems, dayLoad, freeSpot, layoutLanes, openMinutes, shiftSelected, stripSpec, stripStart, viewDays, viewTitle, wallMinute,
+  type DayItem, type DayLook, type TimelineView,
+} from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
-import { PAGE } from '@/components/pages';
-import { BoltGlyph, CheckSmallGlyph, DashedRingGlyph, MarkerGlyph, StackGlyph, WalkGlyph } from './day-glyphs';
+import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { EnergyGutter } from './energy-gutter';
 import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
-import { MonthView, QuarterView, ThreeDayView, WeekView, type DayData } from './timeline-views';
+import { MonthView, type DayData } from './timeline-views';
+import { QuarterPanel, quarterSummary, useQuarter } from './quarter-view';
+import { StripColumn, useColumnStrip, type StripHandle } from './column-strip';
 import { ViewMenu } from './view-menu';
-import { WeekLandscape } from './week-landscape';
+import { LANDSCAPE_BAR, LandscapeBar } from './week-landscape';
+import { DateCarousel, type DateCarouselHandle } from './date-carousel';
+import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
+import { eventFromDraft, draftConflicts } from '@/state/event-editor';
+import { draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
 
 const L = day.layout;
 
 /** Pinch zoom of the hour grid, as a multiple of the base density (1 = the mockup's 90 pt per hour). */
 const ZOOM_MIN = 0.6;
 const ZOOM_MAX = 3.2;
-const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+/** Points per minute at zoom 1, as a plain number so worklets can capture it. */
+const PER_MIN = L.perMinute;
+/** The wake-up glow is a pill at the gutter's left, clear of the energy fill's edge. */
+const SUN_W = 22;
+
+/**
+ * Where a span of the day sits at the live zoom, computed on the UI thread so pinching moves every block, line and
+ * marker without a React render. `dy`/`dh` nudge the edges; `minH` keeps short things tappable.
+ */
+function useSpan(zoomSV: SharedValue<number>, startMin: number, durMin: number | null, dy = 0, minH = 0, dh = 0) {
+  return useAnimatedStyle(() => {
+    const k = PER_MIN * zoomSV.get();
+    // A point (a line, a dot) moves by transform, which skips layout; a span has to change its height.
+    return durMin == null ? { transform: [{ translateY: startMin * k + dy }] } : { top: startMin * k + dy, height: Math.max(minH, durMin * k + dh) };
+  });
+}
 
 /** 12-hour clock as in the mockup: "2:45" for chips, "2 PM" for the hour rail. */
 const clock12 = (t: Instant, tz: string) => {
@@ -47,33 +75,546 @@ const clock24 = (t: Instant, tz: string) => { const w = toWall(t, tz); return `$
 
 type Item = DayItem;
 
-/** Screen 2 of 2: the selected day as a timeline beside the energy curve. */
-export function DayPage({ active }: { active: boolean }) {
+/** A colour token with an alpha, as `#RRGGBBAA`. */
+const alpha = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`;
+/** A top-to-bottom gradient drawn by the view itself. One native layer per block, instead of an SVG view per block. */
+const vertical = (from: string, to: string) => `linear-gradient(to bottom, ${from}, ${to})`;
+
+/** Block fills by what a block is (Paper: "Timeline / Today"), top to bottom. */
+const FILL: Record<DayLook, string> = {
+  event: vertical(...paper.gradient.eventDefault),
+  meal: vertical(...paper.gradient.eventMeal),
+  training: vertical(...paper.gradient.eventWorkout),
+  task: vertical(...paper.gradient.eventTask),
+  focus: vertical(...paper.gradient.eventFocus),
+};
+/** The wake-up glow: violet fading in to amber at waking. */
+const SUN_GRADIENT = `linear-gradient(to bottom, ${alpha(paper.color.accentViolet, 0)} 0%, ${alpha(paper.color.sunMid, 0.85)} 45%, ${paper.color.accentYellow} 100%)`;
+/** The day fades out under the page pill and the FAB. */
+const DAY_FADE = vertical(alpha(paper.color.bg, 0), paper.color.bg);
+
+/** What the Day grid calls to place, change and open the quick-create draft. Stable for the page's life. */
+interface QuickCtl { place(day: Instant, minute: number, dayMin: number): void; change(d: QuickDraft): void; dragStart(): void; open(): void }
+
+/**
+ * Screen 2 of 2: the selected day as a timeline beside the energy curve.
+ * `onQuickCreate` hears when a draft event opens and closes, so the pager can hide the FAB under its sheet.
+ */
+export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCreate?(open: boolean): void }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, workdayStart, workdayEnd, tasks, events, dayLabels, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, workdayStart: s.settings.workdayStart, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, events: s.events, dayLabels: s.dayLabels,
+  const { now, tz, tasks, events, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events,
     sessions: s.sessions, selected: s.selectedDay, selectDay: s.selectDay, view: s.timelineView, setView: s.setTimelineView,
     showEnergy: s.showEnergy, setShowEnergy: s.setShowEnergy,
   })));
   const [menuOpen, setMenuOpen] = useState(false);
   const ranking = useRanking();
-  const curve = useEnergyCurve(selected);
-  const plan = useDayPlan(selected);
+  // The header shows the day the carousel is heading for as soon as it is known; `selected` follows once the page lands.
+  const [preview, setPreview] = useState<{ day: Instant; from: Instant } | null>(null);
+  const onPreview = useCallback((d: Instant) => setPreview({ day: d, from: useStore.getState().selectedDay }), []);
+  const shownDay = preview && preview.from === selected ? preview.day : selected;
+  const plan = useDayPlan(shownDay);
 
   const [zoom, setZoom] = useState(1);
-  const ppm = L.perMinute * zoom; // points per minute
+  // While two fingers pinch, the grid does not scroll natively: Android would follow the second finger and fight the zoom anchor.
+  // Read on the UI thread (see DayTimeline's scroll props), so scrolling stops on the frame the pinch starts, with no render.
+  const pinchingSV = useSharedValue(0);
+  const headerSpace = insets.top + HEADER_HEIGHT;
+  const { width: winW, height: winH } = useWindowDimensions();
+  const landscape = winW > winH;
+  // The 3-day and week views are hour grids too: pinchable, and you can plan in them as in the Day view.
+  // On its side, every view becomes the week grid, full screen (Paper: "Timeline / Week · landscape v2 · Pixel 10a").
+  const multi = landscape || view === 'three' || view === 'week';
+  const multiView: 'three' | 'week' = landscape || view === 'week' ? 'week' : 'three';
+  const plannable = view === 'day' || multi;
+  // Landscape hides the status bar and keeps a margin only on the side with the camera (or the 3-button bar).
+  const sideInset = { left: Math.max(insets.left, 12), right: insets.right };
+  // While a draft is being named in landscape the top bar steps aside, so the day stays visible above the keyboard.
+  const [barHidden, setBarHidden] = useState(false);
+  const landHeadTop = barHidden ? 8 : 8 + LANDSCAPE_BAR - 2;
+  // Where the hours start on screen: under the header, and under the day names in the 3-day and week grids.
+  const gridTop = landscape ? landHeadTop + LAND_HEAD : headerSpace + (multi ? MULTI_HEAD : 0);
+  const isToday = startOfDay(now, tz) === startOfDay(shownDay, tz);
+
+  // The Day grid's scroll, shared by the three pages so a neighbour slides in at the same hour.
+  const scrollSV = useSharedValue(0); // where the current page is scrolled
+  const jumpSV = useSharedValue({ y: 0, n: 0 }); // a scroll every page makes at once (zoom anchor, focus, auto-scroll)
+  const jump = useCallback((y: number) => { jumpSV.set({ y: Math.max(0, y), n: jumpSV.get().n + 1 }); }, [jumpSV]);
+  const autoSV = useSharedValue(0); // px per tick the grid scrolls while a block is dragged near an edge
+  const [dragging, setDragging] = useState(false);
+  // Auto-scroll runs on the UI thread every frame, so a busy JS thread cannot make the grid stutter mid-drag.
+  // Speed is per 16 ms, scaled by the real frame time so 60 Hz and 120 Hz screens scroll alike.
+  const autoScroll = useFrameCallback(f => {
+    const v = autoSV.get();
+    if (!v) return;
+    const step = v * Math.min(3, (f.timeSincePreviousFrame ?? 16) / 16);
+    jumpSV.set({ y: Math.max(0, scrollSV.get() + step), n: jumpSV.get().n + 1 });
+  }, false);
+  useEffect(() => {
+    autoScroll.setActive(dragging);
+    if (!dragging) autoSV.set(0);
+  }, [dragging, autoScroll, autoSV]);
+  // Pinch: the zoom lives on the UI thread while the fingers move; blocks and lines read it directly (see useSpan).
+  // The minute under the fingers stays under them. React lays the day out again once, when the pinch ends.
+  const zoomSV = useSharedValue(1);
+  // Pages beside the current one follow the zoom React laid out, so a pinch re-lays out one page, not three.
+  const laidZoomSV = useSharedValue(1);
+  useEffect(() => { laidZoomSV.set(zoom); }, [zoom, laidZoomSV]);
+  const baseZoom = useSharedValue(1);
+  const anchorMin = useSharedValue(0);
+  const pinch = usePinchGesture({
+    enabled: plannable,
+    onActivate: e => {
+      'worklet';
+      pinchingSV.set(1);
+      baseZoom.set(zoomSV.get());
+      anchorMin.set((scrollSV.get() + e.focalY - gridTop) / (PER_MIN * zoomSV.get()));
+    },
+    onUpdate: e => {
+      'worklet';
+      const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, baseZoom.get() * e.scale));
+      zoomSV.set(z);
+      jumpSV.set({ y: Math.max(0, anchorMin.get() * PER_MIN * z + gridTop - e.focalY), n: jumpSV.get().n + 1 });
+    },
+    onDeactivate: () => {
+      'worklet';
+      pinchingSV.set(0);
+      scheduleOnRN(setZoom, zoomSV.get());
+    },
+  });
+  const dragCtl = useMemo<DragCtl>(() => ({ scrollSV, autoSV, edgeTop: gridTop + 40, edgeBottom: winH - insets.bottom - 150, setDragging }), [scrollSV, autoSV, gridTop, winH, insets.bottom]);
+  // Opening the Timeline scrolls the day to now (or to waking); paging between days keeps the hour.
+  const [focus, setFocus] = useState({ key: 0, active });
+  if (active !== focus.active) setFocus({ key: active ? focus.key + 1 : focus.key, active });
+  const focusKey = focus.key;
+
+  // Multi-day views: every day's items and load, planned once for the whole range.
+  const budgetMin = useDayBudget();
+  // Turned on its side, every view becomes the week (and returns to the chosen view upright).
+  const dataView: TimelineView = landscape ? 'week' : view;
+  // The quarter reads fixed events and deadlines (useQuarter), not plans: the planner only looks about a week ahead.
+  const rangeDays = useMemo(() => (dataView === 'day' || dataView === 'quarter' ? [] : rangeOf(dataView, shownDay, tz)), [dataView, shownDay, tz]);
+  const quarter = useQuarter(dataView === 'quarter' ? shownDay : null);
+  const plans = useRangePlans(rangeDays);
+  const perDay: DayData[] = useMemo(() => rangeDays.map((d, i) => {
+    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
+    return { day: d, items: its, ...dayLoad(its, budgetMin) };
+  }), [rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
+
+  const titleParts = viewTitle(dataView, shownDay, tz);
+  const selWall = toWall(shownDay, tz);
+  const viewLabel = dataView === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === dataView)!.label;
+  const busy = perDay.filter(d => d.ratio >= BUSY_RATIO).length;
+  const summary = quarter ? quarterSummary(quarter) : dataView === 'month'
+    ? `${busy} busy day${busy === 1 ? '' : 's'}`
+    : `${formatDuration(Math.round(dataView === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
+  const worst = perDay.reduce<DayData | null>((a, b) => (a == null || b.ratio > a.ratio ? b : a), null);
+  const overLabel = worst && worst.ratio > 1 ? `${WEEKDAY_SHORT[toWall(worst.day, tz).weekday]} is over capacity` : null;
+  const hints = useMemo(() => {
+    const hint = (v: TimelineView) => { const t = viewTitle(v, shownDay, tz); return `${t.big} ${t.small}`; };
+    return { day: `${WEEKDAY_SHORT[selWall.weekday]} ${selWall.day}`, three: hint('three'), week: hint('week'), month: hint('month'), quarter: hint('quarter') } satisfies Record<TimelineView, string>;
+  }, [shownDay, tz, selWall.weekday, selWall.day]);
+  const openDay = useCallback((d: Instant) => { selectDay(d); setView('day'); }, [selectDay, setView]);
+  const openWeek = useCallback((d: Instant) => { selectDay(startOfDay(d, tz)); setView('week'); }, [selectDay, setView, tz]);
+  const openTask = useCallback((id: string) => router.push({ pathname: '/task/[id]', params: { id } }), []);
+
+  // Long-press a flexible block and drag it to propose a new time. Releasing opens the move sheet with
+  // that time previewed; nothing changes until the user approves there.
+  // Reads the input when the block is dropped, so the callback (and every Block that holds it) never changes.
+  const dropTask = useCallback((item: Item, deltaMin: number) => {
+    if (!item.taskId || deltaMin === 0) return;
+    const start = item.start + deltaMin * MINUTE;
+    if (!slotAt(item.taskId, start, currentEngineInput())) {
+      haptic.warn();
+      useStore.getState().showToast('It does not fit there without touching a fixed event or leaving your workday.');
+      return;
+    }
+    router.push({ pathname: '/task/[id]', params: { id: item.taskId, later: '1', at: String(start) } });
+  }, []);
+
+  // Quick create, as in Google Calendar: a tap on an empty spot puts a draft there with a peek sheet; nothing is
+  // added until Save. Tapping elsewhere moves the draft (on this day or another), keeping its length and title.
+  const [draft, setDraft] = useState<QuickDraft | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [draftError, setDraftError] = useState('');
+  const placed = useRef(false); // a tap just placed or moved the draft (see the landscape focus below)
+  const qc = useMemo<QuickCtl>(() => ({
+    place: (d, minute, dayMin) => { setDraft(prev => placeDraft(prev, d, minute, dayMin)); setCollapsed(false); setDraftError(''); placed.current = true; },
+    change: d => { setDraft(d); setDraftError(''); },
+    dragStart: () => { Keyboard.dismiss(); setCollapsed(true); },
+    open: () => setCollapsed(false),
+  }), []);
+  const drafting = draft != null;
+  // In landscape the keyboard and the sheet leave a strip of the grid: hide the top bar and bring a newly placed
+  // draft to the top of what is left. A draft that is dragged stays where the finger left it.
+  const typing = landscape && drafting && !collapsed;
+  if (typing !== barHidden) setBarHidden(typing);
+  useEffect(() => {
+    if (!landscape || !draft || !placed.current) return;
+    placed.current = false;
+    jump(wallMinute(draftStart(draft), draft.day, tz) * PER_MIN * zoom - 16);
+  }, [landscape, draft, tz, zoom, jump]);
+  // Month and Quarter have no hours to put a draft on.
+  if (draft && !plannable) setDraft(null);
+  useEffect(() => { onQuickCreate?.(drafting); }, [drafting, onQuickCreate]);
+  const closeDraft = useCallback(() => { setDraft(null); setConfirmDiscard(false); setDraftError(''); Keyboard.dismiss(); }, []);
+  const askClose = useCallback(() => {
+    if (draft && needsDiscardConfirm(draft)) { Keyboard.dismiss(); setConfirmDiscard(true); } else closeDraft();
+  }, [draft, closeDraft]);
+  useEffect(() => {
+    if (!drafting) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (confirmDiscard) setConfirmDiscard(false); else askClose(); return true; });
+    return () => sub.remove();
+  }, [drafting, confirmDiscard, askClose]);
+  const saveDraft = () => {
+    if (!draft) return;
+    const s = useStore.getState();
+    const d = { title: draft.title, notes: '', start: draftStart(draft), end: draftEnd(draft), kind: 'other' as const };
+    // As in the full editor: overlapping another event is fine, overlapping a task you approved a time for is not.
+    const clash = draftConflicts(d, s.events, s.tasks).tasks[0];
+    if (clash) { haptic.warn(); setDraftError(`That overlaps your plan for “${clash}”. Pick another time, or move that task first.`); return; }
+    const e = eventFromDraft(d, `e${Date.now().toString(36)}`);
+    haptic.success();
+    s.addEvent(e);
+    s.showToast(`Added “${e.title}”, ${clock24(e.start, tz)} to ${clock24(e.end, tz)}.`, () => useStore.getState().removeEvent(e.id));
+    closeDraft();
+  };
+  const moreOptions = () => {
+    if (!draft) return;
+    router.push({ pathname: '/event', params: { at: String(draftStart(draft)), end: String(draftEnd(draft)), title: draft.title } });
+    closeDraft();
+  };
+  const asTask = () => {
+    if (!draft) return;
+    router.push({ pathname: '/capture', params: { title: draft.title, at: String(draftStart(draft)) } });
+    closeDraft();
+  };
+
+  // Swiping or the arrows page through the carousel. A change from elsewhere (Home, search, the view menu)
+  // swaps the pages in place, so it slides the content in from the side it came from instead.
+  const carousel = useRef<DateCarouselHandle>(null);
+  const paged = useRef(false);
+  const onCommit = useCallback((d: Instant) => { paged.current = true; selectDay(d); }, [selectDay]);
+  const enter = useSharedValue(1);
+  const slideDir = useSharedValue(0);
+  const seen = useRef({ selected, view: dataView, landscape });
+  useLayoutEffect(() => {
+    const prev = seen.current;
+    if (prev.selected === selected && prev.view === dataView && prev.landscape === landscape) return;
+    seen.current = { selected, view: dataView, landscape };
+    // Turning the phone is animated by the system (and the pager's veil); a slide of our own on top reads as a stutter.
+    if (prev.landscape !== landscape) { paged.current = false; enter.set(1); return; }
+    if (paged.current && prev.view === dataView) { paged.current = false; return; }
+    paged.current = false;
+    slideDir.set(prev.view !== dataView ? 0 : selected > prev.selected ? 1 : -1);
+    enter.set(0);
+    enter.set(withSpring(1, spring.settle));
+  }, [selected, dataView, landscape, enter, slideDir]);
+  const swap = useAnimatedStyle(() => ({
+    opacity: Math.min(1, 0.35 + 0.65 * enter.get()),
+    transform: [{ translateX: slideDir.get() * 28 * (1 - enter.get()) }, { translateY: slideDir.get() === 0 ? 10 * (1 - enter.get()) : 0 }],
+  }));
+  const shift = useCallback((d: Instant, dir: -1 | 1) => shiftSelected(view, d, dir, tz), [view, tz]);
+  const pageKey = useCallback((d: Instant) => { const t = viewTitle(view, d, tz); return `${view}:${t.big} ${t.small}`; }, [view, tz]);
+  const bottom = insets.bottom + 120;
+  const strip = useRef<StripHandle>(null);
+  const renderPage = useCallback((d: Instant, current: boolean) => (view === 'day'
+    ? <DayTimeline day={d} current={current} zoom={zoom} pinchingSV={pinchingSV} showEnergy={showEnergy} top={headerSpace} bottom={bottom} scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} zoomSV={current ? zoomSV : laidZoomSV} ctl={dragCtl} pinch={pinch} onDrop={dropTask}
+        draft={draft && draft.day === startOfDay(d, tz) ? draft : null} qc={qc} />
+    : view === 'quarter'
+      ? <QuarterPanel anchor={d} top={headerSpace} bottom={bottom} onOpenDay={openDay} onOpenWeek={openWeek} onOpenTask={openTask} />
+      : <RangePanel view={view} anchor={d} top={headerSpace} bottom={bottom} onSelect={selectDay} onOpenDay={openDay} />),
+  [view, zoom, pinchingSV, showEnergy, headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, laidZoomSV, dragCtl, pinch, dropTask, selectDay, openDay, openWeek, openTask, draft, tz, qc]);
+
+  return (
+    <View style={styles.screen}>
+      <Animated.View style={[styles.fill, swap]}>
+        {multi ? (
+          <MultiDayGrid view={multiView} start={stripStart(multiView, selected, tz)} zoom={zoom} zoomSV={zoomSV} pinchingSV={pinchingSV} pinch={pinch}
+            top={landscape ? landHeadTop : headerSpace} bottom={landscape ? 72 : bottom} inset={landscape ? sideInset : NO_INSET} inline={landscape}
+            scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} ctl={dragCtl} onDrop={dropTask} draft={draft} qc={qc} enabled={!dragging && !menuOpen}
+            onCommit={onCommit} onPreview={onPreview} handle={strip} onOpenDay={openDay} />
+        ) : (
+          <DateCarousel ref={carousel} day={selected} pageKey={pageKey} width={winW} enabled={!dragging && !menuOpen}
+            shift={shift} onCommit={onCommit} onPreview={onPreview} renderPage={renderPage} alongside={pinch} />
+        )}
+      </Animated.View>
+
+      {/* The day fades out under the page pill and the FAB, as in Paper. */}
+      <View pointerEvents="none" style={[styles.fade, landscape && styles.fadeLand]} />
+      {landscape && <StatusBar hidden />}
+      {!landscape && view === 'day' && showEnergy && ranking.capacity.recovery == null && (
+        // The curve is modelled until there is a health baseline to read it from.
+        <View pointerEvents="none" style={[styles.energyNote, { bottom: home.layout.fabBottom + 11 }]} accessible accessibilityLabel="Energy is simulated. It becomes real after your baseline.">
+          <Text style={styles.energyNoteTitle}>ENERGY · SIMULATED</Text>
+          <Text style={styles.energyNoteSub}>Real after your baseline</Text>
+        </View>
+      )}
+      {landscape ? (
+        !barHidden && (
+          <LandscapeBar top={8} left={sideInset.left + 8} right={sideInset.right + 16} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
+            viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={overLabel}
+            onMenu={() => setMenuOpen(o => !o)} onPrev={() => strip.current?.go(-1)} onNext={() => strip.current?.go(1)}
+            onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+        )
+      ) : (
+        <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
+          menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
+          onMenu={() => setMenuOpen(o => !o)} onPrev={() => (multi ? strip : carousel).current?.go(-1)} onNext={() => (multi ? strip : carousel).current?.go(1)}
+          onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+      )}
+      {menuOpen && <ViewMenu top={landscape ? 52 : insets.top + HEADER_HEIGHT - 12} value={landscape ? dataView : view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
+      {draft && plannable && (
+        <QuickCreateSheet draft={draft} when={draftWhen(draft, now, tz)} collapsed={collapsed} error={draftError} bottomInset={insets.bottom} row={landscape ? sideInset : undefined}
+          onTitle={t => setDraft(d => (d ? { ...d, title: t } : d))} onSave={saveDraft} onClose={askClose} onMore={moreOptions} onTask={asTask}
+          onCollapse={qc.dragStart} onPeek={qc.open} />
+      )}
+      {confirmDiscard && <DiscardDialog onKeep={() => setConfirmDiscard(false)} onDiscard={closeDraft} />}
+    </View>
+  );
+}
+
+/** Every day a multi-day view draws: the visible days, or the whole month grid. */
+function rangeOf(view: TimelineView, anchor: Instant, tz: string): Instant[] {
+  if (view === 'month') return monthGrid(anchor, tz).weeks.flat().map(c => c.day);
+  return viewDays(view, anchor, tz);
+}
+
+/** One page of the month view, planned for its own range. */
+const RangePanel = memo(function RangePanel({ view, anchor, top, bottom, onSelect, onOpenDay }: {
+  view: TimelineView; anchor: Instant; top: number; bottom: number; onSelect(d: Instant): void; onOpenDay(d: Instant): void;
+}) {
+  const { now, tz, tasks, events, sessions } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions,
+  })));
+  const budgetMin = useDayBudget();
+  const days = useMemo(() => rangeOf(view, anchor, tz), [view, anchor, tz]);
+  const plans = useRangePlans(days);
+  const perDay: DayData[] = useMemo(() => days.map((d, i) => {
+    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
+    return { day: d, items: its, ...dayLoad(its, budgetMin) };
+  }), [days, plans, tasks, events, sessions, now, tz, budgetMin]);
+  const byDay = useMemo(() => new Map(perDay.map(d => [d.day, d])), [perDay]);
+  return (
+    <ScrollView showsVerticalScrollIndicator={false}>
+      {view === 'month' && <MonthView selected={anchor} byDay={byDay} tz={tz} now={now} top={top} bottom={bottom} onSelect={onSelect} onOpenDay={onOpenDay} />}
+    </ScrollView>
+  );
+});
+
+/** The day names above a 3-day or week grid: weekday, date, load bar and one all-day line. */
+const MULTI_HEAD = 78;
+/** The one-line day names of the landscape week ("Mon 20" over a load line). */
+const LAND_HEAD = 33;
+const NO_INSET = { left: 0, right: 0 };
+/** The hour labels beside a 3-day or week grid. */
+const MULTI_RAIL = 40;
+
+/** One day's blocks, as the Day view draws them. Shared by a column's head (for its load) and its body. */
+function useColumnItems(d0: Instant): Item[] {
+  const { now, tz, tasks, events, sessions } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions })));
+  const plan = useDayPlan(d0);
+  return useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1: addDays(d0, 1, tz) }), [plan, tasks, events, sessions, now, d0, tz]);
+}
+
+/**
+ * The 3-day and week views, as Google Calendar draws them: day columns beside one hour rail, pinch to zoom the
+ * hours. Drag sideways to move the days: the 3-day view lands on any day (a slow drag moves one, a flick up to
+ * three), the week a week at a time. Tap an empty spot to put a draft event there, hold a task to move it,
+ * tap a day's name to open it.
+ */
+const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pinchingSV, pinch, top, bottom, inset, inline, scrollSV, jumpSV, jump, focusKey, ctl, onDrop, draft, qc, enabled, onCommit, onPreview, handle, onOpenDay }: {
+  view: 'three' | 'week'; start: Instant; zoom: number; zoomSV: SharedValue<number>; pinchingSV: SharedValue<number>; pinch: PinchGesture;
+  /** Space kept clear at each side (the camera, the 3-button bar), and one-line day names: the landscape week. */
+  inset: { left: number; right: number }; inline: boolean;
+  top: number; bottom: number; scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
+  ctl: DragCtl; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl; enabled: boolean;
+  onCommit(first: Instant): void; onPreview(first: Instant): void; handle: Ref<StripHandle>; onOpenDay(d: Instant): void;
+}) {
+  const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
+  const { width } = useWindowDimensions();
+  const spec = stripSpec(view);
+  const colW = (width - inset.left - MULTI_RAIL - inset.right - 8) / spec.columns;
+  const headH = inline ? LAND_HEAD : MULTI_HEAD;
+  const shiftDays = useCallback((d: Instant, n: number) => addDays(d, n, tz), [tz]);
+  const { gesture, pos, slots } = useColumnStrip({ start, ...spec, colW, enabled, alongside: pinch, shiftDays, onCommit, onPreview, handle });
+  const ppm = PER_MIN * zoom;
+  const gridH = useSpan(zoomSV, 0, 24 * 60);
+  const hours = useMemo(() => Array.from({ length: 24 }, (_, h) => h), []);
+
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const scrollProps = useAnimatedProps(() => ({ scrollEnabled: pinchingSV.get() === 0 }));
+  const onScroll = useAnimatedScrollHandler({ onScroll: e => { scrollSV.set(e.contentOffset.y); } });
+  useAnimatedReaction(() => jumpSV.get(), (j, prev) => { if (prev && j.n !== prev.n) scrollTo(scroller, 0, j.y, false); });
+  // Opening the view shows now when today is on screen, otherwise the morning.
+  const focused = useRef(-1);
+  useEffect(() => {
+    if (focused.current === focusKey) return;
+    focused.current = focusKey;
+    const today = startOfDay(now, tz);
+    const onScreen = slots.some(c => c.onScreen && c.day === today);
+    jump((onScreen ? wallMinute(now, today, tz) : 8 * 60) * ppm - 160);
+  }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const strip = { width: colW * spec.columns, left: inset.left + MULTI_RAIL };
+  return (
+    <GestureDetector gesture={gesture}>
+      <View style={styles.fill}>
+        <Animated.ScrollView ref={scroller} animatedProps={scrollProps} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}
+          contentContainerStyle={{ paddingTop: top + headH, paddingBottom: bottom }}>
+          <Animated.View style={gridH}>
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: inset.left, right: inset.right }]}>
+              {hours.map(h => <MultiHour key={h} h={h} zoomSV={zoomSV} />)}
+            </View>
+            <View style={[styles.multiStrip, strip]}>
+              {slots.map(c => (
+                <StripColumn key={c.day} slot={c.slot} pos={pos} colW={colW} onScreen={c.onScreen}>
+                  <DayColumn day={c.day} ppm={ppm} zoomSV={zoomSV} ctl={ctl} pinch={pinch} onDrop={onDrop} draft={draft && draft.day === c.day ? draft : null} qc={qc} />
+                </StripColumn>
+              ))}
+            </View>
+          </Animated.View>
+        </Animated.ScrollView>
+        <View style={[styles.multiHead, { top, height: headH }]}>
+          <View style={[styles.multiStrip, strip]}>
+            {slots.map(c => (
+              <StripColumn key={c.day} slot={c.slot} pos={pos} colW={colW} onScreen={c.onScreen}>
+                <ColumnHead day={c.day} narrow={spec.columns > 3} inline={inline} onOpenDay={onOpenDay} />
+              </StripColumn>
+            ))}
+          </View>
+        </View>
+      </View>
+    </GestureDetector>
+  );
+});
+
+function MultiHour({ h, zoomSV }: { h: number; zoomSV: SharedValue<number> }) {
+  const at = useSpan(zoomSV, h * 60, null);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.hourRow, at]}>
+      {h > 0 && <Text style={styles.multiHourText}>{String(h).padStart(2, '0')}</Text>}
+      <View style={styles.multiHourLine} />
+    </Animated.View>
+  );
+}
+
+/** A day's name, date and load above its column. Tap it to open the day. */
+const ColumnHead = memo(function ColumnHead({ day: d0, narrow, inline, onOpenDay }: { day: Instant; narrow: boolean; inline: boolean; onOpenDay(d: Instant): void }) {
+  const { now, tz, events, dayLabels } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, events: s.events, dayLabels: s.dayLabels })));
+  const items = useColumnItems(d0);
+  const { ratio } = dayLoad(items, useDayBudget());
+  const d1 = addDays(d0, 1, tz);
+  const busy = allDayOn(events, d0, d1);
+  const allDay = [...busy, ...allDayOn(dayLabels, d0, d1)];
+  const w = toWall(d0, tz);
+  const today = startOfDay(now, tz) === d0;
+  const name = `${WEEKDAY_SHORT[w.weekday]} ${w.day}`;
+  const label = `${name}${today ? ', today' : ''}${ratio > 1 ? ', over capacity' : ''}${allDay.length ? `, ${allDay.map(e => e.title).join(', ')}` : ''}. Open this day.`;
+  const over = ratio > 1;
+  if (inline) {
+    // Landscape: "Mon 20" on one line, today as a cyan pill, an over-capacity day in amber, the load as a line under it.
+    return (
+      <Press to={0.96} accessibilityRole="button" accessibilityLabel={label} hitSlop={{ top: 6, bottom: 6 }} onPress={() => { haptic.tick(); onOpenDay(d0); }} style={styles.colHeadInline}>
+        <View style={[styles.colPill, today && styles.colPillToday]}>
+          <Text style={[styles.colPillDay, over && styles.colOver, today && styles.colPillTodayText]}>{WEEKDAY_SHORT[w.weekday]}</Text>
+          <Text style={[styles.colPillDate, today && styles.colPillTodayText]}>{w.day}</Text>
+        </View>
+        <View style={styles.colLoadInline}>
+          <View style={[styles.colLoadFill, { height: 2, width: `${Math.min(1, ratio) * 100}%`, backgroundColor: over ? paper.color.accentYellow : paper.color.path }]} />
+        </View>
+      </Press>
+    );
+  }
+  return (
+    <Press to={0.96} accessibilityRole="button" onPress={() => { haptic.tick(); onOpenDay(d0); }} style={styles.colHead}
+      accessibilityLabel={label}>
+      <Text style={[styles.colWeekday, today && styles.colToday]}>{narrow ? WEEKDAY_SHORT[w.weekday]!.slice(0, 2) : WEEKDAY_SHORT[w.weekday]}</Text>
+      <View style={[styles.colDate, today && styles.colDateToday]}><Text style={[styles.colDateText, today && styles.colDateTextToday]}>{w.day}</Text></View>
+      <View style={styles.colLoad}>
+        <View style={[styles.colLoadFill, { width: `${Math.min(1, ratio) * 100}%`, backgroundColor: ratio > 1 ? paper.color.accentYellow : paper.color.accentCyan }]} />
+      </View>
+      <Text numberOfLines={1} style={[styles.colAllDay, busy.length > 0 && styles.colAllDayBusy]}>{allDay[0]?.title ?? ' '}</Text>
+    </Press>
+  );
+});
+
+/** One day of the 3-day or week grid: its blocks by the wall clock, now, and the draft when it is on this day. */
+const DayColumn = memo(function DayColumn({ day: d0, ppm, zoomSV, ctl, pinch, onDrop, draft, qc }: {
+  day: Instant; ppm: number; zoomSV: SharedValue<number>; ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
+}) {
+  const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
+  const items = useColumnItems(d0);
+  const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
+  const dayMin = (addDays(d0, 1, tz) - d0) / MINUTE;
+  const wm = useCallback((t: Instant) => wallMinute(t, d0, tz), [d0, tz]);
+  const toY = useCallback((m: number) => wm(d0 + m * MINUTE), [wm, d0]);
+  const isToday = startOfDay(now, tz) === d0;
+  // A touch that scrolled the grid is not a tap, even if the press survives it.
+  const pressedAt = useRef(0);
+  const addAt = (y: number) => {
+    if (Math.abs(ctl.scrollSV.get() - pressedAt.current) > 2) return;
+    const slot = Math.floor(Math.max(0, Math.min(24 * 60 - 1, y / ppm)) / 30) * 30;
+    const t = atMinuteOfDay(d0, slot, tz);
+    if (t + 30 * MINUTE <= now) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
+    haptic.tap();
+    qc.place(d0, (t - d0) / MINUTE, dayMin);
+  };
+  return (
+    <View style={styles.fill}>
+      {isToday && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.colTodayWash]} />}
+      <View pointerEvents="none" style={styles.colSep} />
+      <Press accessible={false} style={StyleSheet.absoluteFill} onPressIn={() => { pressedAt.current = ctl.scrollSV.get(); }} onPress={e => addAt(e.nativeEvent.locationY)} />
+      <View pointerEvents="box-none" style={styles.colLanes}>
+        {items.map(it => {
+          const m = wm(it.start);
+          const dur = Math.max(0, wm(it.end) - m);
+          return <Block key={it.id} item={it} m={m} dur={dur} zoomSV={zoomSV} height={dur * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} compact />;
+        })}
+      </View>
+      {isToday && <ColumnNow m={wm(now)} zoomSV={zoomSV} />}
+      {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} compact toY={toY} />}
+    </View>
+  );
+});
+
+function ColumnNow({ m, zoomSV }: { m: number; zoomSV: SharedValue<number> }) {
+  const at = useSpan(zoomSV, m, null, -1);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.colNow, at]}>
+      <View style={styles.colNowDot} />
+    </Animated.View>
+  );
+}
+
+/** One day of the Day view: the hour grid beside the energy curve. Neighbours follow the current page's scroll. */
+const DayTimeline = memo(function DayTimeline({ day: selected, current, zoom, pinchingSV, showEnergy, top: headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, ctl, pinch, onDrop, draft, qc }: {
+  day: Instant; current: boolean; zoom: number; pinchingSV: SharedValue<number>; showEnergy: boolean; top: number; bottom: number;
+  scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number; zoomSV: SharedValue<number>;
+  ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
+}) {
+  const { now, tz, tasks, events, dayLabels, sessions } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, dayLabels: s.dayLabels, sessions: s.sessions,
+  })));
+  const curve = useEnergyCurve(selected);
+  const plan = useDayPlan(selected);
+  const ppm = PER_MIN * zoom; // the zoom React last laid out; positions follow the live zoom (useSpan)
   const d0 = startOfDay(selected, tz);
   const d1 = addDays(selected, 1, tz);
-  const headerSpace = insets.top + HEADER_HEIGHT;
-  const contentH = ((d1 - d0) / MINUTE) * ppm;
-  const yOf = useCallback((t: Instant) => ((t - d0) / MINUTE) * ppm, [d0, ppm]);
+  const dayMin = (d1 - d0) / MINUTE;
+  const mOf = useCallback((t: Instant) => (t - d0) / MINUTE, [d0]);
+  const yOf = useCallback((t: Instant) => mOf(t) * ppm, [mOf, ppm]);
+  const yAtOne = useCallback((t: Instant) => mOf(t) * PER_MIN, [mOf]);
+  const gridH = useSpan(zoomSV, 0, dayMin);
+  // The energy curve is drawn once at zoom 1 and stretched by the live zoom: a curve stretches cleanly.
+  const gutterZoom = useAnimatedStyle(() => ({ transform: [{ scaleY: zoomSV.get() }] }));
   const isToday = startOfDay(now, tz) === d0;
 
   const items: Item[] = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1 }), [plan, tasks, events, sessions, now, d0, d1]);
   // Busy ones (out of office) block the day; labels (birthdays, holidays) only say what the day is.
   const allDay = useMemo(() => allDayOn(events, d0, d1), [events, d0, d1]);
   const labels = useMemo(() => allDayOn(dayLabels, d0, d1), [dayLabels, d0, d1]);
-
   const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
 
   // Rain from the forecast, as a band over the hours it is expected, with a label where it does not cover a block.
@@ -82,171 +623,52 @@ export function DayPage({ active }: { active: boolean }) {
     const chipAt = freeSpot(items, w.start, w.end, 34 / ppm);
     return { ...w, chipAt, label: `Rain ${clock24(w.start, tz)} to ${clock24(w.end, tz)}` };
   }), [forecast, d0, d1, isToday, now, items, ppm, tz]);
-
   const buffers: PlanBlock[] = useMemo(() => (plan ?? []).filter(b => b.type === 'break'), [plan]);
-
-  const scroller = useRef<ScrollViewInstance>(null);
-  const scrollY = useRef(0);
-  const scrollSV = useSharedValue(0);
-  const autoSV = useSharedValue(0); // px per tick the grid scrolls while a block is dragged near an edge
-  const [dragging, setDragging] = useState(false);
-  const { width: winW, height: winH } = useWindowDimensions();
-  const landscape = winW > winH;
-  const dragCtl = useMemo<DragCtl>(() => ({ scrollSV, autoSV, edgeTop: headerSpace + 40, edgeBottom: winH - insets.bottom - 150, setDragging }), [scrollSV, autoSV, headerSpace, winH, insets.bottom]);
-  useEffect(() => {
-    if (!dragging) return;
-    const id = setInterval(() => {
-      const v = autoSV.get();
-      if (!v) return;
-      const y = Math.max(0, scrollY.current + v);
-      scrollY.current = y;
-      scroller.current?.scrollTo({ y, animated: false });
-    }, 16);
-    return () => { clearInterval(id); autoSV.set(0); };
-  }, [dragging, autoSV]);
-  const anchor = useRef<{ minutes: number; focalY: number } | null>(null);
-  const zoomSV = useSharedValue(1); // the zoom as the gesture sees it
-  const baseZoom = useSharedValue(1);
-  // Pinch: the minute under the fingers stays under them while the grid scales.
-  const applyZoom = useCallback((next: number, focalY: number) => {
-    const z = Math.round(clampZoom(next) * 50) / 50;
-    if (z === zoom) return;
-    anchor.current = { minutes: (scrollY.current + focalY - headerSpace) / ppm, focalY };
-    zoomSV.set(z);
-    setZoom(z);
-  }, [zoom, zoomSV, ppm, headerSpace]);
-  useEffect(() => {
-    const a = anchor.current;
-    if (!a) return;
-    anchor.current = null;
-    scroller.current?.scrollTo({ y: Math.max(0, a.minutes * ppm + headerSpace - a.focalY), animated: false });
-  }, [ppm, headerSpace]);
-  const pinch = usePinchGesture({
-    enabled: view === 'day',
-    onActivate: () => {
-      'worklet';
-      baseZoom.set(zoomSV.get());
-    },
-    onUpdate: e => {
-      'worklet';
-      scheduleOnRN(applyZoom, baseZoom.get() * e.scale, e.focalY);
-    },
-  });
-  useEffect(() => {
-    if (!active) return;
-    const focus = isToday ? now : curve.wakeAt ?? atMinuteOfDay(d0, 8 * 60, tz);
-    scroller.current?.scrollTo({ y: Math.max(0, yOf(focus) - 160), animated: false });
-  }, [active, d0]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // Today, the open stretch you are in (or about to be) carries the top-ranked task as a suggestion, with its reason.
+  const top = useRanking().ranked[0];
+  const open = useMemo(() => {
+    if (!isToday || !top) return null;
+    const b = (plan ?? []).find(x => x.type === 'open' && x.end > now && x.start <= now + 30 * MINUTE);
+    if (!b) return null;
+    const from = Math.max(b.start, now);
+    const minutes = Math.round((b.end - from) / MINUTE);
+    return minutes >= 40 ? { from, minutes } : null;
+  }, [isToday, top, plan, now]);
   const hours = useMemo(() => Array.from({ length: 24 }, (_, h) => atMinuteOfDay(d0, h * 60, tz)), [d0, tz]);
   const wake = curve.wakeAt;
 
-  // Multi-day views: every day's items and load, planned once for the whole range.
-  const budgetMin = useDayBudget();
-  // Turned on its side, every view becomes the week (and returns to the chosen view upright).
-  const dataView: TimelineView = landscape ? 'week' : view;
-  const grid = useMemo(() => (dataView === 'month' ? monthGrid(selected, tz) : null), [dataView, selected, tz]);
-  const rangeDays = useMemo(() => {
-    if (grid) return grid.weeks.flat().map(c => c.day);
-    if (dataView === 'quarter') return quarterMonths(selected, tz).flatMap(m => monthGrid(m, tz).weeks.flat().filter(c => c.inMonth).map(c => c.day));
-    return viewDays(dataView, selected, tz);
-  }, [grid, dataView, selected, tz]);
-  const plans = useRangePlans(rangeDays);
-  const perDay: DayData[] = useMemo(() => (dataView === 'day' ? [] : rangeDays.map((d, i) => {
-    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
-    return { day: d, items: its, ...dayLoad(its, budgetMin) };
-  })), [dataView, rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
-  const byDay = useMemo(() => new Map(perDay.map(d => [d.day, d])), [perDay]);
-  const hoursFrom = Math.floor(workdayStart / 60);
-  const hoursTo = Math.min(24, Math.ceil(workdayEnd / 60));
-
-  const titleParts = viewTitle(dataView, selected, tz);
-  const selWall = toWall(selected, tz);
-  const viewLabel = dataView === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === dataView)!.label;
-  const busyDays = grid ? perDay.filter((d, i) => grid.weeks.flat()[i]!.inMonth && d.ratio >= BUSY_RATIO).length : 0;
-  const busyInQuarter = dataView === 'quarter' ? perDay.filter(d => d.ratio >= BUSY_RATIO).length : 0;
-  const summary = dataView === 'month' || dataView === 'quarter'
-    ? `${dataView === 'month' ? busyDays : busyInQuarter} busy day${(dataView === 'month' ? busyDays : busyInQuarter) === 1 ? '' : 's'}`
-    : `${formatDuration(Math.round(dataView === 'day' ? openMinutes(plan) : plans.reduce((sum, p) => sum + openMinutes(p), 0)))} open`;
-  const hints = useMemo(() => ({
-    day: `${WEEKDAY_SHORT[selWall.weekday]} ${selWall.day}`,
-    three: `${viewTitle('three', selected, tz).big} ${viewTitle('three', selected, tz).small}`,
-    week: `${viewTitle('week', selected, tz).big} ${viewTitle('week', selected, tz).small}`,
-    month: `${viewTitle('month', selected, tz).big} ${viewTitle('month', selected, tz).small}`,
-    quarter: `${viewTitle('quarter', selected, tz).big} ${viewTitle('quarter', selected, tz).small}`,
-  } satisfies Record<TimelineView, string>), [selected, tz, selWall.weekday, selWall.day]);
-  const openDay = (d: Instant) => { selectDay(d); setView('day'); };
-
-  // Tap an empty spot to add an event there. The editor opens with that time; a ghost block marks the spot meanwhile.
-  const [ghost, setGhost] = useState<Instant | null>(null);
+  // Scroll: the current page reports its offset; the others follow it, all on the UI thread.
+  // Whether this page is current is read live on the UI thread: a worklet that captured the prop would keep a
+  // page that started as a neighbour following the old offset forever, so it could not be scrolled.
+  const isCurrent = useSharedValue(current);
+  useEffect(() => { isCurrent.set(current); }, [current, isCurrent]);
+  const scroller = useAnimatedRef<Animated.ScrollView>();
+  const scrollProps = useAnimatedProps(() => ({ scrollEnabled: pinchingSV.get() === 0 }));
+  const onScroll = useAnimatedScrollHandler({ onScroll: e => { if (isCurrent.get()) scrollSV.set(e.contentOffset.y); } });
+  useAnimatedReaction(() => scrollSV.get(), y => { if (!isCurrent.get()) scrollTo(scroller, 0, y, false); });
+  useAnimatedReaction(() => jumpSV.get(), (j, prev) => { if (prev && j.n !== prev.n) scrollTo(scroller, 0, j.y, false); });
+  // Opening the Timeline focuses now (or waking). A neighbour that becomes current by paging keeps the hour.
+  const focused = useRef(current ? -1 : focusKey);
   useEffect(() => {
-    if (ghost == null) return;
-    const id = setTimeout(() => setGhost(null), 1800);
-    return () => clearTimeout(id);
-  }, [ghost]);
+    if (!current || focused.current === focusKey) return;
+    focused.current = focusKey;
+    jump(yOf(isToday ? now : wake ?? atMinuteOfDay(d0, 8 * 60, tz)) - 160);
+  }, [current, focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tap an empty spot to put a draft event there (see QuickCtl). A touch that scrolled the grid is not a tap, even if the press survives it.
+  const pressedAt = useRef(0);
   const addAt = (y: number) => {
-    const t = d0 + Math.round(y / ppm / 15) * 15 * MINUTE;
-    if (t < now - 5 * MINUTE) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
+    if (Math.abs(scrollSV.get() - pressedAt.current) > 2) return;
+    const minute = y / ppm;
+    if (d0 + (Math.floor(minute / 30) * 30 + 30) * MINUTE <= now) { useStore.getState().showToast('That time has passed.'); haptic.warn(); return; }
     haptic.tap();
-    setGhost(t);
-    router.push({ pathname: '/event', params: { at: String(t) } });
+    qc.place(d0, minute, dayMin);
   };
 
-  // Long-press a flexible block and drag it to propose a new time. Releasing opens the move sheet with
-  // that time previewed; nothing changes until the user approves there.
-  const engineInput = useEngineInput();
-  const dropTask = useCallback((item: Item, deltaMin: number) => {
-    if (!item.taskId || deltaMin === 0) return;
-    const start = item.start + deltaMin * MINUTE;
-    if (!slotAt(item.taskId, start, engineInput)) {
-      haptic.warn();
-      useStore.getState().showToast('It does not fit there without touching a fixed event or leaving your workday.');
-      return;
-    }
-    router.push({ pathname: '/task/[id]', params: { id: item.taskId, later: '1', at: String(start) } });
-  }, [engineInput]);
-
-  // Changing the day or the view slides the content in from the side it came from, so the change reads as movement.
-  const enter = useSharedValue(1);
-  const slideDir = useSharedValue(0);
-  const seen = useRef({ selected, view: dataView });
-  useLayoutEffect(() => {
-    const prev = seen.current;
-    if (prev.selected === selected && prev.view === dataView) return;
-    slideDir.set(prev.view !== dataView ? 0 : selected > prev.selected ? 1 : -1);
-    seen.current = { selected, view: dataView };
-    enter.set(0);
-    enter.set(withSpring(1, spring.settle));
-  }, [selected, dataView, enter, slideDir]);
-  // Swipe sideways to move by the view's own step: a day, three days, a week, a month or a quarter.
-  // The content follows the finger at half speed; past the threshold it lets go and the next range slides in.
-  const swipeX = useSharedValue(0);
-  const step = useCallback((dir: -1 | 1) => { haptic.tick(); selectDay(shiftSelected(view, selected, dir, tz)); }, [view, selected, tz, selectDay]);
-  const swipe = usePanGesture({
-    enabled: !landscape && !dragging && !menuOpen,
-    activeOffsetX: [-14, 14],
-    failOffsetY: [-10, 10],
-    onUpdate: e => {
-      'worklet';
-      swipeX.set(e.translationX * 0.5);
-    },
-    onDeactivate: e => {
-      'worklet';
-      const dir = e.translationX < -SWIPE_DISTANCE || e.velocityX < -SWIPE_VELOCITY ? 1 : e.translationX > SWIPE_DISTANCE || e.velocityX > SWIPE_VELOCITY ? -1 : 0;
-      if (dir === 0) { swipeX.set(withSpring(0, spring.settle)); return; }
-      swipeX.set(0);
-      scheduleOnRN(step, dir);
-    },
-  });
-  const gestures = useSimultaneousGestures(pinch, swipe);
-  const swap = useAnimatedStyle(() => ({
-    opacity: Math.min(1, 0.35 + 0.65 * enter.get()),
-    transform: [{ translateX: swipeX.get() + slideDir.get() * 28 * (1 - enter.get()) }, { translateY: slideDir.get() === 0 ? 10 * (1 - enter.get()) : 0 }],
-  }));
-
-  const dayScroll = (
-    <ScrollView ref={scroller} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; scrollSV.set(e.nativeEvent.contentOffset.y); }}
-      contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 120 }}>
+  return (
+    <Animated.ScrollView ref={scroller} animatedProps={scrollProps} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}
+      onContentSizeChange={() => { if (!current) scroller.current?.scrollTo({ y: scrollSV.get(), animated: false }); }}
+      contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: bottom }}>
       {allDay.length + labels.length > 0 && (
         <View style={styles.allDay} accessible
           accessibilityLabel={`All day: ${[...allDay, ...labels].map(e => e.title).join(', ')}.${allDay.length ? ' Nothing is planned on this day.' : ''}`}>
@@ -258,123 +680,93 @@ export function DayPage({ active }: { active: boolean }) {
           </Text>
         </View>
       )}
-      <View style={{ height: contentH }}>
-        <Press accessible={false} style={StyleSheet.absoluteFill} onPress={e => addAt(e.nativeEvent.locationY)} />
-        {hours.map((t, i) => <HourRow key={t} t={t} y={yOf(t)} first={i === 0} />)}
-        {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} y={yOf(t + 30 * MINUTE)} />)}
-        {showEnergy && <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}><EnergyGutter curve={curve} yOf={yOf} height={contentH} /></Animated.View>}
+      <Animated.View style={gridH}>
+        <Press accessible={false} style={StyleSheet.absoluteFill} onPressIn={() => { pressedAt.current = scrollSV.get(); }} onPress={e => addAt(e.nativeEvent.locationY)} />
+        {hours.map((t, i) => <HourRow key={t} t={t} m={mOf(t)} zoomSV={zoomSV} first={i === 0} />)}
+        {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} m={mOf(t) + 30} zoomSV={zoomSV} />)}
+        <Rail dayMin={dayMin} nowMin={isToday ? mOf(now) : null} zoomSV={zoomSV} />
+        {showEnergy && (
+          <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={[styles.gutter, { height: dayMin * PER_MIN }, gutterZoom]}>
+            <EnergyGutter curve={curve} yOf={yAtOne} height={dayMin * PER_MIN} />
+          </Animated.View>
+        )}
 
           {showEnergy && wake != null && (
-            <Press accessibilityRole="button" accessibilityLabel={`Woke at ${clock12(wake, tz)}`}
-              onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}
-              style={[styles.sun, { top: yOf(wake) - 70 * ppm, height: 85 * ppm }]}>
-              <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={paper.color.accentViolet} stopOpacity={0} />
-                    <Stop offset="0.45" stopColor={paper.color.sunMid} stopOpacity={0.85} />
-                    <Stop offset="1" stopColor={paper.color.accentYellow} stopOpacity={1} />
-                  </LinearGradient>
-                </Defs>
-                <Rect x={0} y={0} width="100%" height="100%" rx={L.gutter / 2} fill="url(#sun)" />
-              </Svg>
+            <Sun m={mOf(wake)} zoomSV={zoomSV} label={`Woke at ${clock12(wake, tz)}`}
+              onPress={() => useStore.getState().showToast(`Woke at ${clock12(wake, tz)}. Sleep inertia fades by ${clock12(wake + 110 * MINUTE, tz)}.`)}>
               <View style={styles.sunIcon}><SunGlyph size={14} color={paper.color.bg} /></View>
-            </Press>
+            </Sun>
           )}
 
-          {rainBands.map(r => <RainBand key={r.start} top={yOf(r.start)} height={((r.end - r.start) / MINUTE) * ppm} label={r.label} chipTop={r.chipAt != null ? yOf(r.chipAt) - yOf(r.start) : null} />)}
-          {buffers.map(b => <Buffer key={b.id} top={yOf(b.start)} height={Math.max(26, ((b.end - b.start) / MINUTE) * ppm)} />)}
+          {rainBands.map(r => <RainBand key={r.start} m={mOf(r.start)} dur={(r.end - r.start) / MINUTE} zoomSV={zoomSV} label={r.label} chipTop={r.chipAt != null ? yOf(r.chipAt) - yOf(r.start) : null} />)}
+          {buffers.map(b => <Buffer key={b.id} m={mOf(b.start)} dur={(b.end - b.start) / MINUTE} zoomSV={zoomSV} />)}
+          {open && top && <OpenWindow m={mOf(open.from)} dur={open.minutes} minutes={open.minutes} zoomSV={zoomSV} title={top.task.title} estimate={top.task.estimateMin} reason={top.reason}
+            onStart={at => { haptic.firm(); openFocus(top.task.id, at); }} />}
           <View pointerEvents="box-none" style={styles.lanes}>
-            {items.map(it => <Block key={it.id} item={it} top={yOf(it.start)} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={dragCtl} onDrop={dropTask} />)}
+            {items.map(it => <Block key={it.id} item={it} m={mOf(it.start)} dur={(it.end - it.start) / MINUTE} zoomSV={zoomSV} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} />)}
           </View>
-          {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} y={yOf(m.t)} tz={tz} />)}</Animated.View>}
-          {ghost != null && (
-          <View pointerEvents="none" style={[styles.ghost, { top: yOf(ghost), height: 60 * ppm }]}>
-            <Text style={styles.ghostText}>New event · 1 h</Text>
-          </View>
-        )}
-        {isToday && <NowLine y={yOf(now)} />}
-      </View>
-    </ScrollView>
+          {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} m={mOf(m.t)} zoomSV={zoomSV} tz={tz} />)}</Animated.View>}
+          {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} />}
+        {isToday && <NowLine m={mOf(now)} zoomSV={zoomSV} label={clock24(now, tz)} />}
+      </Animated.View>
+    </Animated.ScrollView>
   );
-  const views = (
-    <ScrollView showsVerticalScrollIndicator={false}>
-      {view === 'three' && <ThreeDayView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} onOpenDay={openDay} />}
-      {view === 'week' && <WeekView data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} top={headerSpace} bottom={insets.bottom + 120} budgetMin={budgetMin} onOpenDay={openDay} />}
-      {view === 'month' && <MonthView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onSelect={selectDay} onOpenDay={openDay} />}
-      {view === 'quarter' && <QuarterView selected={selected} byDay={byDay} tz={tz} now={now} top={headerSpace} bottom={insets.bottom + 120} onOpenDay={openDay} />}
-    </ScrollView>
-  );
+});
 
-  // On its side the Week view gets its own wide layout; every other view stays portrait.
-  if (landscape && perDay.length) {
-    const worst = perDay.reduce((a, b) => (b.ratio > a.ratio ? b : a), perDay[0]!);
-    return (
-      <View style={styles.screen}>
-          <WeekLandscape data={perDay} tz={tz} now={now} from={hoursFrom} to={hoursTo} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
-          viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={worst.ratio > 1 ? `${WEEKDAY_SHORT[toWall(worst.day, tz).weekday]} is over capacity` : null}
-          onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected('week', selected, -1, tz))} onNext={() => selectDay(shiftSelected('week', selected, 1, tz))}
-          onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} onOpenDay={openDay} />
-        {menuOpen && <ViewMenu top={insets.top + 56} value={dataView} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.screen}>
-      <GestureDetector gesture={gestures}>
-        <Animated.View style={[styles.fill, swap]}>
-          {view === 'day' ? dayScroll : views}
-        </Animated.View>
-      </GestureDetector>
-
-      <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
-        menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
-        onMenu={() => setMenuOpen(o => !o)} onPrev={() => selectDay(shiftSelected(view, selected, -1, tz))} onNext={() => selectDay(shiftSelected(view, selected, 1, tz))}
-        onReadiness={() => useStore.getState().requestPage(PAGE.insights)} onProfile={() => router.push('/you')} />
-      {menuOpen && <ViewMenu top={insets.top + HEADER_HEIGHT - 12} value={view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
-    </View>
-  );
-}
-
-const HalfHourRow = memo(function HalfHourRow({ t, y }: { t: Instant; y: number }) {
+const HalfHourRow = memo(function HalfHourRow({ t, m, zoomSV }: { t: Instant; m: number; zoomSV: SharedValue<number> }) {
   const tz = useStore(s => s.settings.timeZone);
   const w = toWall(t, tz);
+  const at = useSpan(zoomSV, m, null);
   return (
-    <View pointerEvents="none" style={[styles.hourRow, { top: y }]}>
-      <Text style={[styles.hourText, styles.halfText]}>{w.hour % 12 || 12}:30</Text>
+    <Animated.View pointerEvents="none" style={[styles.hourRow, at]}>
+      <Text style={[styles.hourText, styles.halfText]}>{String(w.hour).padStart(2, '0')}:30</Text>
       <View style={[styles.hourLine, styles.halfLine]} />
-    </View>
+    </Animated.View>
   );
 });
 
-const HourRow = memo(function HourRow({ t, y, first }: { t: Instant; y: number; first: boolean }) {
+const HourRow = memo(function HourRow({ t, m, zoomSV, first }: { t: Instant; m: number; zoomSV: SharedValue<number>; first: boolean }) {
   const tz = useStore(s => s.settings.timeZone);
   const w = toWall(t, tz);
-  const h = w.hour % 12 || 12;
+  const at = useSpan(zoomSV, m, null);
   return (
-    <View pointerEvents="none" style={[styles.hourRow, { top: y }]}>
-      {!first && (
-        <Text style={styles.hourText}>
-          {h}<Text style={styles.hourSuffix}> {w.hour < 12 ? 'AM' : 'PM'}</Text>
-        </Text>
-      )}
+    <Animated.View pointerEvents="none" style={[styles.hourRow, at]}>
+      {!first && <Text style={styles.hourText}>{String(w.hour).padStart(2, '0')}</Text>}
       <View style={styles.hourLine} />
-    </View>
+    </Animated.View>
   );
 });
-
-/** A sideways swipe changes the range once it travels this far (pt) or is flicked this fast (pt/s). */
-const SWIPE_DISTANCE = 70;
-const SWIPE_VELOCITY = 450;
 
 const SNAP_MIN = 15;
-const AUTO_SCROLL_MAX = 14; // px per 16 ms tick at the very edge
+const AUTO_SCROLL_MAX = 14; // px per 16 ms at the very edge
 
 /** What a dragged block needs from the scrolling grid: its offset, the auto-scroll speed, and where the edges are. */
 interface DragCtl { scrollSV: SharedValue<number>; autoSV: SharedValue<number>; edgeTop: number; edgeBottom: number; setDragging(on: boolean): void }
 
-const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }: { item: Item; top: number; height: number; ppm: number; lane?: { lane: number; lanes: number }; ctl: DragCtl; onDrop: (item: Item, deltaMin: number) => void }) {
+/**
+ * `pinch` is its own prop on purpose: worklets below read `ctl`, and Reanimated freezes what a worklet captures.
+ * A gesture inside a frozen object can no longer be wired to others, and Gesture Handler throws.
+ */
+type BlockProps = {
+  item: Item; m: number; dur: number; zoomSV: SharedValue<number>; height: number; ppm: number; lane?: { lane: number; lanes: number }; ctl: DragCtl; pinch: PinchGesture; onDrop: (item: Item, deltaMin: number) => void;
+  /** In a 3-day or week column: just the title, small, with tight padding. */
+  compact?: boolean;
+};
+
+/**
+ * Every plan change builds new item and lane objects, even for blocks that did not move. Comparing their fields
+ * keeps those blocks (each with its own gestures and animated styles) from re-rendering.
+ */
+function sameBlock(a: BlockProps, b: BlockProps): boolean {
+  if (a.m !== b.m || a.dur !== b.dur || a.height !== b.height || a.ppm !== b.ppm || a.zoomSV !== b.zoomSV
+    || a.ctl !== b.ctl || a.pinch !== b.pinch || a.onDrop !== b.onDrop || a.compact !== b.compact) return false;
+  if ((a.lane?.lane ?? 0) !== (b.lane?.lane ?? 0) || (a.lane?.lanes ?? 1) !== (b.lane?.lanes ?? 1)) return false;
+  if (a.item === b.item) return true;
+  const ka = Object.keys(a.item) as (keyof Item)[];
+  return ka.length === Object.keys(b.item).length && ka.every(k => a.item[k] === b.item[k]);
+}
+
+const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl, pinch, onDrop, compact = false }: BlockProps) {
   const movable = !!item.taskId && !item.fixed && !item.past;
   const trans = useSharedValue(0); // finger travel since the pick-up
   const startScroll = useSharedValue(0);
@@ -384,6 +776,8 @@ const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }:
   const pan = usePanGesture({
     enabled: movable,
     activateAfterLongPress: 350,
+    maxPointers: 1, // a second finger is a pinch, not a drag
+    simultaneousWith: pinch, // two fingers on a task zoom the day
     onActivate: () => {
       'worklet';
       startScroll.set(ctl.scrollSV.get());
@@ -428,42 +822,66 @@ const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }:
     zIndex: lift.get() > 0 ? 5 : 0,
   }));
   const { lane: col, lanes: cols } = lane ?? { lane: 0, lanes: 1 };
-  const narrow = cols > 1;
+  const narrow = cols > 1 || compact;
   const short = height < L.shortBlock;
   const h = Math.max(22, height - 2);
-  // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones.
-  const tall = h > 80;
-  const [from, to] = day.block[item.tone];
-  const icon = item.icon === 'bolt' ? <BoltGlyph /> : item.icon === 'walk' ? <WalkGlyph /> : item.icon === 'check' ? <CheckSmallGlyph /> : <DashedRingGlyph />;
+  // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones. Read from the live
+  // height, so the title and icon stay inside the block while a pinch resizes it.
+  // Content sits centred in ordinary blocks and near the top of long ones, read from the live height so a pinch keeps it inside.
+  const textAt = useAnimatedStyle(() => {
+    const tall = Math.max(22, dur * PER_MIN * zoomSV.get() - 2) > 80;
+    return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const };
+  });
   const tz = useStore(s => s.settings.timeZone);
   const label = `${item.title}, ${clock12(item.start, tz)} to ${clock12(item.end, tz)}, ${formatDuration(Math.round((item.end - item.start) / MINUTE))}${item.fixed ? ', fixed' : ', flexible'}`;
-  const body = (
+  const done = item.look === 'focus';
+  const flexible = !!item.taskId && !item.fixed;
+  const times = `${clock24(item.start, tz)} – ${clock24(item.end, tz)}`;
+  const glyph = done ? <CheckDiscGlyph /> : item.fromCalendar ? <LockGlyph /> : item.look === 'meal' ? <ForkGlyph /> : item.look === 'training' ? <FigureGlyph /> : null;
+  // Paper "Timeline / Today": one line for short blocks and flexible work, title over times for the rest.
+  const content = narrow ? (
+    <Text numberOfLines={h > 44 ? 3 : 1} style={compact ? styles.titleXs : styles.titleSm}>{item.title}</Text>
+  ) : short ? (
     <>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={`g${item.id}`} x1="0" y1="0" x2="1" y2="0.4">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" rx={short ? 8 : L.blockRadius} fill={`url(#g${item.id})`} />
-      </Svg>
-      {item.past && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pastVeil]} />}
-      <Text numberOfLines={short || narrow ? (h > 44 ? 3 : 1) : 2} style={[styles.blockTitle, (short || narrow) && styles.blockTitleShort]}>{item.title}</Text>
-      {!narrow && <View style={[styles.blockIcon, { top: tall ? 22 : (h - 18) / 2 }]}>{icon}</View>}
+      <Text numberOfLines={1} style={[styles.titleSm, styles.grow]}>{item.title}</Text>
+      <Text style={styles.sub}>{clock24(item.start, tz)}</Text>
+      {item.fromCalendar && <LockGlyph size={11} />}
+    </>
+  ) : flexible ? (
+    <>
+      <View style={styles.checkbox} />
+      <Text numberOfLines={1} style={[styles.title, styles.grow]}>{item.title}</Text>
+      <Text style={styles.sub}>{formatDuration(Math.round((item.end - item.start) / MINUTE))}</Text>
+      <GripGlyph />
+    </>
+  ) : (
+    <>
+      <View style={styles.grow}>
+        <Text numberOfLines={1} style={[styles.title, done && styles.struck]}>{item.title}</Text>
+        <Text numberOfLines={1} style={styles.sub}>{item.note ? `${times} · ${item.note}` : times}</Text>
+      </View>
+      {glyph}
     </>
   );
-  const style = [styles.block, { left: 0, right: narrow ? 4 : 0, top: 0, height: h, paddingTop: tall ? 22 : 0, justifyContent: tall ? 'flex-start' as const : 'center' as const }, narrow && styles.blockNarrow];
-  const frame = [styles.frame, { top: top + 1, height: h, left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, drag];
+  const body = (
+    <>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.blockEdge, compact && styles.radiusSm, short && styles.blockShort]} />
+      <Animated.View pointerEvents="none" style={[styles.blockText, (short || narrow) && styles.blockTextShort, narrow && styles.blockNarrow, compact && styles.blockCompact, textAt]}>{content}</Animated.View>
+    </>
+  );
+  // The fill is the block's own background, so it follows the live height of a pinch without redrawing anything.
+  const style = [styles.block, { left: 0, right: compact ? 1 : narrow ? 4 : 0, top: 0, bottom: 0, backgroundImage: FILL[item.look] }, compact && styles.radiusSm, short && styles.blockShort, done && styles.done];
+  const span = useSpan(zoomSV, m, dur, 1, 22, -2);
+  const frame = [styles.frame, { left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, span, drag];
   if (!item.taskId && item.eventId) {
     const eventId = item.eventId;
     return (
       <Animated.View style={frame}>
-        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. ${item.editable ? 'Edit event.' : 'From your calendar.'}`} style={style}
+        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. ${item.editable ? 'Edit event.' : 'From your calendar. Show details.'}`} style={style}
           onPress={() => {
             haptic.tap();
             if (item.editable) router.push({ pathname: '/event', params: { id: eventId } });
-            else useStore.getState().showToast('From your calendar. Change it there.');
+            else router.push({ pathname: '/calendar-event', params: { id: eventId } });
           }}>
           {body}
         </Press>
@@ -482,29 +900,31 @@ const Block = memo(function Block({ item, top, height, ppm, lane, ctl, onDrop }:
       </Animated.View>
     </GestureDetector>
   );
-});
+}, sameBlock);
 
-function Buffer({ top, height }: { top: number; height: number }) {
+function Buffer({ m, dur, zoomSV }: { m: number; dur: number; zoomSV: SharedValue<number> }) {
+  const span = useSpan(zoomSV, m, dur, 0, 26);
   return (
-    <View pointerEvents="none" style={[styles.buffer, { top, height }]}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+    <Animated.View pointerEvents="none" style={[styles.buffer, span]}>
+      <Svg width="100%" height={Math.ceil(dur * PER_MIN * ZOOM_MAX) + 4} style={styles.fill0}>
         <Defs>
           <Pattern id="stripes" width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
             <Line x1={0} y1={0} x2={0} y2={8} stroke={paper.color.bufferStripe} strokeWidth={3} />
           </Pattern>
         </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill="url(#stripes)" />
+        <Rect x={0} y={0} width="100%" height={Math.ceil(dur * PER_MIN * ZOOM_MAX) + 4} fill="url(#stripes)" />
       </Svg>
       <StackGlyph />
       <Text style={styles.bufferText}>Buffer & rest zone</Text>
-    </View>
+    </Animated.View>
   );
 }
 
 /** Expected rain: a soft band over the hours, a line in the gutter, and a label where it fits between blocks. It never takes a touch. */
-function RainBand({ top, height, label, chipTop }: { top: number; height: number; label: string; chipTop: number | null }) {
+function RainBand({ m, dur, zoomSV, label, chipTop }: { m: number; dur: number; zoomSV: SharedValue<number>; label: string; chipTop: number | null }) {
+  const span = useSpan(zoomSV, m, dur);
   return (
-    <View pointerEvents="none" style={[styles.rain, { top, height }]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
+    <Animated.View pointerEvents="none" style={[styles.rain, span]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
       <View style={styles.rainLine} />
       {chipTop != null && (
         <View style={[styles.rainChip, { top: chipTop }]}>
@@ -512,40 +932,108 @@ function RainBand({ top, height, label, chipTop }: { top: number; height: number
           <Text style={styles.rainChipText} numberOfLines={1}>{label} · take an umbrella</Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
 /** A solid dot in the gutter, on the energy line. Tap for what it is; it never covers a block. */
-function MarkerDot({ marker, y, tz }: { marker: EnergyMarker; y: number; tz: string }) {
+function MarkerDot({ marker, m, zoomSV, tz }: { marker: EnergyMarker; m: number; zoomSV: SharedValue<number>; tz: string }) {
   const c = day.chip[marker.kind];
+  const at = useSpan(zoomSV, m, null, -11);
   const text = `${clock12(marker.t, tz)} ${marker.label}`;
+  // Positioned by a wrapper so the press keeps its own scale response.
   return (
-    <Press accessibilityRole="button" accessibilityLabel={text} hitSlop={10} onPress={() => { haptic.tap(); useStore.getState().showToast(text); }}
-      style={[styles.marker, { top: y - 11, borderColor: c.border, backgroundColor: c.bg }]}>
-      <MarkerGlyph kind={marker.kind} color={c.text} />
-    </Press>
+    <Animated.View style={[styles.markerAt, at]}>
+      <Press accessibilityRole="button" accessibilityLabel={text} hitSlop={10} onPress={() => { haptic.tap(); useStore.getState().showToast(text); }}
+        style={[styles.marker, { borderColor: c.border, backgroundColor: c.bg }]}>
+        <MarkerGlyph kind={marker.kind} color={c.text} />
+      </Press>
+    </Animated.View>
   );
 }
 
-function NowLine({ y }: { y: number }) {
+/** Now: a cyan line across the day from the rail, a dot on the rail and the time in a chip beside it (Paper: "Timeline / Today"). */
+function NowLine({ m, zoomSV, label }: { m: number; zoomSV: SharedValue<number>; label: string }) {
+  const at = useSpan(zoomSV, m, null, -10);
   return (
-    <View pointerEvents="none" style={[styles.now, { top: y - 6 }]}>
-      <View style={styles.nowCap} />
-      <Svg width="100%" height={12} style={{ flex: 1 }}>
-        <Defs>
-          <LinearGradient id="nowfade" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={paper.color.danger} stopOpacity={1} />
-            <Stop offset="1" stopColor={paper.color.danger} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={5.25} width="100%" height={1.5} fill="url(#nowfade)" />
-      </Svg>
-    </View>
+    <Animated.View pointerEvents="none" style={[styles.now, at]} accessible accessibilityLabel={`Now, ${label}`}>
+      <View style={styles.nowChip}><Text style={styles.nowText}>{label}</Text></View>
+      <View style={styles.nowLine} />
+      <View style={styles.nowDot} />
+    </Animated.View>
+  );
+}
+
+/** The rail down the gutter's edge: lit up to now on today, faint after. */
+function Rail({ dayMin, nowMin, zoomSV }: { dayMin: number; nowMin: number | null; zoomSV: SharedValue<number> }) {
+  const all = useSpan(zoomSV, 0, dayMin);
+  const past = useSpan(zoomSV, 0, Math.max(0, nowMin ?? 0));
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.rail, { backgroundColor: day.color.rail }, all]} />
+      {nowMin != null && <Animated.View pointerEvents="none" style={[styles.rail, { backgroundColor: day.color.railPast }, past]} />}
+    </>
+  );
+}
+
+/** The wake-up glow in the gutter: from 70 min before waking to 15 min after. Tap for what it means. */
+function Sun({ m, zoomSV, label, onPress, children }: { m: number; zoomSV: SharedValue<number>; label: string; onPress(): void; children: ReactNode }) {
+  const span = useSpan(zoomSV, m - 70, 85);
+  return (
+    <Animated.View style={[styles.sunAt, span]}>
+      <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.sun}>{children}</Press>
+    </Animated.View>
+  );
+}
+
+/** Open time with the top-ranked task in it, as a suggestion: nothing is placed until you start it (Paper: "Timeline / Today"). */
+function OpenWindow({ m, dur, minutes, zoomSV, title, estimate, reason, onStart }: {
+  m: number; dur: number; minutes: number; zoomSV: SharedValue<number>; title: string; estimate: number; reason: string; onStart(at: Point): void;
+}) {
+  const span = useSpan(zoomSV, m, dur, 1, 61, -2);
+  return (
+    <Animated.View style={[styles.open, span]}>
+      <View style={styles.grow} accessible accessibilityLabel={`${minutes} minutes open. Suggested: ${title}, ${formatDuration(estimate)}. ${reason}`}>
+        <Text style={styles.openEyebrow}>{minutes} MIN OPEN</Text>
+        <Text numberOfLines={1} style={styles.title}>{title}</Text>
+        <Text numberOfLines={1} style={styles.sub}>Suggested · {formatDuration(estimate)} · {reason}</Text>
+      </View>
+      <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Start ${title}`} hitSlop={5} onPress={e => onStart(tapPoint(e))} style={styles.openStart}>
+        <Text style={styles.openStartText}>Start</Text>
+      </Press>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  multiHead: { position: 'absolute', left: 0, right: 0, height: MULTI_HEAD, backgroundColor: paper.color.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: day.color.hourLine },
+  multiStrip: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
+  multiHourText: { position: 'absolute', left: 0, width: MULTI_RAIL - 8, textAlign: 'right', top: -8, color: day.color.hourLabel, fontSize: 11, lineHeight: 16, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  multiHourLine: { position: 'absolute', left: MULTI_RAIL, right: 8, top: 0, height: 1, backgroundColor: day.color.hourLine },
+  colHead: { flex: 1, alignItems: 'center', paddingTop: 6, gap: 3, minHeight: 44 },
+  colHeadInline: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 1 },
+  colPill: { height: 24, paddingHorizontal: 10, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  colPillToday: { backgroundColor: paper.color.accentCyan },
+  colPillDay: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  colPillDate: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  colPillTodayText: { color: paper.color.bg },
+  colOver: { color: paper.color.accentYellow },
+  colLoadInline: { width: 44, height: 2, borderRadius: 2, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
+  colWeekday: { color: paper.color.textTertiary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
+  colToday: { color: paper.color.accentCyan },
+  colDate: { width: 28, height: 28, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  colDateToday: { backgroundColor: paper.color.accentCyan },
+  colDateText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  colDateTextToday: { color: paper.color.bg },
+  colLoad: { alignSelf: 'stretch', marginHorizontal: 6, height: 3, borderRadius: 2, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
+  colLoadFill: { height: 3, borderRadius: 2 },
+  colAllDay: { alignSelf: 'stretch', marginHorizontal: 2, color: paper.color.textSecondary, fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  colAllDayBusy: { color: paper.color.textPrimary, fontWeight: '700', backgroundColor: paper.color.surfaceChip, borderRadius: 4, overflow: 'hidden' },
+  colTodayWash: { backgroundColor: paper.color.surfaceChip, opacity: 0.35 },
+  colSep: { position: 'absolute', left: 0, top: 0, bottom: 0, width: StyleSheet.hairlineWidth, backgroundColor: day.color.hourLine },
+  colLanes: { position: 'absolute', left: 1, right: 1, top: 0, bottom: 0 },
+  colNow: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: paper.color.accentCyan, zIndex: 3 },
+  colNowDot: { position: 'absolute', left: -4, top: -3.5, width: 9, height: 9, borderRadius: 999, backgroundColor: paper.color.accentCyan },
   screen: { flex: 1, backgroundColor: paper.color.bg },
   allDay: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginHorizontal: 16, marginBottom: 8, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   allDayLane: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700', width: 52 },
@@ -554,11 +1042,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   halfText: { fontSize: 11, opacity: 0.6 },
   halfLine: { opacity: 0.4 },
-  hourRow: { position: 'absolute', left: 0, right: 0, height: 0 },
-  hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.blockLeft - L.hourLabelLeft - 6, textAlign: 'right', top: -8, color: paper.color.textSecondary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  hourSuffix: { fontSize: 11, fontWeight: '700' },
-  hourLine: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: paper.color.surfaceBadge },
-  sun: { position: 'absolute', left: 0, width: L.gutter, overflow: 'hidden', borderRadius: L.gutter / 2, alignItems: 'center', justifyContent: 'flex-end' },
+  hourRow: { position: 'absolute', left: 0, right: 0, top: 0, height: 0 },
+  gutter: { position: 'absolute', left: 0, top: 0, width: L.gutter, transformOrigin: 'top' },
+  hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.hourLabelWidth, textAlign: 'right', top: -8, color: day.color.hourLabel, fontSize: 13, lineHeight: 16, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  hourLine: { position: 'absolute', left: L.hourLineLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: day.color.hourLine },
+  rail: { position: 'absolute', left: L.rail, width: 2 },
+  sunAt: { position: 'absolute', left: 0, width: SUN_W },
+  sun: { flex: 1, overflow: 'hidden', borderRadius: SUN_W / 2, alignItems: 'center', justifyContent: 'flex-end', backgroundImage: SUN_GRADIENT },
   sunIcon: { marginBottom: 7 },
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
   rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 16, backgroundColor: paper.color.accentIndigo + '1F' },
@@ -567,14 +1057,37 @@ const styles = StyleSheet.create({
   rainChipText: { color: paper.color.accentIndigo, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   frame: { position: 'absolute' },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },
-  pastVeil: { backgroundColor: paper.color.bg, opacity: 0.45, borderRadius: L.blockRadius },
-  marker: { position: 'absolute', left: 0, width: 22, height: 22, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
-  block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, paddingLeft: 16, paddingRight: 44, overflow: 'hidden', borderRadius: L.blockRadius },
-  blockTitle: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
-  blockTitleShort: { fontSize: 13 },
-  ghost: { position: 'absolute', left: L.blockLeft, right: L.blockRight, borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: paper.color.tileAdded, paddingHorizontal: 16, justifyContent: 'center' },
-  ghostText: { color: paper.color.accentCyan, fontSize: 13, fontWeight: '700' },
-  blockIcon: { position: 'absolute', right: 16 },
+  blockCompact: { paddingLeft: 4, paddingRight: 3 },
+  radiusSm: { borderRadius: 8 },
+  titleXs: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
+
+  markerAt: { position: 'absolute', left: 0, top: 0, width: 22, height: 22, zIndex: 2 },
+  marker: { width: 22, height: 22, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, overflow: 'hidden', borderRadius: L.blockRadius },
+  blockShort: { borderRadius: 999 }, // a short block is a pill, as in Paper
+  blockEdge: { borderRadius: L.blockRadius, borderWidth: 1, borderColor: day.color.blockBorder },
+  blockText: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, paddingHorizontal: 14, flexDirection: 'row', gap: 10 },
+  blockTextShort: { paddingHorizontal: 12, gap: 8 },
+  done: { opacity: 0.75 },
+  grow: { flex: 1, gap: 2 },
+  fill0: { position: 'absolute', left: 0, top: 0 },
+  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 18, fontWeight: '600' },
+  titleSm: { color: paper.color.textPrimary, fontSize: 13, lineHeight: 16, fontWeight: '600' },
+  sub: { color: day.color.blockSub, fontSize: 13, lineHeight: 16, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  struck: { textDecorationLine: 'line-through', textDecorationColor: day.color.blockSub },
+  checkbox: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: day.color.checkbox },
+  open: {
+    position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 12,
+    borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCyan, backgroundColor: day.color.openFill,
+  },
+  openEyebrow: { color: paper.color.accentCyan, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.66 },
+  openStart: { height: 34, minWidth: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
+  openStartText: { color: paper.color.bg, fontSize: 13, fontWeight: '700' },
+  energyNote: { position: 'absolute', left: 20, gap: 2, width: 140 },
+  energyNoteTitle: { color: paper.color.accentCyan, fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 0.66 },
+  energyNoteSub: { color: day.color.hourLabel, fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  fadeLand: { height: 56 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 184, backgroundImage: DAY_FADE },
   buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
   bufferText: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '400' },
   chip: {
@@ -583,6 +1096,9 @@ const styles = StyleSheet.create({
   },
   chipTime: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   chipLabel: { fontSize: 13, fontWeight: '700' },
-  now: { position: 'absolute', left: L.blockLeft, right: 0, height: 12, flexDirection: 'row', alignItems: 'center', zIndex: 3 },
-  nowCap: { width: 2.5, height: 12, borderRadius: 1, backgroundColor: paper.color.danger },
+  now: { position: 'absolute', left: 0, right: 0, top: 0, height: 20, zIndex: 3 },
+  nowChip: { position: 'absolute', left: 8, top: 0, width: 42, height: 20, borderRadius: 999, backgroundColor: paper.color.accentCyan, alignItems: 'center', justifyContent: 'center' },
+  nowText: { color: paper.color.bg, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  nowLine: { position: 'absolute', left: L.rail, right: L.blockRight, top: 9, height: 2, backgroundColor: paper.color.accentCyan },
+  nowDot: { position: 'absolute', left: L.rail - 4.5, top: 4.5, width: 11, height: 11, borderRadius: 999, backgroundColor: paper.color.accentCyan },
 });

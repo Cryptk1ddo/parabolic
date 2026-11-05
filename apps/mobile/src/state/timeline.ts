@@ -3,7 +3,7 @@
  * items and load the views draw. Pure, so the rules are testable and the views stay thin.
  */
 import {
-  MINUTE, MONTH_NAMES, addDays, addMonths, fromWall, mondayColumn, startOfDay, toWall,
+  MINUTE, MONTH_NAMES, addDays, addMonths, fromWall, minuteOfDay, mondayColumn, startOfDay, toWall,
   type FixedEvent, type FocusSession, type Instant, type Task,
 } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
@@ -36,11 +36,14 @@ export function quarterMonths(selected: Instant, tz: string): Instant[] {
   return [0, 1, 2].map(i => addMonths(first, i, tz));
 }
 
-/** Where the arrows and swipes go: one day, three days, a week, a month or a quarter at a time. */
+/**
+ * Where the arrows and swipes go: a day, a week, a month or a quarter at a time. The 3-day view moves a day at a
+ * time, so any three days in a row can sit side by side (yesterday, today and tomorrow, say).
+ */
 export function shiftSelected(mode: TimelineView, selected: Instant, dir: -1 | 1, tz: string): Instant {
   if (mode === 'month') return addMonths(selected, dir, tz);
   if (mode === 'quarter') return addMonths(selected, dir * 3, tz);
-  const step = mode === 'day' ? 1 : mode === 'three' ? 3 : 7;
+  const step = mode === 'week' ? 7 : 1;
   return addDays(startOfDay(selected, tz), dir * step, tz);
 }
 
@@ -59,15 +62,31 @@ export function viewTitle(mode: TimelineView, selected: Instant, tz: string): { 
 }
 
 export type Tone = 'high' | 'medium' | 'low' | 'physical' | 'done';
+/**
+ * How a block is drawn on the Day view (Paper: "Timeline / Today"): a fixed event, a meal, a training session,
+ * flexible work, or a finished focus session.
+ */
+export type DayLook = 'event' | 'meal' | 'training' | 'task' | 'focus';
+
 export interface DayItem {
   id: string; start: Instant; end: Instant; title: string; tone: Tone;
   icon: 'bolt' | 'ring' | 'walk' | 'check'; taskId?: string; fixed: boolean; past: boolean;
+  look: DayLook;
+  /** What follows the times on the block's second line: "calendar", "55 min focused". */
+  note?: string;
+  /** Read-only here because it comes from the phone's calendar. */
+  fromCalendar?: boolean;
   /** Set on fixed events. `editable` is true for the ones made in Parabolic; calendar events are read-only here. */
   eventId?: string; editable?: boolean;
 }
 
 const toneForTask = (t: Task): Tone => (t.kind === 'physical' ? 'physical' : t.demand === 'high' ? 'high' : t.demand === 'medium' ? 'medium' : 'low');
 const toneForEvent = (e: FixedEvent): Tone => (e.kind === 'meeting' ? 'high' : e.kind === 'training' ? 'physical' : 'low');
+/** Events are only told apart by title for meals: there is no meal kind in the calendar data. */
+const MEAL = /\b(breakfast|brunch|lunch|dinner|supper)\b/i;
+export function eventLook(e: Pick<FixedEvent, 'kind' | 'title'>): DayLook {
+  return e.kind === 'training' ? 'training' : MEAL.test(e.title) ? 'meal' : 'event';
+}
 const iconFor = (tone: Tone): DayItem['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
 
 /** Everything drawn for one day: planned blocks, fixed events, and finished focus sessions. */
@@ -90,21 +109,26 @@ export function buildDayItems(a: {
         // An all-day event is a line above the grid (`allDayOn`), not a block that fills it.
         if (e?.allDay) continue;
         const tone = e ? toneForEvent(e) : 'low';
-        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now, eventId: e?.id, editable: e?.source === 'parabolic' });
+        const cal = e != null && e.source !== 'parabolic';
+        out.push({
+          id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), fixed: true, past: b.end <= now, eventId: e?.id, editable: e?.source === 'parabolic',
+          look: e ? eventLook(e) : 'event', note: cal ? 'calendar' : undefined, fromCalendar: cal,
+        });
       } else {
         const t = byId.get(b.taskId ?? '');
         const tone = t ? toneForTask(t) : 'medium';
-        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), taskId: b.taskId, fixed: false, past: false });
+        out.push({ id: b.id, start: b.start, end: b.end, title: b.title, tone, icon: iconFor(tone), taskId: b.taskId, fixed: false, past: false, look: t?.kind === 'physical' ? 'training' : 'task' });
       }
     }
   } else {
     for (const e of events.filter(x => !x.allDay && x.start >= d0 && x.start < d1)) {
       const tone = toneForEvent(e);
-      out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true, eventId: e.id, editable: e.source === 'parabolic' });
+      const cal = e.source !== 'parabolic';
+      out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true, eventId: e.id, editable: !cal, look: eventLook(e), note: cal ? 'calendar' : undefined, fromCalendar: cal });
     }
   }
   for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
-    out.push({ id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check', taskId: s.taskId, fixed: true, past: true });
+    out.push({ id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check', taskId: s.taskId, fixed: true, past: true, look: 'focus', note: `${s.activeMin} min focused` });
   }
   return out.sort((x, y) => x.start - y.start);
 }
@@ -160,4 +184,52 @@ export function freeSpot(items: { start: Instant; end: Instant }[], from: Instan
   const dur = durationMin * MINUTE;
   const starts = [from, ...items.map(i => i.end).filter(e => e > from && e < to)].sort((a, b) => a - b);
   return starts.find(c => c + dur <= to && !items.some(i => i.start < c + dur && i.end > c)) ?? null;
+}
+
+/**
+ * The 3-day and week grids are strips of day columns. `columns` are on screen at once; a gesture lands on a
+ * multiple of `step` columns and travels at most `reach` columns, the strip drawn beyond each edge.
+ */
+export function stripSpec(view: 'three' | 'week'): { columns: number; step: number; reach: number } {
+  return view === 'week' ? { columns: 7, step: 7, reach: 7 } : { columns: 3, step: 1, reach: 3 };
+}
+
+/** A sideways swipe of a page-stepping strip turns the page past this share of it, or when flicked this fast (pt/s). */
+const STRIP_COMMIT_SHARE = 0.22;
+const STRIP_COMMIT_VELOCITY = 450;
+/** A column-stepping strip lands where its momentum would carry it after this many seconds, as Google Calendar's 3-day view does. */
+const STRIP_GLIDE_S = 0.2;
+
+/**
+ * Where a released strip settles, in columns. `base` is the slot drawn as current, `start` where the swipe began
+ * (mid-settle it can be between columns), `pos` where the finger left it (positive is later), `vx` the finger's
+ * speed in pt/s (negative moves to later days). A page-stepping strip always lands a whole number of pages from
+ * `base`, so the week never starts mid-week. Runs on the UI thread.
+ */
+export function stripTarget(a: { base: number; start: number; pos: number; vx: number; colW: number; step: number; reach: number }): number {
+  'worklet';
+  const from = a.step > 1 ? a.base + Math.round((a.start - a.base) / a.step) * a.step : Math.round(a.start);
+  if (a.step > 1) {
+    const moved = (a.pos - a.start) / a.step;
+    const dir = moved > STRIP_COMMIT_SHARE || a.vx < -STRIP_COMMIT_VELOCITY ? 1 : moved < -STRIP_COMMIT_SHARE || a.vx > STRIP_COMMIT_VELOCITY ? -1 : 0;
+    return from + dir * a.step;
+  }
+  const projected = Math.round(a.pos - (a.vx / a.colW) * STRIP_GLIDE_S);
+  return Math.max(from - a.reach, Math.min(from + a.reach, projected)) || 0; // never -0
+}
+
+/** The first day a 3-day or week grid shows for the selected day: the day itself, or its Monday. */
+export function stripStart(view: 'three' | 'week', selected: Instant, tz: string): Instant {
+  return viewDays(view, selected, tz)[0]!;
+}
+
+/**
+ * Where an instant sits on a day column of a multi-day grid, in wall-clock minutes from the column's midnight.
+ * Columns share one hour rail, so a block at 10:00 lines up with 10:00 even on the day the clocks change.
+ * Anything from the next midnight on sits at the bottom (24:00), anything before the column's day at the top.
+ */
+export function wallMinute(t: Instant, d0: Instant, tz: string): number {
+  if (t <= d0) return 0;
+  if (t >= addDays(d0, 1, tz)) return 24 * 60;
+  return minuteOfDay(t, tz);
 }

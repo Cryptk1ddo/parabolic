@@ -1,5 +1,5 @@
-import { memo, useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Press } from '@/components/press';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, useCompetingGestures, usePanGesture } from 'react-native-gesture-handler';
@@ -104,6 +104,13 @@ export function CalendarWidget(p: CalendarWidgetProps) {
   const cardStyle = useAnimatedStyle(() => ({ height: interpolate(p.collapse.value, [0, 1], [full, compact]) }), [full, compact]);
   const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.get() }, { translateY: -selRow * L.row * Math.max(0, Math.min(1, p.collapse.value)) }] }), [selRow]);
 
+  const [reader, setReader] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled().then(setReader).catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setReader);
+    return () => sub.remove();
+  }, []);
+
   const today0 = startOfDay(p.today, p.timeZone);
   const sel0 = startOfDay(p.selected, p.timeZone);
   const select = (d: Instant) => {
@@ -124,10 +131,11 @@ export function CalendarWidget(p: CalendarWidgetProps) {
         </Animated.View>
       </GestureDetector>
 
-      <Press accessibilityRole="button" accessibilityLabel="Collapse or expand the calendar" hitSlop={{ top: 6, bottom: 6, left: 30, right: 30 }}
-        onPress={() => { haptic.tap(); p.collapse.set(withSpring(p.collapse.get() < 0.5 ? 1 : 0, spring.settle)); }} style={styles.handleHit}>
-        <View style={styles.handle} />
-      </Press>
+      {/* Paper draws no handle: sighted people drag the card. Screen readers still get a button for it. */}
+      {reader && (
+        <Press accessibilityRole="button" accessibilityLabel="Show the whole month, or just this week"
+          onPress={() => { haptic.tap(); p.collapse.set(withSpring(p.collapse.get() < 0.5 ? 1 : 0, spring.settle)); }} style={styles.readerToggle} />
+      )}
     </View>
   );
 }
@@ -149,7 +157,7 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
         return (
           <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected }}
             accessibilityLabel={`${c.date}${isToday ? ', today' : ''}`} onPress={() => onSelect(c.day)} style={styles.cellHit}>
-            <View style={[styles.cell, selected && { backgroundColor: paper.color.cellSelected }]}>
+            <View style={[styles.cell, selected && { backgroundColor: paper.color.surfaceSelected }]}>
               <Text style={[home.type.weekday, { color: selected || isToday ? paper.color.accentCyan : paper.color.textTertiary }]}>{WEEKDAY_SHORT[(c.column + 1) % 7]!.toUpperCase()}</Text>
               <Text style={[home.type.dayNumber, { color: tint, fontWeight: '800', fontVariant: ['tabular-nums'] }]}>{c.date}</Text>
               <View style={[styles.bar, { backgroundColor: barColor ?? 'transparent', opacity: ratio == null ? 0 : Math.max(0.35, Math.min(1, ratio)) }]} />
@@ -167,6 +175,5 @@ const styles = StyleSheet.create({
   cellHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cell: { width: L.cellW, height: L.cellH, borderRadius: L.cellRadius, alignItems: 'center', justifyContent: 'center', gap: 2 },
   bar: { width: 16, height: 3, borderRadius: 2 },
-  handleHit: { alignSelf: 'center', paddingTop: L.cardToHandle, width: L.handleW + 20, alignItems: 'center' },
-  handle: { width: L.handleW, height: L.handleH, borderRadius: L.handleH / 2, backgroundColor: paper.color.handle },
+  readerToggle: { alignSelf: 'center', width: 120, height: 44 },
 });

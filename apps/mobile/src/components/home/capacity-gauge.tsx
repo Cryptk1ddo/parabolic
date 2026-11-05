@@ -28,7 +28,11 @@ const SWEEP_MS = 700;
  * value lands. Touch scales it, and a tap sends one ring outward before it opens Insights. Nothing loops;
  * Reduce Motion shows it finished.
  */
-export function CapacityGauge({ value, onPress, size = home.layout.gauge }: { value: number; onPress?: () => void; size?: number }) {
+export function CapacityGauge({ value, onPress, size = home.layout.gauge, actions, onAction }: {
+  value: number; onPress?: () => void; size?: number;
+  /** Extra screen-reader actions, such as "Review suggestions" while the stack sits behind the ring. */
+  actions?: { name: string; label: string }[]; onAction?(name: string): void;
+}) {
   const id = useId().replace(/:/g, '');
   const v = Math.max(0, Math.min(100, value));
   const stroke = size * 0.098;
@@ -76,7 +80,8 @@ export function CapacityGauge({ value, onPress, size = home.layout.gauge }: { va
   };
 
   return (
-    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${Math.round(v)} of 100. Open your state.`} onPress={press} hitSlop={6}
+    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(v)} of 100. Open Insights.`} onPress={press} hitSlop={6}
+      accessibilityActions={actions} onAccessibilityAction={e => onAction?.(e.nativeEvent.actionName)}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View pointerEvents="none" style={[styles.ping, { width: size, height: size, borderRadius: size / 2, borderColor: from }, pingStyle]} />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, glow]}>

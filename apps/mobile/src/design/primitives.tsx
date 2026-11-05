@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { StyleSheet, Switch, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, Switch, Text, View, type GestureResponderEvent, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { useAnimatedProps, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -54,6 +54,10 @@ const PATHS: Record<string, string> = {
   undo: 'M9 7.5L4.5 12 9 16.5M5 12h9.5a5 5 0 0 1 0 10H12',
   fast: 'M4.5 7v10l7-5zM12.5 7v10l7-5z',
   send: 'M5 12h13M13 6.5l5.5 5.5-5.5 5.5',
+  org: 'M10.5 3h3A1.5 1.5 0 0 1 15 4.5v2A1.5 1.5 0 0 1 13.5 8h-3A1.5 1.5 0 0 1 9 6.5v-2A1.5 1.5 0 0 1 10.5 3zM4.5 16h3A1.5 1.5 0 0 1 9 17.5v2A1.5 1.5 0 0 1 7.5 21h-3A1.5 1.5 0 0 1 3 19.5v-2A1.5 1.5 0 0 1 4.5 16zM16.5 16h3a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 1 1.5-1.5zM12 8v4M6 16v-2h12v2',
+  branch: 'M7 4v10M7 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 10c0 4-10 2-10 6',
+  pencil: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3',
+  spark: 'M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z',
   chat: 'M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 0 1 4 12.5z',
   tasks: 'M10 7h10M10 12h10M10 17h10M4 7.5l1.3 1.3L8 6M4 12.5l1.3 1.3L8 11M4 17.5l1.3 1.3L8 16',
   make: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3',
@@ -64,6 +68,14 @@ const PATHS: Record<string, string> = {
   pin: 'M12 21s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10zM12 8.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
   info: 'M12 11v5.5M12 7.8v.2M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z',
+  shield: 'M12 3.5l7 2.8v5.2c0 4.4-3 7.9-7 9-4-1.1-7-4.6-7-9V6.3zM9 12l2.2 2.2L15.5 10',
+  download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14',
+  trash: 'M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5',
+  heart: 'M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z',
+  moon: 'M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z',
+  refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4',
+  code: 'M9 7.5L4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5',
+  eye: 'M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
 };
 
 export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 1.6 }: { n: keyof typeof PATHS | string; s?: number; c?: string; w?: number }) {
@@ -80,7 +92,7 @@ export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 1.6 }: { n: k
 type BtnKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 export function Button({
   label, icon, kind = 'primary', onPress, style, compact, accessibilityLabel, disabled,
-}: { label: string; icon?: string; kind?: BtnKind; onPress: () => void; style?: StyleProp<ViewStyle>; compact?: boolean; accessibilityLabel?: string; disabled?: boolean }) {
+}: { label: string; icon?: string; kind?: BtnKind; onPress: (e: GestureResponderEvent) => void; style?: StyleProp<ViewStyle>; compact?: boolean; accessibilityLabel?: string; disabled?: boolean }) {
   const primary = kind === 'primary';
   const fg = primary ? paper.color.bg : kind === 'danger' ? paper.color.danger : paper.color.textPrimary;
   return (
@@ -88,10 +100,10 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
-      onPress={() => {
+      onPress={e => {
         if (primary) haptic.firm();
         else haptic.tap();
-        onPress();
+        onPress(e);
       }}
       style={[
         styles.btn,

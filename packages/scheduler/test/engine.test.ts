@@ -109,6 +109,15 @@ describe('day plan', () => {
     expect(dailyBudget(20)).toBe(120);
   });
 
+  it('plans the first days the same however many days ahead it plans', () => {
+    // The app plans the whole horizon once and every view slices it; that is only right if this holds.
+    for (const scenario of ['typical', 'short_sleep'] as const) {
+      const input = inputFor(world({ scenario }));
+      const long = planDays(input, 8, { budgetMin: 180 });
+      for (const n of [1, 2, 3]) expect(planDays(input, n, { budgetMin: 180 })).toEqual(long.slice(0, n));
+    }
+  });
+
   it('keeps user-approved times exactly where the user put them', () => {
     const w = world();
     const at15 = atMinuteOfDay(w.day0, 16 * 60, w.settings.timeZone);

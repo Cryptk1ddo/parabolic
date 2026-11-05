@@ -1,107 +1,165 @@
-import { StyleSheet, TextInput, View } from 'react-native';
-import { Press } from '@/components/press';
-import { router, type Href } from 'expo-router';
-import { dayDiff } from '@parabolic/shared';
-import { Card, Hairline, Note, Icon, T } from '@/design/primitives';
+import { useMemo, type ReactNode } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { minuteOfDay } from '@parabolic/shared';
+import { MIN_BASELINE_DAYS, computeBaseline } from '@parabolic/scheduler';
+import { Card, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
-import { paper } from '@/design/paper-tokens';
+import { Avatar, WeekBars, WorkdayTrack } from '@/components/profile/charts';
+import { Figure, Group, NavRow, StatusLine, profileText, type Tone } from '@/components/profile/parts';
+import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
+import { paper } from '@/design/paper-tokens';
+import { useCalendarAccess } from '@/calendar/use-calendar-access';
 import { useEngineInput } from '@/state/engine';
+import { clockOf, focusFigure, hoursWords, learnedEstimates, objectiveSummary, weekRhythm } from '@/state/profile';
 import { nameInitial, useStore } from '@/state/store';
 
+const WEEKDAY_LONG: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+
+/**
+ * Profile: who you are to the planner. Your week, the assumptions it plans with (each one editable), and the places
+ * those assumptions come from. Nothing here is a score; every figure says what it counts.
+ */
 export default function YouScreen() {
   const input = useEngineInput();
-  const sessions = useStore(s => s.sessions);
   const tz = input.settings.timeZone;
-  const doneToday = input.tasks.filter(t => t.status === 'done' && t.completedAt != null && dayDiff(t.completedAt, input.now, tz) === 0).length;
-  const focusedMin = sessions.filter(s => dayDiff(s.endedAt, input.now, tz) === 0).reduce((sum, s) => sum + s.activeMin, 0);
-  const capacity = input.capacity.at(input.now).value;
-  const open = input.tasks.filter(t => t.status === 'todo' || t.status === 'in_progress').length;
-  const projects = useStore(s => s.projects.length);
-  const scenario = useStore(s => s.scenario);
+  const sessions = useStore(s => s.sessions);
+  const projects = useStore(s => s.projects);
+  const bias = useStore(s => s.bias);
+  const samples = useStore(s => s.samples);
   const demo = useStore(s => s.demo);
+  const storage = useStore(s => s.storage);
+  const consent = useStore(s => s.healthConsent);
+  const calendarIds = useStore(s => s.calendarIds);
   const name = useStore(s => s.name);
   const setName = useStore(s => s.setName);
+  const { permission, calendars } = useCalendarAccess();
+
+  const week = useMemo(() => weekRhythm({ now: input.now, tz, tasks: input.tasks, sessions }), [input.now, tz, input.tasks, sessions]);
+  const learned = useMemo(() => learnedEstimates(bias), [bias]);
+  const summaries = useMemo(() => projects.map(p => objectiveSummary({ project: p, tasks: input.tasks, now: input.now, tz })), [projects, input.tasks, input.now, tz]);
+  const baseline = useMemo(() => computeBaseline(samples, input.now, tz), [samples, input.now, tz]);
+  const cap = input.capacity.at(input.now);
+  const { workdayStart, workdayEnd, minWindowMin, adaptToHealth } = input.settings;
+  const connected = consent != null && consent.revokedAt == null;
+
+  const open = summaries.reduce((n, s) => n + s.open, 0);
+  const next = summaries.map(s => s.next).filter(t => t != null).sort((a, b) => (a.deadline ?? Infinity) - (b.deadline ?? Infinity))[0];
+  const calOn = calendars.filter(c => calendarIds == null || calendarIds.includes(c.id)).length;
+  const nights = Math.min(MIN_BASELINE_DAYS, Math.max(0, ...Object.values(baseline.days).map(d => d ?? 0)));
+
+  const calendarStatus: [string, Tone] = demo ? ['Demo events · your calendar is paused', 'demo']
+    : permission === 'granted' ? [`${calOn} of ${calendars.length} count as protected time · read only`, 'on']
+    : permission === 'denied' ? ['Access is off · open to turn it on', 'needs']
+    : permission === 'restricted' ? ['Not available on this phone', 'off']
+    : permission === 'not_determined' ? ['Not connected · plans ignore your meetings', 'needs']
+    : ['Checking access', 'off'];
+  const healthStatus: [string, Tone] = demo ? ['Demo data · made-up signals', 'demo']
+    : !connected ? ['Check-in and calendar only · no device', 'off']
+    : !adaptToHealth ? ['Connected · signals are off', 'off']
+    : nights < MIN_BASELINE_DAYS ? [`Learning your baseline · ${nights} of ${MIN_BASELINE_DAYS} days`, 'on']
+    : ['Health Connect · against your own baseline', 'on'];
+
+  const best = week.best;
+  const weekSentence = week.focusMin === 0
+    ? 'Nothing focused in the last seven days yet. Start a focus block from any task and it shows here.'
+    : best && best.today ? `Today is your most focused day this week, at ${hoursWords(best.focusMin)}.`
+    : best ? `${WEEKDAY_LONG[best.weekday] ?? best.weekday} was your most focused day, at ${hoursWords(best.focusMin)}.` : '';
+  const capacitySource = demo ? 'demo signals'
+    : connected && adaptToHealth ? 'Health Connect, your check-in and your calendar' : 'your check-in and your calendar';
 
   return (
-    <Screen title="Profile">
-      <View style={styles.who}>
-        <View style={styles.avatar}>{nameInitial(name) ? <T v="title" c={paper.color.textPrimary}>{nameInitial(name)}</T> : <Icon n="person" s={26} c={paper.color.textSecondary} />}</View>
-        <View style={{ gap: 4, flex: 1 }}>
+    <Screen title="">
+      <View style={styles.hero}>
+        <Avatar initial={nameInitial(name)} />
+        <View style={{ flex: 1, gap: 6 }}>
           <TextInput defaultValue={name} onEndEditing={e => setName(e.nativeEvent.text)} placeholder="Add your name" placeholderTextColor={paper.color.textTertiary}
-            accessibilityLabel="Your name" returnKeyType="done" maxLength={40} style={[paper.type.headline, styles.name]} />
-          <View style={styles.privacy}>
-            <View style={styles.dot} />
-            <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>Private · everything stays on this phone</T>
-          </View>
+            accessibilityLabel="Your name" accessibilityHint="Shown on Home. Stays on this phone." returnKeyType="done" maxLength={40} style={styles.name} />
+          <StatusLine tone={storage === 'memory' ? 'needs' : 'on'}>{storage === 'memory' ? 'Private · not saved, this session only' : 'Private · everything stays on this phone'}</StatusLine>
         </View>
       </View>
 
-      <Card style={styles.stats}>
-        <Stat value={String(doneToday)} label="Done today" />
-        <Stat value={String(focusedMin)} unit="min" label="Focused" divider />
-        <Stat value={String(capacity)} label="Capacity now" accent divider />
-      </Card>
+      <Group title="Last seven days" trailing={
+        <Press accessibilityRole="button" accessibilityLabel="Open Insights" hitSlop={10} onPress={() => { haptic.tap(); router.push('/insights'); }} style={styles.link}>
+          <Text style={styles.linkText}>Insights</Text>
+          <Icon n="right" s={14} c={paper.color.accentCyan} w={2.2} />
+        </Press>
+      } flush={false}>
+        <View style={styles.figures}>
+          <Figure {...focusFigure(week.focusMin)} label="Focused" />
+          <Figure value={String(week.done)} label="Tasks done" />
+          <Figure value={String(cap.value)} label={`Capacity · ${cap.label}`} color={paper.color.accentCyan} />
+        </View>
+        <WeekBars days={week.days} />
+        <Text style={profileText.lede}>{weekSentence}</Text>
+      </Group>
 
-      <Card style={styles.menu}>
-        <MenuRow icon="target" title="Objectives" sub={`${projects} projects · ${open} open tasks`} href="/objectives" />
-        <Hairline />
-        <MenuRow icon="calendar" title="Calendars" sub="Events that count as protected time" href="/calendars" />
-        <Hairline />
-        <MenuRow icon="pulse" title="Health intelligence" sub={!demo || scenario === 'no_wearable' ? 'No device · check-in and calendar' : 'Demo data · made-up signals'} href="/health" />
-        <Hairline />
-        <MenuRow icon="lock" title="Your data" sub="Export or delete everything" href="/data" />
-        <Hairline />
-        <MenuRow icon="sliders" title="Settings" sub="Workday, setup, developer" href="/settings" />
-      </Card>
+      <Group title="How Parabolic plans for you" inset={20} note="These are the assumptions behind every suggestion. Change one and the plan follows; nothing moves without your approval.">
+        <Block title="Workday" value={`${clockOf(workdayStart)}–${clockOf(workdayEnd)}`} onPress={() => router.push('/settings')} hint="Opens Settings">
+          <WorkdayTrack startMin={workdayStart} endMin={workdayEnd} nowMin={minuteOfDay(input.now, tz)} />
+          <Text style={profileText.lede}>Tasks are planned inside these hours. Gaps under {minWindowMin} min are left free.</Text>
+        </Block>
+        <Block icon="spark" title="Your pace">
+          <Text style={profileText.lede}>{learned.length
+            ? `${learned.slice(0, 2).map(l => `${l.sentence}.`).join(' ')} Plans already allow for it.`
+            : 'Still learning. After a few focus sessions, estimates adjust to how long things really take you.'}</Text>
+        </Block>
+        <Block icon="pulse" title="Your energy" value={String(cap.value)} onPress={() => router.push('/health')} hint="Opens Health intelligence">
+          <Text style={profileText.lede}>{`${cap.label}, ${cap.confidence} confidence, from ${capacitySource}. Missing signals count as neutral, never as low.`}</Text>
+        </Block>
+      </Group>
 
-      <View style={styles.lockRow}>
+      <Group title="What it plans around">
+        <NavRow icon="target" tint="cyan" title="Objectives" href="/objectives" value={String(projects.length)}
+          status={open ? `${open} open${next ? ` · next: ${next.title}` : ''}` : 'Nothing open'} tone={open ? 'on' : 'off'} />
+        <NavRow icon="calendar" tint="indigo" title="Calendars" href="/calendars" status={calendarStatus[0]} tone={calendarStatus[1]} />
+        <NavRow icon="heart" tint="path" title="Health intelligence" href="/health" status={healthStatus[0]} tone={healthStatus[1]} />
+      </Group>
+
+      <Group title="Privacy and app">
+        <NavRow icon="shield" tint="violet" title="Your data" href="/data"
+          status={storage === 'memory' ? 'Memory only · nothing is saved' : 'Encrypted on this phone · export or delete'} tone={storage === 'memory' ? 'needs' : 'on'} />
+        <NavRow icon="sliders" tint="plain" title="Settings" href="/settings" status={demo ? 'Demo data is on' : 'Workday, setup, developer'} tone={demo ? 'demo' : undefined} />
+      </Group>
+
+      <Card style={styles.footer}>
         <Icon n="lock" s={18} c={paper.color.textTertiary} />
-        <View style={{ flex: 1 }}>
-          <Note>Tasks, sessions and health signals are stored on this phone. Nothing is uploaded. Parabolic is planning support, not medical advice.</Note>
-        </View>
-      </View>
+        <Text style={styles.footerText}>Tasks, sessions and health signals stay on this phone. Nothing is uploaded. Parabolic is planning support, not medical advice.</Text>
+      </Card>
     </Screen>
   );
 }
 
-function Stat({ value, unit, label, divider, accent }: { value: string; unit?: string; label: string; divider?: boolean; accent?: boolean }) {
-  return (
-    <View style={[styles.stat, divider && styles.statDivider]} accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-        <T v="display" c={accent ? paper.color.accentCyan : paper.color.textPrimary} style={{ ...paper.type.headline, fontVariant: ['tabular-nums'] }}>{value}</T>
-        {unit ? <T v="body" c={paper.color.textSecondary} style={paper.type.bodyLg}>{unit}</T> : null}
-      </View>
-      <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{label}</T>
+/** One assumption the planner makes. A block that can be changed opens where it is changed. */
+function Block({ icon, title, value, hint, onPress, children }: { icon?: string; title: string; value?: string; hint?: string; onPress?(): void; children: ReactNode }) {
+  const head = (
+    <View style={styles.blockHead}>
+      {icon && <Icon n={icon} s={16} c={paper.color.accentCyan} w={2} />}
+      <Text style={[styles.blockTitle, { flex: 1 }]}>{title}</Text>
+      {value ? <Text style={styles.blockValue}>{value}</Text> : null}
+      {onPress && <Icon n="right" s={16} c={paper.color.textTertiary} w={2} />}
     </View>
   );
-}
-
-function MenuRow({ icon, title, sub, href }: { icon: string; title: string; sub: string; href: Href }) {
+  if (!onPress) return <View style={styles.block} accessible accessibilityLabel={title}>{head}{children}</View>;
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={() => { haptic.tap(); router.push(href); }}
-      style={styles.row}>
-      <View style={styles.iconTile}><Icon n={icon} s={20} c={paper.color.textPrimary} /></View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T v="heading" c={paper.color.textPrimary} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.36 }}>{title}</T>
-        <T v="caption" c={paper.color.textSecondary} style={paper.type.caption}>{sub}</T>
-      </View>
-      <Icon n="right" s={18} c={paper.color.textTertiary} w={2} />
+    <Press to={0.985} accessibilityRole="button" accessibilityLabel={`${title}${value ? `, ${value}` : ''}`} accessibilityHint={hint}
+      onPress={() => { haptic.tap(); onPress(); }} style={styles.block}>
+      {head}{children}
     </Press>
   );
 }
 
 const styles = StyleSheet.create({
-  who: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
-  avatar: { width: 64, height: 64, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  name: { color: paper.color.textPrimary, padding: 0 },
-  privacy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: paper.color.path },
-  stats: { flexDirection: 'row', paddingHorizontal: 0, paddingVertical: 20, gap: 0 },
-  stat: { flex: 1, gap: 2, paddingLeft: 20 },
-  statDivider: { borderLeftWidth: 1, borderLeftColor: paper.color.surfaceChip },
-  menu: { paddingHorizontal: 0, paddingVertical: 8, gap: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16, minHeight: 72 },
-  iconTile: { width: 40, height: 40, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  lockRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, alignItems: 'flex-start' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10, marginBottom: 8 },
+  name: { ...paper.type.headline, color: paper.color.textPrimary, padding: 0 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingLeft: 12 },
+  linkText: { color: paper.color.accentCyan, fontSize: 15, fontWeight: '700' },
+  figures: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  block: { gap: 10, paddingHorizontal: 20, paddingVertical: 16 },
+  blockHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
+  blockTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  blockValue: { color: paper.color.path, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  footer: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16 },
+  footerText: { flex: 1, color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

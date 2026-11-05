@@ -1,381 +1,401 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Press } from '@/components/press';
-import Animated, { FadeIn, FadeInDown, ZoomIn, useAnimatedProps, withTiming } from 'react-native-reanimated';
+import { BackHandler, Platform, StyleSheet, Text, View, useWindowDimensions, type HostInstance } from 'react-native';
+import Animated, {
+  Easing, FadeInDown, ReduceMotion, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
-import { MINUTE, formatDuration, type EstimateFeel, type SessionOutcome } from '@parabolic/shared';
+import { useShallow } from 'zustand/react/shallow';
+import { MINUTE, formatDuration, formatHM } from '@parabolic/shared';
+import { LOW_CAPACITY_THRESHOLD } from '@parabolic/scheduler';
+
+import { FocusDial } from '@/components/focus/focus-dial';
+import { Review } from '@/components/focus/review';
 import { GlowBackground } from '@/components/home/glow-background';
-import { Button, Icon, IconButton, Segmented, T } from '@/design/primitives';
+import { Press } from '@/components/press';
+import { Button, Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
-import { LOW_CAPACITY_THRESHOLD } from '@parabolic/scheduler';
-import { useEngineInput, useRanking } from '@/state/engine';
+import { useEngineInput } from '@/state/engine';
+import { clock, defaultLength, dialLine, eventTurns, faceMinutes, nextEvent, snapPoints } from '@/state/focus';
 import { useStore } from '@/state/store';
 
-const PRESETS = [15, 25, 50, 90];
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** How long "Start now" waits before starting by itself. */
+const FUSE_MS = 3000;
+/** When the opening has settled and the fuse may run. */
+const SETTLED_MS = 700;
+const DIAL_FROM = 0.25;
 
+type Phase = 'ready' | 'run' | 'review';
+
+/**
+ * Focus (PAR-072; Paper: "Round 8 / Focus"). A kitchen-timer dial that knows the next fixed event. Opens over the screen
+ * it came from: ink fades in, the dial rises from the Start button that was tapped and sweeps to the planned length,
+ * then "Start now" runs a 3 s fuse. Dragging the dial or picking a length stops the fuse.
+ */
 export default function FocusScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ox, oy } = useLocalSearchParams<{ id: string; ox?: string; oy?: string }>();
   const task = useStore(s => s.tasks.find(t => t.id === id));
   const project = useStore(s => s.projects.find(p => p.id === task?.projectId));
-  // Fixed at mount: device time is exact here, while the store's `now` may be up to one refresh old.
-  const [startedAt] = useState(() => {
+  const { events, tz, demo, toggleStep } = useStore(useShallow(s => ({ events: s.events, tz: s.settings.timeZone, demo: s.clockMode === 'demo', toggleStep: s.toggleStep })));
+  const { width: SW, height: SH } = useWindowDimensions();
+
+  // The clock: the store's time at mount, then device time since. In demo mode ×60 can speed both up.
+  const [mountAt] = useState(() => {
     const s = useStore.getState();
     return s.clockMode === 'device' ? Date.now() : s.now;
   });
   const input = useEngineInput();
   const capacityAtStart = useMemo(() => input.capacity.at(input.now).value, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Kept from the start: finishing clears the task's planned time, and time-to-start needs it.
-  const [plannedStart] = useState(() => task?.scheduledAt);
-
+  const [plannedStart] = useState(() => task?.scheduledAt); // finishing clears it; time-to-start needs it
   const low = capacityAtStart < LOW_CAPACITY_THRESHOLD;
-  // A low-energy day starts with a shorter block. You can still change it.
-  const [planned, setPlanned] = useState(() => Math.max(10, Math.min(task?.estimateMin ?? 25, low ? 25 : 90)));
-  const [elapsedSec, setElapsedSec] = useState(0);
+
+  const firstEvent = useMemo(() => nextEvent(events, mountAt), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const untilMin = firstEvent ? (firstEvent.start - mountAt) / MINUTE : undefined;
+  const estimate = task?.estimateMin ?? 25;
+  const snaps = useMemo(() => snapPoints({ estimate, untilMin, untilTitle: firstEvent?.title }), [estimate, untilMin, firstEvent?.title]);
+
+  const [planned, setPlanned] = useState(() => defaultLength({ estimate, low, untilMin }));
+  const [phase, setPhase] = useState<Phase>('ready');
   const [running, setRunning] = useState(false);
-  const [count, setCount] = useState(3);
-  const [fast, setFast] = useState(false);
-  const [phase, setPhase] = useState<'start' | 'run' | 'review'>('start');
-  const [confirmExit, setConfirmExit] = useState(false);
-  const [lengthOpen, setLengthOpen] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [wallSec, setWallSec] = useState(0);
+  const [pausedSec, setPausedSec] = useState(0);
   const [interruptions, setInterruptions] = useState(0);
-  const last = useRef(0);
+  const [armed, setArmed] = useState(true);
+  const [fast, setFast] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const [startedAt, setStartedAt] = useState(mountAt);
   const elapsed = useRef(0);
+  const wall = useRef(0);
+  const paused = useRef(0);
 
-  // A short breath before the clock starts: 3, 2, 1, or tap Start now.
-  const begin = () => { haptic.firm(); setPhase('run'); setRunning(true); };
-  useEffect(() => {
-    if (phase !== 'start') return;
-    const id = setTimeout(() => {
-      if (count <= 1) begin();
-      else { haptic.tick(); setCount(c => c - 1); }
-    }, 1000);
-    return () => clearTimeout(id);
-  }, [phase, count]);
+  const now = mountAt + wallSec * 1000;
+  const face = faceMinutes(planned, estimate);
+  const remaining = Math.max(0, planned * 60 - elapsedSec);
+  const event = nextEvent(events, now);
+  const endsAt = now + remaining * 1000;
+  const line = dialLine({ now, endsAt, event, tz, running: phase === 'run' });
+  const tone = phase === 'run' && !running ? paper.color.accentYellow : paper.color.accentCyan;
 
-  // The ticking clock is an external system: state is only set from its callback.
+  /* ---------- Opening ---------- */
+  const veil = useSharedValue(0);
+  const rise = useSharedValue(0);
+  const sweep = useSharedValue(0);
+  const fuse = useSharedValue(0);
+  const dialRef = useRef<HostInstance>(null);
+  const [center, setCenter] = useState<{ x: number; y: number } | null>(null);
+  const origin = { x: ox != null ? Number(ox) : SW / 2, y: oy != null ? Number(oy) : SH * 0.85 };
+  const fuseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closing = useRef(false);
+
+  const measure = () => dialRef.current?.measureInWindow((x, y, w, h) => {
+    if (!center) setCenter({ x: x + w / 2, y: y + h / 2 });
+  });
+
   useEffect(() => {
-    if (!running || phase !== 'run') return;
-    last.current = Date.now();
+    veil.set(withTiming(1, { duration: 180, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }));
+  }, [veil]);
+
+  useEffect(() => {
+    if (!center) return;
+    rise.set(withDelay(120, withSpring(1, spring.zoom)));
+    sweep.set(withDelay(200, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }, done => {
+      if (done) scheduleOnRN(haptic.tick);
+    })));
+  }, [center, rise, sweep]);
+
+  const begin = () => {
+    if (fuseTimer.current) clearTimeout(fuseTimer.current);
+    cancelAnimation(fuse);
+    haptic.firm();
+    setStartedAt(mountAt + wall.current * 1000);
+    setPhase('run');
+    setRunning(true);
+  };
+  const disarm = () => {
+    if (!armed) return;
+    setArmed(false);
+    if (fuseTimer.current) clearTimeout(fuseTimer.current);
+    cancelAnimation(fuse);
+    fuse.set(withTiming(0, { duration: 160, reduceMotion: ReduceMotion.System }));
+  };
+
+  // The fuse: a timer starts the session; the bar only shows it, so Reduce Motion can't skip the wait.
+  useEffect(() => {
+    if (phase !== 'ready' || !armed || !center) return;
+    const lit = setTimeout(() => {
+      fuse.set(withTiming(1, { duration: FUSE_MS, easing: Easing.linear, reduceMotion: ReduceMotion.Never }));
+      fuseTimer.current = setTimeout(begin, FUSE_MS);
+    }, SETTLED_MS);
+    return () => { clearTimeout(lit); if (fuseTimer.current) clearTimeout(fuseTimer.current); };
+  }, [phase, armed, center]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    if (fuseTimer.current) clearTimeout(fuseTimer.current);
+    haptic.tap();
+    rise.set(withTiming(0, { duration: 200, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.System }));
+    veil.set(withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System }, done => { if (done) scheduleOnRN(leave); }));
+  };
+  const askClose = () => (phase === 'run' && elapsed.current >= 20 ? setConfirmExit(true) : close());
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (confirmExit) setConfirmExit(false);
+      else if (phase !== 'review') askClose();
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }); // re-bound each render so it sees the current phase
+
+  /* ---------- Clock ---------- */
+  useEffect(() => {
+    if (phase === 'review') return;
+    let last = Date.now();
     const iv = setInterval(() => {
       const n = Date.now();
-      elapsed.current += ((n - last.current) / 1000) * (fast ? 60 : 1);
-      last.current = n;
-      setElapsedSec(elapsed.current);
-      if (elapsed.current >= planned * 60) {
-        setRunning(false);
-        setPhase('review');
-        haptic.success();
+      const dt = ((n - last) / 1000) * (fast ? 60 : 1);
+      last = n;
+      wall.current += dt;
+      setWallSec(wall.current);
+      if (phase !== 'run') return;
+      if (running) {
+        elapsed.current += dt;
+        setElapsedSec(elapsed.current);
+        if (elapsed.current >= planned * 60) {
+          setRunning(false);
+          setPhase('review');
+          haptic.success();
+        }
+      } else {
+        paused.current += dt;
+        setPausedSec(paused.current);
       }
     }, 250);
     return () => clearInterval(iv);
-  }, [running, phase, fast, planned]);
+  }, [phase, running, fast, planned]);
+
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }));
+  const dialStyle = useAnimatedStyle(() => {
+    const r = rise.get();
+    const s = DIAL_FROM + (1 - DIAL_FROM) * r;
+    const c = center ?? origin;
+    return {
+      opacity: interpolate(r, [0, 0.15], [0, 1], 'clamp'),
+      transform: [{ translateX: (origin.x - c.x) * (1 - r) }, { translateY: (origin.y - c.y) * (1 - r) }, { scale: s }],
+    };
+  });
+  const fuseStyle = useAnimatedStyle(() => ({ width: `${fuse.get() * 100}%` }));
 
   if (!task) {
     return (
       <SafeAreaView style={styles.screen}>
         <View style={{ padding: 24, gap: 16 }}>
           <T v="title">This task no longer exists.</T>
-          <Button kind="secondary" label="Back to the feed" onPress={() => router.back()} />
+          <Button kind="secondary" label="Go back" onPress={leave} />
         </View>
       </SafeAreaView>
     );
   }
 
-  const remaining = Math.max(0, planned * 60 - elapsedSec);
-  const progress = Math.min(1, elapsedSec / (planned * 60));
-  const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
-  const ss = String(Math.floor(remaining % 60)).padStart(2, '0');
-  const doneSteps = task.steps.filter(s => s.done).length;
-
   if (phase === 'review') {
     return (
       <Review
-        taskId={task.id}
-        title={task.title}
-        estimate={task.estimateMin}
-        steps={task.steps.filter(s => !s.done).map(s => s.text)}
-        planned={planned}
-        activeMin={Math.max(1, Math.round(elapsedSec / 60))}
-        startedAt={startedAt}
-        interruptions={interruptions}
-        capacityAtStart={capacityAtStart}
-        plannedStart={plannedStart}
+        taskId={task.id} title={task.title} estimate={task.estimateMin} steps={task.steps.filter(s => !s.done).map(s => s.text)}
+        planned={planned} activeMin={Math.max(1, Math.round(elapsedSec / 60))} startedAt={startedAt} interruptions={interruptions}
+        capacityAtStart={capacityAtStart} plannedStart={plannedStart}
         onResume={() => { setPhase('run'); setRunning(true); if (elapsedSec >= planned * 60) setPlanned(p => p + 10); }}
       />
     );
   }
 
+  const steps = task.steps;
+  const stepIndex = steps.findIndex(s => !s.done);
+  const step = stepIndex >= 0 ? steps[stepIndex] : undefined;
+  const stepText = step?.text ?? (task.status === 'in_progress' && task.remaining ? task.remaining : task.firstStep);
+  const stateText = phase === 'ready' ? (low ? 'Ready · low energy' : 'Ready')
+    : running ? `Focusing · ${Math.floor(elapsedSec / 60)} min in` : `Paused · ${clock(pausedSec)}`;
+  const choose = (m: number) => { disarm(); haptic.tick(); setPlanned(m); };
+  const delay = (i: number) => FadeInDown.delay(420 + i * 40).duration(260).reduceMotion(ReduceMotion.System);
+
   return (
-    <SafeAreaView style={styles.screen}>
-      <GlowBackground />
-      <Animated.View entering={ZoomIn.springify().damping(spring.surface.damping).stiffness(spring.surface.stiffness)} style={styles.run}>
-        <View style={styles.top}>
-          <IconButton icon="x" label="Exit session" onPress={() => (elapsedSec < 20 ? router.back() : setConfirmExit(true))} />
-          <View style={styles.statePill} accessibilityLabel={phase === 'start' ? 'Starting' : running ? 'Focusing' : 'Paused'}>
-            <View style={[styles.stateDot, { backgroundColor: running || phase === 'start' ? paper.color.accentCyan : paper.color.accentYellow }]} />
-            <T v="caption" c={paper.color.textPrimary} style={paper.type.caption}>{phase === 'start' ? 'Starting focus' : running ? (low ? 'Focus · Low energy' : 'Focus') : 'Paused'}</T>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Press accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
-              onPress={() => { haptic.tick(); setFast(f => !f); }} style={[styles.speed, fast && { borderColor: paper.color.intelLine }]}>
-              <Icon n="fast" s={13} c={fast ? paper.color.accentCyan : paper.color.textTertiary} />
-              <T v="mono" c={fast ? paper.color.accentCyan : paper.color.textTertiary} style={{ fontSize: 11 }}>×60</T>
+    <View style={styles.root}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, veilStyle]}><GlowBackground /></Animated.View>
+      <SafeAreaView style={styles.flex}>
+        <Animated.View style={[styles.flex, veilStyle]}>
+          <View style={styles.top}>
+            <Press to={0.92} accessibilityRole="button" accessibilityLabel={phase === 'ready' ? 'Close without starting' : 'Leave this session'} onPress={askClose} style={styles.close}>
+              <Icon n="x" s={16} c={paper.color.textPrimary} w={2.4} />
             </Press>
-            <IconButton icon="clock" label="Session length" onPress={() => setLengthOpen(o => !o)} />
+            <View style={styles.pill} accessibilityLiveRegion="polite">
+              <View style={[styles.pillDot, { backgroundColor: tone }]} />
+              <Text style={styles.pillText}>{stateText}</Text>
+            </View>
+            {demo ? (
+              <Press accessibilityRole="switch" accessibilityState={{ checked: fast }} accessibilityLabel="Demo: run the timer 60 times faster"
+                onPress={() => { haptic.tick(); setFast(f => !f); }} style={[styles.close, fast && { backgroundColor: paper.color.intelFill }]}>
+                <Text style={[styles.fast, fast && { color: paper.color.accentCyan }]}>×60</Text>
+              </Press>
+            ) : <View style={styles.close} />}
           </View>
-        </View>
 
-        <View style={styles.headline}>
-          <T v="eyebrow" c={paper.color.accentCyan}>{project?.name}</T>
-          <T v="title" style={paper.type.title}>{task.title}</T>
-        </View>
-
-        {lengthOpen && (
-          <Animated.View entering={FadeInDown} style={styles.length}>
-            <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
-              {PRESETS.map(m => (
-                <Press key={m} onPress={() => { haptic.tick(); setPlanned(m); }} style={[styles.preset, planned === m && styles.presetOn]}>
-                  <T v="caption" c={planned === m ? paper.color.bg : paper.color.textSecondary}>{m} min</T>
-                </Press>
-              ))}
-            </View>
-            <View style={styles.stepper}>
-              <IconButton icon="left" label="Five minutes less" onPress={() => setPlanned(p => Math.max(5, p - 5))} />
-              <T v="mono" c={paper.color.textSecondary}>{planned} min{PRESETS.includes(planned) ? '' : ' · custom'}</T>
-              <IconButton icon="right" label="Five minutes more" onPress={() => setPlanned(p => Math.min(180, p + 5))} />
-            </View>
+          <Animated.View entering={delay(0)} style={styles.headline}>
+            {project?.name ? <Text style={styles.eyebrow}>{project.name}</Text> : null}
+            <Text style={styles.title} numberOfLines={3}>{task.title}</Text>
           </Animated.View>
-        )}
+        </Animated.View>
 
-        <View style={styles.dialWrap}>
-          <Dial progress={progress} tone={running || phase === 'start' ? paper.color.accentCyan : paper.color.accentYellow} />
-          <View style={styles.dialCenter} pointerEvents="none">
-            <T v="numeral" style={styles.numeral} accessibilityLabel={`${mm} minutes ${ss} seconds remaining`}>{mm}:{ss}</T>
-            <T v="caption" c={paper.color.textSecondary}>{phase === 'start' ? `Starting in ${Math.max(count, 1)}…` : `of ${planned} min · ${Math.floor(elapsedSec / 60)} elapsed`}</T>
-          </View>
+        {/* Measured untransformed, so the rise knows where the dial will land. */}
+        <View ref={dialRef} onLayout={measure} style={styles.dial}>
+        <Animated.View style={dialStyle}
+          accessible accessibilityRole="adjustable"
+          accessibilityLabel={`${clock(remaining).replace(':', ' minutes ')} seconds left. Ends ${formatHM(endsAt, tz)}.`}
+          accessibilityActions={phase === 'ready' ? [{ name: 'increment' }, { name: 'decrement' }] : []}
+          onAccessibilityAction={e => choose(Math.max(5, Math.min(120, planned + (e.nativeEvent.actionName === 'increment' ? 5 : -5))))}>
+          <FocusDial size={Math.min(300, SW - 80)} minutes={remaining / 60} face={face} tone={tone} sweep={sweep}
+            eventAt={eventTurns(now, event, face)} snaps={snaps} draggable={phase === 'ready'}
+            onDragStart={disarm} onDrag={m => { haptic.tick(); setPlanned(m); }}>
+            <Text style={[styles.numeral, phase === 'run' && !running && { color: paper.color.textSecondary }]}>{clock(remaining)}</Text>
+            <Text style={styles.ends}>
+              ends <Text style={[styles.endsTime, phase === 'run' && !running && { color: paper.color.accentYellow }]}>{formatHM(endsAt, tz)}</Text>
+              {phase === 'run' && !running ? ' if you resume now' : ''}
+            </Text>
+          </FocusDial>
+        </Animated.View>
         </View>
 
-        <View style={styles.now} accessibilityLabel="Current step">
-          <Icon n="right" s={16} c={paper.color.textPrimary} w={2} />
-          <View style={{ flex: 1 }}>
-            <T v="caption" c={paper.color.textTertiary}>Now</T>
-            <T v="body" c={paper.color.textPrimary} numberOfLines={2} style={paper.type.bodyLg}>
-              {task.steps.find(x => !x.done)?.text ?? (task.status === 'in_progress' && task.remaining ? task.remaining : task.firstStep)}
-            </T>
-          </View>
-        </View>
+        <Animated.View entering={delay(1)} style={styles.middle}>
+          {line && (
+            <View style={styles.line}>
+              <View style={styles.lineMark} />
+              <Text style={[styles.lineText, line.tone === 'warn' && { color: paper.color.accentYellow }]}>{line.text}</Text>
+            </View>
+          )}
+          {phase === 'ready' && (
+            <View style={styles.snaps} accessibilityRole="radiogroup" accessibilityLabel="Session length">
+              {snaps.map(s => {
+                const on = planned === s.min;
+                return (
+                  <Press key={s.kind} to={0.94} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={s.label}
+                    onPress={() => choose(s.min)} style={[styles.snap, on && styles.snapOn]}>
+                    {s.kind === 'until' && <View style={styles.snapMark} />}
+                    <Text style={[styles.snapText, on && { color: paper.color.bg }]}>{s.label}</Text>
+                  </Press>
+                );
+              })}
+            </View>
+          )}
+        </Animated.View>
 
-        {phase === 'start' ? (
-          <View style={styles.controls}>
-            <Press accessibilityRole="button" accessibilityLabel="Cancel and go back" onPress={() => { haptic.tap(); router.back(); }}
-              style={styles.primary}>
-              <T v="body" c={paper.color.bg} style={paper.type.button}>CANCEL</T>
-            </Press>
-            <Press accessibilityRole="button" accessibilityLabel="Start now" onPress={begin}
-              style={styles.secondary}>
-              <Icon n="play" s={14} c={paper.color.textPrimary} w={2} />
-              <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Start now</T>
-            </Press>
-          </View>
-        ) : (
-        <View style={styles.controls}>
-          <Press accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
-            onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); setRunning(r => !r); }}
-            style={styles.primary}>
-            <Icon n={running ? 'pause' : 'play'} s={18} c={paper.color.bg} w={2.2} />
-            <T v="body" c={paper.color.bg} style={paper.type.button}>{running ? 'PAUSE' : 'RESUME'}</T>
-          </Press>
-          <Press accessibilityRole="button" accessibilityLabel="Finish session"
-            onPress={() => { haptic.firm(); setRunning(false); setPhase('review'); }}
-            style={styles.secondary}>
-            <Icon n="check" s={16} c={paper.color.textPrimary} w={2} />
-            <T v="body" c={paper.color.textPrimary} style={paper.type.button}>Done</T>
-          </Press>
-        </View>
-        )}
-        {low && <T v="caption" c={paper.color.textSecondary} style={{ textAlign: 'center', marginTop: 10 }}>Shorter block today. Easy does it.</T>}
+        <View style={styles.bottom}>
+          {stepText ? (
+            <Animated.View entering={delay(2)} style={styles.step}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.stepLabel}>
+                  {phase === 'ready' ? 'First step' : 'Now'}{step ? ` · ${stepIndex + 1} of ${steps.length}` : ''}
+                </Text>
+                <Text style={styles.stepText} numberOfLines={2}>{stepText}</Text>
+              </View>
+              {step && (
+                <Press to={0.9} accessibilityRole="button" accessibilityLabel={`Mark step done: ${step.text}`}
+                  onPress={() => { haptic.success(); toggleStep(task.id, step.id); }} style={styles.check}>
+                  <Icon n="check" s={16} c={paper.color.textSecondary} w={2.6} />
+                </Press>
+              )}
+            </Animated.View>
+          ) : null}
 
-        {task.steps.length > 0 && (
-          <View style={styles.steps}>
-            <T v="eyebrow" c={paper.color.textTertiary}>Steps · {doneSteps}/{task.steps.length}</T>
-            {task.steps.slice(0, 4).map(s => (
-              <StepRow key={s.id} taskId={task.id} stepId={s.id} text={s.text} done={s.done} />
-            ))}
-          </View>
-        )}
-      </Animated.View>
+          <Animated.View entering={delay(3)} style={{ gap: 10 }}>
+            {phase === 'ready' ? (
+              <Press to={0.97} accessibilityRole="button" accessibilityLabel={`Start ${formatDuration(planned)} of focus now`} onPress={begin} style={styles.primary}>
+                <Icon n="play" s={14} c={paper.color.bg} />
+                <Text style={styles.primaryText}>Start now</Text>
+                <Animated.View pointerEvents="none" style={[styles.fuse, fuseStyle]} />
+              </Press>
+            ) : (
+              <View style={styles.controls}>
+                <Press to={0.97} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
+                  onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); else { paused.current = 0; setPausedSec(0); } setRunning(r => !r); }}
+                  style={[styles.primary, { flex: 1 }]}>
+                  <Icon n={running ? 'pause' : 'play'} s={16} c={paper.color.bg} w={2.2} />
+                  <Text style={styles.primaryText}>{running ? 'Pause' : 'Resume'}</Text>
+                </Press>
+                <Press to={0.95} accessibilityRole="button" accessibilityLabel="Finish the session" onPress={() => { haptic.firm(); setRunning(false); setPhase('review'); }} style={styles.secondary}>
+                  <Icon n="check" s={16} c={paper.color.path} w={2.6} />
+                  <Text style={styles.secondaryText}>Finish</Text>
+                </Press>
+              </View>
+            )}
+            <Text style={styles.hint}>
+              {phase === 'ready'
+                ? (armed ? 'Starts by itself in a moment. Drag the dial to change the length.' : 'Drag the dial or pick a length, then start.')
+                : !running ? 'Nothing is lost. The end time moves with the pause.'
+                  : step ? 'Tick the step when it’s done. The next one moves up.' : low ? 'Shorter block today. Easy does it.' : ' '}
+            </Text>
+          </Animated.View>
+        </View>
+      </SafeAreaView>
 
       {confirmExit && (
-        <Animated.View entering={FadeIn} style={styles.confirmScrim}>
-          <Animated.View entering={FadeInDown.springify()} style={styles.confirm}>
+        <Animated.View entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)} style={styles.confirmScrim}>
+          <View style={styles.confirm}>
             <T v="heading" style={{ textAlign: 'center' }}>Leave this session?</T>
             <T v="callout" c={paper.color.textSecondary} style={{ textAlign: 'center' }}>You’ve focused for {formatDuration(Math.max(1, Math.round(elapsedSec / 60)))}.</T>
             <Button label="Keep going" onPress={() => setConfirmExit(false)} />
             <Button kind="secondary" label="Log it as partial progress" onPress={() => { setConfirmExit(false); setRunning(false); setPhase('review'); }} />
-            <Button kind="danger" label="Discard session" onPress={() => router.back()} />
-          </Animated.View>
+            <Button kind="danger" label="Discard session" onPress={() => { setConfirmExit(false); close(); }} />
+          </View>
         </Animated.View>
       )}
-    </SafeAreaView>
-  );
-}
-
-function Dial({ progress, tone }: { progress: number; tone: string }) {
-  const R = 144;
-  const C = 2 * Math.PI * R;
-  const props = useAnimatedProps(() => ({ strokeDashoffset: withTiming(C * (1 - progress), { duration: 250 }) }), [progress]);
-  return (
-    <Svg viewBox="0 0 300 300" width="100%" height="100%">
-      <Circle cx={150} cy={150} r={R} stroke={paper.color.surfaceChip} strokeWidth={6} fill="none" />
-      <AnimatedCircle cx={150} cy={150} r={R} stroke={tone} strokeWidth={6} fill="none" strokeLinecap="round"
-        strokeDasharray={`${C} ${C}`} animatedProps={props} transform="rotate(-90 150 150)" />
-    </Svg>
-  );
-}
-
-function StepRow({ taskId, stepId, text, done }: { taskId: string; stepId: string; text: string; done: boolean }) {
-  const toggle = useStore(s => s.toggleStep);
-  return (
-    <Press accessibilityRole="checkbox" accessibilityState={{ checked: done }} onPress={() => { haptic.tick(); toggle(taskId, stepId); }} style={styles.stepRow}>
-      <View style={[styles.box, done && { backgroundColor: paper.color.path, borderColor: paper.color.path }]}>{done && <Icon n="check" s={12} c={paper.color.bg} w={2.4} />}</View>
-      <T v="callout" c={done ? paper.color.textTertiary : paper.color.textPrimary} style={done && { textDecorationLine: 'line-through' }}>{text}</T>
-    </Press>
-  );
-}
-
-const FOCUS_LABEL = ['', 'Scattered', 'Distracted', 'Steady', 'Focused', 'Locked in'];
-
-function Review(p: {
-  taskId: string; title: string; estimate: number; steps: string[]; planned: number; activeMin: number; startedAt: number;
-  interruptions: number; capacityAtStart: number; plannedStart?: number; onResume: () => void;
-}) {
-  const finish = useStore(s => s.finishSession);
-  const toast = useStore(s => s.showToast);
-  const [outcome, setOutcome] = useState<SessionOutcome>('done');
-  const [focus, setFocus] = useState<1 | 2 | 3 | 4 | 5>(4);
-  const [feel, setFeel] = useState<EstimateFeel>('accurate');
-  const [remaining, setRemaining] = useState(p.steps.join(', '));
-  const next = useRanking().ranked.find(r => r.task.id !== p.taskId);
-
-  const save = (startNext = false) => {
-    finish({
-      id: `se-${p.taskId}-${p.startedAt}`, taskId: p.taskId, startedAt: p.startedAt, endedAt: p.startedAt + p.activeMin * MINUTE,
-      plannedMin: p.planned, activeMin: p.activeMin, interruptions: p.interruptions, outcome, focusRating: focus, estimateFeel: feel,
-      remaining: outcome === 'done' ? undefined : remaining.trim() || undefined, capacityAtStart: p.capacityAtStart,
-      ...(p.plannedStart != null ? { plannedStart: p.plannedStart } : {}),
-    });
-    haptic.success();
-    toast(outcome === 'done' ? `Session logged · ${formatDuration(p.activeMin)}. “${p.title}” is complete.` : `Session logged · ${formatDuration(p.activeMin)}. Remaining work re-estimated.`);
-    if (startNext && next) router.replace(`/focus/${next.task.id}`);
-    else router.back();
-  };
-
-  return (
-    <SafeAreaView style={styles.screen}>
-      <GlowBackground />
-      <ScrollView contentContainerStyle={styles.review} keyboardShouldPersistTaps="handled">
-        <Animated.View entering={FadeInDown} style={{ gap: 10 }}>
-          <View style={styles.donePill}>
-            <Icon n="check" s={12} c={paper.color.path} w={2.4} />
-            <T v="caption" c={paper.color.path} style={paper.type.caption}>Session complete</T>
-          </View>
-          <T v="title" style={paper.type.title}>{p.title}</T>
-          <View style={styles.stats}>
-            <Stat value={String(p.activeMin)} label="min focused" />
-            <Stat value={String(p.planned)} label="min planned" divider />
-            <Stat value={String(p.interruptions)} label="pauses" divider />
-          </View>
-        </Animated.View>
-        <Q label="Was the task completed?">
-          <Segmented label="Completed" value={outcome} onChange={setOutcome} options={[{ value: 'done', label: 'Done' }, { value: 'partial', label: 'Partly' }, { value: 'none', label: 'Not yet' }]} />
-        </Q>
-        <Q label={`How focused did you feel? ${FOCUS_LABEL[focus]}`}>
-          <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup">
-            {([1, 2, 3, 4, 5] as const).map(n => (
-              <Press key={n} accessibilityRole="radio" accessibilityState={{ checked: focus === n }} accessibilityLabel={`${n}: ${FOCUS_LABEL[n]}`}
-                onPress={() => { haptic.tick(); setFocus(n); }}
-                style={[styles.dot, n <= focus && { borderColor: paper.color.path, backgroundColor: paper.color.pathFill }]}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= focus ? paper.color.path : paper.color.textTertiary }} />
-              </Press>
-            ))}
-          </View>
-        </Q>
-        <Q label={`Was the ${p.estimate}-minute estimate accurate?`}>
-          <Segmented label="Estimate" value={feel} onChange={setFeel} options={[{ value: 'shorter', label: 'Took less' }, { value: 'accurate', label: 'About right' }, { value: 'longer', label: 'Took more' }]} />
-        </Q>
-        {outcome !== 'done' && (
-          <Q label="What remains unfinished?">
-            <TextInput value={remaining} onChangeText={setRemaining} multiline placeholder="e.g. emails 6–10, final proofread" placeholderTextColor={paper.color.textTertiary}
-              style={styles.input} accessibilityLabel="What remains unfinished" />
-          </Q>
-        )}
-        <T v="caption" c={paper.color.textTertiary}>Your answers adjust this task’s remaining estimate and future estimates for the same kind of work.</T>
-        {next && (
-          <View style={{ gap: 10 }}>
-            <T v="eyebrow" c={paper.color.textTertiary}>Up next</T>
-            <View style={styles.next} accessibilityLabel={`Up next: ${next.task.title}. ${next.reason}`}>
-              <T v="heading" c={paper.color.textPrimary} style={paper.type.titleSm}>{next.task.title}</T>
-              <View style={styles.nextWhy}>
-                <T v="callout" c={paper.color.textPrimary}>Why now: {next.reason}</T>
-              </View>
-            </View>
-          </View>
-        )}
-        <View style={{ gap: 6, marginTop: 'auto' }}>
-          {next ? <Button label={`Save and start next · ${formatDuration(next.task.estimateMin)}`} onPress={() => save(true)} /> : null}
-          <Button kind={next ? 'ghost' : 'primary'} label="Save and return to feed" onPress={() => save()} />
-          <Button kind="ghost" label="Keep working" onPress={p.onResume} />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Q({ label, children }: { label: string; children: React.ReactNode }) {
-  return <View style={{ gap: 10 }}><T v="callout">{label}</T>{children}</View>;
-}
-function Stat({ value, label, divider }: { value: string; label: string; divider?: boolean }) {
-  return (
-    <View style={[{ flex: 1, paddingVertical: 12, gap: 2 }, divider && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: paper.color.surfaceChip, paddingLeft: 14 }]}>
-      <T v="mono" style={{ fontSize: 22, fontWeight: '400' }}>{value}</T>
-      <T v="caption" c={paper.color.textSecondary}>{label}</T>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: paper.color.bg },
-  run: { flex: 1, paddingHorizontal: 20, paddingBottom: 16 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  speed: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 9, borderRadius: 8, borderWidth: 1, borderColor: paper.color.surfaceChip },
-  statePill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, paddingHorizontal: 12, height: 30 },
-  stateDot: { width: 8, height: 8, borderRadius: 4 },
-  headline: { gap: 8, marginTop: 18 },
-  numeral: { fontSize: 72, lineHeight: 80, fontWeight: '700', letterSpacing: -2.9, color: paper.color.textPrimary },
-  now: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.surfaceGlass, paddingHorizontal: 16, paddingVertical: 10 },
-  primary: { flex: 1, minHeight: 56, borderRadius: paper.radius.full, backgroundColor: paper.color.textPrimary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  secondary: { minHeight: 56, paddingHorizontal: 22, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  length: { gap: 6, marginTop: 14 },
-  preset: { height: 34, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: paper.color.surfaceChip, justifyContent: 'center' },
-  presetOn: { backgroundColor: paper.color.textPrimary, borderColor: paper.color.textPrimary },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  dialWrap: { width: '78%', maxWidth: 320, aspectRatio: 1, alignSelf: 'center', marginVertical: 'auto' },
-  dialCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  controls: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  steps: { borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.surfaceGlass, padding: 14, gap: 4, marginTop: 16 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
-  box: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: paper.color.surfaceSelected, alignItems: 'center', justifyContent: 'center' },
-  donePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: paper.color.pathFill, borderRadius: paper.radius.full, paddingHorizontal: 12, height: 28 },
-  next: { gap: 12, backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip, borderRadius: paper.radius.xl, padding: 20 },
-  nextWhy: { backgroundColor: paper.color.intelFill, borderWidth: 1, borderColor: paper.color.intelLine, borderRadius: paper.radius.md, padding: 12 },
+  veil: { backgroundColor: paper.color.bg },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 48 },
+  close: { width: 44, height: 44, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  fast: { color: paper.color.textTertiary, fontSize: 11, fontWeight: '800' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: paper.color.surfaceChip },
+  pillDot: { width: 8, height: 8, borderRadius: 4 },
+  pillText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  headline: { alignItems: 'center', gap: 6, paddingHorizontal: 32, paddingTop: 20 },
+  eyebrow: { color: paper.color.accentCyan, ...paper.type.label },
+  title: { color: paper.color.textPrimary, ...paper.type.title, textAlign: 'center' },
+  dial: { alignSelf: 'center', marginTop: 24 },
+  numeral: { color: paper.color.textPrimary, fontSize: 72, lineHeight: 80, fontWeight: '700', letterSpacing: -2.9, fontVariant: ['tabular-nums'] },
+  ends: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  endsTime: { color: paper.color.textPrimary, fontWeight: '700' },
+  middle: { alignItems: 'center', gap: 16, paddingTop: 20, paddingHorizontal: 16 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineMark: { width: 4, height: 14, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  lineText: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  snaps: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  snap: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  snapOn: { backgroundColor: paper.color.fabFill },
+  snapMark: { width: 3, height: 12, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  snapText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700' },
+  bottom: { marginTop: 'auto', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: paper.radius.lg, backgroundColor: paper.color.surfaceGlass, borderWidth: 1, borderColor: paper.color.surfaceChip },
+  stepLabel: { color: paper.color.textTertiary, ...paper.type.label },
+  stepText: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  check: { width: 44, height: 44, borderRadius: 999, borderWidth: 2, borderColor: '#D6F7FF59', alignItems: 'center', justifyContent: 'center' },
+  controls: { flexDirection: 'row', gap: 8 },
+  primary: { height: 56, borderRadius: 999, backgroundColor: paper.color.fabFill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
+  primaryText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
+  fuse: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: paper.color.accentCyan },
+  secondary: { height: 56, paddingHorizontal: 22, borderRadius: 999, backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  secondaryText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
+  hint: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   confirmScrim: { ...StyleSheet.absoluteFill, backgroundColor: paper.color.scrim, justifyContent: 'flex-end', padding: 16, paddingBottom: 40 },
   confirm: { backgroundColor: paper.color.sheet, borderRadius: paper.radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 10 },
-  review: { flexGrow: 1, padding: 22, gap: 22 },
-  stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip, marginTop: 6 },
-  dot: { flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 64, borderRadius: paper.radius.lg, borderWidth: 1, borderColor: paper.color.surfaceChip, backgroundColor: paper.color.menu, padding: 14, color: paper.color.textPrimary, fontSize: 15, textAlignVertical: 'top' },
 });

@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { HealthPermission, ProviderAvailability } from '@parabolic/shared';
-import { Button, Card, Caps, Hairline, Note, T } from '@/design/primitives';
+import { Button, Card } from '@/design/primitives';
 import { Screen } from '@/components/screen';
+import { Group, IconTile, InfoRow, Pill, Pledge, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
-import { paper } from '@/design/paper-tokens';
 import { health, refreshHealth } from '@/health/use-health-sync';
 import { READ_METRICS, type ReadMetric } from '@/health/health-connect-map';
+import { paper } from '@/design/paper-tokens';
 import { useStore } from '@/state/store';
 
 /** Why each reading is asked for, shown before the system dialog and again here at any time (PAR-022). */
-const WHY: Record<ReadMetric, { title: string; why: string }> = {
-  sleep_duration: { title: 'Sleep', why: 'How long you slept last night, against your usual range.' },
-  hrv_rmssd: { title: 'Heart-rate variability', why: 'A recovery signal, compared only with your own baseline.' },
-  resting_hr: { title: 'Resting heart rate', why: 'A strain signal, compared only with your own baseline.' },
-  steps: { title: 'Steps', why: 'Movement so far today; a small nudge either way.' },
+const WHY: Record<ReadMetric, { title: string; why: string; icon: string }> = {
+  sleep_duration: { title: 'Sleep', why: 'How long you slept last night, against your usual range.', icon: 'moon' },
+  hrv_rmssd: { title: 'Heart-rate variability', why: 'A recovery signal, compared only with your own baseline.', icon: 'pulse' },
+  resting_hr: { title: 'Resting heart rate', why: 'A strain signal, compared only with your own baseline.', icon: 'heart' },
+  steps: { title: 'Steps', why: 'Movement so far today; a small nudge either way.', icon: 'steps' },
 };
 const PLAY_STORE = 'market://details?id=com.google.android.apps.healthdata';
 
@@ -65,44 +66,63 @@ export default function HealthConnectScreen() {
     toast('Disconnected. Health readings were removed from Parabolic.');
   };
   const granted = (m: ReadMetric) => perms.find(p => p.metric === m)?.state === 'granted';
+  const allowed = READ_METRICS.filter(granted).length;
 
   return (
     <Screen title="Health Connect">
-      {demo && <Note>Demo data is on, so made-up readings are shown instead.</Note>}
-      <Card>
-        <Caps>What Parabolic reads</Caps>
-        {READ_METRICS.map((m, i) => (
-          <View key={m} style={{ gap: 4 }}>
-            {i > 0 && <Hairline style={{ marginBottom: 8 }} />}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <T v="body" c={paper.color.textPrimary} style={{ fontWeight: '700' }}>{WHY[m].title}</T>
-              {connected && <T v="caption" c={granted(m) ? paper.color.accentCyan : paper.color.textTertiary}>{granted(m) ? 'Allowed' : 'Not allowed'}</T>}
-            </View>
-            <T v="caption" c={paper.color.textSecondary}>{WHY[m].why}</T>
-          </View>
+      <Card style={styles.hero}>
+        <View style={styles.heroHead}>
+          <IconTile icon="heart" tint="path" size={44} />
+          <Pill label={demo ? 'Demo data' : connected ? 'Connected' : 'Not connected'} tint={demo ? 'amber' : connected ? 'path' : 'plain'} />
+        </View>
+        <Text style={styles.headline}>{connected ? `Reading ${allowed} of ${READ_METRICS.length} signals` : 'Optional, read only, on this phone'}</Text>
+        <Text style={profileText.lede}>
+          {connected
+            ? 'Readings shape how much is suggested for the day, compared only with your own baseline. You can narrow or stop this at any time.'
+            : 'Connect to let sleep and recovery shape how much is suggested for the day. Without it, your check-in and calendar do the same job.'}
+        </Text>
+        {demo && <Text style={styles.demo}>Demo data is on, so made-up readings are shown instead.</Text>}
+      </Card>
+
+      <Group title="What Parabolic reads" inset={70}>
+        {READ_METRICS.map(m => (
+          <InfoRow key={m} icon={WHY[m].icon} tint="path" title={WHY[m].title} detail={WHY[m].why}
+            label={`${WHY[m].title}. ${WHY[m].why}${connected ? (granted(m) ? ' Allowed.' : ' Not allowed.') : ''}`}
+            trailing={connected ? <Pill label={granted(m) ? 'Allowed' : 'Off'} tint={granted(m) ? 'path' : 'plain'} /> : undefined} />
         ))}
-      </Card>
+      </Group>
 
-      <Card>
-        <Caps>What it never does</Caps>
-        <T v="body" c={paper.color.textSecondary}>
-          It never writes to Health Connect, never sends a reading off this phone, and never saves readings itself: they are read again from Health Connect each time. Missing data counts as neutral, never as poor. Planning support, not medical advice.
-        </T>
-      </Card>
+      <Group title="What it never does" flush={false}>
+        <Pledge icon="x" tint="danger">Writes anything to Health Connect.</Pledge>
+        <Pledge icon="x" tint="danger">Sends a reading off this phone, to any server or AI.</Pledge>
+        <Pledge icon="x" tint="danger">Keeps readings itself. They are read again from Health Connect each time.</Pledge>
+        <Pledge icon="x" tint="danger">Treats missing data as poor. Unknown counts as neutral.</Pledge>
+        <Text style={styles.small}>Planning support, not medical advice.</Text>
+      </Group>
 
-      {availability === 'needs_install' || availability === 'needs_update' ? (
-        <Button label={availability === 'needs_install' ? 'Get Health Connect' : 'Update Health Connect'} onPress={() => { void Linking.openURL(PLAY_STORE); }} />
-      ) : availability === 'unavailable' ? (
-        <Note>Health Connect isn’t available on this device.</Note>
-      ) : connected ? (
-        <>
-          <Button kind="secondary" label="Choose what to share" onPress={() => health.openSettings()} />
-          <Button kind="danger" label="Disconnect" onPress={drop} disabled={busy} />
-        </>
-      ) : availability === 'available' ? (
-        <Button label="Connect Health Connect" onPress={ask} disabled={busy || demo} />
-      ) : null}
-      {consent?.revokedAt != null && !connected && <Note>Disconnected. Your check-in and calendar set capacity.</Note>}
+      <View style={{ gap: 10 }}>
+        {availability === 'needs_install' || availability === 'needs_update' ? (
+          <Button label={availability === 'needs_install' ? 'Get Health Connect' : 'Update Health Connect'} onPress={() => { void Linking.openURL(PLAY_STORE); }} />
+        ) : availability === 'unavailable' ? (
+          <Text style={profileText.lede}>Health Connect isn’t available on this device.</Text>
+        ) : connected ? (
+          <>
+            <Button kind="secondary" label="Choose what to share" onPress={() => health.openSettings()} />
+            <Button kind="danger" label="Disconnect" onPress={drop} disabled={busy} />
+          </>
+        ) : availability === 'available' ? (
+          <Button label="Connect Health Connect" onPress={ask} disabled={busy || demo} />
+        ) : null}
+        {consent?.revokedAt != null && !connected && <Text style={styles.small}>Disconnected. Your check-in and calendar set capacity.</Text>}
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { gap: 12 },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headline: { ...paper.type.title, color: paper.color.textPrimary },
+  demo: { color: paper.color.accentYellow, fontSize: 13, lineHeight: 18 },
+  small: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
+});

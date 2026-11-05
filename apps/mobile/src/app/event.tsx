@@ -19,14 +19,20 @@ type Open = 'start-date' | 'start-time' | 'end-date' | 'end-time' | null;
  * Parabolic plans around them and never moves them. Calendar events are read-only and open a note instead.
  */
 export default function EventEditor() {
-  const { at, id } = useLocalSearchParams<{ at?: string; id?: string }>();
+  // `end` and `title` come from the Day grid's quick create when the person asks for more options.
+  const { at, id, end, title } = useLocalSearchParams<{ at?: string; id?: string; end?: string; title?: string }>();
   const { events, tasks, now, settings, addEvent, updateEvent, removeEvent, toast } = useStore(useShallow(s => ({
     events: s.events, tasks: s.tasks, now: s.now, settings: s.settings, addEvent: s.addEvent, updateEvent: s.updateEvent, removeEvent: s.removeEvent, toast: s.showToast,
   })));
   const tz = settings.timeZone;
   const existing = id ? events.find(e => e.id === id) : undefined;
   const { width } = useWindowDimensions();
-  const [draft, setDraft] = useState<EventDraft>(() => (existing ? draftOf(existing) : newDraft({ at: at != null && Number.isFinite(Number(at)) ? Number(at) : undefined, now })));
+  const [draft, setDraft] = useState<EventDraft>(() => {
+    if (existing) return draftOf(existing);
+    const d = newDraft({ at: at != null && Number.isFinite(Number(at)) ? Number(at) : undefined, now });
+    const e = end != null && Number.isFinite(Number(end)) ? Number(end) : null;
+    return { ...(e != null ? withEnd(d, e) : d), title: title ?? '' };
+  });
   const [open, setOpen] = useState<Open>(null);
   const [error, setError] = useState('');
   const toggle = (o: Exclude<Open, null>) => { haptic.tick(); setOpen(open === o ? null : o); };

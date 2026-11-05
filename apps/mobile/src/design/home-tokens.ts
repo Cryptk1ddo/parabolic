@@ -18,12 +18,12 @@ export const home = {
     gaugeLeft: 14,
     gaugeToDate: 8, // gauge right edge 59 → "20" at 68 (minus glyph bearing)
     avatar: 40, // x 345 → 385, y 66 → 106
-    headerToCard: 7, // header bottom 107 → card top 114
+    headerToCard: 18, // header bottom → week card top (Paper: "Round 6d / Home · wordmark")
     cardRadius: 26,
-    cardPadV: 2,
-    row: 60, // week row pitch; 5 rows + 4 = 304 (y 114 → 417)
+    cardPadV: 10, // week card 84 tall: 10 + 64 + 10
+    row: 64, // week row pitch
     cellW: 46,
-    cellH: 56,
+    cellH: 64,
     cellRadius: 16,
     cardToHandle: 3, // 417 → 422 (render-calibrated)
     handleW: 79,

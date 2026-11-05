@@ -25,6 +25,8 @@ export function buildActivity(a: {
   events?: FixedEvent[];
   /** Self-reports; with none recorded today, a check-in prompt leads the list. Leave out to skip the prompt. */
   reports?: SubjectiveReport[];
+  /** Most items returned; Home shows three, the Activity screen's "Earlier today" takes them all. */
+  limit?: number;
 }): ActivityItem[] {
   const { now, tz, tasks, sessions, recs, pending, rain } = a;
   const today = (t: Instant | undefined) => t != null && dayDiff(now, t, tz) === 0 && t <= now + 60_000;
@@ -59,5 +61,5 @@ export function buildActivity(a: {
     detail: next.start - now < 60 * 60_000 ? `in ${Math.max(1, Math.round((next.start - now) / 60_000))} min` : `at ${formatHM(next.start, tz)}`,
     sub: next.source === 'device_calendar' ? 'Fixed event from your calendar' : 'Fixed event',
   }] : [];
-  return [...out.sort((x, y) => y.at - x.at).slice(0, ACTIVITY_LIMIT - upcoming.length), ...upcoming];
+  return [...out.sort((x, y) => y.at - x.at).slice(0, (a.limit ?? ACTIVITY_LIMIT) - upcoming.length), ...upcoming];
 }

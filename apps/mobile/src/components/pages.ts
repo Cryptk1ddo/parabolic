@@ -1,5 +1,11 @@
-/** The three main pages, left to right. Home is the middle one; Insights is a swipe right away, Timeline a swipe left. */
-export const PAGE = { insights: 0, home: 1, timeline: 2 } as const;
+/**
+ * The three main pages, left to right: Holding co. (PAR-074), Home in the middle, then Timeline. The app opens on Home.
+ * Insights is not a page; the readiness ring opens it (Paper: "Round 6c / Readiness stack · motion and map").
+ */
+export const PAGE = { holding: 0, home: 1, timeline: 2 } as const;
+export type PageIndex = (typeof PAGE)[keyof typeof PAGE];
+/** The rightmost page; the pager clamps to [0, LAST_PAGE]. */
+export const LAST_PAGE = PAGE.timeline;
 
 /**
  * Pages that use sideways swipes themselves (the Timeline moves between days). On these the pager

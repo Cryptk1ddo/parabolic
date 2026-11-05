@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue,
   withDelay, withSpring, withTiming, type SharedValue,
@@ -9,6 +9,7 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import { scheduleOnRN } from 'react-native-worklets';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tapPoint, type Point } from '@/components/focus/open';
 import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -26,7 +27,8 @@ export interface FabAction {
   icon: string;
   /** The most-used action. The FAB stretches into it as a white pill, so its icon is the FAB's own plus. One per menu. */
   primary?: boolean;
-  onPress(): void;
+  /** `at` is where the finger lifted (tap or hold-and-release), for actions that open from that point. */
+  onPress(at?: Point): void;
 }
 
 const ROW_H = 60;
@@ -218,12 +220,13 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
   };
 
   /** The finger lifted after the hold committed. */
-  const release = (p: number, t: number) => {
+  const release = (p: number, t: number, x: number, y: number) => {
+    const at = { x, y };
     clearTalkTimer();
     if (p === 1) {
       const row = t >= 0 ? rest[t] : undefined;
-      if (row) hide(row.onPress);
-      else if (t === HOLD_PILL) hide(primary?.onPress);
+      if (row) hide(() => row.onPress(at));
+      else if (t === HOLD_PILL) hide(primary ? () => primary.onPress(at) : undefined);
       else if (t === HOLD_FAB) { phase.set(0); target.set(HOLD_NONE); } // stays open, as after a tap
       else hide();
       return;
@@ -233,6 +236,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
     finishTalk();
   };
 
+  const finger = useSharedValue({ x: 0, y: 0 });
   const pan = usePanGesture({
     activateAfterLongPress: hold.commitMs,
     onBegin: () => {
@@ -250,6 +254,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
       'worklet';
       if (phase.get() === 1) {
         const t = holdTarget(fabLeft + e.x, fabTop + e.y, { ...layout, pillW: LABEL_LEFT + labelW.get() + LABEL_RIGHT });
+        finger.set({ x: fabLeft + e.x, y: fabTop + e.y });
         if (t !== target.get()) { target.set(t); scheduleOnRN(onTarget, t); }
       } else if (phase.get() === 2) {
         const a = e.translationX < -hold.cancelSlidePt ? 1 : 0;
@@ -261,7 +266,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
       pressed.set(withSpring(0, spring.snappy));
       charge.set(withTiming(0, { duration: 160 }));
       const p = phase.get();
-      if (p !== 0) scheduleOnRN(release, p, target.get());
+      if (p !== 0) scheduleOnRN(release, p, target.get(), finger.get().x, finger.get().y);
     },
   });
   const tap = useTapGesture({ maxDuration: hold.commitMs, onActivate: () => { 'worklet'; scheduleOnRN(show); } });
@@ -399,7 +404,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
           {/* Placed from the top, like the FAB: the overlay can be taller than the window on edge-to-edge Android, so `bottom` would drift. */}
           <View pointerEvents="box-none" style={[styles.list, { left: SIDE, width: fabLeft + fab - SIDE, top: fabTop - LIST_GAP - listH }]}>
             {rest.map((a, i) => (
-              <ActionRow key={a.key} action={a} open={open && !talking} order={rest.length - 1 - i} index={i} target={target} focus={focus} slot={fab} onPress={() => hide(a.onPress)} />
+              <ActionRow key={a.key} action={a} open={open && !talking} order={rest.length - 1 - i} index={i} target={target} focus={focus} slot={fab} onPress={e => hide(() => a.onPress(tapPoint(e)))} />
             ))}
           </View>
 
@@ -422,7 +427,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
           </Animated.View>
 
           <Animated.View style={[styles.pill, { top: fabTop, height: fab, borderRadius: fab / 2 }, pillStyle]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${primary.title}. ${primary.subtitle}`} onPress={() => hide(primary.onPress)} style={StyleSheet.absoluteFill}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${primary.title}. ${primary.subtitle}`} onPress={e => hide(() => primary.onPress(tapPoint(e)))} style={StyleSheet.absoluteFill}>
               <View style={[styles.glyph, { top: (fab - GLYPH) / 2 }]}>
                 <Svg width={GLYPH} height={GLYPH} viewBox="0 0 22 22">
                   <Path d="M11 3.5v15M3.5 11h15" stroke={paper.color.bg} strokeWidth={2.6} strokeLinecap="round" fill="none" />
@@ -463,7 +468,7 @@ function Bar({ k, i, level, color }: { k: number; i: number; level: SharedValue<
 }
 
 function ActionRow({ action, open, order, index, target, focus, slot, onPress }: {
-  action: FabAction; open: boolean; order: number; index: number; target: SharedValue<number>; focus: Readonly<SharedValue<number>>; slot: number; onPress(): void;
+  action: FabAction; open: boolean; order: number; index: number; target: SharedValue<number>; focus: Readonly<SharedValue<number>>; slot: number; onPress(e: GestureResponderEvent): void;
 }) {
   // Nearest the thumb first, 45 ms apart, each rising 16 pt as it fades in; on close they all sink and fade together.
   const v = useSharedValue(0);

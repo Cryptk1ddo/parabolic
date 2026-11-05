@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, View, useWindowDimensions, type HostInstance } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { router, usePathname } from 'expo-router';
@@ -8,9 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
+import { openFocus } from './focus/open';
+import { HoldingPage } from './holding/holding-page';
 import { HomePage } from './home/home-page';
-import { InsightsPage } from './insights-page';
-import { EDGE_ONLY_PAGES, EDGE_WIDTH, PAGE, homeEdge } from './pages';
+import { EDGE_ONLY_PAGES, EDGE_WIDTH, LAST_PAGE, PAGE, homeEdge } from './pages';
 import { HEADER_HEIGHT } from './day/timeline-header';
 import { PagerIndicator } from './pager-indicator';
 import { home } from '@/design/home-tokens';
@@ -18,11 +19,12 @@ import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 import { pageStyle } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
+import { mainBlurTarget } from '@/design/blur-target';
 import { useRanking } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /**
- * The two main screens side by side: Home (the brief) and Day (timeline + energy).
+ * The three main screens side by side: Holding co. (your AI-led organisation), Home (the brief) and Day (timeline + energy).
  * A horizontal pan pages between them; it fails on vertical movement, so the Home
  * calendar's collapse drag and the Day timeline's scroll keep working. On the Timeline
  * a sideways swipe changes the days instead, and only a swipe from the left edge pages back.
@@ -30,21 +32,23 @@ import { useStore } from '@/state/store';
 export function MainPager() {
   const { width: W, height: H } = useWindowDimensions();
   const landscape = W > H;
-  const pos = useSharedValue<number>(PAGE.home); // 0 Insights, 1 Home, 2 Timeline; fractional while dragging
+  const pos = useSharedValue<number>(PAGE.home); // 0 Holding co., 1 Home, 2 Timeline; fractional while dragging
   const start = useSharedValue(0);
   const [page, setPage] = useState<number>(PAGE.home);
-  const collapse = useSharedValue(0);
+  const collapse = useSharedValue(1); // the week card shows one week until it is dragged open (Paper: "Round 6d")
   const weekLock = useSharedValue(0); // 1 while a finger is on the calendar card
-  const ignore = useSharedValue(0); // the current pager drag began on the card, or Home is showing Yesterday or Today
-  const vpos = useSharedValue(1); // Home's vertical page: 0 Yesterday, 1 Home, 2 Today
-  const [vpage, setVPage] = useState(1);
-  const blurTarget = useRef<HostInstance | null>(null);
+  const ignore = useSharedValue(0); // the current pager drag began on the card, or Home is showing Today or Due
+  const vpos = useSharedValue(0); // Home's vertical page: 0 Home, 1 Today, 2 Due
+  const [vpage, setVPage] = useState(0);
+  const [quickCreating, setQuickCreating] = useState(false);
+  const blurTarget = mainBlurTarget;
   const top = useRanking().ranked[0];
   const path = usePathname();
   const insets = useSafeAreaInsets();
+  const veil = useRotationVeil(landscape);
 
   const goTo = (n: number) => {
-    if (vpage !== 1) { vpos.set(withSpring(1, spring.settle)); setVPage(1); }
+    if (vpage !== 0) { vpos.set(withSpring(0, spring.settle)); setVPage(0); }
     pos.set(withSpring(n, spring.settle));
     if (n !== page) haptic.tick();
     setPage(n);
@@ -61,7 +65,7 @@ export function MainPager() {
     failOffsetY: [-10, 10],
     onActivate: () => {
       'worklet';
-      ignore.set(weekLock.get() || Math.abs(vpos.get() - 1) > 0.02 ? 1 : 0);
+      ignore.set(weekLock.get() || vpos.get() > 0.02 ? 1 : 0);
       start.value = pos.value;
     },
     onUpdate: e => {
@@ -69,15 +73,15 @@ export function MainPager() {
       if (ignore.get()) return;
       let v = start.value - e.translationX / W;
       if (v < 0) v *= 0.3;
-      if (v > 2) v = 2 + (v - 2) * 0.3;
+      if (v > LAST_PAGE) v = LAST_PAGE + (v - LAST_PAGE) * 0.3;
       pos.value = v;
     },
     onDeactivate: e => {
       'worklet';
       if (ignore.get()) { ignore.set(0); return; }
-      let n = Math.max(0, Math.min(2, Math.round(pos.value)));
+      let n = Math.max(0, Math.min(LAST_PAGE, Math.round(pos.value)));
       // A flick moves one page from where the drag began, never two.
-      if (e.velocityX < -450) n = Math.min(2, Math.floor(start.value) + 1);
+      if (e.velocityX < -450) n = Math.min(LAST_PAGE, Math.floor(start.value) + 1);
       if (e.velocityX > 450) n = Math.max(0, Math.ceil(start.value) - 1);
       pos.value = withSpring(n, spring.settle);
       scheduleOnRN(setPage, n);
@@ -97,13 +101,13 @@ export function MainPager() {
   }), []);
 
   useEffect(() => {
-    if ((page === PAGE.home && vpage === 1) || Platform.OS === 'web') return;
+    if ((page === PAGE.home && vpage === 0) || Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { goTo(PAGE.home); return true; });
     return () => sub.remove();
   }, [page, vpage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
-  const insightsPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.insights, W));
+  const holdingPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.holding, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
   // Top to bottom; the most-used action sits nearest the thumb.
@@ -112,7 +116,7 @@ export function MainPager() {
     { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
     {
       key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
-      onPress: () => (top ? router.push(`/focus/${top.task.id}`) : router.push('/feed')),
+      onPress: at => (top ? openFocus(top.task.id, at) : router.push('/feed')),
     },
     { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => router.push('/event') },
     { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => router.push('/capture') },
@@ -122,10 +126,10 @@ export function MainPager() {
     <View style={styles.root}>
       <BlurTargetView ref={blurTarget} style={styles.root}>
         <GestureDetector gesture={pan}>
-          <Animated.View style={[styles.track, { width: W * 3 }, track]}>
-            <Animated.View style={[{ width: W }, insightsPage]}><InsightsPage pos={pos} /></Animated.View>
+          <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
+            <Animated.View style={[{ width: W }, holdingPage]}><HoldingPage /></Animated.View>
             <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-            <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} /></Animated.View>
+            <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} onQuickCreate={setQuickCreating} /></Animated.View>
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
@@ -135,15 +139,52 @@ export function MainPager() {
           <View style={[styles.edge, { top: insets.top + HEADER_HEIGHT, [homeEdge(page)]: 0 }]} />
         </GestureDetector>
       )}
-      {!landscape && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
-      <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: 44, bottom: 14 } : undefined}
-        onDictated={title => router.push({ pathname: '/capture', params: { title } })} />
+      {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
+      {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
+      {!quickCreating && <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: insets.right + 24, bottom: 16 } : undefined}
+        onDictated={title => router.push({ pathname: '/capture', params: { title } })} />}
+      <RotationVeil veil={veil} />
     </View>
   );
+}
+
+/** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */
+const VEIL_LIFT = { ...spring.snappy, overshootClamping: true };
+
+/**
+ * Turning the phone resizes the native views at once, but React lays out the new orientation a few frames later
+ * (the landscape week, or the portrait day). In between, Android would show the old layout stretched to the new
+ * size, which reads as a stutter under the system's rotation. The veil covers exactly those frames in the
+ * background colour: it goes up on the size change, the first moment JS hears of the turn, and lifts two frames
+ * after the new layout has been committed, so the turn reads as one cross-fade.
+ */
+function useRotationVeil(landscape: boolean): SharedValue<number> {
+  const veil = useSharedValue(0);
+  const drawn = useRef(landscape);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Dimensions.addEventListener('change', ({ window }: DimensionsPayload) => {
+      if (window && (window.width > window.height) !== drawn.current) veil.set(1);
+    });
+    return () => sub.remove();
+  }, [veil]);
+  useLayoutEffect(() => {
+    drawn.current = landscape;
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => veil.set(withSpring(0, VEIL_LIFT))); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [landscape, veil]);
+  return veil;
+}
+
+function RotationVeil({ veil }: { veil: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ opacity: veil.get(), display: veil.get() > 0.001 ? 'flex' : 'none' }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, style]} />;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   track: { flex: 1, flexDirection: 'row' },
   edge: { position: 'absolute', bottom: 0, width: EDGE_WIDTH },
+  veil: { backgroundColor: paper.color.bg },
 });

@@ -17,6 +17,8 @@ export const spring = {
   morph: { damping: 24, stiffness: 300, mass: 0.85, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** The FAB stretching into its primary action (Paper: "Round 6 / FAB hand-off · motion"): about 4 pt of overshoot, then still. */
   handoff: { damping: 22, stiffness: 260, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** A screen growing out of the control that opened it (Insights from the readiness ring): lands in ~300 ms, ~3% past, then still. */
+  zoom: { damping: 21, stiffness: 240, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Progress values: rings and bars. */
   gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
 } as const;
@@ -39,6 +41,12 @@ export const hold = {
   glow: 0.9,
 } as const;
 
+/**
+ * Home's review pull starts against a detent: the first `breakPt` of finger travel moves Home only `givePt`-ish
+ * (rubber band, about 11 pt at the break) with soft friction ticks, then it snaps free and catches up to the finger.
+ */
+export const detent = { breakPt: 36, givePt: 24 } as const;
+
 /** Delay between sub-modals as they leave or return to the FAB. */
 export const MORPH_STAGGER_MS = 45;
 
@@ -53,4 +61,10 @@ export const haptic = {
   firm: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   success: () => safe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
   warn: () => safe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
+  /** Friction while pulling against a hold: very soft, made to repeat in quick succession. */
+  friction: () => safe(() => Platform.OS === 'android'
+    ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Segment_Frequent_Tick)
+    : Haptics.selectionAsync()),
+  /** Breaking free of that hold: one crisp click. */
+  snap: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)),
 };
