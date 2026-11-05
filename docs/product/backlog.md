@@ -635,3 +635,12 @@ The Estimates page (`/insight/estimate`) opens with "Estimates, last 2 weeks" an
 - Device check still needed on the Pixel: the chart at 360 pt wide and with large text (value column wraps "Too few to say"); hold and slide between lanes with a tick on each; dots fade in oldest first and the average last, and Reduce Motion shows all at once; overlapping dots stay visible; TalkBack starts on the list; the no-sessions state.
 - Paper frame KLL-0 was not read in this session, so sizes follow the brief; compare against the frame on the device.
 - Not yet checked on the physical Android device.
+
+## PAR-118: Links between sleep and work, with honest ranges
+`computeLinks` in `packages/scheduler/src/links.ts` answers five questions written down in advance: slept 7 h or more against focused minutes that day; asleep before the usual onset against deep work overrun; a meeting ending after 18:00 against when sleep began that night; HRV above your own average against tasks done; a weekend shift over 30 minutes against lateness starting planned work on Monday. Each is a difference in means with a 90% Welch interval (`welchInterval`, Welch–Satterthwaite degrees of freedom rounded down, fixed t table, no randomness). Under 8 days (6 weeks for the weekend link) on either side it says "too_few". "looks_real" needs the interval to exclude zero, some spread, and the difference to reach `LINK_MIN_EFFECT`; otherwise "cant_tell".
+- Sleep and HRV come from `sleepNights`, `dailyValues` and `computeBaseline`, so a rejected or missing reading leaves the day out and never counts as low. Today is left out wherever its outcome is not finished. Sessions are counted as the Estimates page counts them.
+- For `looks_real` and `cant_tell`, each link also compares its groups on meeting minutes per day, tasks done or scheduled per day (`Task.completedAt` and `scheduledAt`; there is no plan history) and share of weekend days, and sets `differs` past `LINK_OTHER_LIMITS`.
+- New register entries: `stats.welch` and `heur.links_sample`, `heur.links_conditions`, `heur.links_effect`, `heur.links_other`, all `Verified: no`.
+- Open point: the weekend link needs 6 weeks on each side, and the 60-day window holds about 8 weeks, so it cannot reach a verdict yet. The design spec says "6 of 8 weeks"; confirm which is meant before the screen is built.
+- No screens yet; a later task builds them on this interface.
+- Not yet checked on the physical Android device.

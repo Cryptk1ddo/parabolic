@@ -19,3 +19,13 @@
 - Population caveats: with few sessions the held-out score is noisy; hence the 20-session minimum
 - How we apply it: the most recent 20% of focus sessions are held out to compare current and proposed weights
 - Verified: no
+
+## stats.welch
+- Tier: research
+- Claim: The difference between two means can have an interval whose standard error uses each group's own variance and whose degrees of freedom come from the Welch–Satterthwaite approximation; it stays valid when the groups differ in size and spread.
+- Sets: the 90% interval around every link in Insights (a fixed two-sided t table for 1 to 30 degrees of freedom, 1.645 beyond)
+- Source: Welch BL. The generalization of Student's problem when several different population variances are involved. Biometrika. 1947;34:28–35.
+- Evidence: statistics reference
+- Population caveats: assumes roughly independent days, which day-to-day life data are not; links are worded "goes with", never "causes"
+- How we apply it: `welchInterval` in links.ts; degrees of freedom are rounded down to a whole number
+- Verified: no

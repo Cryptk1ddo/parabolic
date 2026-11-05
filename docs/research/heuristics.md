@@ -89,3 +89,35 @@ Product choices without a strong research basis. They are listed so nobody mista
 - Source: heuristic
 - How we apply it: far from the history (stats.mad), a better-looking reading is dropped and a worse-looking one counts but stays out of the baseline; from the third day in a row in one direction the readings count, and all of them join the baseline
 - Verified: no
+
+## heur.links_sample
+- Tier: heuristic
+- Claim: A link needs enough days (or weeks) in each group before the app says anything about it.
+- Sets: LINK_MIN_DAYS = 8, LINK_MIN_WEEKS = 6
+- Source: heuristic
+- How we apply it: under these counts on either side a link reads "Too few to say"; the weekend link needs 6 of the roughly 8 weeks the 60-day Health Connect window holds
+- Verified: no
+
+## heur.links_conditions
+- Tier: heuristic
+- Claim: These cut-offs define the "with" group of each link in a way a person can recognise.
+- Sets: LINK_HOURS_THRESHOLD = 7 h asleep, LINK_LATE_MEETING_HOUR = 18, WEEKEND_SHIFT_MIN = 30 minutes
+- Source: heuristic
+- How we apply it: a night of 7 h or more, a meeting ending after 18:00 and a Friday and Saturday sleep onset more than 30 minutes later than Monday to Thursday decide which group a day or week falls in
+- Verified: no
+
+## heur.links_effect
+- Tier: heuristic
+- Claim: A difference smaller than a minimum size is not worth calling real, however narrow its interval.
+- Sets: LINK_MIN_EFFECT: slept_7h 15 min, asleep_before_usual 5 min, meeting_after_18 15 min, hrv_above_average 0.5 tasks, weekend_shift 5 min
+- Source: heuristic
+- How we apply it: "Looks real so far" needs the interval to exclude zero and the difference to reach this size; otherwise "Can't tell yet"
+- Verified: no
+
+## heur.links_other
+- Tier: heuristic
+- Claim: When the two groups also differ a lot in meeting time, tasks planned or share of weekend days, that may explain part of the link.
+- Sets: LINK_OTHER_LIMITS: meetings 30 min per day, tasks planned 1 per day, weekends 20 points
+- Source: heuristic
+- How we apply it: a factor over its limit is named beside the link; the result is neither adjusted nor hidden
+- Verified: no
