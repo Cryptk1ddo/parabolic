@@ -1,21 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { useShallow } from 'zustand/react/shallow';
-import { formatDuration, formatHM, startOfDay, type Instant, type WorkKind } from '@parabolic/shared';
-import { Icon, LedgerRow, Note } from '@/design/primitives';
+import { formatDuration, formatHM, startOfDay, type Instant } from '@parabolic/shared';
+import { KIND_NAME } from '@/state/profile';
+import { Icon, Note } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { Screen } from '@/components/screen';
-import { PlanActualBars } from './activity-charts';
 import { DAY_AXIS, DayStripChart, STRIP_FILL, placeBlocks } from './day-strip-chart';
 import { MOVE_AXIS, MovedRow, movePlace } from './moved-row';
+import { SessionStripChart, laneReadout } from './session-strip-chart';
 import { ChartLegend } from './parts/chart-legend';
 import { ChartOrList } from './parts/chart-or-list';
 import { Verdict } from './parts/verdict';
 import { WorkingRow } from './parts/working-row';
 import { useDayPlan, useRanking } from '@/state/engine';
 import {
-  KIND_MIN_SESSIONS, dayBlocks, dayStats, doneOn, estimateOver, moveText, movedItems, suggestionsOn, suggestionsVerdict, tasksVerdict, timeToStart, wallMinute,
+  dayBlocks, dayStats, doneOn, estimateOver, estimatesVerdict, moveText, movedItems, sessionLanes, signedMin, startText, suggestionsOn, suggestionsVerdict, tasksVerdict, timeToStart, todayEffect, wallMinute,
   type DayBlock,
 } from '@/state/insights';
 import { rowNote } from '@/state/next-actions';
@@ -169,53 +170,62 @@ function Suggestions({ day: d, today }: { day: Instant; today: Instant }) {
 
 function EstimatePage() {
   const { tasks, sessions, now, tz } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, now: s.now, tz: s.settings.timeZone })));
-  const { width } = useWindowDimensions();
-  const w = width - paper.space.lg * 2;
-  const est = useMemo(() => estimateOver({ now, tz, tasks, sessions, days: 14, max: 3 }), [now, tz, tasks, sessions]);
+  const today = startOfDay(now, tz);
+  const plan = useDayPlan(today);
+  const est = useMemo(() => estimateOver({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
+  const lanes = useMemo(() => sessionLanes({ now, tz, tasks, sessions, days: 14 }), [now, tz, tasks, sessions]);
   const start = useMemo(() => timeToStart({ now, tz, sessions, days: 14 }), [now, tz, sessions]);
+  const left = useMemo(() => (plan ?? NO_PLAN).filter(b => b.end > now), [plan, now]);
+  const effect = useMemo(() => todayEffect({ lanes, plan: left, tasks }), [lanes, left, tasks]);
+  const starting = startText(start);
+  const verdict = estimatesVerdict({ avg: est.avgOverPlan, lanes });
+  const total = lanes.reduce((n, l) => n + l.overs.length, 0);
+  const [held, setHeld] = useState<number | null>(null);
+  const onHold = useCallback((i: number | null) => setHeld(i), []);
+  const heldLane = held != null ? lanes[held] : undefined;
+  const worthSaying = effect != null && effect.likelyMin !== effect.plannedMin;
 
-  const avg = est.avgOverPlan;
   return (
-    <Screen title="Estimate accuracy">
-      <Text style={styles.lead}>Last 2 weeks</Text>
-      <Text style={styles.value} accessibilityRole="header">{avg == null ? '—' : `${avg > 0 ? '+' : ''}${avg} min`}</Text>
-      {est.sessions > 0 && <Text style={styles.lead}>From {est.sessions} focus session{est.sessions === 1 ? '' : 's'}</Text>}
-      <Text style={styles.sentence}>
-        {avg == null ? 'No focus sessions yet, so there is nothing to compare.'
-          : avg === 0 ? 'Tasks took about as long as planned.'
-          : <>Tasks ran <Text style={styles.strong}>{Math.abs(avg)} minutes {avg > 0 ? 'longer' : 'shorter'}</Text>{' than planned on average.'}</>}
-      </Text>
-      {est.rows.length > 0 && (
-        <>
-          <Text style={styles.h}>Planned (grey) and actual</Text>
-          <PlanActualBars rows={est.rows} width={w} />
-        </>
+    <Screen title="Estimates">
+      <Verdict label="Estimates, last 2 weeks" value={verdict.value} reason={verdict.reason} />
+      {lanes.length > 0 && (
+        <ChartOrList
+          title="Each session against its plan"
+          readout={heldLane ? laneReadout(heldLane) : `${total} session${total === 1 ? '' : 's'}`}
+          summary={`${total} sessions in ${lanes.length} kinds of work, each against its plan. Use the list to read each one.`}
+          chart={(
+            <View style={styles.chart}>
+              <SessionStripChart lanes={lanes} onHold={onHold} held={held} />
+              <ChartLegend items={[
+                { label: 'Over plan', color: paper.color.accentYellow, dot: 'filled' },
+                { label: 'Under plan', color: paper.color.accentCobalt, dot: 'filled' },
+                { label: 'Average', color: paper.color.textPrimary },
+              ]} />
+            </View>
+          )}
+          list={(
+            <View>
+              {lanes.map(l => (
+                <WorkingRow key={l.kind} title={KIND_NAME[l.kind]} value={l.avg == null ? 'Too few to say' : l.avg === 0 ? 'On plan' : `${signedMin(l.avg)} min`}
+                  detail={`${l.overs.length} session${l.overs.length === 1 ? '' : 's'}: ${l.overs.map(signedMin).join(', ')} min`} />
+              ))}
+            </View>
+          )}
+        />
       )}
-      {est.byKind.length > 0 && (
+      {(worthSaying || starting) && (
         <View>
-          <Text style={styles.h}>By kind of work</Text>
-          {est.byKind.map(k => (
-            <LedgerRow key={k.kind} lane={k.avgOverPlan == null ? '—' : `${k.avgOverPlan > 0 ? '+' : ''}${k.avgOverPlan}m`} laneWidth={60} title={KIND_NAME[k.kind]}
-              detail={`${k.sessions} session${k.sessions === 1 ? '' : 's'}${k.avgOverPlan == null ? `, too few to say (needs ${KIND_MIN_SESSIONS})` : ''}`} />
-          ))}
+          <Text style={styles.h} accessibilityRole="header">What this means for today</Text>
+          {effect != null && worthSaying ? (
+            <WorkingRow title={effect.title} detail={`${KIND_NAME[effect.kind]}, planned for ${effect.plannedMin} min`} value={`About ${effect.likelyMin} min`} />
+          ) : null}
+          {starting ? <WorkingRow title="Starting planned work" detail={starting.detail} value={starting.value} /> : null}
         </View>
       )}
-      {start.sessions > 0 && (
-        <View>
-          <Text style={styles.h}>Starting planned work</Text>
-          <Text style={styles.sentence}>
-            {start.medianMin == null
-              ? `${start.sessions} session${start.sessions === 1 ? '' : 's'} began at a time you set. Too few to say yet (needs ${KIND_MIN_SESSIONS}).`
-              : <>You usually start <Text style={styles.strong}>{Math.abs(start.medianMin) <= 5 ? 'on time' : `${Math.abs(start.medianMin)} min ${start.medianMin > 0 ? 'late' : 'early'}`}</Text>{`, over ${start.sessions} sessions at a time you set; ${start.onTime} within five minutes.`}</>}
-          </Text>
-        </View>
-      )}
-      <Note>Estimates come from your own sessions. Only start times you set or approved count. Nothing here changes your plan.</Note>
+      <Note>From your own sessions. Nothing here changes your plan.</Note>
     </Screen>
   );
 }
-
-const KIND_NAME: Record<WorkKind, string> = { deep: 'Deep work', creative: 'Creative', admin: 'Admin', comms: 'Messages and calls', physical: 'Physical', learning: 'Learning' };
 
 const styles = StyleSheet.create({
   chart: { gap: paper.space.md },
@@ -226,16 +236,10 @@ const styles = StyleSheet.create({
   planTime: { width: 44, color: paper.color.textSecondary, fontSize: 15, lineHeight: 22, fontVariant: ['tabular-nums'] },
   planTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   planReason: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
-  lead: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
-  value: { color: paper.color.textPrimary, ...paper.type.display, fontVariant: ['tabular-nums'], marginTop: -8 },
-  sentence: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
-  strong: { color: paper.color.textPrimary, fontWeight: '700' },
   h: { color: paper.color.textPrimary, ...paper.type.titleSm, marginTop: 8 },
   list: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
   rowTitle: { flex: 1, color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   rowMeta: { color: paper.color.textSecondary, fontSize: 15, fontVariant: ['tabular-nums'] },
-  reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
   muted: { color: paper.color.textTertiary, fontSize: 15 },
-  badge: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

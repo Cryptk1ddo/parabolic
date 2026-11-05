@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixedEvent } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange } from '../src/state/insights';
+import { against, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -127,23 +127,14 @@ describe('doneOn, suggestionsOn, estimateOver', () => {
     expect(out.map(o => [o.title.startsWith('Start') ? 'start' : 'move', o.accepted, o.reason])).toEqual([['start', true, 'Fits your energy'], ['move', false, 'You kept it']]);
   });
 
-  it('averages the overrun over the window and ranks tasks by how far they differed', () => {
+  it('averages the overrun over the window', () => {
     const tasks = [task('a', { title: 'Write' }), task('b', { title: 'Invoice' })];
     const mk = (id: string, taskId: string, active: number, planned: number, min: number) => ({ ...ses(id, active, planned, at(min)), taskId, plannedMin: planned }) as FocusSession;
     const sessions = [mk('s1', 'a', 55, 45, 0), mk('s2', 'b', 10, 10, 5), mk('old', 'a', 99, 10, -30 * 24 * 60)];
-    const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14, max: 3 });
+    const r = estimateOver({ now: at(600), tz: TZ, sessions, days: 14 });
     expect(r.avgOverPlan).toBe(5);
-    expect(r.rows.map(x => [x.title, x.diff])).toEqual([['Write', 10], ['Invoice', 0]]);
     expect(r.sessions).toBe(2);
-    expect(estimateOver({ now: at(600), tz: TZ, tasks, sessions: [], days: 14, max: 3 })).toEqual({ avgOverPlan: null, sessions: 0, byKind: [], rows: [] });
-  });
-
-  it('breaks accuracy down by kind of work, and says when a kind has too few sessions', () => {
-    const tasks = [task('d', { kind: 'deep' }), task('m', { kind: 'admin' })];
-    const mk = (id: string, taskId: string, active: number, planned: number, min: number) => ({ ...ses(id, active, planned, at(min)), taskId, plannedMin: planned }) as FocusSession;
-    const sessions = [mk('1', 'd', 60, 45, 0), mk('2', 'd', 50, 45, 60), mk('3', 'd', 40, 45, 120), mk('4', 'm', 20, 15, 180)];
-    const r = estimateOver({ now: at(600), tz: TZ, tasks, sessions, days: 14, max: 3 });
-    expect(r.byKind).toEqual([{ kind: 'deep', sessions: 3, avgOverPlan: 5 }, { kind: 'admin', sessions: 1, avgOverPlan: null }]);
+    expect(estimateOver({ now: at(600), tz: TZ, sessions: [], days: 14 })).toEqual({ avgOverPlan: null, sessions: 0 });
   });
 });
 
@@ -319,5 +310,119 @@ describe('page sentences', () => {
     expect(moveText(m, DAY, TZ)).toBe('10:00 to another day');
     expect(moveText({ ...m, from: null }, DAY, TZ)).toBe('To another day');
     expect(moveText({ ...m, to: at(10, 0, 23) }, DAY, TZ)).toBe('10:00 to Friday');
+  });
+});
+
+/* ---------- PAR-115: Estimates ---------- */
+
+describe('estimates page', () => {
+  const NOWE = at(20);
+  const mk = (id: string, taskId: string, active: number, planned: number, startMin: number) =>
+    ({ ...ses(id, active, planned, at(8) + startMin * MINUTE), taskId, plannedMin: planned }) as FocusSession;
+  const tasksE = [task('d', { kind: 'deep', title: 'Write brief' }), task('m', { kind: 'admin', title: 'Invoices' }), task('c', { kind: 'comms', title: 'Calls' })];
+  const lanesFor = (sessions: FocusSession[], tasks = tasksE) => sessionLanes({ now: NOWE, tz: TZ, tasks, sessions, days: 14 });
+
+  describe('sessionLanes', () => {
+    it('gives no average under the minimum sessions', () => {
+      const lanes = lanesFor([mk('1', 'm', 20, 15, 0), mk('2', 'm', 10, 15, 60)]);
+      expect(lanes).toEqual([{ kind: 'admin', overs: [5, -5], avg: null }]);
+      expect(KIND_MIN_SESSIONS).toBe(3);
+    });
+
+    it('names the kind behind the overrun, largest first, with overruns in the order they happened', () => {
+      const lanes = lanesFor([
+        mk('1', 'm', 15, 15, 0), mk('2', 'm', 15, 15, 30), mk('3', 'm', 15, 15, 60),
+        mk('4', 'd', 70, 60, 120), mk('5', 'd', 80, 60, 240), mk('6', 'd', 69, 60, 180),
+      ]);
+      expect(lanes.map(l => [l.kind, l.avg])).toEqual([['deep', 13], ['admin', 0]]);
+      expect(lanes[0]!.overs).toEqual([10, 9, 20]);
+    });
+
+    it('leaves out the seed session, unplanned sessions, old sessions and sessions with no known task', () => {
+      const lanes = lanesFor([
+        mk('seed-session', 'd', 99, 10, 0), mk('np', 'd', 30, 0, 10), mk('old', 'd', 99, 10, -30 * 24 * 60), mk('ghost', 'zzz', 40, 10, 20), mk('ok', 'd', 40, 30, 30),
+      ]);
+      expect(lanes).toEqual([{ kind: 'deep', overs: [10], avg: null }]);
+    });
+  });
+
+  describe('estimatesVerdict', () => {
+    const three = (kind: 'deep' | 'admin' | 'comms', over: number) => ({ kind, overs: [over, over, over], avg: over });
+    it('says which kind carries the overrun and which land on plan', () => {
+      const v = estimatesVerdict({ avg: 6, lanes: [three('deep', 12), three('admin', 0)] });
+      expect(v.value).toBe('+6 min');
+      expect(v.reason).toEqual([{ text: 'Most of that is ' }, { text: 'deep work, which runs 12 min over', strong: true }, { text: '. Admin lands on plan.' }]);
+    });
+
+    it('states only what is known with one kind', () => {
+      const v = estimatesVerdict({ avg: 6, lanes: [three('deep', 6)] });
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '6 min longer', strong: true }, { text: ' than planned on average.' }]);
+    });
+
+    it('states only what is known when no kind has enough sessions', () => {
+      const v = estimatesVerdict({ avg: -4, lanes: [{ kind: 'deep', overs: [-4], avg: null }] });
+      expect(v.value).toBe('\u22124 min');
+      expect(v.reason).toEqual([{ text: 'Tasks ran ' }, { text: '4 min shorter', strong: true }, { text: ' than planned on average.' }]);
+    });
+
+    it('says about as long as planned when the average is zero', () => {
+      expect(estimatesVerdict({ avg: 0, lanes: [three('deep', 0)] })).toEqual({ value: '0 min', reason: [{ text: 'Tasks took about as long as planned.' }] });
+    });
+
+    it('says there is nothing to compare with no sessions', () => {
+      expect(estimatesVerdict({ avg: null, lanes: [] })).toEqual({ value: '\u2013', reason: [{ text: 'No focus sessions yet, so there is nothing to compare.' }] });
+    });
+  });
+
+  describe('todayEffect', () => {
+    const lanes = [{ kind: 'deep' as const, overs: [10, 12, 14], avg: 12 }, { kind: 'admin' as const, overs: [1], avg: null }];
+    const bl = (taskId: string, h: number, mins: number): PlanBlock => ({ id: `b-${taskId}`, type: 'task', taskId, title: taskId, start: at(h), end: at(h) + mins * MINUTE });
+
+    it('works out what it means for a task left today', () => {
+      expect(todayEffect({ lanes, plan: [bl('d', 14, 60)], tasks: tasksE })).toEqual({ taskId: 'd', title: 'Write brief', kind: 'deep', plannedMin: 60, likelyMin: 72 });
+    });
+
+    it('adds no average for a kind with too few sessions', () => {
+      expect(todayEffect({ lanes, plan: [bl('m', 14, 30)], tasks: tasksE })).toMatchObject({ taskId: 'm', plannedMin: 30, likelyMin: 30 });
+    });
+
+    it('prefers the earliest task whose kind has an average', () => {
+      expect(todayEffect({ lanes, plan: [bl('m', 9, 30), bl('d', 14, 60)], tasks: tasksE })?.taskId).toBe('d');
+    });
+
+    it('returns nothing for today with no such task', () => {
+      expect(todayEffect({ lanes, plan: [], tasks: tasksE })).toBeNull();
+      expect(todayEffect({ lanes, plan: [bl('d', 14, 60)], tasks: [task('d', { kind: 'deep', status: 'done' })] })).toBeNull();
+      expect(todayEffect({ lanes, plan: [{ ...bl('d', 14, 60), type: 'break' }], tasks: tasksE })).toBeNull();
+    });
+  });
+
+  describe('startText', () => {
+    it('says on time within five minutes, early or late otherwise', () => {
+      expect(startText({ sessions: 12, medianMin: 2, onTime: 9 })).toEqual({ detail: '9 of 12 within five minutes', value: 'On time' });
+      expect(startText({ sessions: 5, medianMin: 8, onTime: 1 })).toEqual({ detail: '1 of 5 within five minutes', value: '8 min late' });
+      expect(startText({ sessions: 4, medianMin: -9, onTime: 0 })?.value).toBe('9 min early');
+    });
+    it('says too few under the minimum, and nothing with no sessions', () => {
+      expect(startText({ sessions: 2, medianMin: null, onTime: 1 })).toEqual({ detail: '2 sessions began at a time you set', value: 'Too few to say' });
+      expect(startText({ sessions: 0, medianMin: null, onTime: 0 })).toBeNull();
+    });
+  });
+
+  describe('stackOffsets', () => {
+    it('keeps dots that would overlap apart, the same way every time', () => {
+      const xs = [100, 100, 103, 160];
+      const o = stackOffsets(xs, 10);
+      expect(o).toEqual(stackOffsets(xs, 10));
+      for (let i = 0; i < xs.length; i++) for (let j = 0; j < i; j++) {
+        expect(Math.hypot(xs[i]! - xs[j]!, o[i]! - o[j]!)).toBeGreaterThanOrEqual(10);
+      }
+      expect(o[0]).toBe(0);
+      expect(o[3]).toBe(0);
+    });
+  });
+
+  it('writes a signed number of minutes', () => {
+    expect([signedMin(12), signedMin(0), signedMin(-3)]).toEqual(['+12', '0', '\u22123']);
   });
 });

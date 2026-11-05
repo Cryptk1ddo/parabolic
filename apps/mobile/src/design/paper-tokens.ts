@@ -58,6 +58,8 @@ export const paper = {
     stripPlanned: '#38A8FF6B',
     stripMeeting: '#DCE8FF6B',
     dangerFill: '#FF7D6E1F',
+    // Estimates chart: the plan line is ice at 32%.
+    planLine: '#DCE8FF52',
   },
 
   /** Sleep phase colours for the Insights night charts. Awake is the same full-strength amber as `accentYellow`. */
