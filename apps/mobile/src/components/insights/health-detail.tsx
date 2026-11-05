@@ -1,113 +1,143 @@
-import { useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
-import { MIN_BASELINE_DAYS, computeBaseline, dailySeries } from '@parabolic/scheduler';
-import { MONTH_NAMES, WEEKDAY_SHORT, addDays, formatDuration, formatHM, startOfDay, toWall, type HealthMetric } from '@parabolic/shared';
-import { HealthChart } from './health-chart';
-import { SleepDetail } from './sleep-detail';
+import { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { capacityParts } from '@parabolic/scheduler';
 import { Note } from '@/design/primitives';
 import { Screen } from '@/components/screen';
+import { SleepDetail } from '@/components/insights/sleep-detail';
+import { UsualDifferenceChart } from '@/components/insights/usual-difference-chart';
+import { ChartLegend } from '@/components/insights/parts/chart-legend';
+import { ChartOrList } from '@/components/insights/parts/chart-or-list';
+import { Verdict } from '@/components/insights/parts/verdict';
+import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
-import { detailSentence, seriesFacts, sourceName } from '@/state/insights';
+import { useEngineInput } from '@/state/engine';
+import { sourceName } from '@/state/insights';
+import { MINUS, nightLabel, signedPoints } from '@/state/insights-sleep';
+import { MIN_NIGHTS, SIGNAL_DAYS, UNIT, signalPage, type SignalPage } from '@/state/insights-signal';
 import { useStore } from '@/state/store';
 
-const NIGHTS = 14;
+const PAGES = {
+  hrv: { title: 'HRV', label: 'HRV, last night', metric: 'hrv_rmssd', kind: 'line', chartTitle: 'Last 14 nights' },
+  rhr: { title: 'Resting heart rate', label: 'Resting heart rate, today', metric: 'resting_hr', kind: 'bars', chartTitle: 'Against your usual' },
+} as const;
 
-interface Config {
-  title: string;
-  lead: string;
-  metric: HealthMetric;
-  kind: 'bars' | 'line';
-  color: string;
-  fmt(v: number): string;
-  /** Lower readings are the ones that matter to capacity (sleep, HRV); for resting heart rate it is higher. */
-  lowerIsWorse: boolean;
-}
-
-const CONFIG: Record<string, Config> = {
-  sleep: { title: 'Sleep', lead: 'Last night', metric: 'sleep_duration', kind: 'bars', color: paper.color.accentCobalt, fmt: v => formatDuration(Math.round(v)), lowerIsWorse: true },
-  hrv: { title: 'Heart rate variability', lead: 'Last night', metric: 'hrv_rmssd', kind: 'line', color: paper.color.accentCobalt, fmt: v => `${Math.round(v)} ms`, lowerIsWorse: true },
-  rhr: { title: 'Resting heart rate', lead: 'Today', metric: 'resting_hr', kind: 'line', color: paper.color.accentCobalt, fmt: v => `${Math.round(v)} bpm`, lowerIsWorse: false },
-};
-
-/** One health reading in detail: the big value, where it sits against your own range, and the last 14 days. */
+/** One health reading in detail. Sleep, HRV and resting heart rate each have their own page. */
 export function HealthDetail({ metric }: { metric: string }) {
-  // Sleep has its own page; HRV and resting heart rate stay on this one until they get theirs.
   if (metric === 'sleep') return <SleepDetail />;
-  return <HealthDetailLegacy metric={metric} />;
+  if (metric === 'hrv' || metric === 'rhr') return <SignalDetail which={metric} />;
+  return <Screen title="Insight"><Note>This reading is not available.</Note></Screen>;
 }
 
-function HealthDetailLegacy({ metric }: { metric: string }) {
-  const cfg = CONFIG[metric];
-  const { samples, now, tz, adapt } = useStore(useShallow(s => ({ samples: s.samples, now: s.now, tz: s.settings.timeZone, adapt: s.settings.adaptToHealth })));
-  const { width } = useWindowDimensions();
-  const series = useMemo(() => (cfg ? dailySeries(samples, cfg.metric, tz, now, NIGHTS) : []), [cfg, samples, tz, now]);
-  const facts = useMemo(() => seriesFacts(series, MIN_BASELINE_DAYS), [series]);
-  const base = useMemo(() => computeBaseline(samples, now, tz), [samples, now, tz]);
-  const today0 = startOfDay(now, tz);
-  const dayLabel = (i: number) => {
-    const w = toWall(addDays(today0, i - (NIGHTS - 1), tz), tz);
-    return `${WEEKDAY_SHORT[w.weekday]} ${w.day} ${MONTH_NAMES[w.month - 1]!.slice(0, 3)}`;
+const signed = (d: number) => `${d < 0 ? MINUS : d > 0 ? '+' : ''}${Math.abs(Math.round(d))}`;
+
+function SignalDetail({ which }: { which: keyof typeof PAGES }) {
+  const cfg = PAGES[which];
+  const input = useEngineInput();
+  const samples = useStore(s => s.samples);
+  const reports = useStore(s => s.reports);
+  const adapt = useStore(s => s.settings.adaptToHealth);
+  const { now } = input;
+  const tz = input.settings.timeZone;
+  const unit = UNIT[cfg.metric];
+
+  const breakdown = useMemo(
+    () => capacityParts({ samples, reports, events: input.events, settings: input.settings, asOf: now }, now),
+    [samples, reports, input.events, input.settings, now],
+  );
+  const page = useMemo(() => signalPage({ metric: cfg.metric, samples, now, tz, breakdown }), [cfg.metric, samples, now, tz, breakdown]);
+  const [held, setHeld] = useState<number | null>(null);
+  const onHold = useCallback((i: number | null) => setHeld(i), []);
+  const source = useMemo(() => {
+    const s = samples.filter(x => x.metric === cfg.metric && x.end <= now).sort((a, b) => b.end - a.end)[0];
+    return s ? sourceName(s.source) : null;
+  }, [samples, now, cfg.metric]);
+
+  if (!adapt) return <Screen title={cfg.title}><Text style={styles.off}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
+
+  const latest = page.series[SIGNAL_DAYS - 1];
+  const dayLabel = (i: number) => nightLabel(i - (SIGNAL_DAYS - 1), now, tz);
+  const fromUsual = (d: number | undefined) => (d == null ? undefined : d === 0 ? 'At your usual' : `${signed(d)} from your usual`);
+  const readout = (i: number) => {
+    const v = page.series[i];
+    if (v == null) return 'No reading. Counted as neutral.';
+    const diff = cfg.kind === 'bars' ? fromUsual(page.diffs[i]) : undefined;
+    return `${Math.round(v)} ${unit}${diff ? ` · ${diff.toLowerCase()}` : ''}`;
   };
-  const latestSample = useMemo(() => (cfg ? samples.filter(s => s.metric === cfg.metric && s.end <= now).sort((a, b) => b.end - a.end)[0] : undefined), [cfg, samples, now]);
-
-  if (!cfg) return <Screen title="Insight"><Note>This reading is not available.</Note></Screen>;
-  if (!adapt) return <Screen title={cfg.title}><Text style={styles.sentence}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
-
-  const nights = base.days[cfg.metric] ?? 0;
-  const sentence = detailSentence({ facts, fmt: cfg.fmt, nights, needed: MIN_BASELINE_DAYS, lowerIsWorse: cfg.lowerIsWorse });
-  const rows = detailRows(metric, cfg, facts, latestSample, tz, dayLabel);
+  const learning = page.state === 'learning';
+  const more = MIN_NIGHTS - page.nightsSoFar;
 
   return (
     <Screen title={cfg.title}>
-      <Text style={styles.lead}>{cfg.lead}</Text>
-      <Text style={styles.value} accessibilityRole="header">{facts.latest != null ? cfg.fmt(facts.latest) : '–'}</Text>
-      <Text style={styles.sentence}>{sentence.map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}</Text>
-      {facts.latest != null && (
-        <View style={{ marginTop: 8 }}>
-          <Text style={styles.h}>Last {NIGHTS} {cfg.kind === 'bars' ? 'nights' : metric === 'rhr' ? 'days' : 'nights'}</Text>
-          <HealthChart kind={cfg.kind} series={series} range={facts.range} color={cfg.color} width={width - paper.space.lg * 2} format={cfg.fmt} dayLabel={dayLabel}
-            rangeLabel={facts.range ? `Usual range ${cfg.fmt(facts.range.lo)} to ${cfg.fmt(facts.range.hi)}` : ''} />
+      <Verdict label={cfg.label} {...(latest != null ? { value: String(Math.round(latest)), unit } : { statement: 'No reading' })} reason={page.verdict} />
+      {page.state !== 'none' && (
+        <View style={styles.block}>
+          <ChartOrList
+            title={held != null ? dayLabel(held) : cfg.chartTitle}
+            hint="Last 14 days · hold to read"
+            readout={held == null ? '' : readout(held)}
+            summary={chartSummary(page, unit, learning)}
+            chart={
+              <View style={styles.chart}>
+                {learning
+                  ? <Text style={styles.sub}>{`Your range appears after ${more} more ${more === 1 ? 'night' : 'nights'}. The readings so far are in the list.`}</Text>
+                  : (
+                    <>
+                      <UsualDifferenceChart kind={cfg.kind === 'line' ? 'line' : 'bars'} page={page} now={now} tz={tz} onHold={onHold} held={held} />
+                      <ChartLegend items={legend(cfg.kind)} />
+                    </>
+                  )}
+              </View>
+            }
+            list={<View>{page.series.map((v, i) => (
+              <WorkingRow key={i} title={dayLabel(i)} detail={v == null ? 'Counted as neutral' : cfg.kind === 'bars' ? fromUsual(page.diffs[i]) : undefined}
+                value={v == null ? 'No reading' : `${Math.round(v)} ${unit}`} />
+            )).reverse()}</View>}
+          />
         </View>
       )}
-      <View style={styles.list}>
-        {rows.map(r => (
-          <View key={r[0]} style={styles.row}>
-            <Text style={styles.rowLabel}>{r[0]}</Text>
-            <Text style={[styles.rowValue, r[2] && { color: r[2] }]}>{r[1]}</Text>
-          </View>
-        ))}
+      <View style={styles.block}>
+        <Text style={styles.heading} accessibilityRole="header">How this was read</Text>
+        {latest != null
+          ? <WorkingRow title={cfg.kind === 'bars' ? 'Today’s reading' : 'Last night’s reading'} {...(source ? { detail: source } : {})} value={`${Math.round(latest)} ${unit}`} />
+          : <WorkingRow title={cfg.kind === 'bars' ? 'Today’s reading' : 'Last night’s reading'} detail="Counted as neutral until it arrives" value="No reading" />}
+        {page.range
+          ? <WorkingRow title="Your usual range" detail="Where your recent readings usually fall" value={`${Math.round(page.range.lo)} to ${Math.round(page.range.hi)} ${unit}`} />
+          : <WorkingRow title="Your usual range" detail={`Needs ${MIN_NIGHTS} earlier nights to learn it`} value={`${page.nightsSoFar} of ${MIN_NIGHTS} nights`} />}
+        {page.state === 'ok' && cfg.kind === 'bars' && page.daysOver > 0 ? <WorkingRow title="Days above your usual" detail="In the last 14 days" value={String(page.daysOver)} /> : null}
+        <WorkingRow title="Counted today" {...(page.state === 'ok' ? {} : { detail: 'Counted as neutral until it has a range' })} value={signedPoints(page.points)} />
       </View>
-      <Note>This stays on your phone. It is never sent to a server or an assistant.</Note>
+      <Text style={styles.foot}>{`Only ever compared with you, never with other people. ${source ? `From ${source}. ` : ''}This stays on your phone.`}</Text>
     </Screen>
   );
 }
 
-type Row = [label: string, value: string, tint?: string];
+function legend(kind: 'line' | 'bars') {
+  return kind === 'line'
+    ? [
+      { label: 'Your usual range', color: `${paper.color.accentCobalt}29` },
+      { label: 'Last night', color: paper.color.textPrimary },
+      { label: 'No reading', color: paper.color.textTertiary, dashed: true },
+    ]
+    : [
+      { label: 'Above your usual', color: paper.color.accentYellow },
+      { label: 'Below your usual', color: paper.color.accentCobalt },
+      { label: 'At your usual', color: paper.color.textSecondary },
+      { label: 'No reading', color: paper.color.textTertiary, dashed: true },
+    ];
+}
 
-function detailRows(metric: string, cfg: Config, facts: ReturnType<typeof seriesFacts>, sample: { start: number; end: number; source: string } | undefined, tz: string, dayLabel: (i: number) => string): Row[] {
-  const rows: Row[] = [];
-  if (metric === 'sleep') {
-    if (sample) rows.push(['Went to bed', formatHM(sample.start, tz)], ['Woke up', formatHM(sample.end, tz)]);
-    if (facts.lowest) rows.push(['Shortest of 14 nights', `${cfg.fmt(facts.lowest.value)}, ${dayLabel(facts.lowest.index).split(' ')[0]}`]);
-  } else if (metric === 'hrv') {
-    if (facts.lowest) rows.push(['Lowest in 14 nights', `${cfg.fmt(facts.lowest.value)}, ${dayLabel(facts.lowest.index).split(' ')[0]}`]);
-    if (sample) rows.push(['Source', sourceName(sample.source)]);
-  } else {
-    if (facts.change != null) rows.push(['Change over 14 days', Math.abs(facts.change) < 1 ? 'Steady' : `${facts.change > 0 ? 'Up' : 'Down'} ${Math.round(Math.abs(facts.change))} bpm`]);
-    if (facts.range) rows.push(['Days above range', String(facts.daysAbove), facts.daysAbove > 0 ? paper.color.accentYellow : undefined]);
-  }
-  return rows;
+function chartSummary(p: SignalPage, unit: string, learning: boolean): string {
+  const read = p.series.filter(v => v != null).length;
+  return learning
+    ? `${read} readings so far, ${p.nightsSoFar} of ${MIN_NIGHTS} earlier nights needed. Use the list to read each day.`
+    : `The last ${SIGNAL_DAYS} days, ${read} with a reading, against your usual ${p.range ? `${Math.round(p.range.lo)} to ${Math.round(p.range.hi)} ${unit}` : 'range'}. Touch and hold to read a day, or use the list.`;
 }
 
 const styles = StyleSheet.create({
-  lead: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
-  value: { color: paper.color.textPrimary, ...paper.type.display, fontVariant: ['tabular-nums'], marginTop: -8 },
-  sentence: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
-  strong: { color: paper.color.textPrimary, fontWeight: '700' },
-  h: { color: paper.color.textPrimary, ...paper.type.titleSm, marginBottom: 12 },
-  list: { marginTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  rowLabel: { color: paper.color.textPrimary, fontSize: 15 },
-  rowValue: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  block: { gap: paper.space.sm },
+  chart: { gap: paper.space.md },
+  heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22 },
+  off: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
+  foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

@@ -8,7 +8,7 @@ import { spring } from '@/design/motion';
 
 export const DIM_MS = 120;
 export const RESTORE_MS = 200;
-/** Opacity of the marks that are not held (the same as `health-chart.tsx`). */
+/** Opacity of the marks that are not held. */
 export const DIMMED = 0.45;
 /** Spring for rows opening and closing. */
 export const rowSpring = spring.snappy;

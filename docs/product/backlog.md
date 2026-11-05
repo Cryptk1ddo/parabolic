@@ -609,3 +609,12 @@ The Sleep page (`/insight/sleep`) now opens with last night's time asleep and on
 - `health-detail.tsx` routes `sleep` to the new page; HRV and resting heart rate keep the old page until Task 6.
 - Device check still needed on the Pixel: the chart at 360 pt wide; hold and slide between nights with a tick on each (and the "hold to read" hint going after the first hold); the bands line up with the bars; last night's bar is white and dims while another night is held; TalkBack starts on the list; the no-reading and health-signals-off states.
 - Not yet checked on the physical Android device.
+
+## PAR-113: HRV and Resting heart rate against your own range
+The HRV (`/insight/hrv`) and Resting heart rate (`/insight/rhr`) pages now open with today's reading and one sentence from the data: inside, above or below your usual range, how many days in a row it has been above (resting heart rate: "the second day in a row"), and the points it added or took off today. Under it, HRV draws the last 14 nights as a 2 wide cobalt line over a cobalt band with the range edges labelled, a hairline for the usual and a white end dot. Resting heart rate draws 16 wide bars from a zero line, amber above your usual and cobalt below, a small neutral dot for exactly your usual and a dashed mark for a day with no reading. Hold and slide to read a day; Chart and List control; "How this was read" and a footnote naming the source.
+- Learning: under 5 earlier nights the page shows the readings so far and "3 of 5 nights", no range, 0 points. A missing or set-aside reading is "Not poor, just unknown". Signals off keeps the existing message.
+- Pure logic is in `state/insights-signal.ts`, tested in `insights-signal.test.ts`. The range is the same `usualRange` as before, and the verdict, chart and rows all read the same 14-day series.
+- Removed the old template: `health-chart.tsx`, `seriesFacts` and `detailSentence` (and their tests).
+- Device check still needed on the Pixel: both charts at 360 pt wide and with large text; hold and slide with a tick on each day; the line draws once and Reduce Motion shows it finished; the exactly-usual dot and the no-reading mark are distinct; TalkBack starts on the list; the learning, no-reading and signals-off states.
+- Paper frames KLH-0, KLI-0 and KLN-0 could not be read in this session (tool unavailable), so sizes follow the brief; compare against the frames on the device.
+- Not yet checked on the physical Android device.

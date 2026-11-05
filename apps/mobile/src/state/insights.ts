@@ -136,45 +136,6 @@ export function usualRange(series: (number | undefined)[], needed: number): { lo
   return { lo: at(0.1), hi: at(0.9) };
 }
 
-export interface SeriesFacts {
-  latest: number | undefined;
-  range: { lo: number; hi: number } | null;
-  where: RangeWord | null;
-  /** Index and value of the lowest reading in the series. */
-  lowest: { index: number; value: number } | null;
-  /** Latest minus the first reading, for "up 4 bpm in 2 weeks". */
-  change: number | null;
-  /** Days (counting back from the latest) that sat above the usual range. */
-  daysAbove: number;
-}
-
-export function seriesFacts(series: (number | undefined)[], needed: number): SeriesFacts {
-  const latest = series[series.length - 1];
-  const range = usualRange(series, needed);
-  const where = latest == null || !range ? null : latest > range.hi ? 'above' : latest < range.lo ? 'below' : 'within';
-  let lowest: SeriesFacts['lowest'] = null;
-  series.forEach((v, index) => { if (v != null && (lowest == null || v < lowest.value)) lowest = { index, value: v }; });
-  const first = series.find(v => v != null);
-  let daysAbove = 0;
-  if (range) for (let i = series.length - 1; i >= 0 && series[i] != null && series[i]! > range.hi; i--) daysAbove++;
-  return { latest, range, where, lowest, change: latest != null && first != null ? latest - first : null, daysAbove };
-}
-
-/**
- * The sentence under the big value on a health detail page. States facts about the person's own range and
- * says nothing about what the app will do beyond what it already does.
- */
-export function detailSentence(a: { facts: SeriesFacts; fmt(v: number): string; nights: number; needed: number; lowerIsWorse: boolean }): ReasonPart[] {
-  const { facts, fmt } = a;
-  if (facts.latest == null) return [{ text: 'No reading for today yet. A missing reading never lowers your capacity.' }];
-  if (!facts.range) return [{ text: `Needs ${a.needed} earlier days to learn your usual range. You have ${a.nights}.` }];
-  const span = `${fmt(facts.range.lo)} to ${fmt(facts.range.hi)}`;
-  if (facts.where === 'within') return [{ text: 'Inside your usual range of ' }, { text: span, strong: true }, { text: ', so it did not lower today’s capacity.' }];
-  const word = facts.where === 'above' ? 'Above' : 'Below';
-  const counted = (facts.where === 'below') === a.lowerIsWorse;
-  return [{ text: `${word} your usual range of ` }, { text: span, strong: true }, { text: counted ? '. Parabolic takes it into account and shows why in each suggestion.' : '.' }];
-}
-
 export interface DoneItem { id: string; title: string; at: Instant; /** Focused minutes logged for it that day, if any. */ minutes: number | null }
 
 /** Tasks completed on `day`, earliest first, with the focus time logged for each. */
