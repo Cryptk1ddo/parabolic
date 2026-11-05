@@ -49,3 +49,35 @@ Product choices without a strong research basis. They are listed so nobody mista
 - Source: heuristic
 - How we apply it: multiplies capacity for times before the known wake time
 - Verified: no
+
+## heur.plausibility
+- Tier: heuristic
+- Claim: Some readings are not physically believable and come from a sensor or sync error, and only physiological metrics are judged against the person's own history; a very long sleep or a very big step day is often real.
+- Sets: PLAUSIBLE ranges (spec 5.2 and 5.6), GATED_METRICS
+- Source: heuristic
+- How we apply it: a reading outside its range counts as missing; the outlier gate (stats.mad) applies only to GATED_METRICS
+- Verified: no
+
+## heur.primary_source
+- Tier: heuristic
+- Claim: Mixing two devices in one baseline compares numbers that are not comparable, so one source is used per metric.
+- Sets: PRIMARY_WINDOW_DAYS = 14
+- Source: heuristic
+- How we apply it: the source with most days in the last 14 local days, newest sample on a tie, else most days in the last 60; other sources are ignored for that metric
+- Verified: no
+
+## heur.hrv_min_sleep
+- Tier: heuristic
+- Claim: HRV measured over a very short night is not representative of a normal night.
+- Sets: HRV_MIN_ASLEEP_MIN = 180
+- Source: heuristic
+- How we apply it: HRV is rejected when that day has a night under 180 minutes; with no sleep data for the day it is not gated, so turning off sleep access does not disable HRV
+- Verified: no
+
+## heur.baseline_window
+- Tier: heuristic
+- Claim: A personal range needs enough days to be stable, and should follow slow change.
+- Sets: BASELINE_DAYS = 60, SPREAD_MIN_DAYS = 14, OUTLIER_MIN_DAYS = 14
+- Source: heuristic
+- How we apply it: the centre uses up to 60 earlier days; the spread and the outlier gate start at 14 days; each day is judged only against the days before it
+- Verified: no

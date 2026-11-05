@@ -1,11 +1,13 @@
 /**
  * Per-day health signals: one value per local day per metric, personal baselines and today's readings.
- * Pure: samples in, values out (AGENTS.md rule 1). Moved unchanged from capacity.ts (PAR-075).
+ * Pure: samples in, values out (AGENTS.md rule 1).
  */
 import {
   MINUTE, addDays, dayDiff, startOfDay,
   type HealthMetric, type HealthSample, type Instant, type SubjectiveReport,
 } from '@parabolic/shared';
+import { BASELINE_DAYS, gatedDaily, isPlausible, primarySource } from './quality';
+import { median } from './stats';
 
 export interface DailySignals {
   sleepMin?: number;
@@ -27,43 +29,15 @@ export interface PhysioBaseline {
 
 export const MIN_BASELINE_DAYS = 5; // research: heur.min_baseline_days
 
-export function median(xs: number[]): number | undefined {
-  if (!xs.length) return undefined;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
-}
-
-/**
- * One value per calendar day per metric. Duplicate samples from several
- * sources on the same day are not summed; the highest-quality source wins,
- * then the most recent sample.
- */
+/** One value per local day for a metric: the readings that pass the quality gates, from the primary source. */
 export function dailyValues(samples: HealthSample[], metric: HealthMetric, timeZone: string, ref: Instant): Map<number, number> {
-  const rank = (q?: string) => (q === 'high' ? 3 : q === 'medium' ? 2 : q === 'low' ? 1 : 2);
-  const bySourceDay = new Map<string, { day: number; value: number; q: number; end: Instant }>();
-  for (const s of samples) {
-    if (s.metric !== metric) continue;
-    const day = dayDiff(ref, s.end, timeZone);
-    const key = `${s.source}|${day}`;
-    const prev = bySourceDay.get(key);
-    // Steps: sum within one source and day. Everything else: latest sample of the day.
-    if (metric === 'steps') {
-      bySourceDay.set(key, { day, value: (prev?.value ?? 0) + s.value, q: rank(s.quality), end: Math.max(prev?.end ?? 0, s.end) });
-    } else if (!prev || s.end > prev.end) {
-      bySourceDay.set(key, { day, value: s.value, q: rank(s.quality), end: s.end });
-    }
-  }
-  const out = new Map<number, { value: number; q: number; end: Instant }>();
-  for (const v of bySourceDay.values()) {
-    const cur = out.get(v.day);
-    if (!cur || v.q > cur.q || (v.q === cur.q && v.end > cur.end)) out.set(v.day, v);
-  }
-  return new Map([...out].map(([d, v]) => [d, v.value]));
+  const out = new Map<number, number>();
+  for (const [day, d] of gatedDaily(samples, metric, ref, timeZone)) if (d.quality === 'ok') out.set(day, d.value);
+  return out;
 }
 
 /** Personal baseline from the `days` calendar days before `now` (today excluded). */
-export function computeBaseline(samples: HealthSample[], now: Instant, timeZone: string, days = 28): PhysioBaseline {
+export function computeBaseline(samples: HealthSample[], now: Instant, timeZone: string, days = BASELINE_DAYS): PhysioBaseline {
   const res: PhysioBaseline = { days: {} };
   const pick = (metric: HealthMetric) => {
     const vals = [...dailyValues(samples, metric, timeZone, now)].filter(([d]) => d < 0 && d >= -days).map(([, v]) => v);
@@ -106,7 +80,8 @@ export function signalsForDay(samples: HealthSample[], reports: SubjectiveReport
 /** End of last night's sleep on the local day containing `now`, from sleep samples visible at `now`. */
 export function wakeTime(samples: HealthSample[], now: Instant, timeZone: string): Instant | null {
   const day0 = startOfDay(now, timeZone);
-  const sleeps = samples.filter(s => s.metric === 'sleep_duration' && s.end <= now && s.end >= day0 - 3 * 60 * MINUTE && s.end < addDays(now, 1, timeZone));
+  const primary = primarySource(samples, 'sleep_duration', now, timeZone);
+  const sleeps = samples.filter(s => s.metric === 'sleep_duration' && s.source === primary && isPlausible('sleep_duration', s.value) && s.end <= now && s.end >= day0 - 3 * 60 * MINUTE && s.end < addDays(now, 1, timeZone));
   if (!sleeps.length) return null;
   return sleeps.reduce((a, b) => (b.end > a.end ? b : a)).end;
 }

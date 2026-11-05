@@ -39,9 +39,9 @@ export const READINESS_SCENARIOS: ReadinessScenario[] = [
     world: day(nights(28, { ...USUAL, onset: '01:30' })),
     expect: { kind: 'peak_later_than', other: day(nights(28, { ...USUAL, onset: '22:00' })), byAtLeastMin: 60 } },
   { name: 'is less confident right after a device change',
-    world: day([...base(25), ...nights(3, { ...USUAL, source: 'oura' })]), expect: { kind: 'less_confident_than', other: day(base(28)) }, todo: 'item 4: source selection' },
+    world: day([...base(25), ...nights(3, { ...USUAL, source: 'oura' })]), expect: { kind: 'less_confident_than', other: day(base(28)) } },
   { name: 'treats an implausible HRV outlier as missing',
-    world: day([...base(27), { ...USUAL, hrv: 240 }]), expect: { kind: 'equal_to', other: day([...base(27), { ...USUAL, hrv: null }]) }, todo: 'item 4: quality gates' },
+    world: day([...base(27), { ...USUAL, hrv: 240 }]), expect: { kind: 'equal_to', other: day([...base(27), { ...USUAL, hrv: null }]) } },
   // Night length across the change in epoch time is pinned by the builder test; this checks day grouping on that date.
   { name: 'groups nights into the right days on the autumn clock change',
     world: day(base(28), { date: '2026-10-25' }), expect: { kind: 'equal_to', other: day(base(28)) } },

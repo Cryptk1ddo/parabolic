@@ -381,6 +381,5 @@ A labelled suite of what "right" means, for readiness and ranking: `npm run scen
 - No triaged scenarios: everything expected to pass today does. One plan scenario was corrected before it ran: "missing HRV is neutral" now compares against HRV exactly at baseline, since against an above-baseline night it tested the wrong thing.
 - No behaviour or UI change, so the physical Android check does not apply.
 
-### PAR-075: Signals module
-
+## PAR-075: Signals module
 The per-day health code moves out of `capacity.ts` into `packages/scheduler/src/signals/`, with no behaviour change (spec work item 3). A boundary test keeps the module free of I/O. Agents cannot do the Pixel check.
