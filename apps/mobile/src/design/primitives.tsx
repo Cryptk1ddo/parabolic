@@ -190,7 +190,7 @@ export function DemandBars({ level }: { level: 1 | 2 | 3 }) {
 export function DemoBadge({ label = 'Demo data' }: { label?: string }) {
   return (
     <View style={styles.demo}>
-      <T v="eyebrow" c={paper.color.accentYellow} style={{ fontSize: 11 }}>{label}</T>
+      <T v="eyebrow" c={paper.color.textSecondary} style={{ fontSize: 11 }}>{label}</T>
     </View>
   );
 }
@@ -291,7 +291,7 @@ export function Toggle({ label, hint, value, onChange }: { label: string; hint: 
         <T v="caption" c={paper.color.textSecondary}>{hint}</T>
       </View>
       <Switch value={value} onValueChange={v => { haptic.tick(); onChange(v); }} accessibilityLabel={label}
-        trackColor={{ true: paper.color.path, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />
+        trackColor={{ true: paper.color.accentCobalt, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />
     </View>
   );
 }

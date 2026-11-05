@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   filterLabel: { color: C.textSecondary, fontSize: 13, fontWeight: '700' },
   group: { color: C.textTertiary, fontSize: 13, fontWeight: '700', marginTop: 22, marginBottom: 2 },
   row: { flexDirection: 'row', gap: 12, paddingVertical: 10, minHeight: 44 },
-  lane: { width: 44, color: C.path, fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  lane: { width: 44, color: C.textSecondary, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   rowTitle: { color: C.textPrimary, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   struck: { color: C.textSecondary, textDecorationLine: 'line-through' },
   rowSub: { color: C.textSecondary, fontSize: 13, lineHeight: 16 },

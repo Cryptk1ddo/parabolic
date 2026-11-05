@@ -54,7 +54,7 @@ export default function TaskEditSheet() {
   };
 
   return (
-    <Sheet title="Edit task" tone="cyan" footer={{ label: 'Save changes', onPress: save }} footerNote={error || undefined}>
+    <Sheet title="Edit task" tone="cobalt" footer={{ label: 'Save changes', onPress: save }} footerNote={error || undefined}>
       <Field label="Title">
         <TextInput value={edit.title} onChangeText={title => change({ title })} placeholder="What needs doing?" placeholderTextColor={paper.color.textTertiary}
           accessibilityLabel="Title" style={styles.title} multiline />

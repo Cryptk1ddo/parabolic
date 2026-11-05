@@ -189,7 +189,7 @@ const WeekRow = memo(function WeekRow({ week, label, runway, clear, selected, tz
           const b = toWall(c.days[c.days.length - 1]!.day, tz).day;
           return (
             <View key={i} style={[styles.cell, styles.clear, span(c.days.length)]}>
-              <Text numberOfLines={1} style={[styles.spanText, { color: paper.color.path }]}>{a}–{b}{c.days.length > 2 ? '  nothing booked' : ''}</Text>
+              <Text numberOfLines={1} style={[styles.spanText, { color: paper.color.textPrimary }]}>{a}–{b}{c.days.length > 2 ? '  nothing booked' : ''}</Text>
             </View>
           );
         }
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   todayDot: { width: 24, height: 24, borderRadius: 999, backgroundColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   underline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: paper.color.accentYellow },
   away: { height: 32, borderRadius: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: paper.color.eventOutline, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  clear: { height: 32, borderRadius: 6, borderWidth: 1, borderColor: paper.color.sageLine, backgroundColor: paper.color.pathFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  clear: { height: 32, borderRadius: 6, borderWidth: 1, borderColor: paper.color.eventOutline, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   spanText: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontWeight: '700' },
   free: { width: 38, textAlign: 'right' },
   freeText: { color: paper.color.textPrimary, fontSize: 13, lineHeight: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },

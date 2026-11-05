@@ -25,7 +25,7 @@ export function InsightRings({ rings, readiness, pos }: { rings: RingData[]; rea
     <View style={styles.row}>
       {rings.map((r, i) => (
         <Ring key={r.key} data={r} index={i} last={i === rings.length - 1} pos={pos}
-          color={r.key === 'readiness' ? gaugeColor(readiness) : r.key === 'focus' ? paper.color.path : paper.color.accentViolet} />
+          color={r.key === 'readiness' ? gaugeColor(readiness) : r.key === 'focus' ? paper.color.accentCobalt : paper.color.textSecondary} />
       ))}
     </View>
   );

@@ -11,10 +11,10 @@ function mix(a: string, b: string, t: number) {
   return '#' + pa.map((v, i) => Math.round(v + (pb[i]! - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-/** Relative energy 0…1 → colour: amber at the day's low, yellow mid, green at the peak. */
+/** Relative energy 0…1 → colour: steel at the day's low, cobalt mid, ice at the peak. */
 export function energyColor(rel: number) {
   const c = paper.color;
-  return rel < 0.5 ? mix(c.accentYellow, c.accentCobalt, rel / 0.5) : mix(c.accentCobalt, c.path, (rel - 0.5) / 0.5);
+  return rel < 0.5 ? mix(c.textTertiary, c.accentCobalt, rel / 0.5) : mix(c.accentCobalt, '#9ADBFF', (rel - 0.5) / 0.5);
 }
 
 /**

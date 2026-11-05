@@ -58,7 +58,7 @@ export default function ActivityScreen() {
   const shown = showAll ? rest : rest.slice(0, VISIBLE_AFTER);
   const lines = useMemo(() => (top ? whyLines(top, ctx) : []), [top, ctx]);
   const low = ranking.capacity.value < LOW_CAPACITY_THRESHOLD;
-  const tone = low && !top ? paper.color.accentViolet : paper.color.accentCobalt;
+  const tone = paper.color.accentCobalt;
 
   const strip = useMemo(() => dayStrip({
     now, tz, workdayStart: settings.workdayStart, workdayEnd: settings.workdayEnd, events, tasks, plan: plans[0] ?? [], pending, heroId: top?.task.id,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: paper.space.lg, paddingTop: 12, paddingBottom: 48, gap: 24 },
   title: { color: paper.color.textPrimary, ...paper.type.headline },
   sub: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
-  doneText: { color: paper.color.path, fontWeight: '700' },
+  doneText: { color: paper.color.textPrimary, fontWeight: '700' },
   headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   small: { color: paper.color.textSecondary, ...paper.type.label },
   smallLink: { color: paper.color.textTertiary, ...paper.type.label },
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   gapTask: { minHeight: 64 },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
   rail: { width: 20, alignItems: 'center' },
-  post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.accentIndigo },
+  post: { width: 4, height: 20, borderRadius: 2, backgroundColor: paper.color.textTertiary },
   rank: { width: 20, height: 20, borderRadius: 999, borderWidth: 1.5, borderColor: '#DCE8FF59', alignItems: 'center', justifyContent: 'center' },
   rankText: { color: paper.color.textSecondary, fontSize: 11, fontWeight: '800' },
   flex: { flex: 1 },
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   note: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   trail: { width: 56, textAlign: 'right', color: paper.color.textSecondary, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   approval: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
-  approve: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.accentYellow, alignItems: 'center', justifyContent: 'center' },
+  approve: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   approveText: { color: paper.color.bg, fontSize: 15, fontWeight: '800' },
   cut: { gap: 10, paddingTop: 16, marginTop: -8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
   cutActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -38,7 +38,7 @@ export default function CheckIn() {
   const submit = () => { haptic.success(); save(input); router.back(); };
 
   return (
-    <Sheet title={earlier ? 'Update today’s check-in' : 'How are you today?'} tone="violet"
+    <Sheet title={earlier ? 'Update today’s check-in' : 'How are you today?'} tone="cobalt"
       footer={{ label: earlier ? 'Update check-in' : 'Save check-in', onPress: submit, disabled: !ready }}
       footerNote={preview ? `Readiness ${preview.readiness}, ${preview.confidence} confidence` : 'Answer one or both to save'}>
       <View style={styles.group}>

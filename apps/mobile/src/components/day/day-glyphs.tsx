@@ -42,7 +42,7 @@ export function StackGlyph({ size = 12, color = paper.color.textTertiary }: G) {
   );
 }
 
-export function CheckSmallGlyph({ size = 14, color = paper.color.path }: G) {
+export function CheckSmallGlyph({ size = 14, color = paper.color.textPrimary }: G) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M5 12.5l4.2 4.2L19 7" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />

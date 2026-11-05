@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   letterToday: { color: paper.color.textPrimary },
   track: { height: 12, borderRadius: 6, backgroundColor: paper.color.surfaceChip, justifyContent: 'center' },
   hourTick: { position: 'absolute', width: 1, top: 3, bottom: 3, backgroundColor: paper.color.hairline },
-  span: { position: 'absolute', top: 0, bottom: 0, borderRadius: 6, backgroundColor: paper.color.path },
+  span: { position: 'absolute', top: 0, bottom: 0, borderRadius: 6, backgroundColor: paper.color.accentCobalt },
   now: { position: 'absolute', width: 2, top: -2, bottom: -2, borderRadius: 1, backgroundColor: paper.color.textPrimary },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   axisLabel: { fontSize: 11, fontVariant: ['tabular-nums'] },

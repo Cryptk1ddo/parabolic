@@ -67,7 +67,7 @@ export default function SettingsScreen() {
         <NavRow icon="shield" title="Your data" href="/data" status="Export or delete everything" />
       </Group>
 
-      <Group title="Developer" trailing={demo ? <Pill label="Demo data on" tint="amber" /> : undefined} flush={false}>
+      <Group title="Developer" trailing={demo ? <Pill label="Demo data on" /> : undefined} flush={false}>
         <Toggle label="Demo data" hint={demo ? 'On: a made-up day. Nothing you do here is saved; your own data comes back when you turn this off.' : 'Off: your own tasks and calendar.'}
           value={demo} onChange={v => { setDemo(v); toast(v ? 'Showing demo data' : 'Back to your own data'); }} />
         {demo && <>

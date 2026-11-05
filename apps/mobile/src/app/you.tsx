@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   block: { gap: 10, paddingHorizontal: 20, paddingVertical: 16 },
   blockHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
   blockTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  blockValue: { color: paper.color.path, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  blockValue: { color: paper.color.textPrimary, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
   footer: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16 },
   footerText: { flex: 1, color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

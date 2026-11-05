@@ -265,7 +265,7 @@ function Check({ text }: { text: string }) {
   );
 }
 function Tag({ text, neutral }: { text: string; neutral?: boolean }) {
-  return <View style={[styles.tagGreen, neutral && { backgroundColor: paper.color.surfaceChip }]}><T v="caption" c={neutral ? paper.color.textSecondary : paper.color.path} style={{ fontWeight: '700' }}>{text}</T></View>;
+  return <View style={[styles.tagGreen, neutral && { backgroundColor: paper.color.surfaceChip }]}><T v="caption" c={neutral ? paper.color.textSecondary : paper.color.textPrimary} style={{ fontWeight: '700' }}>{text}</T></View>;
 }
 
 const styles = StyleSheet.create({
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   choiceText: { fontSize: 15, lineHeight: 19 },
   tick: { width: 22, height: 22, borderRadius: 999, backgroundColor: paper.color.accentCobalt, alignItems: 'center', justifyContent: 'center' },
   trust: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, alignItems: 'flex-start' },
-  tagGreen: { alignSelf: 'flex-start', backgroundColor: paper.color.pathFill, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
+  tagGreen: { alignSelf: 'flex-start', backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   tagYellow: { backgroundColor: paper.color.surfaceChip, borderRadius: paper.radius.full, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   promise: { flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingVertical: 18 },
   iconTile: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

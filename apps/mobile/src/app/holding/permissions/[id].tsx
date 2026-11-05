@@ -12,7 +12,7 @@ import { useHolding } from '@/state/holding-store';
 const C = paper.color;
 const LEVELS: Level[] = ['alone', 'ask', 'never'];
 const ON: Record<Level, { bg: string; fg: string }> = {
-  alone: { bg: '#3DEBB033', fg: C.path },
+  alone: { bg: C.surfaceSelected, fg: C.textPrimary },
   ask: { bg: C.surfaceSelected, fg: C.accentYellow },
   never: { bg: '#FF7D6E33', fg: C.danger },
 };

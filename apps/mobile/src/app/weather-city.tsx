@@ -35,7 +35,7 @@ export default function WeatherCity() {
   const choose = (p: Place | null) => { haptic.tick(); void useWeather.getState().setPlace(p); router.back(); };
 
   return (
-    <Sheet title="Weather city" tone="cyan" contentStyle={{ gap: 12 }}>
+    <Sheet title="Weather city" tone="cobalt" contentStyle={{ gap: 12 }}>
       <View style={styles.field}>
         <Icon n="search" s={18} />
         <TextInput value={query} onChangeText={setQuery} autoFocus placeholder="Search for a city" placeholderTextColor={paper.color.textTertiary}

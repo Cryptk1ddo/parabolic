@@ -104,7 +104,7 @@ function PlanActualRow({ r, i, t, px, total }: { r: EstimateRow; i: number; t: S
   const planned = useAnimatedStyle(() => ({ width: Math.max(4, px(r.plannedMin) * ease(slice(t.get(), 100 + i * 160, 500 + i * 160))) }));
   const actual = useAnimatedStyle(() => ({ width: Math.max(4, px(r.actualMin) * ease(slice(t.get(), 180 + i * 160, 580 + i * 160))) }));
   const delta = useAnimatedStyle(() => ({ opacity: slice(t.get(), 100 + total * 160, 400 + total * 160) }));
-  const tint = r.diff > 0 ? paper.color.accentYellow : paper.color.path;
+  const tint = r.diff > 0 ? paper.color.accentYellow : paper.color.textPrimary;
   return (
     <View style={styles.pair} accessible accessibilityLabel={`${r.title}: planned ${r.plannedMin} minutes, actual ${r.actualMin}`}>
       <View style={styles.pairHead}>
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   letter: { textAlign: 'center', color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
   segments: { flexDirection: 'row', gap: 6 },
   segment: { flex: 1, height: 10, borderRadius: 5, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
-  segmentFill: { height: 10, borderRadius: 5, backgroundColor: paper.color.path },
+  segmentFill: { height: 10, borderRadius: 5, backgroundColor: paper.color.accentCobalt },
   grid: { position: 'absolute', top: 0, bottom: 0, width: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip },
   pair: { height: 80, justifyContent: 'center' },
   pairHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },

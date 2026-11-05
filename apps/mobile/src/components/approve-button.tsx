@@ -26,7 +26,7 @@ export function ApproveButton({ onApprove, onDone }: { onApprove: () => boolean;
     setTimeout(onDone, HOLD_MS);
   };
 
-  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(cooled.get(), [0, 1], [paper.color.accentYellow, paper.color.path]) }));
+  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(cooled.get(), [0, 1], [paper.color.fabFill, paper.color.accentCobalt]) }));
   const label = useAnimatedStyle(() => ({ opacity: 1 - cooled.get() }));
   const tick = useAnimatedStyle(() => ({ opacity: cooled.get(), transform: [{ scale: 0.6 + 0.4 * cooled.get() }] }));
 

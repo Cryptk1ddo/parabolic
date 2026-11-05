@@ -30,14 +30,10 @@ export const paper = {
     dotInactive: '#DCE8FF33',
     accentYellow: '#FFB347', // amber: needs you,
     accentCobalt: '#38A8FF',
-    accentIndigo: '#7C9CFF', // insight, meetings, deep work
-    accentViolet: '#A58BFF', // evening, wind down
     danger: '#FF7D6E',
     // Feed and timeline additions. Event fills were estimated from a raster; prefer `day.block`
     // in day-tokens.ts where the Day screen is concerned.
     eventOutline: '#DCE8FF40',
-    path: '#3DEBB0',
-    pathFill: '#3DEBB026',
     sheet: '#0A101C',
     menu: '#0F1724',
     scrim: '#000000A6',
@@ -48,7 +44,6 @@ export const paper = {
     // Merged in from the old home and day token sets.
     raised: '#141C2B',
     control: '#1B2536',
-    sageLine: '#3DEBB066',
     card: 'rgba(7,12,22,0.62)',
     cellSelected: '#242F42',
     dayMuted: 'rgba(220,232,255,0.28)',
@@ -58,11 +53,6 @@ export const paper = {
     gaugeOff: '#161F2E',
     pill: 'rgba(7,12,22,0.86)',
     bufferStripe: 'rgba(220,232,255,0.05)',
-    sunTop: 'rgba(165,139,255,0)',
-    sunMid: '#6A5FB0',
-    // Profile area: a soft fill behind each accent's icon tile.
-    indigoFill: '#7C9CFF26',
-    violetFill: '#A58BFF26',
     dangerFill: '#FF7D6E1F',
   },
 
@@ -88,9 +78,9 @@ export const paper = {
     eventMeal: ['#143A66', '#102E52'],
     eventWorkout: ['#5A2536', '#471D2B'],
     eventTask: ['#0E3A80', '#0B2E66'],
-    eventFocus: ['#16543E', '#104132'],
+    eventFocus: ['#13489A', '#0E3A80'],
     /** Swipe-right complete confirmation, left → right. */
-    success: ['#1FA77B', '#17805D', '#0E4A38'],
+    success: ['#38A8FF', '#0B62E8', '#073A9C'],
   },
 
   space: { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxxl: 48 } as const,

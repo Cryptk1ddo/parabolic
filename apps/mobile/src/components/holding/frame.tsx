@@ -17,7 +17,7 @@ export function HoldingFrame({ right, footer, children }: { right?: ReactNode; f
       <Svg style={StyleSheet.absoluteFill} pointerEvents="none" width="100%" height={420}>
         <Defs>
           <RadialGradient id="holding-frame" cx="50%" cy="0" rx="70%" ry="100%">
-            <Stop offset="0" stopColor={C.accentIndigo} stopOpacity={0.22} />
+            <Stop offset="0" stopColor={C.accentCobalt} stopOpacity={0.22} />
             <Stop offset="1" stopColor={C.bg} stopOpacity={0} />
           </RadialGradient>
         </Defs>
