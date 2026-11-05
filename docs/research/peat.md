@@ -7,7 +7,7 @@ Ray Peat argued that body temperature, pulse, breathing, stress hormones and lig
 - Claim: A higher body temperature, sustained over weeks, reflects a higher metabolic rate and more available energy.
 - Sets: warmth trend feature (28-day mean of skin_temp_delta minus the previous 28 days), prior weight 0
 - Source: Ray Peat; specific newsletter or book and year to be added at verification
-- Population caveats: Peat used oral or core temperature; Fitbit gives nightly wrist skin temperature relative to its own baseline, a weaker proxy
+- Population caveats: Peat used oral or core temperature; the Fitbit Air gives nightly wrist skin temperature relative to its own baseline, a weaker proxy
 - How we apply it: a weight-0 feature tested by calibration; never part of the strain flag
 - Mainstream view: none
 - Verified: no

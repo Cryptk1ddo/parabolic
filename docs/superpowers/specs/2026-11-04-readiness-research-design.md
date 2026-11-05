@@ -22,8 +22,8 @@ Readiness is judged by how well it predicts **focus-session outcomes** (primary)
 
 ### Beta constraints
 
-- Device: Pixel phone with a **Fitbit** as the only wearable. Fitbit's HRV is nightly RMSSD, which matches `hrv_rmssd`. No SDNN handling is needed for the beta.
-- Respiratory rate, skin temperature and night-time heart rate are in scope (5.6). Which of them Fitbit actually writes to Health Connect is confirmed on the device; a metric that is absent is simply missing (neutral).
+- Device: Pixel phone with a **Fitbit Air** as the only wearable, synced by the Google Health app. Fitbit's HRV is nightly RMSSD, which matches `hrv_rmssd`; this is assumed for the Air until checked on the device. No SDNN handling is needed for the beta.
+- Respiratory rate, skin temperature and night-time heart rate are in scope (5.6). Which of them Google Health actually writes to Health Connect for the Air is confirmed on the device; a metric that is absent is simply missing (neutral).
 
 ## 2. Non-goals
 
@@ -287,7 +287,7 @@ Rules:
 - The generated-world test in `engine.test.ts` keeps passing (rule 3).
 - Privacy test: calibration and signals modules import nothing that performs I/O (lint boundary).
 - Scenario suite (section 8).
-- On-device check on the Pixel with the Fitbit for every work item. Agents cannot do this step; each PR says so.
+- On-device check on the Pixel with the Fitbit Air for every work item. Agents cannot do this step; each PR says so.
 
 ## 12. Work order
 
@@ -309,7 +309,10 @@ Items 1–3 change nothing the person sees.
 
 ## 13. Open items
 
-- Which of respiratory rate, skin temperature and heart rate Fitbit writes to Health Connect on the beta device (missing ones stay neutral).
+- Which of respiratory rate, skin temperature and heart rate Google Health writes to Health Connect for the Fitbit Air on the beta device (missing ones stay neutral).
+- Whether the Air's sleep sessions reach Health Connect with stages. Without them, minutes asleep fall back to the whole session, including time awake.
+- Whether the Air's HRV is nightly RMSSD, as assumed above.
+- Which package name Google Health writes under, so the source shows by name.
 - Every `peat.*` entry needs its specific source (newsletter or book title and year) filled in at verification.
 - Later option, not in this design: the phone's ambient light sensor (Android only, new dependency, reads only while the app is open).
 - Human verification of every register entry before item 6 merges.
