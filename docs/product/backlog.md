@@ -594,3 +594,11 @@ Adds the parts every redesigned Insights page is built from, with no screens yet
 - `nearestIndex` is pure and tested. `chartHoldSeen` is a new saved setting: the "hold to read" hint shows until a chart has been held once.
 - `health-chart.tsx` is unchanged; later tasks move its callers to the new hook.
 - Not yet checked on the physical Android device.
+
+## PAR-110: Today explains how capacity was built
+The Today page of Insights now opens with a verdict (capacity now, what moved today the most, and the best stretch left when the rest of the day varies by more than 2 points), then the capacity bridge from `capacityParts`: Start, Your body, Your check-in, Time of day, Meetings, (Limit,) Capacity now. Bars start where the last one ended (cobalt up, amber down), steps fall in one after another and the total lands with a tick, once. Tapping a row explains it in place with its own numbers, one row open at a time; Your body opens into its signals, and sleep, HRV and resting heart rate open their own pages. Missing readings sit at 0 as dotted lines ("No reading", "Not done yet"), never as a loss. With no signals the verdict says "Not poor, just unknown" and offers Check in.
+- The capacity curve stays, restyled: past solid, future lighter, best stretch marked, hold to read, Chart and List control. "How sure this is" shows confidence. "Sessions today" shows only when there are sessions.
+- Pure logic is in `state/insights-today.ts` (tested in `insights-today.test.ts`). The `Verdict` label is now weight 400.
+- The row to the estimate check waits for PAR-121 (Task 13).
+- Device check still needed on the Pixel: bridge fits at 360 pt wide and with large text; steps fall in order and the tick fires once; Reduce Motion shows everything at once; opening and closing rows; hold on the curve; TalkBack starts on the list and reads every step; sleep, HRV and resting heart rate rows open their pages; the no-signals state.
+- Not yet checked on the physical Android device.
