@@ -255,27 +255,34 @@ const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 export function moveText(m: MovedItem, day: Instant, tz: string): string {
   if (!m.accepted) return m.from != null ? `You kept ${formatHM(m.from, tz)}` : 'You kept it as it was';
   const was = m.from != null ? `${formatHM(m.from, tz)} to ` : '';
+  if (m.toOtherDay) return m.to != null ? `${was || 'To '}${WEEKDAY_LONG[toWall(m.to, tz).weekday] ?? ''}` : `${was || 'To '}another day`;
   if (m.to == null) return m.from != null ? `From ${formatHM(m.from, tz)}` : 'Started';
-  if (m.toOtherDay) return `${was || 'To '}${WEEKDAY_LONG[toWall(m.to, tz).weekday] ?? ''}`;
   return m.from != null ? `${was}${formatHM(m.to, tz)}` : `At ${formatHM(m.to, tz)}`;
 }
 
-/** One sentence under "Tasks done". It states only what the day's records show. */
+/**
+ * One sentence under "Tasks done". It states only what the day's records and the planned list show: `left` is the
+ * number of planned blocks the page lists, and `meetingAhead` is true only while a meeting is still to come.
+ */
 export function tasksVerdict(a: {
-  completed: number; highValue: number; total: number; isToday: boolean; meetings: boolean; firstPlanned: Instant | null; tz: string;
+  completed: number; highValue: number; left: number; when: 'today' | 'past' | 'future'; meetingAhead: boolean; firstPlanned: Instant | null; tz: string;
 }): ReasonPart[] {
-  const open = Math.max(0, a.total - a.completed);
-  if (a.completed === 0) {
-    if (!a.isToday) return [{ text: 'Nothing was finished that day.' }];
-    if (open === 0) return [{ text: 'Nothing is done or planned yet today.' }];
-  }
-  const high = a.highValue === 0 ? 'None were high-value.' : a.completed === 1 ? 'It was high-value.' : `${a.highValue} ${a.highValue === 1 ? 'was' : 'were'} high-value.`;
-  const lead: ReasonPart[] = a.completed === 0 ? [{ text: 'Nothing finished yet.', strong: true }] : [{ text: high, strong: true }];
-  if (!a.isToday || open === 0) return lead;
-  const subject = a.completed === 0 ? `${open} ${open === 1 ? 'is' : 'are'}` : open === 1 ? 'The other one is' : `The other ${open} are`;
-  const how = a.meetings ? 'planned around your meetings' : 'planned';
+  const { completed, left } = a;
+  if (a.when === 'past') return [{ text: completed === 0 ? 'Nothing was finished that day.' : highValueLine(a) , strong: completed > 0 }];
+  if (completed === 0 && left === 0) return [{ text: a.when === 'today' ? 'Nothing is done or planned yet today.' : 'Nothing is planned for that day.' }];
+  const out: ReasonPart[] = [];
+  if (a.when === 'today') out.push({ text: completed === 0 ? 'Nothing finished yet.' : highValueLine(a), strong: true });
+  if (left === 0) return [...out, { text: ' Nothing else is planned.' }];
+  const subject = completed === 0 ? `${left} ${left === 1 ? 'is' : 'are'}` : left === 1 ? 'The other one is' : `The other ${left} are`;
+  const how = a.meetingAhead ? 'planned around your meetings' : 'planned';
   const starting = a.firstPlanned != null ? `, starting at ${formatHM(a.firstPlanned, a.tz)}` : '';
-  return [...lead, { text: ` ${subject} ${how}${starting}.` }];
+  const text = `${subject} ${how}${starting}.`;
+  return [...out, { text: out.length ? ` ${text}` : text }];
+}
+
+function highValueLine(a: { completed: number; highValue: number }): string {
+  if (a.highValue === 0) return a.completed === 1 ? 'It was not high-value.' : 'None were high-value.';
+  return a.completed === 1 ? 'It was high-value.' : `${a.highValue} ${a.highValue === 1 ? 'was' : 'were'} high-value.`;
 }
 
 /** The sentence under "Suggestions you took". */

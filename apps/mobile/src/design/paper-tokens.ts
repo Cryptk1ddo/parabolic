@@ -53,6 +53,10 @@ export const paper = {
     gaugeOff: '#161F2E',
     pill: 'rgba(7,12,22,0.86)',
     bufferStripe: 'rgba(220,232,255,0.05)',
+    // Tasks done strip: track at 6% ice, planned at 42% cobalt, meetings at 42% ice.
+    stripTrack: '#DCE8FF0F',
+    stripPlanned: '#38A8FF6B',
+    stripMeeting: '#DCE8FF6B',
     dangerFill: '#FF7D6E1F',
   },
 

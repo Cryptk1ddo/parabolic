@@ -14,13 +14,12 @@ const TRACK_H = 22, RADIUS = 4, GAP = 2, NOW_W = 2, MIN_W = 4, LABEL_W = 44, AXI
 export const DAY_AXIS = [7 * 60, 21 * 60] as const;
 const TICKS = [{ at: 9 * 60, label: '09:00' }, { at: 12 * 60, label: '12:00' }, { at: 15 * 60, label: '15:00' }, { at: 18 * 60, label: '18:00' }];
 
-/** The cobalt colour at 42%, and the ice colour at 6% and 42%. */
 export const STRIP_FILL: Record<DayBlockKind, string> = {
   done: paper.color.accentCobalt,
-  planned: `${paper.color.accentCobalt}6B`,
-  meeting: '#DCE8FF6B',
+  planned: paper.color.stripPlanned,
+  meeting: paper.color.stripMeeting,
 };
-const TRACK = '#DCE8FF0F';
+const TRACK = paper.color.stripTrack;
 
 export interface Placed { block: DayBlock; x0: number; x1: number }
 

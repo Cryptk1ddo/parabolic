@@ -281,20 +281,43 @@ describe('movedItems', () => {
 
 describe('page sentences', () => {
   const parts = (p: { text: string }[]) => p.map(x => x.text).join('');
-  const base = { completed: 3, highValue: 2, total: 7, isToday: true, meetings: true, firstPlanned: at(15, 30), tz: TZ };
+  const base = { completed: 3, highValue: 2, left: 4, when: 'today' as const, meetingAhead: true, firstPlanned: at(15, 30), tz: TZ };
 
   it('says what was done and what is planned around the meetings', () => {
-    const v = tasksVerdict(base);
-    expect(v).toEqual([{ text: '2 were high-value.', strong: true }, { text: ' The other 4 are planned around your meetings, starting at 15:30.' }]);
+    expect(tasksVerdict(base)).toEqual([{ text: '2 were high-value.', strong: true }, { text: ' The other 4 are planned around your meetings, starting at 15:30.' }]);
+  });
+  it('counts only what is still listed, however large the day total was', () => {
+    expect(parts(tasksVerdict({ ...base, left: 1 }))).toBe('2 were high-value. The other one is planned around your meetings, starting at 15:30.');
+  });
+  it('says plainly when nothing is left', () => {
+    expect(parts(tasksVerdict({ ...base, left: 0, firstPlanned: null }))).toBe('2 were high-value. Nothing else is planned.');
+  });
+  it('mentions meetings only while one is still ahead', () => {
+    expect(parts(tasksVerdict({ ...base, meetingAhead: false }))).toBe('2 were high-value. The other 4 are planned, starting at 15:30.');
   });
   it('says plainly when nothing is planned or done', () => {
-    expect(parts(tasksVerdict({ ...base, completed: 0, highValue: 0, total: 0, firstPlanned: null }))).toBe('Nothing is done or planned yet today.');
+    expect(parts(tasksVerdict({ ...base, completed: 0, highValue: 0, left: 0, firstPlanned: null }))).toBe('Nothing is done or planned yet today.');
+    expect(parts(tasksVerdict({ ...base, completed: 0, highValue: 0, left: 2 }))).toBe('Nothing finished yet. 2 are planned around your meetings, starting at 15:30.');
+  });
+  it('reads naturally for one task', () => {
+    expect(parts(tasksVerdict({ ...base, completed: 1, highValue: 0, left: 0 }))).toBe('It was not high-value. Nothing else is planned.');
+    expect(parts(tasksVerdict({ ...base, completed: 1, highValue: 1, left: 0 }))).toBe('It was high-value. Nothing else is planned.');
   });
   it('leaves out the plan on a past day', () => {
-    expect(parts(tasksVerdict({ ...base, isToday: false, total: 3 }))).toBe('2 were high-value.');
-    expect(parts(tasksVerdict({ ...base, isToday: false, completed: 0, highValue: 0, total: 0 }))).toBe('Nothing was finished that day.');
+    expect(parts(tasksVerdict({ ...base, when: 'past', left: 0 }))).toBe('2 were high-value.');
+    expect(parts(tasksVerdict({ ...base, when: 'past', completed: 0, highValue: 0, left: 0 }))).toBe('Nothing was finished that day.');
+  });
+  it('does not say nothing was finished on a future day', () => {
+    expect(parts(tasksVerdict({ ...base, when: 'future', completed: 0, highValue: 0, left: 2 }))).toBe('2 are planned around your meetings, starting at 15:30.');
+    expect(parts(tasksVerdict({ ...base, when: 'future', completed: 0, highValue: 0, left: 0, firstPlanned: null }))).toBe('Nothing is planned for that day.');
   });
   it('words the suggestions verdict', () => {
     expect(suggestionsVerdict()).toEqual([{ text: 'Every change waited for you. ' }, { text: 'Saying no is fine', strong: true }, { text: '; it never counts against you.' }]);
+  });
+  it('names the other day, or says another day, for a deferral', () => {
+    const m = { id: 'x', title: 't', from: at(10, 0), to: null, accepted: true, reason: 'r', toOtherDay: true };
+    expect(moveText(m, DAY, TZ)).toBe('10:00 to another day');
+    expect(moveText({ ...m, from: null }, DAY, TZ)).toBe('To another day');
+    expect(moveText({ ...m, to: at(10, 0, 23) }, DAY, TZ)).toBe('10:00 to Friday');
   });
 });

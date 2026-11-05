@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import type { PlanBlock } from '@parabolic/scheduler';
 import { useShallow } from 'zustand/react/shallow';
 import { formatDuration, formatHM, startOfDay, type Instant, type WorkKind } from '@parabolic/shared';
 import { Icon, LedgerRow, Note } from '@/design/primitives';
@@ -12,7 +13,6 @@ import { ChartLegend } from './parts/chart-legend';
 import { ChartOrList } from './parts/chart-or-list';
 import { Verdict } from './parts/verdict';
 import { WorkingRow } from './parts/working-row';
-import { useEveningSummary } from '@/state/evening';
 import { useDayPlan, useRanking } from '@/state/engine';
 import {
   KIND_MIN_SESSIONS, dayBlocks, dayStats, doneOn, estimateOver, moveText, movedItems, suggestionsOn, suggestionsVerdict, tasksVerdict, timeToStart, wallMinute,
@@ -20,6 +20,8 @@ import {
 } from '@/state/insights';
 import { rowNote } from '@/state/next-actions';
 import { useStore } from '@/state/store';
+
+const NO_PLAN: PlanBlock[] = [];
 
 type Metric = 'tasks' | 'suggestions' | 'estimate';
 
@@ -39,7 +41,6 @@ const KIND_LABEL: Record<DayBlock['kind'], string> = { done: 'Done', planned: 'P
 function TasksDone({ day: d, today }: { day: Instant; today: Instant }) {
   const { tasks, sessions, recs, events, now, tz, projects } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, events: s.events, now: s.now, tz: s.settings.timeZone, projects: s.projects })));
   const isToday = d === today;
-  const evening = useEveningSummary();
   const ranking = useRanking();
   const plan = useDayPlan(d);
   // The plan reaches only a week ahead and has no past days; beyond it there are no planned blocks.
@@ -52,7 +53,7 @@ function TasksDone({ day: d, today }: { day: Instant; today: Instant }) {
     return item ? rowNote(item, ctx) : undefined;
   }, [ranking.ranked, ctx]);
   const blocks = useMemo(
-    () => dayBlocks({ day: d, tz, tasks, sessions, events, plan: plan ?? [], ...(isToday ? { now } : {}), reasonOf }),
+    () => dayBlocks({ day: d, tz, tasks, sessions, events, plan: plan ?? NO_PLAN, ...(isToday ? { now } : {}), reasonOf }),
     [d, tz, tasks, sessions, events, plan, isToday, now, reasonOf],
   );
   const placed = useMemo(() => placeBlocks(blocks, d, tz), [blocks, d, tz]);
@@ -60,7 +61,9 @@ function TasksDone({ day: d, today }: { day: Instant; today: Instant }) {
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
 
-  const total = isToday ? Math.max(evening.total, st.completed) : st.completed;
+  const total = st.completed + stillPlanned.length;
+  const when = isToday ? 'today' : d > today ? 'future' : 'past';
+  const meetingAhead = blocks.some(b => b.kind === 'meeting' && (!isToday || b.end > now));
   const nowMin = wallMinute(now, d, tz);
   const nowAt = isToday && nowMin >= DAY_AXIS[0] && nowMin <= DAY_AXIS[1] ? (nowMin - DAY_AXIS[0]) / (DAY_AXIS[1] - DAY_AXIS[0]) : null;
   const heldBlock = held != null ? placed[held]?.block : undefined;
@@ -71,7 +74,7 @@ function TasksDone({ day: d, today }: { day: Instant; today: Instant }) {
       <Verdict
         label={isToday ? 'Tasks done today' : 'Tasks done that day'}
         value={isToday ? `${st.completed} of ${total}` : String(st.completed)}
-        reason={tasksVerdict({ completed: st.completed, highValue: st.highValue, total, isToday, meetings: blocks.some(b => b.kind === 'meeting'), firstPlanned: stillPlanned[0]?.start ?? null, tz })}
+        reason={tasksVerdict({ completed: st.completed, highValue: st.highValue, left: stillPlanned.length, when, meetingAhead, firstPlanned: stillPlanned[0]?.start ?? null, tz })}
       />
       {blocks.length > 0 && (
         <ChartOrList
