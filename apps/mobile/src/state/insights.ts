@@ -1,5 +1,7 @@
 /** Numbers for the Insights screen. Pure; built only from what the app recorded on that day. */
-import { addDays, dayDiff, formatDuration, formatHM, startOfDay, type FocusSession, type Instant, type Recommendation, type Task, type WorkKind } from '@parabolic/shared';
+import { addDays, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall, type FixedEvent, type FocusSession, type Id, type Instant, type Recommendation, type Task, type WorkKind } from '@parabolic/shared';
+import type { PlanBlock } from '@parabolic/scheduler';
+import { NEXT_IN_QUEUE } from './next-actions';
 
 export interface DayStats {
   completed: number;
@@ -152,18 +154,133 @@ export function doneOn(a: { day: Instant; tz: string; tasks: Task[]; sessions: F
 
 export interface SuggestionItem { id: string; title: string; reason: string; accepted: boolean }
 
+function suggestionTitle(r: Recommendation, tasks: Task[], tz: string): string {
+  const name = tasks.find(t => t.id === r.taskId)?.title ?? 'A task';
+  return r.kind === 'start_now' ? `Start ${name}`
+    : r.kind === 'defer_to_tomorrow' ? `Move ${name} to tomorrow`
+    : r.proposedStart != null ? `Move ${name} to ${formatHM(r.proposedStart, tz)}` : `Move ${name}`;
+}
+
+const decidedOn = (a: { day: Instant; tz: string; recs: Recommendation[] }) =>
+  a.recs
+    .filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && r.decidedAt != null && dayDiff(a.day, r.decidedAt, a.tz) === 0)
+    .sort((x, y) => x.decidedAt! - y.decidedAt!);
+
 /** Suggestions the person decided on `day`, in the order they decided. Declining is listed like accepting, never counted against them. */
 export function suggestionsOn(a: { day: Instant; tz: string; tasks: Task[]; recs: Recommendation[] }): SuggestionItem[] {
-  return a.recs
-    .filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && r.decidedAt != null && dayDiff(a.day, r.decidedAt, a.tz) === 0)
-    .sort((x, y) => x.decidedAt! - y.decidedAt!)
-    .map(r => {
-      const name = a.tasks.find(t => t.id === r.taskId)?.title ?? 'A task';
-      const title = r.kind === 'start_now' ? `Start ${name}`
-        : r.kind === 'defer_to_tomorrow' ? `Move ${name} to tomorrow`
-        : r.proposedStart != null ? `Move ${name} to ${formatHM(r.proposedStart, a.tz)}` : `Move ${name}`;
-      return { id: r.id, title, reason: r.reason, accepted: r.decision === 'approved' };
-    });
+  return decidedOn(a).map(r => ({ id: r.id, title: suggestionTitle(r, a.tasks, a.tz), reason: r.reason, accepted: r.decision === 'approved' }));
+}
+
+/* ---------- The shape of a day (PAR-114) ---------- */
+
+export type DayBlockKind = 'done' | 'planned' | 'meeting';
+export interface DayBlock { kind: DayBlockKind; start: Instant; end: Instant; title: string; /** Planned work only: why it is where it is. */ reason?: string }
+
+/** Wall-clock minutes from the start of `day`'s calendar day, so 10:00 is 600 even on a 25-hour day. Outside the day it runs past 0 or 1440. */
+export function wallMinute(t: Instant, day: Instant, tz: string): number {
+  return dayDiff(day, t, tz) * 24 * 60 + minuteOfDay(t, tz);
+}
+
+/** A block's place on an axis of wall minutes, as 0..1 fractions clipped to the plot; `null` when it lies wholly outside. */
+export function stripSpan(start: Instant, end: Instant, day: Instant, tz: string, axis: readonly [number, number]): { x0: number; x1: number } | null {
+  const [lo, hi] = axis;
+  const a = wallMinute(start, day, tz);
+  const b = Math.max(a, wallMinute(end, day, tz));
+  if (b < lo || a > hi || (b === lo && a < lo) || (a === hi && b > hi)) return null;
+  const f = (m: number) => Math.max(0, Math.min(1, (m - lo) / (hi - lo)));
+  return { x0: f(a), x1: f(b) };
+}
+
+/**
+ * Everything on one day, in time order: finished work (from its focus sessions, or a point where a task was marked done),
+ * meetings, and work still planned. A planned block carries `reasonOf(taskId)`, or the Activity screen's own fallback.
+ */
+export function dayBlocks(a: {
+  day: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; events: FixedEvent[]; plan: PlanBlock[];
+  /** Planned blocks that ended by now are not planned any more. */
+  now?: Instant;
+  reasonOf?: (taskId: Id) => string | undefined;
+}): DayBlock[] {
+  const { day, tz } = a;
+  const from = startOfDay(day, tz);
+  const to = addDays(day, 1, tz);
+  const within = (s: Instant, e: Instant) => s < to && Math.max(e, s + 1) > from;
+  const on = (t: Instant | undefined) => t != null && dayDiff(day, t, tz) === 0;
+  const out: DayBlock[] = [];
+
+  for (const t of a.tasks) {
+    if (t.status !== 'done' || !on(t.completedAt)) continue;
+    const ss = a.sessions.filter(s => s.taskId === t.id && s.id !== 'seed-session' && on(s.startedAt));
+    if (ss.length) for (const s of ss) out.push({ kind: 'done', start: s.startedAt, end: s.endedAt, title: t.title });
+    else out.push({ kind: 'done', start: t.completedAt!, end: t.completedAt!, title: t.title });
+  }
+  for (const e of a.events) {
+    if (!e.allDay && within(e.start, e.end)) out.push({ kind: 'meeting', start: e.start, end: e.end, title: e.title });
+  }
+  const byId = new Map(a.tasks.map(t => [t.id, t]));
+  for (const b of a.plan) {
+    if (b.type !== 'task' || !b.taskId || !within(b.start, b.end)) continue;
+    const t = byId.get(b.taskId);
+    if (t?.status === 'done' || (a.now != null && b.end <= a.now)) continue;
+    out.push({ kind: 'planned', start: b.start, end: b.end, title: t?.title ?? b.title, reason: a.reasonOf?.(b.taskId) ?? NEXT_IN_QUEUE });
+  }
+  return out.sort((x, y) => x.start - y.start || x.end - y.end);
+}
+
+export interface MovedItem {
+  id: Id; title: string;
+  /** Where it was: the time it kept before the move, or the time kept when declined. `null` when it had none. */
+  from: Instant | null;
+  /** Where it went. `null` for a declined suggestion, which stays where it was. */
+  to: Instant | null;
+  accepted: boolean; reason: string; toOtherDay: boolean;
+}
+
+/** The suggestions decided on `day`, each with where its task was and where it went. Reasons are the recommendation's own. */
+export function movedItems(a: { day: Instant; tz: string; tasks: Task[]; recs: Recommendation[] }): MovedItem[] {
+  return decidedOn(a).map(r => {
+    const accepted = r.decision === 'approved';
+    const from = r.previousStart ?? (accepted ? null : a.tasks.find(t => t.id === r.taskId)?.scheduledAt ?? null);
+    const to = accepted ? r.proposedStart ?? null : null;
+    return {
+      id: r.id, title: suggestionTitle(r, a.tasks, a.tz), from, to, accepted, reason: r.reason,
+      toOtherDay: accepted && (r.kind === 'defer_to_tomorrow' || (to != null && dayDiff(a.day, to, a.tz) !== 0)),
+    };
+  });
+}
+
+const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+/** The right-hand text of a moved row: "11:00 to 13:00", "10:00 to Friday", "You kept 12:30". */
+export function moveText(m: MovedItem, day: Instant, tz: string): string {
+  if (!m.accepted) return m.from != null ? `You kept ${formatHM(m.from, tz)}` : 'You kept it as it was';
+  const was = m.from != null ? `${formatHM(m.from, tz)} to ` : '';
+  if (m.to == null) return m.from != null ? `From ${formatHM(m.from, tz)}` : 'Started';
+  if (m.toOtherDay) return `${was || 'To '}${WEEKDAY_LONG[toWall(m.to, tz).weekday] ?? ''}`;
+  return m.from != null ? `${was}${formatHM(m.to, tz)}` : `At ${formatHM(m.to, tz)}`;
+}
+
+/** One sentence under "Tasks done". It states only what the day's records show. */
+export function tasksVerdict(a: {
+  completed: number; highValue: number; total: number; isToday: boolean; meetings: boolean; firstPlanned: Instant | null; tz: string;
+}): ReasonPart[] {
+  const open = Math.max(0, a.total - a.completed);
+  if (a.completed === 0) {
+    if (!a.isToday) return [{ text: 'Nothing was finished that day.' }];
+    if (open === 0) return [{ text: 'Nothing is done or planned yet today.' }];
+  }
+  const high = a.highValue === 0 ? 'None were high-value.' : a.completed === 1 ? 'It was high-value.' : `${a.highValue} ${a.highValue === 1 ? 'was' : 'were'} high-value.`;
+  const lead: ReasonPart[] = a.completed === 0 ? [{ text: 'Nothing finished yet.', strong: true }] : [{ text: high, strong: true }];
+  if (!a.isToday || open === 0) return lead;
+  const subject = a.completed === 0 ? `${open} ${open === 1 ? 'is' : 'are'}` : open === 1 ? 'The other one is' : `The other ${open} are`;
+  const how = a.meetings ? 'planned around your meetings' : 'planned';
+  const starting = a.firstPlanned != null ? `, starting at ${formatHM(a.firstPlanned, a.tz)}` : '';
+  return [...lead, { text: ` ${subject} ${how}${starting}.` }];
+}
+
+/** The sentence under "Suggestions you took". */
+export function suggestionsVerdict(): ReasonPart[] {
+  return [{ text: 'Every change waited for you. ' }, { text: 'Saying no is fine', strong: true }, { text: '; it never counts against you.' }];
 }
 
 export interface EstimateRow { taskId: string; title: string; plannedMin: number; actualMin: number; diff: number }

@@ -60,12 +60,15 @@ export function whyLines(item: RankedTask, c: WhyContext): WhyLine[] {
   return out.sort((a, b) => b.points - a.points).slice(0, 4);
 }
 
+/** What a task's row says when nothing stronger applies. */
+export const NEXT_IN_QUEUE = 'Next in your queue';
+
 /** The short line under a task in the list: what is due soon, or the strongest reason. */
 export function rowNote(item: RankedTask, c: WhyContext): string {
   const d = item.task.deadline;
   if (d != null && d >= c.now && (d - c.now) / HOUR < 72) return `Due ${formatDeadline(d, c.now, c.tz).replace(/^Today/, 'today')}`;
   const first = whyLines(item, c)[0];
-  return first && first.title !== 'Demanding for your energy' ? first.title : 'Next in your queue';
+  return first && first.title !== 'Demanding for your energy' ? first.title : NEXT_IN_QUEUE;
 }
 
 /** The title of an approval waiting for the person: "Move Gym to tomorrow 19:00". */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { FixedEvent } from '@parabolic/shared';
+import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, dayStats, doneOn, estimateOver, suggestionsOn, insightRings, readinessReason, sourceName, timeToStart, usualRange } from '../src/state/insights';
+import { against, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange } from '../src/state/insights';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -169,5 +171,130 @@ describe('time to start', () => {
     expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 4, 10 * 60)], days: 14 }))
       .toEqual({ sessions: 2, medianMin: null, onTime: 1 });
     expect(timeToStart({ now: NOW_, tz: TZ, sessions: [s('a', 9 * 60 - 10, 9 * 60), s('b', 10 * 60 - 6, 10 * 60), s('c', 11 * 60, 11 * 60)], days: 14 }).medianMin).toBe(-6);
+  });
+});
+
+/* ---------- PAR-114: the shape of the day ---------- */
+
+const at = (h: number, m = 0, d = 20) => fromWall(2026, 10, d, h, m, TZ);
+const ev = (id: string, h: number, m: number, eh: number, em: number, extra: Partial<FixedEvent> = {}): FixedEvent => ({ id, title: id, start: at(h, m), end: at(eh, em), source: 'local', kind: 'meeting', ...extra } as FixedEvent);
+const blk = (id: string, taskId: string, h: number, m: number, eh: number, em: number): PlanBlock => ({ id, type: 'task', taskId, title: taskId, start: at(h, m), end: at(eh, em) });
+const session = (id: string, taskId: string, h: number, m: number, mins: number): FocusSession => ({ id, taskId, startedAt: at(h, m), endedAt: at(h, m) + mins * MINUTE, plannedMin: mins, activeMin: mins, interruptions: 0, outcome: 'done' } as FocusSession);
+
+describe('dayBlocks', () => {
+  const tasks = [task('a', { title: 'Write brief', status: 'done', completedAt: at(10, 25) }), task('b', { title: 'Plan sprint' }), task('c', { title: 'Reply' })];
+  const base = { day: DAY, tz: TZ, tasks, sessions: [session('s1', 'a', 9, 30, 55)], events: [ev('Standup', 9, 45, 10, 15)], plan: [blk('p1', 'b', 15, 30, 16, 30), blk('p2', 'c', 17, 0, 17, 30)] };
+
+  it('shows finished work from its focus sessions', () => {
+    const done = dayBlocks(base).filter(b => b.kind === 'done');
+    expect(done).toEqual([{ kind: 'done', start: at(9, 30), end: at(9, 30) + 55 * MINUTE, title: 'Write brief' }]);
+  });
+
+  it('marks a finished task with no session at the moment it was done', () => {
+    const done = dayBlocks({ ...base, sessions: [] }).filter(b => b.kind === 'done');
+    expect(done).toEqual([{ kind: 'done', start: at(10, 25), end: at(10, 25), title: 'Write brief' }]);
+  });
+
+  it('gives every planned task its reason', () => {
+    const blocks = dayBlocks({ ...base, reasonOf: id => (id === 'b' ? 'Due at 18:00 today.' : undefined) });
+    const planned = blocks.filter(b => b.kind === 'planned');
+    expect(planned.map(b => b.title)).toEqual(['Plan sprint', 'Reply']);
+    expect(planned.every(b => b.reason)).toBe(true);
+    expect(planned.map(b => b.reason)).toEqual(['Due at 18:00 today.', 'Next in your queue']);
+  });
+
+  it('keeps meetings separate from planned work and leaves out all-day events', () => {
+    const blocks = dayBlocks({ ...base, events: [...base.events, ev('Holiday', 0, 0, 23, 59, { allDay: true })] });
+    expect(blocks.filter(b => b.kind === 'meeting')).toEqual([{ kind: 'meeting', start: at(9, 45), end: at(10, 15), title: 'Standup' }]);
+    expect(blocks.filter(b => b.kind === 'planned').every(b => b.reason !== undefined)).toBe(true);
+    expect(blocks.filter(b => b.kind === 'meeting').every(b => b.reason === undefined)).toBe(true);
+  });
+
+  it('drops planned blocks that are over or whose task is done, and sorts by start', () => {
+    const blocks = dayBlocks({ ...base, now: at(16, 45), plan: [...base.plan, blk('p3', 'a', 18, 0, 18, 30)] });
+    expect(blocks.filter(b => b.kind === 'planned').map(b => b.title)).toEqual(['Reply']);
+    expect(blocks.map(b => b.start)).toEqual([...blocks.map(b => b.start)].sort((x, y) => x - y));
+  });
+
+  it('leaves out other days', () => {
+    const blocks = dayBlocks({ ...base, events: [{ ...ev('Tomorrow', 9, 0, 10, 0), start: at(9, 0, 21), end: at(10, 0, 21) }], sessions: [{ ...session('s2', 'a', 9, 0, 30), startedAt: at(9, 0, 19), endedAt: at(9, 30, 19) }] });
+    expect(blocks.filter(b => b.kind === 'meeting')).toEqual([]);
+    expect(blocks.filter(b => b.kind === 'done').map(b => b.start)).toEqual([at(10, 25)]);
+  });
+
+  it('places blocks by the wall clock on the day the clocks go back', () => {
+    const d = at(12, 0, 25);
+    expect(wallMinute(at(10, 0, 25), d, TZ)).toBe(600);
+    expect(wallMinute(at(23, 30, 25), d, TZ)).toBe(23 * 60 + 30);
+    const blocks = dayBlocks({ day: d, tz: TZ, tasks: [], sessions: [], events: [{ ...ev('Late', 0, 0, 0, 0), start: at(23, 0, 25), end: at(23, 45, 25) }], plan: [] });
+    expect(blocks).toHaveLength(1);
+    expect(stripSpan(at(10, 0, 25), at(11, 0, 25), d, TZ, [7 * 60, 21 * 60])).toEqual({ x0: (600 - 420) / 840, x1: (660 - 420) / 840 });
+  });
+});
+
+describe('stripSpan', () => {
+  const axis: [number, number] = [7 * 60, 21 * 60];
+  it('clips a block to the plot and drops one wholly outside', () => {
+    expect(stripSpan(at(6, 0), at(8, 0), DAY, TZ, axis)).toEqual({ x0: 0, x1: 60 / 840 });
+    expect(stripSpan(at(20, 0), at(22, 0), DAY, TZ, axis)).toEqual({ x0: 780 / 840, x1: 1 });
+    expect(stripSpan(at(5, 0), at(6, 30), DAY, TZ, axis)).toBeNull();
+    expect(stripSpan(at(21, 30), at(22, 0), DAY, TZ, axis)).toBeNull();
+  });
+  it('keeps a point in time as a zero-width span at its place', () => {
+    expect(stripSpan(at(12, 0), at(12, 0), DAY, TZ, axis)).toEqual({ x0: 300 / 840, x1: 300 / 840 });
+  });
+});
+
+describe('movedItems', () => {
+  const tasks = [task('a', { title: 'Gym', scheduledAt: at(12, 30) })];
+  const r = (id: string, extra: Partial<Recommendation>): Recommendation => ({ id, taskId: 'a', kind: 'move_to_window', reason: `why ${id}`, decision: 'approved', decidedAt: at(9, 0), ...extra } as Recommendation);
+
+  it('shows where a suggestion was and is now', () => {
+    const [m] = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('1', { previousStart: at(11, 0), proposedStart: at(13, 0) })] });
+    expect(m).toEqual({ id: '1', title: 'Move Gym to 13:00', from: at(11, 0), to: at(13, 0), accepted: true, reason: 'why 1', toOtherDay: false });
+    expect(moveText(m!, DAY, TZ)).toBe('11:00 to 13:00');
+  });
+
+  it('marks a move to another day', () => {
+    const [m] = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('2', { previousStart: at(10, 0), proposedStart: at(10, 0, 23) })] });
+    expect(m!.toOtherDay).toBe(true);
+    expect(moveText(m!, DAY, TZ)).toBe('10:00 to Friday');
+  });
+
+  it('keeps a declined suggestion in place with its reason', () => {
+    const [m] = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('3', { decision: 'dismissed', proposedStart: at(14, 0) })] });
+    expect(m).toMatchObject({ from: at(12, 30), to: null, accepted: false, reason: 'why 3', toOtherDay: false });
+    expect(moveText(m!, DAY, TZ)).toBe('You kept 12:30');
+  });
+
+  it('keeps a move whose old or new time is beyond the axis', () => {
+    const [m] = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('4', { previousStart: at(6, 0), proposedStart: at(21, 30) })] });
+    expect(m).toMatchObject({ from: at(6, 0), to: at(21, 30) });
+    expect(moveText(m!, DAY, TZ)).toBe('06:00 to 21:30');
+  });
+
+  it('lists only suggestions decided that day, in order', () => {
+    const items = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('late', { decidedAt: at(15, 0) }), r('early', { decidedAt: at(8, 0) }), r('other', { decidedAt: at(9, 0, 19) }), r('open', { decision: undefined })] });
+    expect(items.map(i => i.id)).toEqual(['early', 'late']);
+  });
+});
+
+describe('page sentences', () => {
+  const parts = (p: { text: string }[]) => p.map(x => x.text).join('');
+  const base = { completed: 3, highValue: 2, total: 7, isToday: true, meetings: true, firstPlanned: at(15, 30), tz: TZ };
+
+  it('says what was done and what is planned around the meetings', () => {
+    const v = tasksVerdict(base);
+    expect(v).toEqual([{ text: '2 were high-value.', strong: true }, { text: ' The other 4 are planned around your meetings, starting at 15:30.' }]);
+  });
+  it('says plainly when nothing is planned or done', () => {
+    expect(parts(tasksVerdict({ ...base, completed: 0, highValue: 0, total: 0, firstPlanned: null }))).toBe('Nothing is done or planned yet today.');
+  });
+  it('leaves out the plan on a past day', () => {
+    expect(parts(tasksVerdict({ ...base, isToday: false, total: 3 }))).toBe('2 were high-value.');
+    expect(parts(tasksVerdict({ ...base, isToday: false, completed: 0, highValue: 0, total: 0 }))).toBe('Nothing was finished that day.');
+  });
+  it('words the suggestions verdict', () => {
+    expect(suggestionsVerdict()).toEqual([{ text: 'Every change waited for you. ' }, { text: 'Saying no is fine', strong: true }, { text: '; it never counts against you.' }]);
   });
 });
