@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { router } from 'expo-router';
-import { HOUR, formatDuration, formatHM, startOfDay, type Instant } from '@parabolic/shared';
+import { formatDuration, formatHM, startOfDay, type Instant } from '@parabolic/shared';
 import { capacityParts } from '@parabolic/scheduler';
 import { Button, Card, Note, Tag } from '@/design/primitives';
 import { Screen } from '@/components/screen';
@@ -15,10 +15,8 @@ import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
-import { bestStretch, bridgeRows, confidenceRow, todayVerdict, type BestStretch, type BridgeKey } from '@/state/insights-today';
+import { bestStretch, bridgeRows, confidenceRow, daySamples, toggleOpen, todayVerdict, wallHour, type BestStretch, type BridgeKey, type CurvePt } from '@/state/insights-today';
 import { useStore } from '@/state/store';
-
-interface Pt { t: Instant; h: number; value: number }
 
 /** Today in detail: what capacity is now, how it was built step by step, and how it runs for the rest of the day. */
 export default function InsightsToday() {
@@ -37,18 +35,14 @@ export default function InsightsToday() {
     [samples, reports, input.events, input.settings, input.now],
   );
   const est = input.capacity.at(input.now);
-  const pts = useMemo<Pt[]>(() => {
-    const out: Pt[] = [];
-    for (let h = 6; h <= 23; h += 0.25) { const t = d0 + h * HOUR; out.push({ t, h, value: input.capacity.at(t).value }); }
-    return out;
-  }, [input, d0]);
+  const pts = useMemo(() => daySamples(input.now, tz, t => input.capacity.at(t).value), [input, tz]);
   const stretch = useMemo(() => bestStretch(pts, input.now), [pts, input.now]);
 
   const noReading = breakdown.usedSignals === 0 && !breakdown.hasCheckIn;
   // With nothing read, the signal rows are the story, so they start open.
   const [opened, setOpened] = useState<BridgeKey | null>(noReading ? 'body' : null);
   const rows = useMemo(() => bridgeRows(breakdown, opened), [breakdown, opened]);
-  const onToggle = useCallback((k: BridgeKey) => setOpened(o => (o === k ? null : k)), []);
+  const onToggle = useCallback((k: BridgeKey) => setOpened(o => toggleOpen(o, k)), []);
   const onNavigate = useCallback((route: string) => router.push(route as never), []);
   const sure = confidenceRow(breakdown);
   const anyMissing = breakdown.parts.some(p => p.missing && p.key !== 'sleep_consistency' && p.key !== 'movement');
@@ -64,7 +58,7 @@ export default function InsightsToday() {
         {noReading ? <Button label="Check in" kind="secondary" compact onPress={() => router.push('/check-in')} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
       <Bridge rows={rows} total={breakdown.value} onToggle={onToggle} onNavigate={onNavigate} />
-      <RestOfToday pts={pts} now={input.now} nowH={(input.now - d0) / HOUR} stretch={stretch} tz={tz} />
+      <RestOfToday pts={pts} now={input.now} nowH={wallHour(input.now, tz)} stretch={stretch} tz={tz} />
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">How sure this is</Text>
         <WorkingRow title="Confidence" detail={sure.detail} value={sure.value} />
@@ -97,7 +91,7 @@ const H = 118, PLOT = 92, X0 = 6;
 const COBALT_LATER = `${paper.color.accentCobalt}8C`;
 
 /** The curve across the rest of the day: past solid, future lighter, the best stretch marked. Hold to read a moment. */
-function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: Pt[]; now: Instant; nowH: number; stretch: BestStretch | null; tz: string }) {
+function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: CurvePt[]; now: Instant; nowH: number; stretch: BestStretch | null; tz: string }) {
   const [w, setW] = useState(0);
   const [held, setHeld] = useState<number | null>(null);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
@@ -107,12 +101,12 @@ function RestOfToday({ pts, now, nowH, stretch, tz }: { pts: Pt[]; now: Instant;
     return [Math.max(0, Math.min(...vs) - 5), Math.min(100, Math.max(...vs) + 5)] as const;
   }, [pts]);
   const sy = (v: number) => 6 + (1 - (v - lo) / Math.max(hi - lo, 1)) * (PLOT - 12);
-  const hOf = (t: Instant) => 6 + (t - pts[0]!.t) / HOUR;
+  const hOf = (t: Instant) => wallHour(t, tz);
   const x = useCallback((i: number) => sx(pts[i]?.h ?? 6), [sx, pts]);
   const { gesture } = useChartHold({ count: pts.length, x, onChange: setHeld });
 
   const past = pts.filter(p => p.t <= now), later = pts.filter(p => p.t >= now);
-  const line = (a: Pt[]) => a.map((p, i) => `${i ? 'L' : 'M'}${sx(p.h).toFixed(1)} ${sy(p.value).toFixed(1)}`).join(' ');
+  const line = (a: CurvePt[]) => a.map((p, i) => `${i ? 'L' : 'M'}${sx(p.h).toFixed(1)} ${sy(p.value).toFixed(1)}`).join(' ');
   const cur = pts.reduce((b, p) => (Math.abs(p.t - now) < Math.abs(b.t - now) ? p : b), pts[0]!);
   const heldPt = held != null ? pts[held] : undefined;
   const mark = heldPt ?? cur;

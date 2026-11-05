@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR, MINUTE, fromWall } from '@parabolic/shared';
+import { HOUR, fromWall, startOfDay, minuteOfDay } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart, CapacityPartKey } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { bestStretch, bridgeRows, bridgeScale, confidenceRow, partExplanation, todayVerdict } from '../src/state/insights-today';
+import { bestStretch, bridgeRows, bridgeScale, confidenceRow, daySamples, partExplanation, toggleOpen, todayVerdict, wallHour } from '../src/state/insights-today';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -150,4 +150,67 @@ describe('confidenceRow', () => {
   });
 });
 
-void MINUTE;
+describe('todayVerdict zone', () => {
+  it('formats the stretch in the given zone, not UTC', () => {
+    const s = { start: fromWall(2026, 10, 20, 16, 0, TZ), end: fromWall(2026, 10, 20, 18, 0, TZ), value: 60 };
+    expect(text(todayVerdict(example, s, TZ))).toContain('16:00 to 18:00');
+    expect(text(todayVerdict(example, s, 'America/New_York'))).not.toContain('16:00 to 18:00');
+  });
+});
+
+describe('daySamples on the days the clocks change', () => {
+  for (const [label, y, m, d] of [['spring forward', 2026, 3, 29], ['fall back', 2026, 10, 25]] as const) {
+    it(`falls on wall-clock hours on ${label} (${y}-${m}-${d})`, () => {
+      const noon = fromWall(y, m, d, 12, 0, TZ);
+      const pts = daySamples(noon, TZ, () => 50, 15);
+      expect(pts[0]!.h).toBe(6);
+      expect(pts[pts.length - 1]!.h).toBe(23);
+      for (const p of pts) expect(minuteOfDay(p.t, TZ) / 60).toBe(p.h);
+      for (const h of [6, 9, 12, 21, 23]) expect(pts.find(p => p.h === h)!.t).toBe(fromWall(y, m, d, h, 0, TZ));
+    });
+    it(`puts Now and the best stretch on the same axis (${label})`, () => {
+      const noon = fromWall(y, m, d, 12, 0, TZ);
+      const pts = daySamples(noon, TZ, t => (wallHour(t, TZ) >= 16 && wallHour(t, TZ) <= 18 ? 60 : 45));
+      const now = fromWall(y, m, d, 14, 0, TZ);
+      expect(wallHour(now, TZ)).toBe(14);
+      const s = bestStretch(pts, now)!;
+      expect([wallHour(s.start, TZ), wallHour(s.end, TZ)]).toEqual([16, 18]);
+      expect(pts.some(p => p.t === s.start && p.h === 16)).toBe(true);
+    });
+  }
+  it('has a different number of elapsed hours than wall hours on a change day', () => {
+    const pts = daySamples(fromWall(2026, 3, 29, 12, 0, TZ), TZ, () => 0);
+    expect((pts[0]!.t - startOfDay(pts[0]!.t, TZ)) / HOUR).toBe(5);
+  });
+});
+
+describe('explanations without invented numbers', () => {
+  it('gives sleep consistency with no baseline a sentence with no baseline', () => {
+    const t = partExplanation(part('sleep_consistency', 1, { facts: { value: 75, weight: 0.5 } }));
+    expect(t).toBe('Your sleep times scored 75 out of 100 for consistency, so it moved today by 1.');
+  });
+  it('says half only at a weight of 0.5', () => {
+    const f = { energy: 80, fatigue: 28, score: 78 };
+    expect(partExplanation(part('check_in', 5, { facts: { ...f, weight: 0.5 } }))).toContain('counts for half');
+    const third = partExplanation(part('check_in', 5, { facts: { ...f, weight: 0.3 } }));
+    expect(third).toContain('counts for 30%');
+    expect(third).not.toContain('half');
+  });
+});
+
+describe('opening a child of the body', () => {
+  const withMove = { ...example, parts: example.parts.map(p => (p.key === 'movement' ? part('movement', 0, { facts: { value: 4200 } }) : p)) };
+  it('keeps the body open and explains just that child', () => {
+    const rows = bridgeRows(withMove, 'movement');
+    const body = rows.find(r => r.key === 'body')!;
+    expect(body.open).toBe(true);
+    expect(body.children!.filter(c => c.open).map(c => c.key)).toEqual(['movement']);
+    expect(body.children!.find(c => c.key === 'movement')!.explanation).toContain('4200 steps');
+  });
+  it('closes the body when it is tapped while a child is open', () => {
+    expect(toggleOpen('movement', 'body')).toBeNull();
+    expect(toggleOpen('body', 'body')).toBeNull();
+    expect(toggleOpen(null, 'body')).toBe('body');
+    expect(toggleOpen('body', 'check_in')).toBe('check_in');
+  });
+});

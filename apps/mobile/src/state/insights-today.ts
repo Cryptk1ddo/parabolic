@@ -2,7 +2,7 @@
  * The Today page of Insights: how capacity was built, in sentences and rows. Pure; time and zone come in as arguments.
  * Every number is read from `CapacityBreakdown`, the same parts the model's own value is made of.
  */
-import { formatDuration, formatHM, type Instant } from '@parabolic/shared';
+import { formatDuration, formatHM, fromWall, minuteOfDay, toWall, type Instant } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart, CapacityPartKey } from '@parabolic/scheduler';
 import type { ReasonPart } from './insights';
 
@@ -42,7 +42,7 @@ const NAME: Record<CapacityPartKey | 'body', string> = {
 const LEAD: Record<string, string> = { body: 'Your body', check_in: 'Your check-in', time_of_day: 'The time of day', meetings: 'Your meetings', limit: 'The limit' };
 
 /** One sentence on what moved today the most, then the best stretch left. With nothing read, unknown is said as unknown. */
-export function todayVerdict(b: CapacityBreakdown, stretch: BestStretch | null, tz = 'UTC'): ReasonPart[] {
+export function todayVerdict(b: CapacityBreakdown, stretch: BestStretch | null, tz: string): ReasonPart[] {
   if (b.usedSignals === 0 && !b.hasCheckIn) {
     return [
       { text: 'Not poor, just unknown', strong: true },
@@ -86,16 +86,23 @@ export function partExplanation(p: CapacityPart): string {
       return f.value == null || f.baseline == null ? `Your HRV ${by}` : `Your HRV was ${Math.round(f.value)} ms, ${over(f.value - f.baseline, 'ms', `${Math.round(f.baseline)} ms`)}, ${by}`;
     case 'resting_hr':
       return f.value == null || f.baseline == null ? `Your resting heart rate ${by}` : `Your resting heart rate was ${Math.round(f.value)} bpm, ${over(f.value - f.baseline, 'bpm', `${Math.round(f.baseline)} bpm`)}, ${by}`;
-    case 'sleep_consistency':
-      return f.value == null ? `Sleep consistency ${by}` : `Your sleep times scored ${Math.round(f.value)} out of 100 for consistency, ${over(f.value - (f.baseline ?? 70), 'points', `${Math.round(f.baseline ?? 70)}`).replace('your usual', 'the typical')}, ${by}`;
+    case 'sleep_consistency': {
+      if (f.value == null) return `Sleep consistency ${by}`;
+      const score = `Your sleep times scored ${Math.round(f.value)} out of 100 for consistency`;
+      if (f.baseline == null) return `${score}, ${by}`;
+      const d = Math.round(f.value - f.baseline);
+      const rel = d === 0 ? `the same as the typical ${Math.round(f.baseline)}` : `${Math.abs(d)} points ${d > 0 ? 'over' : 'under'} the typical ${Math.round(f.baseline)}`;
+      return `${score}, ${rel}, ${by}`;
+    }
     case 'movement':
       return f.value == null ? `Movement ${by}` : `You have taken ${Math.round(f.value)} steps today, ${by}`;
     case 'check_in': {
       const said = [f.energy != null ? `energy ${f.energy}` : null, f.fatigue != null ? `tiredness ${f.fatigue}` : null].filter(Boolean).join(' and ');
       const head = `You said ${said}${f.score != null ? `, which scores ${f.score}` : ''}.`;
-      return (f.weight ?? 1) < 1
-        ? `${head} It counts for half, ${by}`
-        : `${head} It is the only reading today, so it sets where you start.`;
+      const w = f.weight;
+      if (w != null && w >= 1) return `${head} It is the only reading today, so it sets where you start.`;
+      if (w == null) return `${head} It ${by.replace('so it ', '')}`;
+      return `${head} It counts for ${w === 0.5 ? 'half' : `${Math.round(w * 100)}%`}, ${by}`;
     }
     case 'time_of_day':
       return f.value == null ? `The hour ${by}` : `At this hour your usual daily rhythm runs at ${Math.round(f.value * 100)}% of your baseline, ${by}`;
@@ -122,6 +129,33 @@ function shortDetail(p: CapacityPart): string {
     case 'meetings': return f.minutesLeft ? `${formatDuration(f.minutesLeft)} left` : 'None left';
     case 'limit': return 'Kept within limits';
   }
+}
+
+/** One sample of the capacity curve: `h` is the wall-clock hour in the person's zone, so labels and markers line up on days the clocks change. */
+export interface CurvePt { t: Instant; h: number; value: number }
+
+/** Wall-clock hour (with fraction) of an instant in a zone. */
+export const wallHour = (t: Instant, tz: string) => minuteOfDay(t, tz) / 60;
+
+/**
+ * The curve from 06:00 to 23:00 local, sampled by wall time rather than by elapsed hours, so a 23- or 25-hour day
+ * still has a point at every labelled hour. `day` is any instant on that day.
+ */
+export function daySamples(day: Instant, tz: string, at: (t: Instant) => number, stepMin = 15): CurvePt[] {
+  const w = toWall(day, tz);
+  const out: CurvePt[] = [];
+  for (let m = 6 * 60; m <= 23 * 60; m += stepMin) {
+    const t = fromWall(w.year, w.month, w.day, Math.floor(m / 60), m % 60, tz);
+    out.push({ t, h: m / 60, value: at(t) });
+  }
+  return out;
+}
+
+/** What tapping `key` does when `opened` is open: close it if it is open (the body also closes while one of its signals is open). */
+export function toggleOpen(opened: BridgeKey | null, key: BridgeKey): BridgeKey | null {
+  if (opened === key) return null;
+  if (key === 'body' && opened != null && (BODY_KEYS as string[]).includes(opened)) return null;
+  return key;
 }
 
 export type BridgeKey = 'start' | 'body' | 'now' | CapacityPartKey;
