@@ -4,7 +4,7 @@ import {
   DEFAULT_SETTINGS, MINUTE, addDays, atMinuteOfDay, startOfDay,
   type FixedEvent, type HealthMetric, type HealthSample, type Instant, type SubjectiveReport,
 } from '@parabolic/shared';
-import { NEUTRAL_READINESS, capacityParts, createCapacityModel, recoveryScore, type CapacityBreakdown, type CapacityInputs } from '../src';
+import { NEUTRAL_READINESS, capacityParts, createCapacityModel, recoveryScore, recoverySteps, type CapacityBreakdown, type CapacityInputs } from '../src';
 import { rng } from './helpers';
 
 const TZ = 'Europe/Rome';
@@ -101,20 +101,45 @@ describe('capacityParts', () => {
     expect(sumsUp(b)).toBe(b.value);
   });
 
-  it('adds a limit row when a clamp changed the result', () => {
-    // Almost no sleep and a big drop against the usual, then a long meeting block: the floor of 5 applies.
+  it('adds a positive limit row when the recovery score is held at its floor of 8', () => {
+    // Raw recovery is far below 8; the model lifts it to 8. (HRV after a night under 3 hours counts as missing.)
     const input: CapacityInputs = {
-      samples: nights({ sleep: 120, hrv: 20, rhr: 75, steps: 500, asOf: at('06:50') }),
-      reports: [],
-      events: [meeting(at('06:50'), at('11:00'))],
-      settings,
-      asOf: at('06:50'),
+      samples: nights({ sleep: 120, hrv: 20, rhr: 75, steps: 500, asOf: at('12:00') }),
+      reports: [], events: [], settings, asOf: at('12:00'),
     };
-    const b = capacityParts(input, at('06:50'));
-    const limit = b.parts.find(p => p.key === 'limit');
-    expect(limit).toBeDefined();
-    expect(b.value).toBe(createCapacityModel(input).at(at('06:50')).value);
+    const b = capacityParts(input, at('12:00'));
+    const raw = 50 + recoverySteps({ sleepMin: 120, restingHr: 75, steps: 500 }, { sleepMin: 432, hrvMs: 48.7, restingHr: 58, days: {} }).delta;
+    expect(raw).toBeLessThan(8);
+    const limit = b.parts.find(p => p.key === 'limit')!;
+    expect(limit.points).toBeCloseTo(8 - raw, 0);
+    expect(limit.points).toBeGreaterThan(40);
+    expect(limit.shown).toBeGreaterThan(40);
+    expect(b.value).toBe(createCapacityModel(input).at(at('12:00')).value);
     expect(sumsUp(b)).toBe(b.value);
+  });
+
+  it('adds a limit row when the result is held at the floor of 5', () => {
+    // Check-in of 0 and four hours of meetings: 0 - 5 is lifted to 5, so the limit is +10.
+    const input: CapacityInputs = {
+      samples: [], reports: [checkIn(0, 100, at('09:00'))],
+      events: [meeting(at('14:00'), at('18:00'))], settings, asOf: at('14:00'),
+    };
+    const b = capacityParts(input, at('14:00'));
+    const limit = b.parts.find(p => p.key === 'limit')!;
+    expect(b.value).toBe(5);
+    expect(limit.points).toBeCloseTo(10, 6);
+    expect(limit.shown).toBe(10);
+    expect(b.parts.find(p => p.key === 'meetings')!.shown).toBe(-5);
+    expect(sumsUp(b)).toBe(b.value);
+  });
+
+  it('never gives a part with no points a share of the rounding leftover', () => {
+    const input = { ...noSignals(), reports: [checkIn(80, 28, at('09:00'))] };
+    const b = capacityParts(input, at('14:00'));
+    const checkInPart = b.parts.find(p => p.key === 'check_in')!;
+    expect(checkInPart.points).toBe(0);
+    expect(checkInPart.shown).toBe(0);
+    expect(b.parts.filter(p => Math.abs(p.points) < 1e-9).every(p => p.shown === 0)).toBe(true);
   });
 
   it('leaves out the limit row when nothing was clamped', () => {
@@ -145,6 +170,12 @@ describe('capacityParts', () => {
       const b = capacityParts(input, t);
       expect(b.value).toBe(createCapacityModel(input).at(t).value);
       expect(b.start + b.parts.reduce((s, p) => s + p.shown, 0)).toBe(b.value);
+      // The shown steps are forced to add up, so check the exact points too. The model rounds the recovery
+      // score and the readiness (and, off today, the regressed base), each by at most half a point, so the
+      // exact parts may differ from the model's exact value by up to about 1.5.
+      const exact = createCapacityModel(input).at(t).exact;
+      expect(Math.abs(b.start + b.parts.reduce((s, p) => s + p.points, 0) - exact)).toBeLessThan(1.5);
+      for (const p of b.parts) expect(Math.abs(p.shown - p.points)).toBeLessThan(2);
       expect(b.bodyShown).toBe(b.parts.filter(p => ['sleep', 'hrv', 'resting_hr', 'sleep_consistency', 'movement'].includes(p.key)).reduce((s, p) => s + p.shown, 0));
     }
   });

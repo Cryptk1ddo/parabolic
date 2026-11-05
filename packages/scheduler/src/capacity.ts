@@ -172,7 +172,12 @@ export function recoverySteps(s: DailySignals, b: PhysioBaseline): RecoverySteps
 export function recoveryScore(s: DailySignals, b: PhysioBaseline): RecoveryResult {
   const { delta, used, missing } = recoverySteps(s, b);
   if (!used.length) return { score: null, used, missing };
-  return { score: Math.round(clamp(50 + delta, 8, 100)), used, missing };
+  return { score: Math.round(clampRecovery(50 + delta)), used, missing };
+}
+
+/** The recovery score is held to 8-100. */
+export function clampRecovery(v: number): number {
+  return clamp(v, 8, 100);
 }
 
 export function subjectiveScore(s: DailySignals): number | null {
@@ -192,6 +197,43 @@ export function meetingMinutesLeft(events: FixedEvent[], t: Instant, timeZone: s
 /** Minutes of meetings remaining today after t, beyond a 45-minute allowance, cost up to 5 points. */
 export function meetingLoadPenalty(events: FixedEvent[], t: Instant, timeZone: string): number {
   return clamp((meetingMinutesLeft(events, t, timeZone) - 45) / 20, 0, 5);
+}
+
+/**
+ * The four cases of the readiness formula. `start` and `weight` describe the same result as a sum:
+ * readiness = start + weight * (recovery delta) + checkInWeight * (check-in - 50) before rounding.
+ */
+export interface ReadinessCase {
+  readiness: number;
+  confidence: Confidence;
+  /** Where the sum starts: 50, the check-in score alone, or the neutral score. */
+  start: number;
+  /** Share of each signal step that counts: 0.5 beside a check-in, else 1. */
+  weight: number;
+  /** Share of (check-in - 50) that counts on top of `start`: 0.5 beside signals, else 0. */
+  checkInWeight: number;
+}
+
+export function readinessCase(recovery: number | null, subjective: number | null, usedSignals: number): ReadinessCase {
+  if (recovery != null && subjective != null) {
+    return { readiness: Math.round(0.5 * recovery + 0.5 * subjective), confidence: usedSignals >= 3 ? 'high' : 'medium', start: 50, weight: 0.5, checkInWeight: 0.5 };
+  }
+  if (recovery != null) return { readiness: recovery, confidence: usedSignals >= 3 ? 'medium' : 'low', start: 50, weight: 1, checkInWeight: 0 };
+  if (subjective != null) return { readiness: subjective, confidence: 'medium', start: subjective, weight: 1, checkInWeight: 0 };
+  return { readiness: NEUTRAL_READINESS, confidence: 'low', start: NEUTRAL_READINESS, weight: 1, checkInWeight: 0 };
+}
+
+/** Beyond today, today's signals say little: halfway to neutral. Linear, so `regressToNeutralExact(1) - regressToNeutralExact(0)` is the share that survives. */
+export function regressToNeutralExact(readiness: number): number {
+  return (readiness + NEUTRAL_READINESS) / 2;
+}
+export function regressToNeutral(readiness: number): number {
+  return Math.round(regressToNeutralExact(readiness));
+}
+
+/** How much of the base the time of day leaves: 0.8 at the lowest point of the day's rhythm, 1 at the highest. */
+export function shapeFactor(shape: number): number {
+  return 0.8 + 0.2 * shape;
 }
 
 export interface CapacityInputs {
@@ -214,21 +256,7 @@ export function createCapacityModel(input: CapacityInputs): CapacityModel {
   const missing = [...rec.missing];
   if (sub == null) missing.push('energy check-in');
 
-  let readiness: number;
-  let confidence: Confidence;
-  if (rec.score != null && sub != null) {
-    readiness = Math.round(0.5 * rec.score + 0.5 * sub);
-    confidence = rec.used.length >= 3 ? 'high' : 'medium';
-  } else if (rec.score != null) {
-    readiness = rec.score;
-    confidence = rec.used.length >= 3 ? 'medium' : 'low';
-  } else if (sub != null) {
-    readiness = sub;
-    confidence = 'medium';
-  } else {
-    readiness = NEUTRAL_READINESS;
-    confidence = 'low';
-  }
+  const { readiness, confidence } = readinessCase(rec.score, sub, rec.used.length);
 
   const wake = settings.adaptToHealth ? wakeTime(input.samples, asOf, tz) : null;
   const wakeHour = wake != null ? minuteOfDay(wake, tz) / 60 : REFERENCE_WAKE_HOUR;
@@ -238,12 +266,12 @@ export function createCapacityModel(input: CapacityInputs): CapacityModel {
       const hour = minuteOfDay(t, tz) / 60;
       const sameDay = startOfDay(t, tz) === startOfDay(asOf, tz);
       // Beyond today, today's signals say little; regress halfway to neutral.
-      const base = sameDay ? readiness : Math.round((readiness + NEUTRAL_READINESS) / 2);
+      const base = sameDay ? readiness : regressToNeutral(readiness);
       // The day's rhythm is anchored to when the user actually woke; other days assume the same wake hour.
       const shape = circadian(hour - (wakeHour - REFERENCE_WAKE_HOUR));
       const inertia = sameDay && wake != null ? inertiaFactor((t - wake) / MINUTE) : 1;
       const loadPenalty = meetingLoadPenalty(input.events, t, tz);
-      const exact = clamp(base * (0.8 + 0.2 * shape) * inertia - loadPenalty, 5, 100);
+      const exact = clamp(base * shapeFactor(shape) * inertia - loadPenalty, 5, 100);
       const value = Math.round(exact);
       return {
         value,

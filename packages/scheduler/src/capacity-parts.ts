@@ -7,8 +7,8 @@
  */
 import { MINUTE, minuteOfDay, startOfDay, type Confidence, type Instant } from '@parabolic/shared';
 import {
-  NEUTRAL_READINESS, REFERENCE_WAKE_HOUR, circadian, createCapacityModel, inertiaFactor, meetingLoadPenalty,
-  meetingMinutesLeft, recoverySteps, subjectiveScore, type CapacityInputs,
+  REFERENCE_WAKE_HOUR, circadian, clampRecovery, createCapacityModel, inertiaFactor, meetingLoadPenalty,
+  meetingMinutesLeft, readinessCase, recoverySteps, regressToNeutral, regressToNeutralExact, shapeFactor, subjectiveScore, type CapacityInputs,
 } from './capacity';
 import { computeBaseline, signalsForDay, wakeTime } from './signals';
 
@@ -39,7 +39,6 @@ export interface CapacityBreakdown {
 }
 
 const SIGNAL_KEYS: CapacityPartKey[] = ['sleep', 'hrv', 'resting_hr', 'sleep_consistency', 'movement'];
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** Remove floating-point dust so that a value like -4.000000000000001 does not floor to -5. */
 const tidy = (v: number) => Math.round(v * 1e9) / 1e9;
 
@@ -69,17 +68,13 @@ export function capacityParts(input: CapacityInputs, t: Instant): CapacityBreakd
   const sub = subjectiveScore(signals);
   const sameDay = startOfDay(t, tz) === startOfDay(asOf, tz);
 
-  // The four cases of the readiness formula.
-  let start: number;
-  let weight = 1;
-  if (hasSignals && sub != null) { start = 50; weight = 0.5; }
-  else if (hasSignals) start = 50;
-  else if (sub != null) start = sub;
-  else start = NEUTRAL_READINESS;
-  // Beyond today the model regresses halfway to neutral; the steps shrink by the same half.
-  const regress = sameDay ? 1 : 0.5;
+  // The four cases of the readiness formula, shared with the model.
+  const rc = readinessCase(hasSignals ? 0 : null, sub, rec.used.length);
+  const weight = rc.weight;
+  // Beyond today the model regresses halfway to neutral; the steps shrink by the share that survives.
+  const regress = sameDay ? 1 : regressToNeutralExact(1) - regressToNeutralExact(0);
   const base = est.readiness;
-  if (!sameDay) start = Math.round((start + NEUTRAL_READINESS) / 2);
+  const start = sameDay ? rc.start : regressToNeutral(rc.start);
 
   const parts: CapacityPart[] = [];
   const signalPart = (key: CapacityPartKey): CapacityPart => {
@@ -93,13 +88,13 @@ export function capacityParts(input: CapacityInputs, t: Instant): CapacityBreakd
   for (const key of SIGNAL_KEYS) parts.push(signalPart(key));
 
   // With a check-in alone, the check-in is the start and adds nothing on top of it.
-  const checkInPoints = hasSignals && sub != null ? 0.5 * (sub - 50) * regress : 0;
+  const checkInPoints = sub != null ? rc.checkInWeight * (sub - 50) * regress : 0;
   parts.push(sub == null
     ? { key: 'check_in', points: 0, shown: 0, missing: true, facts: {} }
     : {
       key: 'check_in', points: checkInPoints, shown: 0, missing: false,
       facts: {
-        score: sub, weight: hasSignals ? 0.5 : 1,
+        score: sub, weight: hasSignals ? rc.checkInWeight : 1,
         ...(signals.energy != null ? { energy: signals.energy } : {}),
         ...(signals.fatigue != null ? { fatigue: signals.fatigue } : {}),
       },
@@ -110,7 +105,7 @@ export function capacityParts(input: CapacityInputs, t: Instant): CapacityBreakd
   const wakeHour = wake != null ? minuteOfDay(wake, tz) / 60 : REFERENCE_WAKE_HOUR;
   const shape = circadian(minuteOfDay(t, tz) / 60 - (wakeHour - REFERENCE_WAKE_HOUR));
   const inertia = sameDay && wake != null ? inertiaFactor((t - wake) / MINUTE) : 1;
-  const factor = (0.8 + 0.2 * shape) * inertia;
+  const factor = shapeFactor(shape) * inertia;
   parts.push({ key: 'time_of_day', points: base * (factor - 1), shown: 0, missing: false, facts: { value: factor } });
 
   const penalty = meetingLoadPenalty(input.events, t, tz);
@@ -121,15 +116,18 @@ export function capacityParts(input: CapacityInputs, t: Instant): CapacityBreakd
 
   // Limit: what the clamps took away or added. The recovery score is held to 8-100, the result to 5-100.
   const rawScore = 50 + rec.delta;
-  const recoveryClamp = hasSignals ? (clamp(rawScore, 8, 100) - rawScore) * weight * regress : 0;
+  const recoveryClamp = hasSignals ? (clampRecovery(rawScore) - rawScore) * weight * regress : 0;
   const finalClamp = est.exact - (base * factor - penalty);
   const limit = recoveryClamp + finalClamp;
   if (Math.abs(limit) > 1e-9) parts.push({ key: 'limit', points: limit, shown: 0, missing: false, facts: {} });
 
   // Round so that start + Σ shown === value.
+  // The leftover (under two points) goes only to parts that have points; a part at exactly 0 stays 0.
   const live = parts.filter(p => !p.missing);
-  const rounded = apportion(live.map(p => p.points), est.value - start);
-  live.forEach((p, i) => { p.shown = rounded[i]!; });
+  const movable = live.filter(p => Math.abs(p.points) > 1e-9);
+  const share = movable.length ? movable : live;
+  const rounded = apportion(share.map(p => p.points), est.value - start);
+  share.forEach((p, i) => { p.shown = rounded[i]!; });
 
   return {
     start,
