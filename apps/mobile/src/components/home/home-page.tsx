@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared';
 import { CalendarWidget } from './calendar-widget';
 import { CapacityGauge } from './capacity-gauge';
-import { GlowBackground, type Tone } from './glow-background';
+import { GlowBackground } from './glow-background';
 import { CloudGlyph, LocationGlyph, MoonGlyph, RainGlyph, SunGlyph } from './glyphs';
 import { PAGE } from '../pages';
 import { useDayLoads } from '@/state/load';
@@ -224,10 +224,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
     },
   });
   const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
-  // One aurora sits behind all three pages and only its tone blends between them. The pages themselves slide at
-  // full opacity: fading both halves of a drag dimmed the whole screen mid-swipe.
-  const todayGlow = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(vpos.get() - 1)) }));
-  const dueGlow = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, vpos.get() - 1)) }));
+  // One sky sits behind all three pages. The pages themselves slide at full opacity: fading both halves of a drag
+  // dimmed the whole screen mid-swipe.
   // The ring leaves the header for the first slot of the row; the date slides into the space it left.
   // Against the detent the ring and the dots behind it stretch down towards the finger (up to 12% taller, 6%
   // narrower); the spring wobbles them back into circles when the pull snaps free or lets go.
@@ -259,8 +257,6 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   const w = toWall(selected, tz);
   const m = minuteOfDay(now, tz);
   const night = m >= 20 * 60 || m < 6 * 60;
-  // Low capacity turns the aurora to dusk; otherwise it follows the hour.
-  const tone: Tone = ranking.capacity.value < 40 ? 'dusk' : m < 12 * 60 ? 'morning' : m < 18 * 60 ? 'afternoon' : 'evening';
 
   // Window position of the header row's top, for things that grow out of it.
   const headerTop = () => insets.top + BRAND - scrollY.get();
@@ -294,9 +290,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   return (
     <GestureDetector gesture={vpan}>
       <View style={styles.root} onLayout={e => setMeasured(Math.round(e.nativeEvent.layout.height))}>
-        <GlowBackground tone={tone} />
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, todayGlow]}><GlowBackground tone="morning" /></Animated.View>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, dueGlow]}><GlowBackground tone="evening" /></Animated.View>
+        <GlowBackground />
         <Animated.View style={[{ height: H * 3 }, track]}>
           <Animated.View style={{ height: H, overflow: 'hidden' }}>
     <View style={styles.screen}>
