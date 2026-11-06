@@ -130,7 +130,7 @@ function shortDetail(p: CapacityPart): string {
   if (p.missing) return p.key === 'check_in' ? 'Not done yet' : 'No reading';
   const rel = (d: number, unit: string) => (Math.round(d) === 0 ? 'In line with usual' : `${Math.abs(Math.round(d))} ${unit} ${d > 0 ? 'over' : 'under'} usual`);
   switch (p.key) {
-    case 'sleep': return f.value == null || f.baseline == null ? 'Last night' : f.baselineIsDefault ? 'Against 7 hours until it learns yours' : Math.round(f.value - f.baseline) === 0 ? 'In line with usual' : `${formatDuration(Math.abs(f.value - f.baseline))} ${f.value < f.baseline ? 'short' : 'over'}`;
+    case 'sleep': return f.value == null || f.baseline == null ? 'Last night' : f.baselineIsDefault ? 'Against 7 hours' : Math.round(f.value - f.baseline) === 0 ? 'In line with usual' : `${formatDuration(Math.abs(f.value - f.baseline))} ${f.value < f.baseline ? 'short' : 'over'}`;
     case 'hrv': return f.value == null || f.baseline == null ? 'Today' : rel(f.value - f.baseline, 'ms');
     case 'resting_hr': return f.value == null || f.baseline == null ? 'Today' : rel(f.value - f.baseline, 'bpm');
     case 'sleep_consistency': return f.value == null ? 'Recent nights' : `${Math.round(f.value)} out of 100`;

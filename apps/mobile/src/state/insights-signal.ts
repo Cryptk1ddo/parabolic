@@ -1,8 +1,8 @@
 /**
  * The HRV and Resting heart rate pages of Insights: the last 14 days against the person's own usual range, and one
  * sentence that says where today sits and what it did to today's capacity. Pure; time and zone come in as arguments.
- * The range, the usual value, the run of days and the sentence all read the same series the chart draws. Both signals
- * are only ever compared with the person's own history (AGENTS.md rule 6).
+ * The usual range comes from the same 60-day window as the baseline; the chart, the run of days and the sentence read the
+ * last 14 days. Both signals are only ever compared with the person's own history (AGENTS.md rule 6).
  */
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalState, usualBand, type CapacityBreakdown } from '@parabolic/scheduler';
 import type { HealthSample, Instant } from '@parabolic/shared';

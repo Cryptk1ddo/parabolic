@@ -87,8 +87,16 @@ const readinessOf = (s: ReturnType<typeof useStore.getState>): RecordReadiness =
   demo: s.demo, onboarded: s.onboarded, storage: s.storage, dataLoaded: s.dataLoaded,
   healthConnected: s.healthConsent != null && s.healthConsent.revokedAt == null,
   healthReadAt: s.healthReadAt, calendarReadAt: s.calendarReadAt, foregroundAt: s.foregroundAt,
-  now: s.now, tz: s.settings.timeZone, sleepToday: hasSleepToday(s.samples, s.now, s.settings.timeZone),
+  now: s.now, tz: s.settings.timeZone,
+  // A getter, so the samples are only filtered when the earlier gates have passed.
+  get sleepToday() { return hasSleepToday(s.samples, s.now, s.settings.timeZone); },
 });
+
+/** Today already has a record, so nothing is waiting to be recorded. */
+const hasRecordToday = (s: ReturnType<typeof useStore.getState>): boolean => {
+  const date = dateKey(s.now, s.settings.timeZone);
+  return s.estimateDays.some(e => e.date === date);
+};
 
 /** Saves today's record unless there is one already, once `readyToRecord` allows it. */
 export function recordTodaysEstimate(input: EngineInput, plannedCount: number): void {
@@ -101,7 +109,7 @@ export function recordTodaysEstimate(input: EngineInput, plannedCount: number): 
 /** Mount once near the root. */
 export function useRecordEstimateDay(): void {
   const input = useEngineInput();
-  const ready = useStore(s => readyToRecord(readinessOf(s)));
+  const ready = useStore(s => !hasRecordToday(s) && readyToRecord(readinessOf(s)));
   const plans = usePlans();
   const plannedCount = plannedCountFor(input, plans[0] ?? []);
   useEffect(() => { recordTodaysEstimate(input, plannedCount); }, [input, plannedCount, ready]);

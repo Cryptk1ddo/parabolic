@@ -73,7 +73,7 @@ describe('readings without a baseline, and sleep against 7 hours', () => {
     expect(partExplanation(byDefault)).toBe('You slept 6h 32m. Sleep counts against 7 hours until it learns yours, so it moved today by −4.');
     const rows = bridgeRows({ ...example, parts: example.parts.map(p => (p.key === 'sleep' ? byDefault : p)) }, 'body');
     const sleep = rows.find(r => r.key === 'body')!.children!.find(k => k.key === 'sleep')!;
-    expect(sleep.detail).toBe('Against 7 hours until it learns yours');
+    expect(sleep.detail).toBe('Against 7 hours');
     expect(`${partExplanation(byDefault)} ${sleep.detail}`).not.toMatch(/usual/i);
   });
 });
