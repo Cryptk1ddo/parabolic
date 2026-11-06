@@ -123,6 +123,8 @@ interface Actions {
   markRead(source: 'health' | 'calendar', startedAt: Instant, finishedAt: Instant): void;
   /** The app came back to the foreground; reads that began earlier no longer count toward the daily record. */
   markForeground(at: Instant): void;
+  /** The device calendar loaded into the store at `at`, or (null) its latest read was denied or failed. */
+  markCalendarLoaded(at: Instant | null): void;
   setName(name: string): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
   wipe(): void;
@@ -154,6 +156,8 @@ export type AppStore = Data & Actions & {
   /** When the latest read of each source finished, counting only reads that started today and after the app last came to the foreground. Not saved. */
   healthReadAt: Instant | null;
   calendarReadAt: Instant | null;
+  /** When the device calendar last loaded into the store; null after a read that was denied or failed. Unlike `calendarReadAt`, a failed read does not count. Not saved. */
+  calendarLoadedAt: Instant | null;
   /** When the app last came back to the foreground (0 until it has). Not saved. */
   foregroundAt: Instant;
   /** null until the person has chosen; then every calendar starts on. */
@@ -222,6 +226,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   dataLoaded: false,
   healthReadAt: null,
   calendarReadAt: null,
+  calendarLoadedAt: null,
   foregroundAt: 0,
   calendarIds: null,
   healthConsent: null,
@@ -443,7 +448,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   setDemo(on) {
     if (on === get().demo) return;
     // Off: the person's data is not back yet, and the sources are read again.
-    set(on ? initial() : { ...empty(), dataLoaded: false, healthReadAt: null, calendarReadAt: null });
+    set(on ? { ...initial(), calendarLoadedAt: null } : { ...empty(), dataLoaded: false, healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null });
   },
 
   hydrate(saved) {
@@ -474,6 +479,9 @@ export const useStore = create<AppStore>()((set, get) => ({
   markForeground(at) {
     set({ foregroundAt: at });
   },
+  markCalendarLoaded(at) {
+    set({ calendarLoadedAt: at });
+  },
   setStorage(storage) {
     set({ storage });
   },
@@ -481,7 +489,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

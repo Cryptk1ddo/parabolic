@@ -8,28 +8,12 @@ import { AppState } from 'react-native';
 import { MINUTE } from '@parabolic/shared';
 import { useStore } from '@/state/store';
 import { deviceCalendar } from './device-calendar';
-import { readWindow } from './map';
+import { readCalendar } from './read-calendar';
 
 const REFRESH_MS = 5 * MINUTE;
 
-export async function refreshCalendar(): Promise<void> {
-  const s = useStore.getState();
-  if (s.demo || s.storage === 'loading') return;
-  const startedAt = Date.now();
-  try {
-    if ((await deviceCalendar.permission()) !== 'granted') return;
-    let ids = s.calendarIds;
-    if (ids == null) {
-      // First read after access was given: every visible calendar counts until the person turns some off.
-      ids = (await deviceCalendar.listCalendars()).map(c => c.id);
-      useStore.getState().setCalendarIds(ids);
-    }
-    const { events, labels } = await deviceCalendar.read(readWindow(Date.now(), s.settings.timeZone), ids);
-    useStore.getState().setCalendarEvents(events, labels);
-  } finally {
-    // Done whether it worked, failed or there is no permission.
-    useStore.getState().markRead('calendar', startedAt, Date.now());
-  }
+export function refreshCalendar(): Promise<void> {
+  return readCalendar(deviceCalendar);
 }
 
 export function useCalendarSync(): void {

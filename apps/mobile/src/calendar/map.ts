@@ -2,7 +2,7 @@
  * Device calendar events as `FixedEvent`s. Pure. Parabolic only reads the calendar: these events are protected time
  * the planner works around, never something it moves (AGENTS.md rule 3).
  */
-import { addDays, addMonths, fromWall, startOfDay, toWall, type EventKind, type FixedEvent, type Instant } from '@parabolic/shared';
+import { addDays, addMonths, fromWall, startOfDay, toWall, type EventKind, type FixedEvent, type Id, type Instant } from '@parabolic/shared';
 
 /** The fields we read from expo-calendar's event; nothing else is kept. */
 export interface DeviceEvent {
@@ -33,11 +33,12 @@ export function readWindow(now: Instant, tz: string): { start: Instant; end: Ins
 }
 
 /**
- * The first day a connected calendar was read for, or null when none is connected. Days before it are unknown, not empty,
+ * The first day a connected calendar was read for, or null when none is connected or its latest read did not work. Days before it are unknown, not empty,
  * so the links between sleep and work do not count them as "no late meeting".
  */
-export function calendarKnownFrom(now: Instant, tz: string, connected: boolean): Instant | null {
-  return connected ? readWindow(now, tz).start : null;
+export function calendarKnownFrom(a: { calendarIds: Id[] | null; calendarLoadedAt: Instant | null; now: Instant; tz: string }): Instant | null {
+  const connected = a.calendarIds != null && a.calendarIds.length > 0 && a.calendarLoadedAt != null;
+  return connected ? readWindow(a.now, a.tz).start : null;
 }
 
 const MEETING = /\b(meet(ing)?|call|sync|stand-?up|1:1|one[- ]on[- ]one|interview|review|demo|retro|workshop|catch[- ]?up|zoom|teams|webinar)\b/i;

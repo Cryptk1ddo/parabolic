@@ -84,9 +84,11 @@ describe('device events as protected time', () => {
 
 describe('what the calendar covers', () => {
   const now = fromWall(2026, 10, 20, 9, 0, TZ);
-  it('starts where the read starts, only when a calendar is connected', () => {
-    expect(calendarKnownFrom(now, TZ, true)).toBe(readWindow(now, TZ).start);
-    expect(calendarKnownFrom(now, TZ, false)).toBeNull();
+  it('starts where the read starts, only when a calendar is connected and has loaded', () => {
+    expect(calendarKnownFrom({ calendarIds: ['work'], calendarLoadedAt: now, now, tz: TZ })).toBe(readWindow(now, TZ).start);
+    expect(calendarKnownFrom({ calendarIds: [], calendarLoadedAt: now, now, tz: TZ })).toBeNull();
+    expect(calendarKnownFrom({ calendarIds: null, calendarLoadedAt: now, now, tz: TZ })).toBeNull();
+    expect(calendarKnownFrom({ calendarIds: ['work'], calendarLoadedAt: null, now, tz: TZ })).toBeNull();
   });
 });
 
