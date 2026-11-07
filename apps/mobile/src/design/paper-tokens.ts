@@ -1,6 +1,7 @@
 /**
- * Paper tokens: cobalt and amber on cool neutrals (PAR-079), three weights 400/700/800, from the "Parabolic App" Paper file.
- * Ahead of the file's design tokens (hash e69fedc6) until PAR-084 brings Paper in line.
+ * Paper tokens: cobalt and amber on cool neutrals (PAR-079), three weights 400/700/800, from the "Parabolic App" Paper file
+ * (design tokens hash 6e263eee, PAR-084). Paper keeps the retired indigo, violet, path, priority and tile tokens as aliases
+ * so old frames stay bound; they have no counterpart here. Skies live in `home-tokens.ts`, not in Paper.
  *
  * Used by the feed card, feed background and Focus screen. `tokens.ts`, `home-tokens.ts` and
  * `day-tokens.ts` stay the source for the other screens; adopting this layer is a per-screen change.
