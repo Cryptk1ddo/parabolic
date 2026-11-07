@@ -6,7 +6,8 @@ import { Screen } from '@/components/screen';
 import { Group, IconMark, InfoRow, Pill, Pledge, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { health, refreshHealth } from '@/health/use-health-sync';
-import { READ_METRICS, consentOutdated, type ReadMetric } from '@/health/health-connect-map';
+import { READ_METRICS, arrivalLines, consentOutdated, type Arrival, type ReadMetric } from '@/health/health-connect-map';
+import { ARRIVAL_DAYS, ARRIVAL_HR_DAYS } from '@/health/health-connect';
 import { paper } from '@/design/paper-tokens';
 import { useStore } from '@/state/store';
 
@@ -32,6 +33,8 @@ export default function HealthConnectScreen() {
   const [availability, setAvailability] = useState<ProviderAvailability | null>(null);
   const [perms, setPerms] = useState<HealthPermission[]>([]);
   const [busy, setBusy] = useState(false);
+  const [arrived, setArrived] = useState<Partial<Record<ReadMetric, Arrival>> | null>(null);
+  const tz = useStore(s => s.settings.timeZone);
   const connected = consent != null && consent.revokedAt == null;
 
   useEffect(() => {
@@ -68,6 +71,17 @@ export default function HealthConnectScreen() {
     setBusy(false);
     toast('Disconnected. Health readings were removed from Parabolic.');
   };
+  const check = async () => {
+    setBusy(true);
+    setArrived(await health.arrivals(Date.now()).catch(() => ({})));
+    setBusy(false);
+  };
+  const arrivedDetail = (m: ReadMetric) => {
+    if (!granted(m)) return 'Not allowed';
+    const a = arrived?.[m];
+    if (!a) return 'Could not be read';
+    return arrivalLines(a, m === 'sleep_hr_min' ? ARRIVAL_HR_DAYS : ARRIVAL_DAYS, tz).join('\n');
+  };
   const granted = (m: ReadMetric) => perms.find(p => p.metric === m)?.state === 'granted';
   const allowed = READ_METRICS.filter(granted).length;
 
@@ -94,6 +108,19 @@ export default function HealthConnectScreen() {
             trailing={connected ? <Pill label={granted(m) ? 'Allowed' : 'Off'} /> : undefined} />
         ))}
       </Group>
+
+      {connected && !demo && availability === 'available' && (
+        <Group title="What arrived" flush={arrived != null}>
+          {arrived ? READ_METRICS.map(m => (
+            <InfoRow key={m} icon={WHY[m].icon} title={WHY[m].title} detail={arrivedDetail(m)} />
+          )) : (
+            <View style={{ gap: 12 }}>
+              <Text style={styles.small}>See which readings your watch or ring has sent to Health Connect lately, and from which app. This is shown here only, and not saved.</Text>
+              <Button kind="secondary" label="Check what arrived" onPress={check} disabled={busy} />
+            </View>
+          )}
+        </Group>
+      )}
 
       <Group title="What it never does" flush={false}>
         <Pledge icon="x" tint="danger">Writes anything to Health Connect.</Pledge>

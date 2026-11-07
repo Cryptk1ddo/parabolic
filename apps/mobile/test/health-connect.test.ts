@@ -4,7 +4,7 @@ import { computeBaseline, createCapacityModel } from '@parabolic/scheduler';
 import { HEALTH_CONSENT_VERSION, HEALTH_PERMISSION } from '../src/state/store';
 import { readFileSync } from 'node:fs';
 import {
-  READ_DAYS, READ_METRICS, RECORD_TYPE, consentOutdated, consentedMetrics, hrvSamples, readInSteps, readNights, singleFlight, minutesAsleep, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples,
+  READ_DAYS, READ_METRICS, RECORD_TYPE, arrival, arrivalLines, consentOutdated, consentedMetrics, hrvSamples, readInSteps, readNights, singleFlight, minutesAsleep, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples,
   type HeartRateRecord, type SleepRecord,
 } from '../src/health/health-connect-map';
 
@@ -246,5 +246,51 @@ describe('consent for the new readings', () => {
     expect(consentOutdated({ version: HEALTH_CONSENT_VERSION })).toBe(false);
     expect(consentOutdated(null)).toBe(false);
     expect(consentOutdated({ version: '1', revokedAt: 5 })).toBe(false);
+  });
+});
+
+describe('what arrived from Health Connect', () => {
+  const air = { metadata: { dataOrigin: 'com.google.android.apps.fitness', recordingMethod: 2 } };
+
+  it('counts readings, names each source app and finds the latest', () => {
+    const a = arrival('hrv_rmssd', [
+      { ...air, time: iso(1, 6), heartRateVariabilityMillis: 40 },
+      { ...oura, time: iso(2, 6), heartRateVariabilityMillis: 44 },
+      { ...air, time: iso(2, 7), heartRateVariabilityMillis: 42 },
+    ]);
+    expect(a.count).toBe(3);
+    expect(a.sources).toEqual(['com.google.android.apps.fitness', 'com.ouraring.oura']);
+    expect(a.latest).toBe(new Date(iso(2, 7)).getTime());
+  });
+
+  it('says how many nights have stages and which stages came', () => {
+    const staged: SleepRecord = { ...air, startTime: iso(1, 23), endTime: iso(2, 7), stages: [
+      { startTime: iso(1, 23), endTime: iso(2, 1), stage: 4 }, { startTime: iso(2, 1), endTime: iso(2, 2), stage: 5 },
+      { startTime: iso(2, 2), endTime: iso(2, 3), stage: 6 }, { startTime: iso(2, 3), endTime: iso(2, 3, 10), stage: 1 },
+    ] };
+    const plain: SleepRecord = { ...air, startTime: iso(2, 23), endTime: iso(3, 7) };
+    expect(arrival('sleep_duration', [staged, plain]).nights).toEqual({ total: 2, staged: 1, stages: ['light', 'deep', 'rem', 'awake'] });
+  });
+
+  it('gives the usual gap between heart rate readings', () => {
+    const hr: HeartRateRecord = { ...air, startTime: iso(2, 1), endTime: iso(2, 1, 5), samples: [0, 1, 2, 3, 5].map(m => ({ time: iso(2, 1, m), beatsPerMinute: 55 })) };
+    expect(arrival('sleep_hr_min', [hr]).everySec).toBe(60);
+    expect(arrival('sleep_hr_min', [hr]).count).toBe(5);
+  });
+
+  it('reports nothing for no records, without guessing', () => {
+    expect(arrival('steps', [])).toEqual({ count: 0, sources: [], latest: null });
+  });
+
+  it('keeps no reading values', () => {
+    const a = arrival('resting_hr', [{ ...air, time: iso(2, 6), beatsPerMinute: 58 }]);
+    expect(JSON.stringify(a)).not.toContain('58');
+  });
+
+  it('words what arrived plainly', () => {
+    const a = { count: 9, sources: ['com.google.android.apps.fitness'], latest: fromWall(2026, 11, 3, 7, 5, TZ), nights: { total: 9, staged: 8, stages: ['light', 'deep', 'rem', 'awake'] as ('light' | 'deep' | 'rem' | 'awake')[] } };
+    expect(arrivalLines(a, 14, TZ)).toEqual(['9 readings in 14 days · latest Tue 07:05', 'From com.google.android.apps.fitness', '8 of 9 nights with stages: light, deep, REM, awake']);
+    expect(arrivalLines({ count: 0, sources: [], latest: null }, 2, TZ)).toEqual(['Nothing in the last 2 days']);
+    expect(arrivalLines({ count: 2880, sources: ['x'], latest: null, everySec: 300 }, 2, TZ)[2]).toBe('About every 5 minutes');
   });
 });

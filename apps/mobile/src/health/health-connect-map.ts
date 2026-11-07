@@ -2,7 +2,7 @@
  * Health Connect records as `HealthSample`s. Pure. Only the fields listed here are read; each sample keeps its
  * source app and unit (ADR 0004). Nothing here leaves the phone.
  */
-import { dayDiff, type HealthMetric, type HealthSample, type Instant, type SleepStageMinutes } from '@parabolic/shared';
+import { WEEKDAY_SHORT, dayDiff, formatHM, toWall, type HealthMetric, type HealthSample, type Instant, type SleepStageMinutes } from '@parabolic/shared';
 
 /** The record types Parabolic reads, one per metric. Sleep consistency is not read: unknown stays neutral. */
 export const RECORD_TYPE = {
@@ -207,4 +207,59 @@ function instant<R extends Meta & { time: string }>(
     if (!Number.isFinite(t) || !Number.isFinite(v) || !plausible(v)) return [];
     return [{ id: id(metric, r, t, t), metric, value: v, unit, source: source(r), start: t, end: t, quality: quality(r) }];
   });
+}
+
+/**
+ * What one record type delivered, for the "What arrived" check on the Health Connect screen: how many records, from
+ * which apps, the latest time, whether sleep came with stages, and how often heart rate was sampled. It keeps no
+ * reading values, and the screen only shows it; nothing is saved or sent.
+ */
+export interface Arrival {
+  count: number;
+  sources: string[];
+  latest: Instant | null;
+  nights?: { total: number; staged: number; stages: (keyof SleepStageMinutes)[] };
+  everySec?: number | null;
+}
+
+const STAGE_NAME: Record<number, keyof SleepStageMinutes> = { 4: 'light', 5: 'deep', 6: 'rem', 1: 'awake', 7: 'awake' };
+const STAGE_ORDER: (keyof SleepStageMinutes)[] = ['light', 'deep', 'rem', 'awake'];
+
+export function arrival(metric: ReadMetric, records: unknown[]): Arrival {
+  const rs = records as (Meta & { time?: string; startTime?: string; endTime?: string; stages?: SleepRecord['stages']; samples?: HeartRateRecord['samples'] })[];
+  const sources = [...new Set(rs.map(r => r.metadata?.dataOrigin ?? 'unknown'))].sort();
+  const times = rs.map(r => ms(r.time ?? r.endTime ?? '')).filter(Number.isFinite);
+  const base: Arrival = { count: rs.length, sources, latest: times.length ? Math.max(...times) : null };
+  if (metric === 'sleep_duration') {
+    const seen = new Set(rs.flatMap(r => (r.stages ?? []).map(s => STAGE_NAME[s.stage]).filter(n => n != null)));
+    return { ...base, nights: { total: rs.length, staged: rs.filter(r => r.stages?.length).length, stages: STAGE_ORDER.filter(s => seen.has(s)) } };
+  }
+  if (metric === 'sleep_hr_min') {
+    // Gaps only inside a record, so the time between two records (or two nights) never counts as a gap.
+    const gaps = rs.flatMap(r => {
+      const t = (r.samples ?? []).map(s => ms(s.time)).filter(Number.isFinite).sort((a, b) => a - b);
+      return t.slice(1).map((v, i) => v - (t[i] as number)).filter(g => g > 0);
+    }).sort((a, b) => a - b);
+    const mid = gaps[Math.floor(gaps.length / 2)];
+    const samples = rs.reduce((n, r) => n + (r.samples?.length ?? 0), 0);
+    return { ...base, count: samples, everySec: mid == null ? null : Math.round(mid / 1000) };
+  }
+  return base;
+}
+
+const STAGE_LABEL: Record<keyof SleepStageMinutes, string> = { light: 'light', deep: 'deep', rem: 'REM', awake: 'awake' };
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** One line per fact, for a row on the Health Connect screen. `days` is how far back the check looked. */
+export function arrivalLines(a: Arrival, days: number, tz: string): string[] {
+  if (a.count === 0) return [`Nothing in the last ${plural(days, 'day')}`];
+  const when = a.latest == null ? '' : ` · latest ${WEEKDAY_SHORT[toWall(a.latest, tz).weekday]} ${formatHM(a.latest, tz)}`;
+  const lines = [`${plural(a.count, 'reading')} in ${plural(days, 'day')}${when}`, `From ${a.sources.join(', ')}`];
+  if (a.nights) {
+    lines.push(a.nights.staged === 0
+      ? 'No sleep stages'
+      : `${a.nights.staged} of ${plural(a.nights.total, 'night')} with stages: ${a.nights.stages.map(s => STAGE_LABEL[s]).join(', ')}`);
+  }
+  if (a.everySec != null) lines.push(a.everySec < 90 ? `About every ${plural(a.everySec, 'second')}` : `About every ${plural(Math.round(a.everySec / 60), 'minute')}`);
+  return lines;
 }

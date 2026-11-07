@@ -12,10 +12,14 @@ import {
   SdkAvailabilityStatus, getGrantedPermissions, getSdkStatus, initialize, openHealthConnectSettings, readRecords, requestPermission, revokeAllPermissions,
 } from 'react-native-health-connect';
 import type { HealthMetric, HealthPermission, HealthProvider, HealthSample, ProviderAvailability, TimeRange } from '@parabolic/shared';
-import { READ_METRICS, RECORD_TYPE, hrvSamples, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type ReadMetric } from './health-connect-map';
+import { READ_METRICS, RECORD_TYPE, arrival, hrvSamples, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type Arrival, type ReadMetric } from './health-connect-map';
 
 const isRead = (m: HealthMetric): m is ReadMetric => (READ_METRICS as HealthMetric[]).includes(m);
 const PAGE = 1000;
+const DAY = 86_400_000;
+/** How far back the "What arrived" check looks. Heart rate is dense, so it looks back less far. */
+export const ARRIVAL_DAYS = 14;
+export const ARRIVAL_HR_DAYS = 2;
 
 let ready: Promise<boolean> | null = null;
 const init = () => (ready ??= initialize().catch(() => { ready = null; return false; }));
@@ -43,7 +47,7 @@ async function readNightHeartRate(range: TimeRange, timeZone: string): Promise<H
   return readNights(nights, night => readAll(RECORD_TYPE.sleep_hr_min, { start: night.start, end: night.end }) as never, nightHr, range.end);
 }
 
-export function healthConnect(tz: () => string): HealthProvider & { openSettings(): void; disconnect(): Promise<void> } {
+export function healthConnect(tz: () => string): HealthProvider & { openSettings(): void; disconnect(): Promise<void>; arrivals(now: number): Promise<Partial<Record<ReadMetric, Arrival>>> } {
   return {
     id: 'health_connect',
     async availability(): Promise<ProviderAvailability> {
@@ -78,6 +82,19 @@ export function healthConnect(tz: () => string): HealthProvider & { openSettings
         case 'respiratory_rate': return respiratorySamples(records as never);
         case 'skin_temp_delta': return skinTempSamples(records as never);
       }
+    },
+    /** What each allowed record type delivered lately. Shown once on screen, never stored; a failed read is left out. */
+    async arrivals(now) {
+      if (!(await init())) return {};
+      const perms = await this.permissions(READ_METRICS);
+      const out: Partial<Record<ReadMetric, Arrival>> = {};
+      for (const m of READ_METRICS) {
+        if (perms.find(p => p.metric === m)?.state !== 'granted') continue;
+        const days = m === 'sleep_hr_min' ? ARRIVAL_HR_DAYS : ARRIVAL_DAYS;
+        const records = await readAll(RECORD_TYPE[m], { start: now - days * DAY, end: now }).catch(() => null);
+        if (records) out[m] = arrival(m, records);
+      }
+      return out;
     },
     openSettings() { openHealthConnectSettings(); },
     async disconnect() {

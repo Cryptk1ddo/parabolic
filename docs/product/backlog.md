@@ -665,3 +665,7 @@ The Estimates page (`/insight/estimate`) opens with "Estimates, last 2 weeks" an
 - Device check still needed on the Pixel: the scatter at 360 pt wide and with large text; hold and slide across days with a tick; TalkBack starts on the list; the collecting state with 20 progress dots and the placeholder; the row on Today and the back gesture.
 - The scatter draws at once; the dots-fade-in motion from the design is not built. Paper frames L0L-0 and LNL-0 were not read in this session; sizes follow the brief.
 - Not yet checked on the physical Android device.
+
+## PAR-122: See what arrived from Health Connect
+The Health Connect screen gets a "What arrived" group, shown when connected, not in demo, with Health Connect available. "Check what arrived" reads the allowed record types once: 14 days (`ARRIVAL_DAYS`), heart rate 2 days (`ARRIVAL_HR_DAYS`) because it is dense. Each signal then shows how many readings, the latest time, which apps wrote them (the Health Connect package name), for sleep how many nights came with stages and which stages, and for heart rate the usual gap between readings. Signals not allowed say "Not allowed"; a read that fails says "Could not be read". `arrival` and `arrivalLines` in `health-connect-map.ts` keep no reading values (a test checks), and the result lives only in the screen's state: nothing is saved, logged or sent (hard rule 7). It exists to answer what the Fitbit Air sends before PAR-116 and PAR-117 are built.
+- Not yet checked on the physical Android device.
