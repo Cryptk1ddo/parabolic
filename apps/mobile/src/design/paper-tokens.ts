@@ -22,6 +22,7 @@ export const paper = {
     fabFill: '#F7FAFF',
     textPrimary: '#F7FAFF',
     textSecondary: '#A9B8CF',
+    textOnSky: '#D5DFEE', // the light words of a headline over the aura; keeps 3:1 at every sky and drift
     textTertiary: '#8799B4', // check contrast over the aurora
     icon: '#CEDBEE',
     grabber: '#DCE8FF99',

@@ -164,7 +164,7 @@ export function DuePage({ edge }: { edge: Edge }) {
 const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden' },
   body: { paddingHorizontal: home.layout.sideInset, paddingBottom: 150 },
-  sentence: { color: paper.color.textSecondary, ...home.type.greeting },
+  sentence: { color: paper.color.textOnSky, ...home.type.greeting },
   strong: { color: C.textPrimary, fontWeight: '800' },
   list: { gap: 20, marginTop: 30 },
   gapText: { color: C.textTertiary, fontSize: 15, lineHeight: 20, paddingLeft: 64, marginVertical: -6 },
