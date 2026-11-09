@@ -37,3 +37,18 @@ export function hintSlot(a: { hint?: string; lead?: string; readout?: string; se
   if (a.readout === undefined) return hinted || null;
   return a.readout || (a.lead ? (hinted ? `${a.lead} · ${hinted}` : a.lead) : hinted);
 }
+
+/**
+ * Calls `apply` at most once per scheduled tick, with the newest value, so a fast slide never queues up work behind the
+ * finger. `schedule` is `requestAnimationFrame` in the app.
+ */
+export function latestOnly<T>(apply: (v: T) => void, schedule: (run: () => void) => unknown): (v: T) => void {
+  let queued = false;
+  let latest: T;
+  return v => {
+    latest = v;
+    if (queued) return;
+    queued = true;
+    schedule(() => { queued = false; apply(latest); });
+  };
+}

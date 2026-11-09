@@ -63,3 +63,19 @@ describe('hintSlot', () => {
     expect(hintSlot({ readout: '', seen: true, mode: 'chart' })).toBe('');
   });
 });
+
+describe('a fast slide across a chart', () => {
+  it('shows only the newest position once per frame, and picks up again on the next frame', async () => {
+    const { latestOnly } = await import('../src/state/chart-hold');
+    const shown: number[] = [];
+    const frames: (() => void)[] = [];
+    const show = latestOnly<number>(v => shown.push(v), run => frames.push(run));
+    show(1); show(2); show(3);
+    expect(frames).toHaveLength(1);
+    frames.shift()?.();
+    expect(shown).toEqual([3]);
+    show(-1);
+    frames.shift()?.();
+    expect(shown).toEqual([3, -1]);
+  });
+});

@@ -27,7 +27,7 @@ function PhaseRows({ page, ranges }: { page: NightPage; ranges: boolean }) {
             <Text style={styles.phaseTitle}>{r.label}</Text>
             {r.detail ? <Text style={styles.phaseDetail}>{r.detail}</Text> : null}
           </View>
-          <PhaseRange value={r.minutes} band={page.ranges[r.key]} out={r.out} />
+          <PhaseRange value={r.minutes} band={page.ranges[r.key]} />
           <Text style={styles.phaseValue}>{r.detail === 'Not reported' ? '–' : formatDuration(r.minutes)}</Text>
         </View>
       ) : <WorkingRow key={r.key} title={r.label} tint={paper.phase[r.key]} value={formatDuration(r.minutes)} />)}

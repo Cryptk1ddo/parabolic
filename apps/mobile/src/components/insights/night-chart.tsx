@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -9,6 +9,7 @@ import { formatHM, minuteOfDay, MINUTE, type Instant, type NightDetail, type Sle
 import { DIMMED, DIM_MS, RESTORE_MS } from '@/components/insights/parts/motion';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
+import { latestOnly } from '@/state/chart-hold';
 import { PHASE_LABEL, readoutAt } from '@/state/insights-night';
 import { useStore } from '@/state/store';
 
@@ -18,6 +19,7 @@ const LANE_Y: Record<SleepStage, number> = { awake: 8, rem: 38, light: 68, deep:
 const LANES: SleepStage[] = ['awake', 'rem', 'light', 'deep'];
 const WIPE_MS = 700;
 const HR_FOLLOWS_MS = 150;
+const DOT_R = 6, DOT_MS = 80;
 const HR_TOP = 22, HR_BOTTOM = 54;
 const wipeTiming = { duration: WIPE_MS, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System };
 
@@ -71,11 +73,12 @@ const Cycles = memo(function Cycles({ detail, w, held }: { detail: NightDetail; 
         const on = held === i + 1;
         const from = x(c.start) + (i ? 1.5 : 0);
         const to = Math.max(from + 1, x(c.end) - 1.5);
-        const label = i === 0 ? 'Cycle 1' : String(i + 1);
+        const wide = i === 0 && to - from >= 44;
+        const label = wide ? 'Cycle 1' : String(i + 1);
         return (
           <G key={c.start}>
             <Line x1={from} x2={to} y1={16} y2={16} stroke={on ? paper.color.textPrimary : paper.color.textSecondary} strokeWidth={2} strokeLinecap="round" />
-            {to - from >= (i === 0 ? 44 : 12) ? <SvgText x={from} y={11} fontSize={13} fontWeight={on ? '700' : '400'} fill={on ? paper.color.textPrimary : paper.color.textSecondary}>{label}</SvgText> : null}
+            {to - from >= 12 ? <SvgText x={from} y={11} fontSize={13} fontWeight={on ? '700' : '400'} fill={on ? paper.color.textPrimary : paper.color.textSecondary}>{label}</SvgText> : null}
           </G>
         );
       })}
@@ -83,11 +86,18 @@ const Cycles = memo(function Cycles({ detail, w, held }: { detail: NightDetail; 
   );
 });
 
+/** The heart rate scale, shared by the line and the held dot so the dot sits exactly on the line. */
+function hrScale(detail: NightDetail) {
+  const bpms = detail.heartRate.map(p => p.bpm);
+  const lo = Math.min(...bpms), hi = Math.max(...bpms);
+  return (bpm: number) => HR_TOP + ((hi - bpm) / Math.max(1, hi - lo)) * (HR_BOTTOM - HR_TOP);
+}
+
 const Curve = memo(function Curve({ detail, low, w, tz }: { detail: NightDetail; low: { bpm: number; at: Instant } | null; w: number; tz: string }) {
   const x = axisOf(detail.start, detail.end, w);
   const bpms = detail.heartRate.map(p => p.bpm);
   const lo = Math.min(...bpms), hi = Math.max(...bpms);
-  const y = (bpm: number) => HR_TOP + ((hi - bpm) / Math.max(1, hi - lo)) * (HR_BOTTOM - HR_TOP);
+  const y = hrScale(detail);
   let d = '';
   detail.heartRate.forEach((p, i) => {
     const prev = detail.heartRate[i - 1];
@@ -112,7 +122,22 @@ const Curve = memo(function Curve({ detail, low, w, tz }: { detail: NightDetail;
   );
 });
 
+const SLOT_PT = 2;
+
 export interface NightHeld { t: Instant; stage: SleepStage; cycle: number; bpm: number | null }
+
+/** Turns a slot along the chart into a reading, with a tick each time the phase changes. */
+function holdReader(detail: NightDetail, slots: number, span: number, report: (h: NightHeld | null) => void) {
+  let lastStage: SleepStage | null = null;
+  return (slot: number) => {
+    if (slot < 0) { lastStage = null; report(null); return; }
+    const t = detail.start + Math.round((slot / slots) * span);
+    const r = readoutAt(detail, t);
+    if (r.stage !== lastStage) haptic.tick();
+    lastStage = r.stage;
+    report({ t, ...r });
+  };
+}
 
 const markSeen = () => useStore.getState().setChartHoldSeen();
 
@@ -123,21 +148,13 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
   const hasHr = detail.heartRate.length > 0;
   const plotW = Math.max(1, w - LABEL);
   const [held, setHeld] = useState<NightHeld | null>(null);
-  const lastStage = useRef<SleepStage | null>(null);
   const span = detail.end - detail.start;
 
-  const moved = useCallback((slot: number) => {
-    if (slot < 0) { lastStage.current = null; setHeld(null); onHold(null); return; }
-    const t = detail.start + slot * MINUTE;
-    const r = readoutAt(detail, t);
-    if (r.stage !== lastStage.current) haptic.tick();
-    lastStage.current = r.stage;
-    const h = { t, ...r };
-    setHeld(h);
-    onHold(h);
-  }, [detail, onHold]);
+  // One step per couple of points, however long the night, so a slide updates the readout as often as the eye can use.
+  const slots = Math.max(1, Math.round(plotW / SLOT_PT));
+  const moved = useMemo(() => holdReader(detail, slots, span, h => { setHeld(h); onHold(h); }), [detail, onHold, slots, span]);
+  const show = useMemo(() => latestOnly(moved, requestAnimationFrame), [moved]);
 
-  const slots = Math.max(1, Math.floor(span / MINUTE));
   const slot = useSharedValue(-1);
   const cursor = useSharedValue(LABEL);
   const on = useSharedValue(0);
@@ -151,21 +168,21 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
       const s = Math.min(slots, Math.round(((x - LABEL) / plotW) * slots));
       slot.set(s);
       scheduleOnRN(markSeen);
-      scheduleOnRN(moved, s);
+      scheduleOnRN(show, s);
     },
     onUpdate: e => {
       'worklet';
       const x = Math.max(LABEL, Math.min(LABEL + plotW, e.x));
       cursor.set(x);
       const s = Math.min(slots, Math.round(((x - LABEL) / plotW) * slots));
-      if (s !== slot.get()) { slot.set(s); scheduleOnRN(moved, s); }
+      if (s !== slot.get()) { slot.set(s); scheduleOnRN(show, s); }
     },
     onFinalize: () => {
       'worklet';
       if (slot.get() < 0) return;
       slot.set(-1);
       on.set(0);
-      scheduleOnRN(moved, -1);
+      scheduleOnRN(show, -1);
     },
   });
 
@@ -183,6 +200,19 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
     const dim = on.get() === 1;
     return { opacity: withTiming(dim ? DIMMED : 1, { duration: dim ? DIM_MS : RESTORE_MS, reduceMotion: ReduceMotion.System }) };
   });
+  const hrDimStyle = useAnimatedStyle(() => {
+    const dim = on.get() === 1;
+    return { opacity: withTiming(dim ? DIMMED : 1, { duration: dim ? DIM_MS : RESTORE_MS, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }) };
+  });
+  // The dot rides the line: across with the finger on the UI thread, up and down as the reading changes.
+  const hrY = useMemo(() => hrScale(detail), [detail]);
+  const dotY = useSharedValue(0);
+  const heldBpm = held?.bpm ?? null;
+  useEffect(() => {
+    if (heldBpm == null) return;
+    dotY.set(withTiming(hrY(heldBpm), { duration: DOT_MS, reduceMotion: ReduceMotion.System }));
+  }, [heldBpm, hrY, dotY]);
+  const dotStyle = useAnimatedStyle(() => ({ opacity: on.get(), transform: [{ translateX: cursor.get() - DOT_R }, { translateY: dotY.get() - DOT_R }] }));
   const guideStyle = useAnimatedStyle(() => ({ opacity: on.get(), transform: [{ translateX: cursor.get() - 1 }] }));
 
   const heldSeg = useMemo(() => (held ? detail.segments.find(s => held.t >= s.start && held.t < s.end) ?? null : null), [held, detail]);
@@ -205,7 +235,8 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
                 </Svg>
               ) : null}
             </View>
-            {hasHr ? <Animated.View style={[styles.clip, hrWipeStyle]}><Curve detail={detail} low={low} w={w} tz={tz} /></Animated.View> : null}
+            {hasHr ? <Animated.View style={hrDimStyle}><Animated.View style={[styles.clip, hrWipeStyle]}><Curve detail={detail} low={low} w={w} tz={tz} /></Animated.View></Animated.View> : null}
+            {hasHr && heldBpm != null ? <Animated.View pointerEvents="none" style={[styles.dot, { top: CYCLE_H + LANES_H + AXIS_H }, dotStyle]} /> : null}
             <Animated.View pointerEvents="none" style={[styles.guide, { height: total - CYCLE_H }, guideStyle]} />
           </>
         )}
@@ -243,6 +274,7 @@ export function DividedBar({ totals }: { totals: SleepStageMinutes }) {
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
+  dot: { position: 'absolute', left: 0, width: DOT_R * 2, height: DOT_R * 2, borderRadius: DOT_R, borderWidth: 2, borderColor: paper.color.bg, backgroundColor: paper.color.textPrimary },
   guide: { position: 'absolute', top: CYCLE_H, left: 0, width: 2, backgroundColor: paper.color.textPrimary },
   session: { gap: paper.space.sm },
   sessionBar: { height: 22, borderRadius: 4, backgroundColor: paper.color.surfaceSolid },
@@ -250,7 +282,7 @@ const styles = StyleSheet.create({
 });
 
 /** How a phase's minutes sit on its row's scale, from zero up. */
-export function PhaseRange({ value, band, out }: { value: number; band: { lo: number; hi: number } | null; out: 'below' | 'above' | null }) {
+export function PhaseRange({ value, band }: { value: number; band: { lo: number; hi: number } | null }) {
   const W = 108;
   const top = Math.max(value, band?.hi ?? 0) * 1.25 || 1;
   const px = (v: number) => (v / top) * W;
@@ -258,7 +290,7 @@ export function PhaseRange({ value, band, out }: { value: number; band: { lo: nu
     <Svg width={W} height={20}>
       <Rect x={0} y={8} width={W} height={4} rx={2} fill={paper.color.surfaceChip} />
       {band ? <Rect x={px(band.lo)} y={4} width={Math.max(4, px(band.hi) - px(band.lo))} height={12} rx={3} fill={`${paper.color.accentCobalt}42`} /> : null}
-      <Circle cx={Math.max(5, Math.min(W - 5, px(value)))} cy={10} r={5} fill={out ? paper.color.accentYellow : paper.color.textPrimary} />
+      <Circle cx={Math.max(5, Math.min(W - 5, px(value)))} cy={10} r={5} fill={paper.color.textPrimary} />
     </Svg>
   );
 }
