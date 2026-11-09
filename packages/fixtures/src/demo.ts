@@ -6,9 +6,10 @@
 import {
   DAY_MS, MINUTE, addDays, atMinuteOfDay, startOfDay,
 } from './util';
+import { sleepCycles } from '@parabolic/scheduler';
 import { toWall } from '@parabolic/shared';
 import type {
-  Demand, EngineSettings, FixedEvent, HealthMetric, HealthSample, Instant, Project, SubjectiveReport, Task, WorkKind,
+  Demand, EngineSettings, FixedEvent, HealthMetric, HealthSample, Instant, NightDetail, Project, SleepSegment, SleepStage, SleepStageMinutes, SubjectiveReport, Task, WorkKind,
 } from '@parabolic/shared';
 import { DEFAULT_SETTINGS, METRIC_UNIT } from '@parabolic/shared';
 
@@ -194,6 +195,45 @@ function sample(metric: HealthMetric, value: number, start: Instant, end: Instan
   return { id: `${source}:${metric}:${start}`, metric, value: Math.round(value), unit: METRIC_UNIT[metric], source, start, end, quality: 'high' };
 }
 
+/** The demo night that arrives without phases, a few days back, so that state can be seen. */
+export const DEMO_NIGHT_WITHOUT_STAGES = -3;
+
+/** Stored shape of a night: minutes per phase and the cycle count. */
+function nightSummary(segments: SleepSegment[]): { stages: SleepStageMinutes; cycles: number } {
+  const of = (stage: SleepStage) => Math.round(segments.filter(s => s.stage === stage).reduce((n, s) => n + s.end - s.start, 0) / MINUTE);
+  return { stages: { deep: of('deep'), rem: of('rem'), light: of('light'), awake: of('awake') }, cycles: sleepCycles(segments).length };
+}
+
+/** A plausible night: 90-minute cycles, deep early, REM growing later, one short waking in the third cycle. */
+export function demoNightSegments(night: { start: Instant; end: Instant }): SleepSegment[] {
+  const out: SleepSegment[] = [];
+  const push = (stage: SleepStage, min: number, from: Instant): Instant => {
+    const end = Math.min(night.end, from + min * MINUTE);
+    if (end > from) out.push({ start: from, end, stage });
+    return end;
+  };
+  let t = night.start;
+  for (let cycle = 0; t < night.end; cycle++) {
+    t = push('light', 20, t);
+    t = push('deep', Math.max(8, 36 - cycle * 10), t);
+    t = push('light', 22, t);
+    if (cycle === 2) t = push('awake', 4, t);
+    t = push('rem', 10 + cycle * 7, t);
+  }
+  return out;
+}
+
+/** The live read in demo mode. `staged` is false for a night that came without phases. */
+export function demoNightDetail(night: { start: Instant; end: Instant }, staged: boolean): NightDetail {
+  const heartRate: NightDetail['heartRate'] = [];
+  const span = night.end - night.start;
+  for (let at = night.start + 2.5 * MINUTE; at < night.end; at += 5 * MINUTE) {
+    const x = (at - night.start) / span;
+    heartRate.push({ at, bpm: Math.round(52 + 16 * (x - 0.55) * (x - 0.55) * 4 + wobble(Math.round(x * 100), 6)) });
+  }
+  return { start: night.start, end: night.end, segments: staged ? demoNightSegments(night) : [], heartRate };
+}
+
 /** 28 days of history (for baselines) plus today's readings for the scenario, all before `now`. */
 export function demoHealth(day0: Instant, tz: string, scenario: Scenario, days = 28): HealthSample[] {
   if (scenario === 'no_wearable') return [];
@@ -201,7 +241,8 @@ export function demoHealth(day0: Instant, tz: string, scenario: Scenario, days =
   const add = (d: number, s: Omit<TodaySignals, 'energy' | 'fatigue'>) => {
     const day = addDays(day0, d, tz);
     const wake = atMinuteOfDay(day, 7 * 60, tz);
-    out.push(sample('sleep_duration', s.sleepMin, wake - s.sleepMin * MINUTE, wake));
+    const night = sample('sleep_duration', s.sleepMin, wake - s.sleepMin * MINUTE, wake);
+    out.push(d === DEMO_NIGHT_WITHOUT_STAGES ? night : { ...night, ...nightSummary(demoNightSegments(night)) });
     out.push(sample('sleep_consistency', s.consistency, wake - MINUTE, wake));
     out.push(sample('hrv_rmssd', s.hrvMs, wake - 4 * 60 * MINUTE, wake - 3 * 60 * MINUTE));
     out.push(sample('resting_hr', s.restingHr, wake - 4 * 60 * MINUTE, wake - 3 * 60 * MINUTE));

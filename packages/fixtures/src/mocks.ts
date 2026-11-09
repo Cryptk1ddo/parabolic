@@ -3,7 +3,7 @@
  * Used by tests and by the app before native integrations exist.
  */
 import type {
-  CalendarInfo, CalendarProvider, FixedEvent, HealthMetric, HealthPermission, HealthProvider, HealthSample, Id,
+  CalendarInfo, CalendarProvider, FixedEvent, HealthMetric, HealthPermission, HealthProvider, HealthSample, Id, NightDetail, NightRead,
   PermissionState, ProviderAvailability, Repository, TimeRange,
 } from '@parabolic/shared';
 
@@ -12,7 +12,7 @@ export class MockHealthProvider implements HealthProvider {
   private granted = new Set<HealthMetric>();
   constructor(
     private samples: HealthSample[],
-    private opts: { availability?: ProviderAvailability; grantOnRequest?: HealthMetric[] | 'all'} = {},
+    private opts: { availability?: ProviderAvailability; grantOnRequest?: HealthMetric[] | 'all'; nights?: NightDetail[] } = {},
   ) {}
 
   async availability() {
@@ -30,6 +30,11 @@ export class MockHealthProvider implements HealthProvider {
     // Contract: a metric without permission returns empty, never throws.
     if (!this.granted.has(metric)) return [];
     return this.samples.filter(s => s.metric === metric && s.end > range.start && s.start < range.end);
+  }
+  /** Contract: a night it has no detail for, or one without permission, is `unavailable`. */
+  async readNightDetail(night: TimeRange): Promise<NightRead> {
+    const detail = this.opts.nights?.find(n => n.start === night.start && n.end === night.end);
+    return detail && this.granted.has('sleep_duration') ? { status: 'ok', detail } : { status: 'unavailable' };
   }
 }
 

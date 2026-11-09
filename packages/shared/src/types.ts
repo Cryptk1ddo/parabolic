@@ -115,7 +115,18 @@ export interface HealthSample {
   quality?: 'high' | 'medium' | 'low';
   /** Sleep sessions only, when the source records stages. */
   stages?: SleepStageMinutes;
+  /** Sleep sessions only, when the source records stages: how many sleep cycles the night held. An estimate. */
+  cycles?: number;
 }
+
+export type SleepStage = 'awake' | 'light' | 'deep' | 'rem';
+export interface SleepSegment { start: Instant; end: Instant; stage: SleepStage }
+/**
+ * One night in order: its phases and five-minute heart rate means. Read live for the night screen and held in that
+ * screen's memory only. Never stored, logged, sent or put on a `HealthSample` (rule 7).
+ */
+export interface NightDetail { start: Instant; end: Instant; segments: SleepSegment[]; heartRate: { at: Instant; bpm: number }[] }
+export type NightRead = { status: 'ok'; detail: NightDetail } | { status: 'unavailable' };
 
 /**
  * What the app estimated on one day, kept so a later screen can compare it with how the day went.

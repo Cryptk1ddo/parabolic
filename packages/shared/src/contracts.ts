@@ -10,7 +10,7 @@
  *   - SQLCipher repos:  packages/database                        [Sprint 1]
  */
 import type {
-  FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Instant, Recommendation, SubjectiveReport, Task,
+  FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Instant, NightRead, Recommendation, SubjectiveReport, Task,
 } from './types';
 
 export interface TimeRange {
@@ -39,6 +39,8 @@ export interface HealthProvider {
   permissions(metrics: HealthMetric[]): Promise<HealthPermission[]>;
   requestPermissions(metrics: HealthMetric[]): Promise<HealthPermission[]>;
   read(metric: HealthMetric, range: TimeRange): Promise<HealthSample[]>;
+  /** One night's detail, read live and never stored. Optional, so other providers are unaffected. */
+  readNightDetail?(night: TimeRange): Promise<NightRead>;
 }
 
 /* ---------- Calendar ---------- */

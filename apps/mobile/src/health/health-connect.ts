@@ -11,8 +11,8 @@ import { Platform } from 'react-native';
 import {
   SdkAvailabilityStatus, getGrantedPermissions, getSdkStatus, initialize, openHealthConnectSettings, readRecords, requestPermission, revokeAllPermissions,
 } from 'react-native-health-connect';
-import type { HealthMetric, HealthPermission, HealthProvider, HealthSample, ProviderAvailability, TimeRange } from '@parabolic/shared';
-import { READ_METRICS, RECORD_TYPE, arrival, hrvSamples, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type Arrival, type ReadMetric } from './health-connect-map';
+import type { HealthMetric, HealthPermission, HealthProvider, HealthSample, NightRead, ProviderAvailability, TimeRange } from '@parabolic/shared';
+import { READ_METRICS, RECORD_TYPE, arrival, hrvSamples, readNight, readNights, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples, type Arrival, type ReadMetric } from './health-connect-map';
 
 const isRead = (m: HealthMetric): m is ReadMetric => (READ_METRICS as HealthMetric[]).includes(m);
 const PAGE = 1000;
@@ -27,17 +27,22 @@ const init = () => (ready ??= initialize().catch(() => { ready = null; return fa
 /** Reduced night-time heart rate per night, so each night's series is read once per app run. */
 const nightHr = new Map<string, HealthSample[]>();
 
-async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange): Promise<unknown[]> {
-  const out: unknown[] = [];
+/** Reads a range one page at a time. A page is handed over and not kept here. */
+async function eachPage(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange, onPage: (records: unknown[]) => void): Promise<void> {
   let pageToken: string | undefined;
   do {
     const r = await readRecords(type, {
       timeRangeFilter: { operator: 'between', startTime: new Date(range.start).toISOString(), endTime: new Date(range.end).toISOString() },
       pageSize: PAGE, ...(pageToken ? { pageToken } : {}),
     });
-    out.push(...r.records);
+    onPage(r.records);
     pageToken = r.pageToken || undefined;
   } while (pageToken);
+}
+
+async function readAll(type: (typeof RECORD_TYPE)[ReadMetric], range: TimeRange): Promise<unknown[]> {
+  const out: unknown[] = [];
+  await eachPage(type, range, records => { out.push(...records); });
   return out;
 }
 
@@ -82,6 +87,16 @@ export function healthConnect(tz: () => string): HealthProvider & { openSettings
         case 'respiratory_rate': return respiratorySamples(records as never);
         case 'skin_temp_delta': return skinTempSamples(records as never);
       }
+    },
+    /** One night's phases and five-minute heart rate means, read live. Held by the screen only; never stored, logged or sent. */
+    async readNightDetail(night): Promise<NightRead> {
+      if (!(await init())) return { status: 'unavailable' };
+      const perms = await this.permissions(['sleep_duration', 'sleep_hr_min']);
+      if (perms.some(p => p.state !== 'granted')) return { status: 'unavailable' };
+      return readNight(night, {
+        sessions: () => readAll(RECORD_TYPE.sleep_duration, night) as never,
+        heartRatePages: onPage => eachPage(RECORD_TYPE.sleep_hr_min, night, records => onPage(records as never)),
+      });
     },
     /** What each allowed record type delivered lately. Shown once on screen, never stored; a failed read is left out. */
     async arrivals(now) {

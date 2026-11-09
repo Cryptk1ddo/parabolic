@@ -7,6 +7,8 @@ import {
   READ_DAYS, READ_METRICS, RECORD_TYPE, arrival, arrivalLines, consentOutdated, consentedMetrics, hrvSamples, readInSteps, readNights, singleFlight, minutesAsleep, nightHeartRate, respiratorySamples, restingSamples, skinTempSamples, sleepSamples, stepsSamples,
   type HeartRateRecord, type SleepRecord,
 } from '../src/health/health-connect-map';
+import { MINUTE as MIN_MS } from '@parabolic/shared';
+import { createFiveMinuteMeans, fiveMinuteMeans, nightSegments, readNight } from '../src/health/health-connect-map';
 
 const TZ = 'Europe/Rome';
 const iso = (d: number, h: number, m = 0) => new Date(fromWall(2026, 11, d, h, m, TZ)).toISOString();
@@ -292,5 +294,145 @@ describe('what arrived from Health Connect', () => {
     expect(arrivalLines(a, 14, TZ)).toEqual(['9 readings in 14 days · latest Tue 07:05', 'From com.google.android.apps.fitness', '8 of 9 nights with stages: light, deep, REM, awake']);
     expect(arrivalLines({ count: 0, sources: [], latest: null }, 2, TZ)).toEqual(['Nothing in the last 2 days']);
     expect(arrivalLines({ count: 2880, sources: ['x'], latest: null, everySec: 300 }, 2, TZ)[2]).toBe('About every 5 minutes');
+  });
+});
+
+describe('one night, read live', () => {
+  const fitbit = { metadata: { dataOrigin: 'com.fitbit.FitbitMobile', recordingMethod: 2 } };
+  const start = fromWall(2026, 11, 2, 0, 0, TZ);
+  const end = fromWall(2026, 11, 2, 8, 0, TZ);
+  const night = { start, end };
+  const t = (min: number) => new Date(start + min * MIN_MS).toISOString();
+  const stage = (from: number, to: number, code: number) => ({ startTime: t(from), endTime: t(to), stage: code });
+  const session: SleepRecord = { ...fitbit, startTime: t(0), endTime: t(480), stages: [stage(0, 200, 4), stage(200, 260, 6), stage(260, 460, 5), stage(460, 480, 1)] };
+
+  it('turns stages into ordered segments, leaving out stages with no phase', () => {
+    const segments = nightSegments([stage(30, 60, 6), stage(0, 30, 4), stage(60, 90, 3), stage(90, 120, 2), stage(120, 150, 7), stage(150, 180, 5)], night);
+    expect(segments.map(s => s.stage)).toEqual(['light', 'rem', 'awake', 'deep']);
+  });
+
+  it('merges touching segments of one phase and never lets segments overlap or leave the night', () => {
+    const segments = nightSegments([stage(-10, 30, 4), stage(30, 60, 4), stage(50, 90, 5), stage(470, 500, 6)], night);
+    expect(segments).toEqual([
+      { start, end: start + 60 * MIN_MS, stage: 'light' },
+      { start: start + 60 * MIN_MS, end: start + 90 * MIN_MS, stage: 'deep' },
+      { start: start + 470 * MIN_MS, end, stage: 'rem' },
+    ]);
+  });
+
+  it('reduces heart rate to five-minute means', () => {
+    const record: HeartRateRecord = { ...fitbit, startTime: t(0), endTime: t(11), samples: [
+      { time: t(1), beatsPerMinute: 50 }, { time: t(2), beatsPerMinute: 52 }, { time: t(3), beatsPerMinute: 54 },
+      { time: t(6), beatsPerMinute: 60 }, // one sample is not enough for a mean: a gap, not a value
+      { time: t(11), beatsPerMinute: 70 }, { time: t(12), beatsPerMinute: 70 }, { time: t(13), beatsPerMinute: 70 },
+    ] };
+    expect(fiveMinuteMeans([record], night, 'com.fitbit.FitbitMobile')).toEqual([
+      { at: start + 2.5 * MIN_MS, bpm: 52 },
+      { at: start + 12.5 * MIN_MS, bpm: 70 },
+    ]);
+  });
+
+  it('uses only the night, the source and readings that are possible', () => {
+    const record: HeartRateRecord = { metadata: { dataOrigin: 'other' }, startTime: t(0), endTime: t(4), samples: [1, 2, 3].map(m => ({ time: t(m), beatsPerMinute: 40 })) };
+    const mine: HeartRateRecord = { ...fitbit, startTime: t(-5), endTime: t(4), samples: [
+      { time: t(-1), beatsPerMinute: 200 }, { time: t(1), beatsPerMinute: 60 }, { time: t(2), beatsPerMinute: 60 }, { time: t(3), beatsPerMinute: 60 }, { time: t(3.5), beatsPerMinute: 0 }, { time: 'bad', beatsPerMinute: 80 },
+    ] };
+    expect(fiveMinuteMeans([record, mine], night, 'com.fitbit.FitbitMobile')).toEqual([{ at: start + 2.5 * MIN_MS, bpm: 60 }]);
+  });
+
+  describe('at the density the Fitbit Air writes', () => {
+    /** One sample every 2 seconds for 8 hours, in one-minute records, counting each time a sample is read. */
+    const dense = () => {
+      let reads = 0;
+      const records: HeartRateRecord[] = [];
+      for (let m = 0; m < 480; m++) {
+        const samples = Array.from({ length: 30 }, (_, i) => {
+          const time = t(m + i / 30);
+          return { get time() { reads++; return time; }, beatsPerMinute: 60 };
+        });
+        records.push({ ...fitbit, startTime: t(m), endTime: t(m + 1), samples });
+      }
+      return { records, reads: () => reads };
+    };
+
+    it('reads 14,400 samples once each and keeps 96 means', () => {
+      const { records, reads } = dense();
+      const reducer = createFiveMinuteMeans(night, 'com.fitbit.FitbitMobile');
+      for (let i = 0; i < records.length; i += 10) reducer.add(records.slice(i, i + 10)); // one page at a time
+      const means = reducer.finish();
+      expect(reads()).toBe(14_400);
+      expect(means).toHaveLength(96);
+      expect(means.every(m => m.bpm === 60)).toBe(true);
+    });
+
+    it('holds no reading once the page is added', () => {
+      const reducer = createFiveMinuteMeans(night, 'com.fitbit.FitbitMobile');
+      const { records } = dense();
+      reducer.add(records);
+      expect(JSON.stringify(reducer.finish())).not.toContain('beatsPerMinute');
+      expect(Object.keys(reducer)).toEqual(['add', 'finish']);
+    });
+
+    it('drops each page before reading the next', async () => {
+      const { records } = dense();
+      const sizes: number[] = [];
+      const r = await readNight(night, {
+        sessions: async () => [session],
+        heartRatePages: async onPage => { for (let i = 0; i < records.length; i += 60) { const page = records.slice(i, i + 60); onPage(page); sizes.push(page.length); } },
+      });
+      expect(sizes).toHaveLength(8);
+      expect(r.status === 'ok' && r.detail.heartRate).toHaveLength(96);
+    });
+  });
+
+  it('reads the night with its stages and five-minute means', async () => {
+    const r = await readNight(night, { sessions: async () => [session], heartRatePages: async () => undefined });
+    expect(r).toEqual({ status: 'ok', detail: { start, end, segments: nightSegments(session.stages, night), heartRate: [] } });
+  });
+
+  it('still reads a night without stages', async () => {
+    const plain = { ...fitbit, startTime: t(0), endTime: t(480) };
+    expect(await readNight(night, { sessions: async () => [plain], heartRatePages: async () => undefined })).toEqual({ status: 'ok', detail: { start, end, segments: [], heartRate: [] } });
+  });
+
+  it('picks the night over a daytime session that the read also returned', async () => {
+    const day = { ...fitbit, startTime: t(470), endTime: t(600), stages: [stage(470, 600, 4)] };
+    const r = await readNight(night, { sessions: async () => [day, session], heartRatePages: async () => undefined });
+    expect(r.status === 'ok' && r.detail.end).toBe(end);
+  });
+
+  it('keeps the longest session of a wake day when a daytime session comes after the night', () => {
+    const day = { ...fitbit, startTime: t(14 * 60), endTime: t(14 * 60 + 29 * 3), stages: [stage(14 * 60, 14 * 60 + 87, 4)] };
+    const s = sleepSamples([session, day], TZ, NOW);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ start, end, cycles: 1 });
+  });
+
+  it('reports unavailable when the read fails', async () => {
+    const fail = async () => { throw new Error('no'); };
+    expect(await readNight(night, { sessions: fail, heartRatePages: async () => undefined })).toEqual({ status: 'unavailable' });
+    expect(await readNight(night, { sessions: async () => [session], heartRatePages: fail })).toEqual({ status: 'unavailable' });
+    expect(await readNight(night, { sessions: async () => [], heartRatePages: async () => undefined })).toEqual({ status: 'unavailable' });
+  });
+
+  it('holds on a 25-hour night', async () => {
+    const a = fromWall(2026, 10, 24, 22, 0, TZ);
+    const b = fromWall(2026, 10, 25, 8, 0, TZ);
+    const iso2 = (min: number) => new Date(a + min * MIN_MS).toISOString();
+    const rec: SleepRecord = { ...fitbit, startTime: iso2(0), endTime: iso2(660), stages: [{ startTime: iso2(0), endTime: iso2(330), stage: 4 }, { startTime: iso2(330), endTime: iso2(360), stage: 6 }, { startTime: iso2(360), endTime: iso2(660), stage: 5 }] };
+    const segments = nightSegments(rec.stages, { start: a, end: b });
+    expect(segments.reduce((n, s) => n + s.end - s.start, 0)).toBe(11 * 60 * MIN_MS);
+    expect(sleepSamples([rec], TZ, b)[0]).toMatchObject({ cycles: 1 });
+  });
+
+  it('counts cycles on the sleep sample, and only there', () => {
+    expect(sleepSamples([session], TZ, NOW)[0]?.cycles).toBe(1);
+    expect(sleepSamples([{ ...fitbit, startTime: t(0), endTime: t(480) }], TZ, NOW)[0]).not.toHaveProperty('cycles');
+  });
+
+  it('never puts segments or the heart rate curve on a sample', () => {
+    const text = JSON.stringify(sleepSamples([session], TZ, NOW));
+    expect(text).not.toContain('segments');
+    expect(text).not.toContain('heartRate');
   });
 });

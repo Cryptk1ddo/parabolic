@@ -29,3 +29,11 @@
 - Population caveats: true SRI uses minute-level sleep/wake data; Parabolic estimates it from session start and end times, which is an approximation
 - How we apply it: a small penalty below a regularity of 70
 - Verified: no
+
+## heur.sleep_cycles
+- Tier: heuristic
+- Claim: Sleep moves through repeating cycles of roughly 90 minutes that each end in REM, so counting REM blocks approximates the number of cycles in a night.
+- Sets: MIN_REM_FOR_CYCLE_MIN = 5 (a shorter REM block does not end a cycle)
+- Source: heuristic
+- How we apply it: a cycle ends at the end of a REM block of at least 5 minutes; sleep after the last such block belongs to the last cycle; a night with no REM counts as one cycle. Shown only on the night screen, labelled estimated, and it never changes capacity
+- Verified: no

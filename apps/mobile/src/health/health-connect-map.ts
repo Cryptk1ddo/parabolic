@@ -2,7 +2,8 @@
  * Health Connect records as `HealthSample`s. Pure. Only the fields listed here are read; each sample keeps its
  * source app and unit (ADR 0004). Nothing here leaves the phone.
  */
-import { WEEKDAY_SHORT, dayDiff, formatHM, toWall, type HealthMetric, type HealthSample, type Instant, type SleepStageMinutes } from '@parabolic/shared';
+import { sleepCycles } from '@parabolic/scheduler';
+import { WEEKDAY_SHORT, dayDiff, formatHM, toWall, type HealthMetric, type HealthSample, type Instant, type NightDetail, type NightRead, type SleepSegment, type SleepStage, type SleepStageMinutes, type TimeRange } from '@parabolic/shared';
 
 /** The record types Parabolic reads, one per metric. Sleep consistency is not read: unknown stays neutral. */
 export const RECORD_TYPE = {
@@ -74,10 +75,115 @@ export function sleepSamples(records: SleepRecord[], tz: string, ref: Instant): 
     const key = `${source(r)}|${dayDiff(ref, end, tz)}`;
     const prev = best.get(key);
     if (!prev || value > prev.value) {
-      best.set(key, { id: id('sleep', r, start, end), metric: 'sleep_duration', value, unit: 'min', source: source(r), start, end, quality: quality(r, !!r.stages?.length), ...(r.stages?.length ? { stages: stageMinutes(r.stages) } : {}) });
+      best.set(key, { id: id('sleep', r, start, end), metric: 'sleep_duration', value, unit: 'min', source: source(r), start, end, quality: quality(r, !!r.stages?.length), ...(r.stages?.length ? { stages: stageMinutes(r.stages), ...cyclesOf(r, start, end) } : {}) });
     }
   }
   return [...best.values()].sort((a, b) => a.end - b.end);
+}
+
+/** The cycle count alone: the sequence it came from is not kept. */
+function cyclesOf(r: SleepRecord, start: Instant, end: Instant): { cycles?: number } {
+  const segments = nightSegments(r.stages, { start, end });
+  return segments.length ? { cycles: sleepCycles(segments).length } : {};
+}
+
+const STAGE_OF: Partial<Record<number, SleepStage>> = { 1: 'awake', 7: 'awake', 4: 'light', 5: 'deep', 6: 'rem' };
+
+/**
+ * A session's stages in order, inside the night, with no overlaps and touching runs of one phase joined. Stages that
+ * name no phase (unknown, sleeping, out of bed) leave a gap: unknown is drawn as unknown.
+ */
+export function nightSegments(stages: SleepRecord['stages'], night: TimeRange): SleepSegment[] {
+  const parsed = (stages ?? []).flatMap(s => {
+    const stage = STAGE_OF[s.stage];
+    const start = Math.max(ms(s.startTime), night.start), end = Math.min(ms(s.endTime), night.end);
+    return stage && Number.isFinite(start) && Number.isFinite(end) && end > start ? [{ start, end, stage }] : [];
+  }).sort((a, b) => a.start - b.start);
+  const out: SleepSegment[] = [];
+  for (const s of parsed) {
+    const prev = out[out.length - 1];
+    const start = prev ? Math.max(s.start, prev.end) : s.start;
+    if (s.end <= start) continue;
+    if (prev && prev.stage === s.stage && prev.end === start) prev.end = s.end;
+    else out.push({ start, end: s.end, stage: s.stage });
+  }
+  return out;
+}
+
+const MEAN_MS = SLEEP_HR_WINDOW_MIN * MIN;
+/** A five-minute mean needs this many samples, as the night's lowest point does. Fewer leaves a gap, never a value. */
+const MIN_MEAN_SAMPLES = 3;
+
+/**
+ * Folds heart rate into five-minute means as it is read: each sample is looked at once, adds to its window's running
+ * total and is gone. Only the totals are held, one pair per window, however dense the source is, so the raw series
+ * never exists in one place.
+ */
+export function createFiveMinuteMeans(night: TimeRange, dataOrigin: string | undefined) {
+  const windows = Math.max(0, Math.ceil((night.end - night.start) / MEAN_MS));
+  const sum = new Float64Array(windows);
+  const count = new Uint32Array(windows);
+  return {
+    add(records: HeartRateRecord[]): void {
+      for (const r of records) {
+        if (r.metadata?.dataOrigin !== dataOrigin) continue;
+        for (const s of r.samples ?? []) {
+          const t = ms(s.time);
+          if (!(t >= night.start && t < night.end) || !(s.beatsPerMinute > 0) || !Number.isFinite(s.beatsPerMinute)) continue;
+          const i = Math.floor((t - night.start) / MEAN_MS);
+          sum[i] = (sum[i] ?? 0) + s.beatsPerMinute;
+          count[i] = (count[i] ?? 0) + 1;
+        }
+      }
+    },
+    finish(): NightDetail['heartRate'] {
+      const out: NightDetail['heartRate'] = [];
+      for (let i = 0; i < windows; i++) {
+        const n = count[i] ?? 0;
+        if (n >= MIN_MEAN_SAMPLES) out.push({ at: night.start + (i + 0.5) * MEAN_MS, bpm: Math.round(((sum[i] ?? 0) / n) * 10) / 10 });
+      }
+      return out;
+    },
+  };
+}
+
+export function fiveMinuteMeans(records: HeartRateRecord[], night: TimeRange, dataOrigin: string | undefined): NightDetail['heartRate'] {
+  const means = createFiveMinuteMeans(night, dataOrigin);
+  means.add(records);
+  return means.finish();
+}
+
+/** The session that is this night: most overlap with it, then the one with stages. A daytime session the read also returned loses. */
+function sessionOf(records: SleepRecord[], night: TimeRange): SleepRecord | null {
+  const overlap = (r: SleepRecord) => Math.min(ms(r.endTime), night.end) - Math.max(ms(r.startTime), night.start);
+  let best: SleepRecord | null = null;
+  for (const r of records) {
+    const o = overlap(r);
+    if (!(o > 0)) continue;
+    if (!best || o > overlap(best) || (o === overlap(best) && (r.stages?.length ?? 0) > (best.stages?.length ?? 0))) best = r;
+  }
+  return best;
+}
+
+/**
+ * One night's detail, for the night screen only. Heart rate arrives a page at a time and is reduced as it comes, so a
+ * night of about 14,000 samples leaves about 100 numbers. Nothing is kept here. Any failure reads as `unavailable`.
+ */
+export async function readNight(
+  night: TimeRange,
+  read: { sessions(): Promise<SleepRecord[]>; heartRatePages(onPage: (records: HeartRateRecord[]) => void): Promise<void> },
+): Promise<NightRead> {
+  try {
+    const session = sessionOf(await read.sessions(), night);
+    if (!session) return { status: 'unavailable' };
+    const start = ms(session.startTime), end = ms(session.endTime);
+    const range = { start, end };
+    const means = createFiveMinuteMeans(range, session.metadata?.dataOrigin);
+    await read.heartRatePages(records => means.add(records));
+    return { status: 'ok', detail: { start, end, segments: nightSegments(session.stages, range), heartRate: means.finish() } };
+  } catch {
+    return { status: 'unavailable' };
+  }
 }
 
 export function stepsSamples(records: StepsRecord[]): HealthSample[] {
