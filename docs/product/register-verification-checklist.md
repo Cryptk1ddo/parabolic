@@ -3,7 +3,7 @@
 
 40 entries: 16 heuristic, 5 hypothesis, 19 research.
 
-Prepared 2026-11-09 from the `Verified: no` entries in this folder. Work item 6 of the readiness design does not merge until these are checked. Edit the entry in its own file, set `Verified: yes`, and say who checked it in the commit message.
+Prepared 2026-11-09 from the `Verified: no` entries in `docs/research/`. Work item 6 of the readiness design does not merge until these are checked. Edit the entry in its own file under `docs/research/`, set `Verified: yes`, and say who checked it in the commit message.
 
 **For research entries:** open the source, read the abstract and the result the entry relies on, confirm the claim and the value in *Sets* match, fix any citation that is wrong and add a DOI or URL.
 
@@ -116,31 +116,36 @@ Prepared 2026-11-09 from the `Verified: no` entries in this folder. Work item 6 
 - [ ] **`peat.warmth`** (hypothesis)
   - Claim: A higher body temperature, sustained over weeks, reflects a higher metabolic rate and more available energy.
   - Sets: warmth trend feature (28-day mean of skin_temp_delta minus the previous 28 days), prior weight 0
-  - Source: Ray Peat; specific newsletter or book and year to be added at verification
+  - Source: Peat R. "TSH, temperature, pulse rate, and other indicators in hypothyroidism". raypeat.com/articles/articles/hypothyroidism.shtml (© 2007)
+  - Peat says: Peat states temperature is influenced by many things besides thyroid; in a cool environment extremity temperature is sometimes better; keep a chart for at least two weeks.
   - Mainstream view: `none`
   - Check: source supports the claim; value matches; citation and DOI correct.
 - [ ] **`peat.pulse`** (hypothesis)
   - Claim: A higher resting pulse together with warmth, sustained over weeks, indicates a higher metabolic rate rather than stress.
   - Sets: pulse trend feature (28-day mean of resting HR minus the previous 28 days, counted only when the warmth trend has the same sign), prior weight 0
-  - Source: Ray Peat; specific newsletter or book and year to be added at verification
+  - Source: Peat R. "TSH, temperature, pulse rate, and other indicators in hypothyroidism". raypeat.com/articles/articles/hypothyroidism.shtml (© 2007)
+  - Peat says: "The combination of pulse rate and temperature is much better than either one alone." Also: "The speed of the pulse is partly determined by adrenaline."
   - Mainstream view: `rhr.band`
   - Check: source supports the claim; value matches; citation and DOI correct.
 - [ ] **`peat.breathing`** (hypothesis)
   - Claim: Slower breathing retains more carbon dioxide, which Peat considered protective; faster breathing indicates stress.
   - Sets: breathing trend feature (28-day mean of respiratory_rate minus the previous 28 days), prior weight 0
-  - Source: Ray Peat; specific newsletter or book and year to be added at verification
+  - Source: Peat R. "Protective CO2 and aging". raypeat.com/articles/articles/co2.shtml (© 2011); Peat R. "TSH, temperature, pulse rate, and other indicators in hypothyroidism" (end-tidal CO2 as a metabolic indicator)
+  - Peat says: "Prolonged stress similarly decreases carbon dioxide and increases lactate, while increasing the use of fat." In REM sleep "breathing is inhibited, and the level of carbon dioxide in the tissues accumulates." The article presents these as hypotheses supported mostly by animal and in vitro work.
   - Mainstream view: `illness.temp_resp`
   - Check: source supports the claim; value matches; citation and DOI correct.
 - [ ] **`peat.stress_rhythm`** (hypothesis)
   - Claim: Stress hormones (cortisol, adrenaline) rise during the early-morning hours when metabolism is low, showing as early waking, restless last hours of sleep and a high night-time pulse.
   - Sets: early-morning arousal feature (awake minutes in the last 2 h of the night, early waking ≥ 45 min before habitual, lowest sleeping heart rate late in the night), prior weight 0
-  - Source: Ray Peat; specific newsletter or book and year to be added at verification
+  - Source: Peat R. "TSH, temperature, pulse rate, and other indicators in hypothyroidism". raypeat.com/articles/articles/hypothyroidism.shtml (© 2007)
+  - Peat says: Describes "the adrenalin usually peaking around 1 or 2 A.M., and the cortisol peaking around dawn", and people who "wake up during the adrenalin peak with a pounding heart".
   - Mainstream view: `circ.car`
   - Check: source supports the claim; value matches; citation and DOI correct.
 - [ ] **`peat.darkness`** (hypothesis)
   - Claim: Darkness acts as a stressor and bright light supports metabolism; short winter days lower energy.
   - Sets: dark-wake feature (minutes woken before sunrise) and short-days feature (1 − day-length rank), prior weight 0
-  - Source: Ray Peat; specific newsletter or book and year to be added at verification
+  - Source: Peat R. "Multiple sclerosis and other hormone-related brain syndromes" (1993). raypeat.com/articles/articles/multiple-sclerosis.shtml
+  - Peat says: "Mitochondria are injured during darkness, and repaired during daylight." "Winter's darkness is stressful in a very fundamental way, and like any stress it tends to suppress thyroid function."
   - Mainstream view: `light.prc`
   - Check: source supports the claim; value matches; citation and DOI correct.
 
