@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '../src/state/store';
+import { startOfDay } from '@parabolic/shared';
 
 const settings = () => useStore.getState().settings;
 
@@ -160,5 +161,15 @@ describe('daily check-in', () => {
     const before = useStore.getState().reports;
     useStore.getState().saveCheckIn({ notes: 'only a note' });
     expect(useStore.getState().reports).toBe(before);
+  });
+
+  it('selects the start of the chosen day in the user zone, so every screen opens on it', () => {
+    const { settings, day0 } = useStore.getState();
+    const evening = day0 + 3 * 86_400_000 + 19 * 3_600_000;
+    useStore.getState().selectDay(evening);
+    const picked = useStore.getState().selectedDay;
+    expect(picked).toBe(startOfDay(evening, settings.timeZone));
+    useStore.getState().syncClock(Date.now());
+    expect(useStore.getState().selectedDay).toBe(picked);
   });
 });

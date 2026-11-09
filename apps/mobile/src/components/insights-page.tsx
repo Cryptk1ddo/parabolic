@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay, usualBand } from '@parabolic/scheduler';
-import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall, type Instant } from '@parabolic/shared';
+import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall } from '@parabolic/shared';
 import { Note, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { InsightRows, type InsightRowData } from '@/components/insights/rows';
@@ -36,7 +36,8 @@ export function InsightsPage({ pos, onClose, bare = false }: {
   const capacity = cap.value;
   const tz = input.settings.timeZone;
   const today = startOfDay(input.now, tz);
-  const [day, setDay] = useState<Instant>(today);
+  // The day is the app's selected day, shared with Home and the Timeline, so what you pick here is what the calendar opens on.
+  const { day, setDay } = useStore(useShallow(s => ({ day: s.selectedDay, setDay: s.selectDay })));
   const week = viewDays('week', day, tz);
   const st = useMemo(() => dayStats({ day, tz, tasks, sessions, recs }), [day, tz, tasks, sessions, recs]);
   const isToday = day === today;
