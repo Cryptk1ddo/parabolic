@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type SleepSegment, type SleepStage } from '@parabolic/shared';
-import { MIN_REM_FOR_CYCLE_MIN, sleepCycles } from '../src/signals';
+import { MIN_REM_FOR_CYCLE_MIN, averageCycleMin, sleepCycles } from '../src/signals';
 
 const TZ = 'Europe/Rome';
 /** Wall times on the morning of 2 Nov 2026. */
@@ -59,5 +59,42 @@ describe('sleep cycles', () => {
     const two = sleepCycles([seg(start, mid, 'rem'), seg(mid, remEnd, 'light'), seg(remEnd, end, 'rem')]);
     expect(two).toHaveLength(2);
     expect(two.reduce((n, c) => n + (c.end - c.start), 0)).toBe(end - start);
+  });
+});
+
+describe('average cycle length', () => {
+  const regular = [
+    seg(at(0), at(1, 20), 'light'), seg(at(1, 20), at(1, 30), 'rem'),
+    seg(at(1, 30), at(3, 0), 'light'), seg(at(3, 0), at(3, 10), 'rem'),
+  ];
+
+  it('averages a regular night of known cycle lengths', () => {
+    expect(averageCycleMin(regular)).toBe(95);
+  });
+
+  it('does not count light sleep after the final REM', () => {
+    expect(averageCycleMin([...regular, seg(at(3, 10), at(7), 'light')])).toBe(95);
+  });
+
+  it('does not count awake time inside a cycle', () => {
+    const woken = [seg(at(0), at(0, 30), 'light'), seg(at(0, 30), at(0, 40), 'awake'), seg(at(0, 40), at(1, 30), 'light'), seg(at(1, 30), at(1, 40), 'rem')];
+    expect(averageCycleMin(woken)).toBe(90);
+  });
+
+  it('ignores a REM block too short to end a cycle', () => {
+    expect(averageCycleMin([seg(at(0), at(2), 'light'), seg(at(2), at(2, MIN_REM_FOR_CYCLE_MIN - 1), 'rem')])).toBeNull();
+  });
+
+  it('is null with no REM, and with no segments', () => {
+    expect(averageCycleMin([seg(at(1), at(5), 'light')])).toBeNull();
+    expect(averageCycleMin([])).toBeNull();
+  });
+
+  it('counts the same absolute minutes across a clock change', () => {
+    const t = (h: number, m: number) => fromWall(2026, 10, 25, h, m, TZ);
+    const start = fromWall(2026, 10, 24, 23, 30, TZ);
+    const night = [seg(start, start + 90 * MINUTE, 'light'), seg(start + 90 * MINUTE, start + 100 * MINUTE, 'rem'), seg(start + 100 * MINUTE, t(4, 0), 'light')];
+    expect(t(4, 0) - start).toBe(330 * MINUTE);
+    expect(averageCycleMin(night)).toBe(100);
   });
 });

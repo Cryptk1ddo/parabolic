@@ -3,7 +3,7 @@
  * arguments. `NightDetail` is read live, passed in here and held by the screen only (rule 7). Everything works in absolute
  * time, so a night that crosses a clock change adds up.
  */
-import { MIN_BASELINE_DAYS, sleepCycles, sleepNights } from '@parabolic/scheduler';
+import { MIN_BASELINE_DAYS, averageCycleMin, sleepCycles, sleepNights } from '@parabolic/scheduler';
 import {
   MINUTE, dayDiff, formatDuration, formatHM,
   type HealthSample, type Instant, type NightDetail, type NightRead, type SleepSegment, type SleepStage, type SleepStageMinutes, type TimeRange,
@@ -124,6 +124,8 @@ function shapeRows(detail: NightDetail): ShapeRow[] {
   if (rem.first + rem.second > 0) rows.push({ label: 'REM in the second half', value: `${rem.second} of ${rem.first + rem.second} min` });
   const longest = segments.filter(s => s.stage === 'deep').reduce<SleepSegment | null>((b, s) => (!b || s.end - s.start > b.end - b.start ? s : b), null);
   if (longest) rows.push({ label: 'Longest deep stretch', value: `${Math.round(minutes(longest.end - longest.start))} min, cycle ${cycleIndex(sleepCycles(segments), longest.start)}` });
+  const avg = averageCycleMin(segments);
+  if (avg != null) rows.push({ label: 'Average cycle', value: `${Math.round(avg)} min` });
   return rows;
 }
 

@@ -76,6 +76,7 @@ describe('night breakdown', () => {
       { label: 'Deep sleep in the first half', value: '56 of 56 min' },
       { label: 'REM in the second half', value: '60 of 72 min' },
       { label: 'Longest deep stretch', value: '36 min, cycle 1' },
+      { label: 'Average cycle', value: '90 min' },
     ]);
   });
 
