@@ -14,6 +14,7 @@ import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
 import { NIGHTS_SHOWN, countedRows, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
 import { linksDeeper, linksPage } from '@/state/insights-links';
+import { nightDeeper } from '@/state/insights-night';
 import { useLinks } from '@/components/insights/use-links';
 import { useStore } from '@/state/store';
 
@@ -37,8 +38,9 @@ export function SleepDetail() {
   const { results: links } = useLinks();
   const deeper = useMemo<DeeperRow[]>(() => {
     const d = linksDeeper(linksPage(links));
-    return [{ key: 'links', title: 'What goes with your sleep', value: d.value, route: '/insight/links', ...(d.detail ? { detail: d.detail } : {}) }];
-  }, [links]);
+    const night = nightDeeper(samples, now, tz);
+    return [...(night ? [{ key: 'night', title: 'Night breakdown', value: night.value, route: '/insight/night' }] : []), { key: 'links', title: 'What goes with your sleep', value: d.value, route: '/insight/links', ...(d.detail ? { detail: d.detail } : {}) }];
+  }, [links, samples, now, tz]);
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
   const source = useMemo(() => {
