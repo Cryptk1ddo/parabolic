@@ -307,7 +307,7 @@ export interface DecisionResult {
  */
 export function decide(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone', tasks: Task[], events: FixedEvent[], at: Instant): DecisionResult {
   const recommendation: Recommendation = { ...rec, decision, decidedAt: at };
-  if (rec.kind === 'start_now' || decision === 'dismissed') return { tasks, recommendation };
+  if (rec.kind === 'start_now' || rec.kind === 'calibrate' || decision === 'dismissed') return { tasks, recommendation };
   if (decision === 'approved') {
     if (rec.proposedStart == null || rec.proposedEnd == null) throw new Error('A move recommendation needs a proposed time.');
     const clash = events.find(e => e.start < rec.proposedEnd! && rec.proposedStart! < e.end);

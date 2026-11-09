@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { METRIC_UNIT, MINUTE, addDays, atMinuteOfDay, fromWall, type HealthMetric, type HealthSample } from '@parabolic/shared';
-import { HYPOTHESIS_PRIOR_WEIGHTS, hypothesisFeatures, hypothesisPoints, photoperiodRank, wakeBeforeSunriseMin, type HypothesisId } from '../src';
+import { HYPOTHESIS_PRIOR_WEIGHTS, HYPOTHESIS_UNIT, hypothesisFeatures, hypothesisPoints, photoperiodRank, wakeBeforeSunriseMin, type HypothesisId } from '../src';
 
 const TZ = 'Europe/Rome';
 const ROME = { lat: 41.9, lon: 12.5 };
@@ -86,7 +86,7 @@ describe('light features', () => {
     const now = fromWall(2026, 12, 20, 10, 0, TZ);
     const f = hypothesisFeatures([night(0, 6 * 60, 420, now)], now, TZ, ROME);
     expect(f.darkWake).toBeGreaterThan(80);
-    expect(f.shortDays).toBeGreaterThan(0.9);
+    expect(f.shortDays).toBeGreaterThan(0.4); // 0.5 - rank, near the top of -0.5..0.5
   });
 });
 
@@ -94,12 +94,13 @@ describe('weights', () => {
   const all: HypothesisId[] = ['warmthTrend', 'pulseTrend', 'breathingTrend', 'earlyMorningArousal', 'darkWake', 'shortDays'];
   it('start at 0, so the features change nothing', () => {
     expect(all.every(id => HYPOTHESIS_PRIOR_WEIGHTS[id] === 0)).toBe(true);
-    const f = { warmthTrend: 0.4, pulseTrend: 3, breathingTrend: -1, earlyMorningArousal: 2, darkWake: 90, shortDays: 0.95 };
+    const f = { warmthTrend: 0.4, pulseTrend: 3, breathingTrend: -1, earlyMorningArousal: 2, darkWake: 90, shortDays: 0.45 };
     expect(hypothesisPoints(f)).toBe(0);
   });
   it('sum only the features that exist once calibration gives a weight', () => {
     const w = { ...HYPOTHESIS_PRIOR_WEIGHTS, darkWake: -0.01, shortDays: 0.5 };
-    expect(hypothesisPoints({ darkWake: 60 }, w)).toBeCloseTo(-0.6, 9);
+    expect(hypothesisPoints({ darkWake: 60 }, w)).toBeCloseTo(-0.01 * 60 * HYPOTHESIS_UNIT.darkWake, 9);
+    expect(hypothesisPoints({ shortDays: 0.25 }, w)).toBeCloseTo(0.5 * 0.25 * 40, 9);
     expect(hypothesisPoints({}, w)).toBe(0);
   });
 });

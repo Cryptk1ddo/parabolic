@@ -249,6 +249,7 @@ Rules:
 ### 8.1 Data
 
 - Primary: each finished focus session gives `y = 1` when `outcome === 'done'` and `estimateFeel !== 'longer'`, else `y = 0`. Features: component points and hypothesis feature values (section 7) at session start, task demand energy minus capacity.
+  - Deviation (implemented): until work item 6 gives capacity components, the demand term is `demandGap` (minutes of the task beyond the window, scaled by `POINTS_TO_PROB`), not demand energy minus capacity. Check-in rows must leave the `check_in` component out of their points.
 - Secondary: each check-in's energy, against the readiness computed without the check-in component.
 
 ### 8.2 Model

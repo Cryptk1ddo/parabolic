@@ -118,6 +118,7 @@ const listTs = (dir: string): string[] => {
 export const TAGGED_SOURCES: string[] = [
   'packages/scheduler/src/capacity.ts',
   'packages/scheduler/src/links.ts',
+  'packages/scheduler/src/calibration.ts',
   ...listTs('packages/scheduler/src/signals'),
   ...listTs('packages/scheduler/src/readiness'),
 ];

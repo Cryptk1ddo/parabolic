@@ -47,7 +47,7 @@ Ray Peat argued that body temperature, pulse, breathing, stress hormones and lig
 ## peat.darkness
 - Tier: hypothesis
 - Claim: Darkness acts as a stressor and bright light supports metabolism; short winter days lower energy.
-- Sets: dark-wake feature (minutes woken before sunrise) and short-days feature (1 − day-length rank, sampled every 5 days), prior weight 0. PHOTOPERIOD_STEP_DAYS = 5
+- Sets: dark-wake feature (minutes woken before sunrise) and short-days feature (0.5 − day-length rank, so the middle of the year is 0, sampled every 5 days), prior weight 0. PHOTOPERIOD_STEP_DAYS = 5
 - Source: Peat R. "Multiple sclerosis and other hormone-related brain syndromes" (1993). raypeat.com/articles/articles/multiple-sclerosis.shtml
 - Quote: "Mitochondria are injured during darkness, and repaired during daylight." "Winter's darkness is stressful in a very fundamental way, and like any stress it tends to suppress thyroid function."
 - Population caveats: no light measurement; sunrise and day length stand in for light exposure

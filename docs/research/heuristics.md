@@ -121,3 +121,11 @@ Product choices without a strong research basis. They are listed so nobody mista
 - Source: heuristic
 - How we apply it: a factor over its limit is named beside the link; the result is neither adjusted nor hidden
 - Verified: no
+
+## heur.calibration
+- Tier: heuristic
+- Claim: Calibration needs product choices that no study sets: how points map to probability, how noisy each kind of record is, and when a change is worth proposing.
+- Sets: PROPOSAL_INTERVAL_DAYS = 7, POINTS_TO_PROB = 0.01, SESSION_NOISE_VAR = 0.25, CHECK_IN_NOISE_VAR = 0.04, NUISANCE_PRIOR_SD = 1, HYPOTHESIS_MIN_Z = 2, MIN_WEIGHT_CHANGE = 0.05, WEIGHT_STEP = 0.01
+- Source: heuristic
+- How we apply it: one point of readiness is worth one percentage point of success; check-ins are trusted more than sessions; a proposal needs a hypothesis to reach |z| of 2, a change of at least 0.05, rounds to 0.01, and comes at most weekly
+- Verified: no

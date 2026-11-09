@@ -29,3 +29,13 @@
 - Population caveats: assumes roughly independent days, which day-to-day life data are not; links are worded "goes with", never "causes"
 - How we apply it: `welchInterval` in links.ts; degrees of freedom are rounded down to a whole number
 - Verified: no
+
+## calib.bayes
+- Tier: research
+- Claim: With a Gaussian prior on the weights and Gaussian noise, the posterior over a linear model's weights is Gaussian and has a closed form; the prior acts as a ridge penalty that keeps weights near their starting values when data are thin.
+- Sets: the fit in calibration.ts: ridge as a Gaussian prior around each weight's starting value, posterior mean by Cholesky solve, z = weight over posterior SD
+- Source: Bishop CM. Pattern Recognition and Machine Learning. Springer; 2006. Section 3.3.
+- Evidence: statistics reference
+- Population caveats: assumes roughly Gaussian noise; a 0/1 outcome is fitted as a linear probability model, which is crude but easy to explain
+- How we apply it: research points start at weight 1 and hypothesis features at 0, each with a prior SD; a feature with no data stays exactly at its prior
+- Verified: no

@@ -143,7 +143,7 @@ Prepared 2026-11-09 from the `Verified: no` entries in `docs/research/`. Work it
   - Check: source supports the claim; value matches; citation and DOI correct.
 - [ ] **`peat.darkness`** (hypothesis)
   - Claim: Darkness acts as a stressor and bright light supports metabolism; short winter days lower energy.
-  - Sets: dark-wake feature (minutes woken before sunrise) and short-days feature (1 − day-length rank), prior weight 0
+  - Sets: dark-wake feature (minutes woken before sunrise) and short-days feature (0.5 − day-length rank, so the middle of the year is 0), prior weight 0
   - Source: Peat R. "Multiple sclerosis and other hormone-related brain syndromes" (1993). raypeat.com/articles/articles/multiple-sclerosis.shtml
   - Peat says: "Mitochondria are injured during darkness, and repaired during daylight." "Winter's darkness is stressful in a very fundamental way, and like any stress it tends to suppress thyroid function."
   - Mainstream view: `light.prc`

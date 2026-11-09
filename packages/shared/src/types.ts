@@ -179,7 +179,22 @@ export interface FocusSession {
   plannedStart?: Instant;
 }
 
-export type RecommendationKind = 'start_now' | 'move' | 'defer_to_tomorrow';
+export type RecommendationKind = 'start_now' | 'move' | 'defer_to_tomorrow' | 'calibrate';
+
+/** Learned weights: research points scale around 1, hypothesis features start at 0. */
+export interface CalibrationWeights {
+  research: Record<string, number>;
+  hypothesis: Record<string, number>;
+}
+
+/** What a calibration recommendation would change, with the evidence for it. */
+export interface CalibrationChange {
+  previous: CalibrationWeights;
+  proposed: CalibrationWeights;
+  brier: { current: number; proposed: number };
+  sessions: number;
+  checkIns: number;
+}
 export type Decision = 'approved' | 'dismissed' | 'undone';
 export type Confidence = 'low' | 'medium' | 'high';
 
@@ -212,6 +227,8 @@ export interface Recommendation {
     windowMin: number;
     missingSignals: string[];
   };
+  /** Present only when `kind` is 'calibrate'. */
+  calibration?: CalibrationChange;
   decision?: Decision;
   decidedAt?: Instant;
 }

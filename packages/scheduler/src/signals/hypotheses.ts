@@ -37,6 +37,21 @@ export const HYPOTHESIS_PRIOR_WEIGHTS: Readonly<Record<HypothesisId, number>> = 
   shortDays: 0,
 };
 
+/**
+ * Points per unit of each feature, so one typical person-level SD of a feature is about 10 readiness points when its
+ * weight is 1 (warmth 0.2 degC, pulse 2 bpm, breathing 0.5 per minute, 1 arousal point, 30 dark minutes, 0.25 of rank; 10 points per SD, i.e. 10 times the 1/SD z-score multipliers).
+ * A heuristic scale, not a measured one; fixed constants, not per-person standardisation, so a stored weight means the
+ * same in `hypothesisPoints` and in calibration. research: peat.warmth, peat.pulse, peat.breathing, peat.stress_rhythm, peat.darkness
+ */
+export const HYPOTHESIS_UNIT: Readonly<Record<HypothesisId, number>> = {
+  warmthTrend: 50,
+  pulseTrend: 5,
+  breathingTrend: 20,
+  earlyMorningArousal: 10,
+  darkWake: 1 / 3,
+  shortDays: 40,
+};
+
 export interface Place { lat: number; lon: number }
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -115,16 +130,16 @@ export function hypothesisFeatures(samples: HealthSample[], now: Instant, tz: st
     const dark = wakeBeforeSunriseMin(lastWake, place, tz);
     if (dark != null) out.darkWake = dark;
   }
-  if (rank != null) out.shortDays = 1 - rank;
+  if (rank != null) out.shortDays = 0.5 - rank; // centred: the middle of the year is 0, so a missing value is neutral (rule 6)
   return out;
 }
 
-/** Weighted sum of the features that exist. With the prior weights it is exactly 0, so readiness is unchanged. */
+/** Weighted sum of the features that exist, each scaled by `HYPOTHESIS_UNIT`. With the prior weights it is exactly 0, so readiness is unchanged. */
 export function hypothesisPoints(features: HypothesisFeatures, weights: Readonly<Record<HypothesisId, number>> = HYPOTHESIS_PRIOR_WEIGHTS): number {
   let sum = 0;
   for (const id of Object.keys(weights) as HypothesisId[]) {
     const v = features[id];
-    if (v != null) sum += weights[id] * v;
+    if (v != null) sum += weights[id] * v * HYPOTHESIS_UNIT[id];
   }
   return sum;
 }
