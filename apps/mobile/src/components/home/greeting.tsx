@@ -93,7 +93,7 @@ export function Greeting({ day, now, timeZone, summary, onEvents, onTasks }: {
 }
 
 const Line = ({ children }: { children: ReactNode }) => <View style={styles.line}>{children}</View>;
-const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textSecondary }]}>{children}</Text>;
+const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textOnSky }]}>{children}</Text>;
 const Strong = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textPrimary }]}>{children}</Text>;
 const Link = ({ children, onPress, label }: { children: ReactNode; onPress(): void; label: string }) => (
   <Press onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={styles.link}>

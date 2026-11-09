@@ -1,16 +1,24 @@
-import { useMemo, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { AppState, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { DRIFT_AT_REST, driftPose } from '@/design/drift';
 import { paper } from '@/design/paper-tokens';
 import { useRanking } from '@/state/engine';
 import { dimSky, isLowCapacityDay, skyAt } from '@/state/sky';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 
+/** How far each glow's layer overhangs the screen, so drifting never shows its edge. */
+const OVER_X = 0.25;
+const OVER_Y = 0.1;
+
 /**
  * Two stacked radial glows, coloured by the day's sky: a bright bloom at the top edge (brightest right of
  * centre) and a deeper band beneath it, fading to near-black by ~55% of the height. A low-capacity day dims them.
- * Coordinates are in points so the glow keeps its shape on every screen size.
+ * Each glow is drawn once to its own layer and only that layer moves, which keeps the drift cheap. It runs while
+ * the screen is on show and the app is open, and holds still under Reduce Motion.
  */
 export function GlowBackground() {
   const [size, setSize] = useState({ w: 402, h: 874 });
@@ -28,25 +36,62 @@ export function GlowBackground() {
     const sky = skyAt(now, tz, place);
     return low ? dimSky(sky) : sky;
   }, [now, tz, place, low]);
+
+  const reduce = useReducedMotion();
+  // Frame time is shared by every aura, so moving between screens never makes the glow jump.
+  const seconds = useSharedValue(0);
+  const clock = useFrameCallback(frame => { seconds.set(frame.timestamp / 1000); }, false);
+  useFocusEffect(useCallback(() => {
+    if (reduce) return undefined;
+    clock.setActive(AppState.currentState === 'active');
+    const sub = AppState.addEventListener('change', state => clock.setActive(state === 'active'));
+    return () => { sub.remove(); clock.setActive(false); };
+  }, [clock, reduce]));
+
+  const bloomLayer = useAnimatedStyle(() => {
+    const p = reduce ? DRIFT_AT_REST : driftPose(seconds.get());
+    return { transform: [{ translateX: p.bloomX * w }, { translateY: p.bloomY * h }, { scale: p.bloomScale }] };
+  });
+  const bandLayer = useAnimatedStyle(() => {
+    const p = reduce ? DRIFT_AT_REST : driftPose(seconds.get());
+    return { transform: [{ translateX: p.bandX * w }, { translateY: p.bandY * h }] };
+  });
+
+  const ox = w * OVER_X, oy = h * OVER_Y;
+  const lw = w + ox * 2, lh = h + oy * 2;
+  const layer = { left: -ox, top: -oy, width: lw, height: lh };
+  const bloomCx = ox + w * 0.76, bloomCy = oy - h * 0.01;
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
-      <Svg width={w} height={h}>
-        <Defs>
-          <RadialGradient id="band" cx={w * 0.6} cy={h * 0.2} rx={w * 0.95} ry={h * 0.32} gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={band} stopOpacity={1} />
-            <Stop offset="0.5" stopColor={bandLow} stopOpacity={0.85} />
-            <Stop offset="1" stopColor={paper.color.bg} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="bloom" cx={w * 0.76} cy={-h * 0.01} rx={w * 0.85} ry={h * 0.2} gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={bloom} stopOpacity={1} />
-            <Stop offset="0.45" stopColor={bloomMid} stopOpacity={0.9} />
-            <Stop offset="1" stopColor={bloomMid} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x={0} y={0} width={w} height={h} fill={paper.color.bg} />
-        <Rect x={0} y={0} width={w} height={h} fill="url(#band)" />
-        <Rect x={0} y={0} width={w} height={h} fill="url(#bloom)" />
-      </Svg>
+    <View style={[StyleSheet.absoluteFill, styles.base]} onLayout={onLayout} pointerEvents="none">
+      <Animated.View renderToHardwareTextureAndroid style={[styles.layer, layer, bandLayer]}>
+        <Svg width={lw} height={lh}>
+          <Defs>
+            <RadialGradient id="band" cx={ox + w * 0.6} cy={oy + h * 0.2} rx={w * 0.95} ry={h * 0.32} gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={band} stopOpacity={1} />
+              <Stop offset="0.5" stopColor={bandLow} stopOpacity={0.85} />
+              <Stop offset="1" stopColor={paper.color.bg} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={lw} height={lh} fill="url(#band)" />
+        </Svg>
+      </Animated.View>
+      <Animated.View renderToHardwareTextureAndroid style={[styles.layer, layer, { transformOrigin: [bloomCx, bloomCy, 0] }, bloomLayer]}>
+        <Svg width={lw} height={lh}>
+          <Defs>
+            <RadialGradient id="bloom" cx={bloomCx} cy={bloomCy} rx={w * 0.85} ry={h * 0.2} gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={bloom} stopOpacity={1} />
+              <Stop offset="0.45" stopColor={bloomMid} stopOpacity={0.9} />
+              <Stop offset="1" stopColor={bloomMid} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={lw} height={lh} fill="url(#bloom)" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  base: { backgroundColor: paper.color.bg, overflow: 'hidden' },
+  layer: { position: 'absolute' },
+});
