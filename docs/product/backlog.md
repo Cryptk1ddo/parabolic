@@ -671,3 +671,9 @@ The Health Connect screen gets a "What arrived" group, shown when connected, not
 - Not yet checked on the physical Android device.
 
 **PAR-084 · Bring Paper in line (2h).** Update the "Parabolic App" Paper tokens and Home frames to the new colours, tiles and skies. Paper draws one diagonal aura and the app draws two radial glows: use the app's. Add `textOnSky` (`#D5DFEE`, from PAR-085) to Paper's tokens. Acceptance: regenerate `paper-tokens.ts` from the new hash with no value changes.
+
+## PAR-128: Health Connect's privacy link opens the Health Connect screen
+Tapping Parabolic's privacy policy in Health Connect's permission dialog used to open the app at Home. The library already declares the two launches in the manifest (`androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE` through Android 13, `android.intent.action.VIEW_PERMISSION_USAGE` on Android 14 and later), but Expo Router only reacts to links. A small config plugin, `apps/mobile/plugins/health-connect-rationale.js`, patches `MainActivity` so that, before React Native reads the intent, either launch becomes a `parabolic://health-connect` link, in `onCreate` and `onNewIntent`. It reads no data and adds no permission.
+- **Tested:** the source transform adds both rewrites ahead of `super`, runs once, keeps the class closed and refuses a file it cannot patch; the plugin is registered in `app.json`. The Kotlin itself is only compiled by an EAS build.
+- **Needs human review (AGENTS.md: native config):** a new local config plugin in `app.json`.
+- Needs a new development build, then a physical Android check: open Health Connect's permission dialog, tap the privacy link, and land on Profile → Health → Health Connect with the app cold and already open; check on Android 14 or later too (the alias route). Hardware back should leave the screen without a crash.

@@ -63,6 +63,7 @@
         }
       ],
       "react-native-health-connect",
+      "./plugins/health-connect-rationale",
       [
         "expo-build-properties",
         {
