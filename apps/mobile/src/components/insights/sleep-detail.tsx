@@ -12,7 +12,7 @@ import { WorkingRow } from '@/components/insights/parts/working-row';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
-import { NIGHTS_SHOWN, countedRows, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, countedRows, hasAwakeTime, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
 import { linksDeeper, linksPage } from '@/state/insights-links';
 import { nightDeeper } from '@/state/insights-night';
 import { useLinks } from '@/components/insights/use-links';
@@ -68,14 +68,15 @@ export function SleepDetail() {
               <NightWindowsChart nights={page.nights} usualOnset={page.usualOnset} usualWake={page.usualWake} now={now} tz={tz} onHold={onHold} held={held} />
               <ChartLegend items={[
                 { label: 'Your usual times', color: `${paper.color.accentCobalt}3D` },
-                { label: 'Last night', color: paper.color.textPrimary },
+                { label: 'Asleep, last night', color: paper.color.textPrimary },
+                { label: 'In bed, when longer', color: `${paper.color.accentCobalt}40` },
                 { label: 'No reading', color: paper.color.textTertiary, dashed: true },
               ]} />
               {page.outside ? <Text style={styles.note}>Some sleep falls outside this view</Text> : null}
             </View>
           }
           list={<View>{page.nights.map((n, i) => (
-            <WorkingRow key={i} title={nightLabel(i - (NIGHTS_SHOWN - 1), now, tz)} detail={n ? `${formatHM(n.onset, tz)} to ${formatHM(n.wake, tz)}` : 'Counted as neutral'} value={n ? formatDuration(n.asleepMin) : 'No reading'} />
+            <WorkingRow key={i} title={nightLabel(i - (NIGHTS_SHOWN - 1), now, tz)} detail={n ? `${hasAwakeTime(n) ? 'In bed ' : ''}${formatHM(n.onset, tz)} to ${formatHM(n.wake, tz)}` : 'Counted as neutral'} value={n ? formatDuration(n.asleepMin) : 'No reading'} />
           )).reverse()}</View>}
         />
       </View>
@@ -109,7 +110,7 @@ export function GoDeeper({ rows }: { rows: DeeperRow[] }) {
 
 function chartSummary(p: SleepPage): string {
   const read = p.nights.filter(n => n != null).length;
-  return `Bed and wake times for the last ${NIGHTS_SHOWN} nights, ${read} with a reading, against your usual times. Touch and hold to read a night, or use the list.`;
+  return `Time asleep for the last ${NIGHTS_SHOWN} nights, ${read} with a reading, drawn inside the time in bed and against your usual times. Touch and hold to read a night, or use the list.`;
 }
 
 const styles = StyleSheet.create({

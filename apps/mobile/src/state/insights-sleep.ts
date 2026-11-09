@@ -58,9 +58,30 @@ export function nightPlacement(n: SleepNight, tz: string): { from: number; to: n
   return { from: Math.max(0, s.from), to: Math.min(NIGHT_AXIS_MIN, s.to) };
 }
 
-/** "23:15–06:30 · 7h 15m": what the title says while a night is held. */
+/** The window and the time asleep differ by at least this many minutes before the page says so. */
+const WINDOW_GAP_MIN = 5;
+
+/**
+ * Where the time asleep is drawn: its own length (never the window's), from bedtime, clipped to the window and the axis.
+ * The sensor gives the window and the minutes asleep but not when the awake minutes fell, so the bar is a length, not a position.
+ */
+export function nightAsleepSpan(n: SleepNight, tz: string): { from: number; to: number } | null {
+  const s = nightPlacement(n, tz);
+  if (!s) return null;
+  const full = nightSpan(n, tz);
+  const to = Math.min(full.to, full.from + n.asleepMin);
+  return { from: s.from, to: Math.max(s.from, Math.min(s.to, to)) };
+}
+
+/** True when the time in bed is longer than the time asleep by enough to matter. */
+export function hasAwakeTime(n: SleepNight): boolean {
+  return (n.wake - n.onset) / 60000 - n.asleepMin >= WINDOW_GAP_MIN;
+}
+
+/** "23:15–06:30 · 7h 15m", or "23:00–07:00 in bed · 6h asleep" when the window is longer: what the title says while a night is held. */
 export function nightReadout(n: SleepNight, tz: string): string {
-  return `${formatHM(n.onset, tz)}–${formatHM(n.wake, tz)} · ${formatDuration(n.asleepMin)}`;
+  const window = `${formatHM(n.onset, tz)}–${formatHM(n.wake, tz)}`;
+  return hasAwakeTime(n) ? `${window} in bed · ${formatDuration(n.asleepMin)} asleep` : `${window} · ${formatDuration(n.asleepMin)}`;
 }
 
 function dayOf(day: number, now: Instant, tz: string) {

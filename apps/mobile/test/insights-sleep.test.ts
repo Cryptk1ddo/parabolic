@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR, MINUTE, addDays, fromWall, type HealthMetric, type HealthSample, type HealthUnit } from '@parabolic/shared';
 import type { CapacityBreakdown, CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
-import { NIGHT_AXIS_MIN, countedRows, nightLabel, nightMinute, nightPlacement, nightReadout, nightSpan, points, signedPoints, sleepPage } from '../src/state/insights-sleep';
+import { NIGHT_AXIS_MIN, countedRows, nightLabel, nightMinute, nightAsleepSpan, nightPlacement, nightReadout, nightSpan, points, signedPoints, sleepPage } from '../src/state/insights-sleep';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -226,5 +226,33 @@ describe('what the Sleep page counts today', () => {
   });
   it('says neutral when there is no sleep reading', () => {
     expect(countedRows(bd([part('sleep', 0, {}, true)]))).toEqual([{ title: 'Time asleep', detail: 'Counted as neutral until it arrives', value: 'No reading' }]);
+  });
+});
+
+describe('time asleep against the time in bed', () => {
+  // A session runs from getting into bed to getting up; the value is the minutes actually asleep inside it.
+  const onset = fromWall(2026, 10, 26, 23, 0, TZ);
+  const wake = fromWall(2026, 10, 27, 7, 0, TZ);
+  const n = { day: -1, asleepMin: 360, onset, wake, midpoint: 0 };
+
+  it('draws time asleep at its own length, shorter than the 8 hour window', () => {
+    expect(nightSpan(n, TZ)).toEqual({ from: 60, to: 540 });
+    const a = nightAsleepSpan(n, TZ);
+    expect(a && a.to - a.from).toBe(360);
+  });
+
+  it('reads out both the window and the time asleep when they differ', () => {
+    expect(nightReadout(n, TZ)).toBe('23:00–07:00 in bed · 6h asleep');
+  });
+
+  it('never draws asleep past the window, including on the day the clocks go back', () => {
+    // 23:30 to 07:30 is nine real hours but eight on the wall; nine asleep fills the window and stops there.
+    const o = fromWall(2026, 10, 24, 23, 30, TZ), w = fromWall(2026, 10, 25, 7, 30, TZ);
+    expect(nightAsleepSpan({ day: -3, asleepMin: 540, onset: o, wake: w, midpoint: 0 }, TZ)).toEqual({ from: 90, to: 570 });
+  });
+
+  it('draws nothing for a night wholly outside the axis', () => {
+    const o = fromWall(2026, 10, 27, 9, 0, TZ), w = fromWall(2026, 10, 27, 15, 0, TZ);
+    expect(nightAsleepSpan({ day: 0, asleepMin: 300, onset: o, wake: w, midpoint: 0 }, TZ)).toBeNull();
   });
 });

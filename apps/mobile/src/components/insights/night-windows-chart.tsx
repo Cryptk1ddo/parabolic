@@ -8,7 +8,7 @@ import type { Instant } from '@parabolic/shared';
 import { useChartHold } from '@/components/insights/parts/use-chart-hold';
 import { holdOpacity } from '@/components/insights/parts/motion';
 import { paper } from '@/design/paper-tokens';
-import { NIGHTS_SHOWN, NIGHT_AXIS_MIN, nightShort, nightPlacement, type Band } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, NIGHT_AXIS_MIN, nightShort, nightPlacement, nightAsleepSpan, hasAwakeTime, type Band } from '@/state/insights-sleep';
 
 /** Geometry from the "Sleep" frame: rows 17 tall, bars 9 tall with radius 4, a 44 wide label column, a 22 tall time axis. */
 const ROW = 17, BAR = 9, BAR_TOP = 4, LABEL = 44, AXIS_H = 22;
@@ -28,9 +28,9 @@ export interface NightWindowsChartProps {
   held: number | null;
 }
 
-function Bar({ i, held, shared, left, width, color }: { i: number; held: number | null; shared: ReturnType<typeof useChartHold>['held']; left: number; width: number; color: string }) {
+function Bar({ i, held, shared, left, width, color, faint }: { i: number; held: number | null; shared: ReturnType<typeof useChartHold>['held']; left: number; width: number; color: string; faint?: boolean }) {
   return (
-    <HeldView i={i} shared={shared} style={[styles.bar, { top: i * ROW + BAR_TOP, left, width, backgroundColor: held === i ? paper.color.textPrimary : color }]} />
+    <HeldView i={i} shared={shared} style={[styles.bar, { top: i * ROW + BAR_TOP, left, width, backgroundColor: held === i && !faint ? paper.color.textPrimary : color }]} />
   );
 }
 
@@ -39,7 +39,7 @@ function HeldView({ i, shared, style }: { i: number; shared: ReturnType<typeof u
   return <Animated.View pointerEvents="none" style={[style, anim]} />;
 }
 
-/** Last 14 nights as rows against a 22:00 to 08:00 axis, with the usual bed and wake times as two vertical bands. Hold and slide to read a night. */
+/** Last 14 nights as rows against a 22:00 to 08:00 axis. A solid bar is time asleep at its true length; a faint track behind it is the longer time in bed. With the usual bed and wake times as two vertical bands. Hold and slide to read a night. */
 export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHold, held }: NightWindowsChartProps) {
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
@@ -77,7 +77,16 @@ export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHo
               const s = nightPlacement(n, tz);
               if (!s) return null;
               const left = px(s.from), right = px(s.to);
-              return <Bar key={i} i={i} held={held} shared={shared} left={left} width={Math.max(0, right - left)} color={i === last && held == null ? paper.color.textPrimary : paper.color.accentCobalt} />;
+              const a = nightAsleepSpan(n, tz);
+              const asleepW = a ? Math.max(0, px(a.to) - px(a.from)) : 0;
+              const color = i === last && held == null ? paper.color.textPrimary : paper.color.accentCobalt;
+              // The window (in bed) is a faint track; the solid bar is the time asleep, at its own length.
+              return hasAwakeTime(n) ? (
+                <View key={i} pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  <Bar i={i} held={held} shared={shared} left={left} width={Math.max(0, right - left)} color={`${paper.color.accentCobalt}40`} faint />
+                  <Bar i={i} held={held} shared={shared} left={left} width={asleepW} color={color} />
+                </View>
+              ) : <Bar key={i} i={i} held={held} shared={shared} left={left} width={Math.max(0, right - left)} color={color} />;
             })}
           </>
         )}
