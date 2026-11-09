@@ -6,22 +6,24 @@ import { Press } from '@/components/press';
 import { DividedBar, NightChart, PhaseRange, SessionBar, type NightHeld } from '@/components/insights/night-chart';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
 import { ChartOrList } from '@/components/insights/parts/chart-or-list';
+import { PhaseSheet } from '@/components/insights/phase-sheet';
 import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
 import { useNightDetail } from '@/components/insights/use-night-detail';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { FOOT_UNAVAILABLE, PHASE_LABEL, UNAVAILABLE_REASON, lastNightRange, nightPage, type NightPage } from '@/state/insights-night';
+import { isGuidePhase, type GuidePhase } from '@/state/phase-guide';
 import { useStore } from '@/state/store';
 
 /** Space the chart will take, so the page does not jump when the read returns. */
 const CHART_RESERVE = 238;
 
-function PhaseRows({ page, ranges }: { page: NightPage; ranges: boolean }) {
+function PhaseRows({ page, ranges, onOpen }: { page: NightPage; ranges: boolean; onOpen?: (p: GuidePhase) => void }) {
   return (
     <View>
       {page.phases.map(r => ranges ? (
-        <View key={r.key} style={styles.phase} accessible accessibilityLabel={`${r.label}: ${formatDuration(r.minutes)}. ${r.detail}. ${r.out === 'below' ? 'Below your range' : r.out === 'above' ? 'Above your range' : page.ranges[r.key] ? 'Inside your range' : 'Learning your range'}.`}>
+        <Press key={r.key} to={0.98} style={styles.phase} accessibilityRole="button" accessibilityHint="Opens what this phase does and how to help it" onPress={isGuidePhase(r.key) && onOpen ? () => { haptic.tap(); onOpen(r.key as GuidePhase); } : undefined} disabled={!isGuidePhase(r.key)} accessibilityLabel={`${r.label}: ${formatDuration(r.minutes)}. ${r.detail}. ${r.out === 'below' ? 'Below your range' : r.out === 'above' ? 'Above your range' : page.ranges[r.key] ? 'Inside your range' : 'Learning your range'}. About ${r.label.toLowerCase()} sleep.`}>
           <View style={[styles.swatch, { backgroundColor: paper.phase[r.key] }]} />
           <View style={styles.phaseName}>
             <Text style={styles.phaseTitle}>{r.label}</Text>
@@ -29,7 +31,7 @@ function PhaseRows({ page, ranges }: { page: NightPage; ranges: boolean }) {
           </View>
           <PhaseRange value={r.minutes} band={page.ranges[r.key]} />
           <Text style={styles.phaseValue}>{r.detail === 'Not reported' ? '–' : formatDuration(r.minutes)}</Text>
-        </View>
+        </Press>
       ) : <WorkingRow key={r.key} title={r.label} tint={paper.phase[r.key]} value={formatDuration(r.minutes)} />)}
     </View>
   );
@@ -55,6 +57,7 @@ export default function NightScreen() {
   const { state, detail, retry } = useNightDetail(adapt ? range : null);
   const page = useMemo(() => nightPage({ samples, now, tz, detail }), [samples, now, tz, detail]);
   const [held, setHeld] = useState<NightHeld | null>(null);
+  const [guide, setGuide] = useState<GuidePhase | null>(null);
   const onHold = useCallback((h: NightHeld | null) => setHeld(h), []);
 
   if (!adapt) return <Screen title="Night"><Text style={styles.off}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
@@ -120,7 +123,7 @@ export default function NightScreen() {
               <Text style={styles.heading} accessibilityRole="header">Against your own range</Text>
               {page.rangeNights > 0 ? <Text style={styles.note}>{page.rangeNights} {page.rangeNights === 1 ? 'night' : 'nights'}</Text> : null}
             </View>
-            <PhaseRows page={page} ranges />
+            <PhaseRows page={page} ranges onOpen={setGuide} />
             <ChartLegend items={[
               { label: 'Your usual range', color: `${paper.color.accentCobalt}42` },
               { label: 'Last night', color: paper.color.textPrimary },
@@ -135,6 +138,7 @@ export default function NightScreen() {
         </>
       ) : null}
 
+      <PhaseSheet phase={guide} minutes={guide ? page.phases.find(p => p.key === guide)?.minutes ?? 0 : 0} onClose={() => setGuide(null)} />
       {range ? <Text style={styles.foot}>{failed ? FOOT_UNAVAILABLE : page.foot}</Text> : null}
     </Screen>
   );
