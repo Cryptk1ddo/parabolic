@@ -154,7 +154,7 @@ describe('the plan to approve', () => {
     const candidates = DEMO_DRAFT.tasks.map((d, i) => task(`c${i}`, { estimateMin: d.estimateMin + 5 }));
     const rows = planRows(proposal(), candidates);
     expect(rows.map(r => r.n)).toEqual([1, 2, 3, 4, 5]);
-    expect(rows[1]).toMatchObject({ title: 'List what is missing today', estimateMin: 20, after: [1] });
+    expect(rows[1]).toMatchObject({ key: 'gaps', title: 'List what is missing today', estimateMin: 20, draftEstimateMin: 15, after: [1] });
     expect(rows.every(r => r.reason && r.doneWhen)).toBe(true);
     expect(afterWords([])).toBe('');
     expect(afterWords([1])).toBe('After task 1.');

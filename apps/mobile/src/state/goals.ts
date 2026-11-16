@@ -154,10 +154,14 @@ export function goalProblem(g: { title: string; doneWhen: string; projectId: str
 /* ---------- The plan to approve ---------- */
 
 export interface PlanRow {
+  /** The task's key in the draft, for the person's own edits. */
+  key: string;
   n: number;
   title: string;
   /** As it would be planned: the model's estimate adjusted by what the app has learned. */
   estimateMin: number;
+  /** The estimate as the draft holds it, before that adjustment. This is the value an edit changes. */
+  draftEstimateMin: number;
   reason: string;
   doneWhen: string;
   /** The numbers of the tasks it waits on. */
@@ -168,7 +172,7 @@ export interface PlanRow {
 export function planRows(p: PlanProposal, candidates: Task[]): PlanRow[] {
   const number = new Map(p.draft.tasks.map((d, i) => [d.key, i + 1]));
   return p.draft.tasks.map((d, i) => ({
-    n: i + 1, title: d.title, estimateMin: candidates[i]?.estimateMin ?? d.estimateMin, reason: d.reason, doneWhen: d.doneWhen,
+    key: d.key, n: i + 1, title: d.title, estimateMin: candidates[i]?.estimateMin ?? d.estimateMin, draftEstimateMin: d.estimateMin, reason: d.reason, doneWhen: d.doneWhen,
     after: d.dependsOn.flatMap(k => number.get(k) ?? []),
   }));
 }

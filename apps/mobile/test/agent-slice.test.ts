@@ -163,6 +163,43 @@ describe('refusal paths', () => {
     expect(decided).toEqual(['approved', 'undone']);
   });
 
+  it('lets the person edit a plan that waits for them: only the proposal changes, and approval adds what is left', async () => {
+    const { proposal } = await proposeOne();
+    const before = st().tasks;
+    const events = st().agentEvents;
+    expect(st().editPlanProposal(proposal.id, { type: 'remove', key: 'b' })).toBe(true);
+    expect(st().editPlanProposal(proposal.id, { type: 'retitle', key: 'a', title: ' My own words ' })).toBe(true);
+    expect(st().editPlanProposal(proposal.id, { type: 'estimate', key: 'c', estimateMin: 30 })).toBe(true);
+    // Nothing but the proposal has changed: no task, no event.
+    expect(st().tasks).toBe(before);
+    expect(st().agentEvents).toBe(events);
+    expect(st().planProposals[0]?.draft.tasks.map(t => t.key)).toEqual(['a', 'c']);
+
+    st().decidePlanProposal(proposal.id, 'approved');
+    const added = st().tasks.filter(t => !before.includes(t));
+    expect(added.map(t => t.title)).toEqual(['My own words', added[1]?.title]);
+    expect(added).toHaveLength(2);
+    expect(added[1]?.baseEstimateMin).toBe(30);
+    expect(added.every(t => t.dependsOn.every(d => added.some(x => x.id === d)))).toBe(true);
+    // Undo returns to the edited plan, still waiting.
+    st().toast?.undo?.();
+    expect(st().tasks).toBe(before);
+    expect(st().planProposals[0]?.draft.tasks.map(t => t.key)).toEqual(['a', 'c']);
+    expect(st().planProposals[0]?.decision).toBeUndefined();
+  });
+
+  it('refuses an edit that is not allowed, and any edit once the plan is decided', async () => {
+    const { proposal } = await proposeOne();
+    expect(st().editPlanProposal(proposal.id, { type: 'estimate', key: 'a', estimateMin: 7 })).toBe(false);
+    expect(st().editPlanProposal(proposal.id, { type: 'retitle', key: 'a', title: '' })).toBe(false);
+    expect(st().editPlanProposal('nope', { type: 'remove', key: 'a' })).toBe(false);
+    expect(st().planProposals[0]).toBe(proposal);
+    st().decidePlanProposal(proposal.id, 'declined');
+    const decided = st().planProposals[0];
+    expect(st().editPlanProposal(proposal.id, { type: 'remove', key: 'a' })).toBe(false);
+    expect(st().planProposals[0]).toBe(decided);
+  });
+
   it('says "Added 1 task" for a single task', async () => {
     const provider = scriptedProvider([reply({ ...draft, tasks: [task('a')] })]);
     const goalId = addGoal();

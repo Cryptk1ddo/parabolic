@@ -709,7 +709,7 @@ Design: `docs/superpowers/specs/2026-11-10-agent-layer-design.md`. Decisions: AD
 - **Tested:** 178 new tests; `npm run ci` passes (1,240 tests, Android and iOS bundle check). Leak tests build briefs and run the slice beside health samples, check-ins, calendar events and estimate days and find none of it in any request, including the repair call.
 - **Needs human review (AGENTS.md):** ADRs 0007 to 0009; the rule 4 sentence in `AGENTS.md`; the new row in `docs/security/privacy-baseline.md`; `packages/shared/src/types.ts` (new record types and three optional `Task` fields; `contracts.ts` is untouched); export and delete now cover three more tables.
 - **Process:** designed and reviewed by Fable, implemented by Sonnet. The review replaced a DOM type dependency with a small `CancelSignal`, made the validator return clean copies, typed the event builder, added the cancelled path and made ids safe under a pinned clock.
-- **Known gaps:** undoing a verified completion from the toast restores the task but leaves its `task.verified` event in the log. Editing a draft before approving is not built. Provider consent and connection are passed in by the caller until PAR-139. `state/handoffs.ts` still keeps saved briefs in memory only and still lists assistants with no documented API.
+- **Known gaps:** undoing a verified completion from the toast restores the task but leaves its `task.verified` event in the log. Editing a draft before approving is not built (built later, PAR-156). Provider consent and connection are passed in by the caller until PAR-139. `state/handoffs.ts` still keeps saved briefs in memory only and still lists assistants with no documented API.
 - **Next:** PAR-138 (screens, Paper first), PAR-139 (Hermes through the `openai_compatible` adapter, after its API is checked against the vendor's docs and a running instance), PAR-140 (spend), PAR-141 (eval).
 - Not yet checked on the physical Android device. Nothing here is visible on a device until PAR-138.
 
@@ -724,7 +724,7 @@ Paper: page "Goals · proposed", five boards (Objectives with goals, New goal, G
 - **Demo assistant:** in demo mode a built-in assistant returns one canned five-task plan for any goal after a short pause, so the flow can be walked without a model. It sends nothing. Goals made in demo mode are not saved, like everything else there.
 - **Differs from the boards:** the "Objective" switch sits under the brief as "Include the objective's name" and starts off; dates in the brief are shown as `2026-11-10`, the form that is sent.
 - **Tested:** `apps/mobile/test/goals.test.ts` (28 tests): goal states, the request state read from the log, the brief rows against the fields sent, deadlines across the change to winter time, the fit sentences, and the whole flow on the demo assistant including Cancel.
-- **Known gaps:** editing a draft before approving is still not built. A task added by hand cannot be attached to a goal. A goal cannot be edited or dropped from the app yet. The Home review circles still hold engine suggestions only; goals appear in the activity list below them.
+- **Known gaps:** editing a draft before approving was not built here (built in PAR-156). A task added by hand cannot be attached to a goal. A goal cannot be edited or dropped from the app yet. The Home review circles still hold engine suggestions only; goals appear in the activity list below them.
 - Not yet checked on the physical Android device. To check: Settings → Developer → demo data, You → Objectives → Add a goal, ask the demo assistant, approve, complete the tasks from Activity, confirm the goal.
 
 ## PAR-139: Connect an assistant (Hermes first)
@@ -740,6 +740,15 @@ ADR 0007. One adapter for anything that speaks the OpenAI chat format; Hermes Ag
 - **Not built:** the Anthropic adapter (it would need `@anthropic-ai/sdk`, a new dependency; one adapter is enough until Hermes has been tried), spend tracking (PAR-140) and the eval (PAR-141). The Assistant screen has no Paper board yet; it follows the Health Connect screen.
 - **Open before the first real request:** Hermes must be reachable from the Pixel over HTTPS. If its certificate comes from a private authority, Android may refuse it without native config, which needs review. How long a plan takes through the full agent is unknown; the limit is 120 s per call.
 - Not yet checked on the physical Android device, and not yet tried against a running Hermes.
+
+## PAR-156: Edit a plan before approving it
+The agent-layer design, step 4: "The person can remove tasks or edit titles and estimates before approving." Implemented 2026-11-17.
+- **Engine:** `editDraft` in `packages/agent/src/edit.ts` (pure). Three edits: remove a task, rename it, change its estimate. Every result goes back through `validateDraft`, so an edited plan obeys the same limits as a model's reply (1 to 12 tasks, a name of 1 to 80 characters, 10 to 120 min on the 5-minute grid). A task that waited on a removed task now waits on what the removed one waited on. The last task cannot be removed; "Decline plan" is the way to add nothing.
+- **Store:** `editPlanProposal` changes the waiting proposal only. It adds no task and writes no event, and it refuses once the plan is decided. `decidePlanProposal` is still the only place tasks are added (rule 4, ADR 0008); Undo returns to the edited plan.
+- **Plan sheet:** "Edit" above the list turns each row into a name field, an estimate stepper and "Remove task". The fit line is worked out again after every change. "Done editing" returns to the reading view.
+- **Tested:** `packages/agent/test/edit.test.ts` (10 tests) and two tests through the store in `apps/mobile/test/agent-slice.test.ts`.
+- **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
+- Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
 
 ## Architecture evolution: a Rust core where measurements call for one
@@ -910,7 +919,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 
 ### Phase 5: agent intelligence
 
-Implemented or in progress: the model port, the `openai_compatible` adapter, consent per address, validated drafts, `PlanProposal` and `decidePlan`, the append-only run log, routing and policy (PAR-131 to PAR-139, uncommitted on this branch).
+Implemented or in progress: the model port, the `openai_compatible` adapter, consent per address, validated drafts, `PlanProposal` and `decidePlan`, the append-only run log, routing and policy (PAR-131 to PAR-139, committed on `feat/par-131-137-agent-slice` on 2026-11-17), and editing a plan before approving it (PAR-156).
 
 - **PAR-139, first real request to Hermes.** In progress · P0 · human. No request has ever left a phone. Acceptance: a plan comes back from Daniel's Hermes over HTTPS on the Pixel; the time it takes is recorded.
 - **PAR-140, spend.** Planned · P1. **PAR-141, eval.** Planned · P1; costs about $2 and needs approval.

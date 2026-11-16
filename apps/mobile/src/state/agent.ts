@@ -6,7 +6,7 @@
  * so nothing here could put them in a brief (hard rule 7); `agent-preview.ts` is the one place that touches the plan engine.
  * Nothing changes the plan without approval: `decidePlanProposal` is the only place agent-proposed tasks are added.
  */
-import { decidePlan, outbound, runPlan, type CancelSignal, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome } from '@parabolic/agent';
+import { decidePlan, editDraft, outbound, runPlan, type CancelSignal, type DraftEdit, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome } from '@parabolic/agent';
 import type { AgentEvent, Id, Instant, Milestone, Project, Task } from '@parabolic/shared';
 import type { AppStore } from './store';
 
@@ -29,6 +29,11 @@ export interface AgentActions {
   /** Returns the new goal's id, or '' when the title is empty. */
   addMilestone(input: { title: string; doneWhen: string; projectId: Id; deadline?: Instant; importance: number }): Id;
   requestPlan(milestoneId: Id, deps: PlanRequestDeps): Promise<RunOutcome>;
+  /**
+   * The person's own change to a plan that still waits for them: remove a task, rename it, change its estimate.
+   * It changes the proposal only, never the plan. False when the plan is already decided or the change is not allowed.
+   */
+  editPlanProposal(proposalId: Id, edit: DraftEdit): boolean;
   /** The only place agent-proposed tasks are added. Undo restores the plan exactly. */
   decidePlanProposal(proposalId: Id, decision: 'approved' | 'declined'): void;
   /** Completes a task that has a "done when" the person has just confirmed. Does nothing for a task without one. */
@@ -99,6 +104,15 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
         set(st => (st.planProposals.some(x => x.id === p.id) ? {} : { planProposals: [...st.planProposals, p] }));
       }
       return outcome;
+    },
+
+    editPlanProposal(proposalId, edit) {
+      const proposal = get().planProposals.find(p => p.id === proposalId);
+      if (!proposal || proposal.decision !== undefined) return false;
+      const res = editDraft(proposal.draft, edit);
+      if (!res.ok) return false;
+      set(s => ({ planProposals: s.planProposals.map(p => (p.id === proposalId && p.decision === undefined ? { ...p, draft: res.draft } : p)) }));
+      return true;
     },
 
     decidePlanProposal(proposalId, decision) {
