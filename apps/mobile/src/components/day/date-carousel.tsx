@@ -31,11 +31,13 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   onCommit(day: Instant): void;
   /** The day the carousel is heading for, told as soon as it is known (past halfway, or on release) so the header can follow at once. */
   onPreview(day: Instant): void;
+  /** The same day, kept on the UI thread: the header's date reads it there and changes without waiting for React. */
+  heading: SharedValue<Instant>;
   /** A page is not told whether it is the current one: that would re-render the pages that stay on every day change. */
   renderPage(day: Instant): ReactNode;
   /** A gesture that runs alongside the swipe, such as the Day view's pinch. */
   alongside: SingleGesture;
-}>(function DateCarousel({ day, pageKey, width, enabled, shift, onCommit, onPreview, renderPage, alongside }, ref) {
+}>(function DateCarousel({ day, pageKey, width, enabled, shift, onCommit, onPreview, heading: told, renderPage, alongside }, ref) {
   // What is drawn: the slot of the current page and its day. Updated in one step, so pages never jump.
   const [shown, setShown] = useState({ slot: 0, day, seen: day });
   if (day !== shown.seen) setShown({ slot: shown.slot, day, seen: day }); // changed from outside: swap in place
@@ -44,7 +46,6 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   const start = useSharedValue(0);
   // The days of the drawn pages (before, current, after), so the UI thread can name the one it is heading for.
   const days = useSharedValue<[Instant, Instant, Instant]>([shift(day, -1), day, shift(day, 1)]);
-  const told = useSharedValue<Instant>(day); // the day the header was last told
   useLayoutEffect(() => {
     drawn.set(shown.slot);
     days.set([shift(shown.day, -1), shown.day, shift(shown.day, 1)]);

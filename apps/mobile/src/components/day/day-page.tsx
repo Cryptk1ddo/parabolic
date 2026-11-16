@@ -32,7 +32,7 @@ import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { EnergyGutter } from './energy-gutter';
-import { HEADER_HEIGHT, TimelineHeader } from './timeline-header';
+import { HEADER_HEIGHT, TimelineHeader, type HeaderTitle } from './timeline-header';
 import { MonthView, type DayData } from './timeline-views';
 import { QuarterPanel, quarterSummary, useQuarter } from './quarter-view';
 import { StripColumn, useColumnStrip, type StripHandle } from './column-strip';
@@ -164,6 +164,8 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
   // changes, the two pages that stay would get new props and render every hour row and block again.
   const currentDay = useSharedValue(selected);
   useLayoutEffect(() => { currentDay.set(selected); }, [selected, currentDay]);
+  // The day (or first day) the carousel is heading for, set by the carousel on the UI thread. The header's date reads it there.
+  const headingDay = useSharedValue<Instant>(selected);
   const baseZoom = useSharedValue(1);
   const anchorMin = useSharedValue(0);
   // Kept until something it reads changes: Gesture Handler rebuilds a gesture, and sends its settings to the native
@@ -208,6 +210,22 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
   }), [rangeDays, plans, tasks, events, sessions, now, tz, budgetMin]);
 
   const titleParts = viewTitle(dataView, shownDay, tz);
+  // Every title a swipe can reach from here, so the header can change its date on the UI thread (see TimelineHeader).
+  const titleDay = multi ? stripStart(multiView, selected, tz) : selected;
+  const titles = useMemo<HeaderTitle[]>(() => {
+    const reach = multi ? stripSpec(multiView).reach : 1;
+    const days = multi
+      ? Array.from({ length: reach * 2 + 1 }, (_, i) => addDays(titleDay, i - reach, tz))
+      : [shiftSelected(view, titleDay, -1, tz), titleDay, shiftSelected(view, titleDay, 1, tz)];
+    const out: HeaderTitle[] = [];
+    for (const d of days) {
+      const t = viewTitle(dataView, d, tz);
+      const key = `${t.big} ${t.small}`;
+      const same = out.find(x => x.key === key);
+      if (same) same.days.push(d); else out.push({ key, ...t, days: [d] });
+    }
+    return out;
+  }, [multi, multiView, view, dataView, titleDay, tz]);
   const selWall = toWall(shownDay, tz);
   const viewLabel = dataView === 'day' ? (isToday ? 'Today' : WEEKDAY_SHORT[selWall.weekday]!) : VIEW_OPTIONS.find(o => o.value === dataView)!.label;
   const busy = perDay.filter(d => d.ratio >= BUSY_RATIO).length;
@@ -340,10 +358,10 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
           <MultiDayGrid view={multiView} start={stripStart(multiView, selected, tz)} zoom={zoom} zoomSV={zoomSV} pinchingSV={pinchingSV} pinch={pinch}
             top={landscape ? landHeadTop : headerSpace} bottom={landscape ? 72 : bottom} inset={landscape ? sideInset : NO_INSET} inline={landscape}
             scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} ctl={dragCtl} onDrop={dropTask} draft={draft} qc={qc} enabled={!dragging && !menuOpen}
-            onCommit={onCommit} onPreview={onPreview} handle={strip} onOpenDay={openDay} />
+            onCommit={onCommit} onPreview={onPreview} heading={headingDay} handle={strip} onOpenDay={openDay} />
         ) : (
           <DateCarousel ref={carousel} day={selected} pageKey={pageKey} width={winW} enabled={!dragging && !menuOpen}
-            shift={shift} onCommit={onCommit} onPreview={onPreview} renderPage={renderPage} alongside={pinch} />
+            shift={shift} onCommit={onCommit} onPreview={onPreview} heading={headingDay} renderPage={renderPage} alongside={pinch} />
         )}
       </Animated.View>
 
@@ -365,7 +383,7 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
             onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
         )
       ) : (
-        <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} readiness={ranking.capacity.value} viewLabel={viewLabel}
+        <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} titles={titles} heading={headingDay} titleDay={titleDay} readiness={ranking.capacity.value} viewLabel={viewLabel}
           menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
           onMenu={() => setMenuOpen(o => !o)} onPrev={() => (multi ? strip : carousel).current?.go(-1)} onNext={() => (multi ? strip : carousel).current?.go(1)}
           onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
@@ -433,13 +451,13 @@ function useColumnItems(d0: Instant): Item[] {
  * three), the week a week at a time. Tap an empty spot to put a draft event there, hold a task to move it,
  * tap a day's name to open it.
  */
-const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pinchingSV, pinch, top, bottom, inset, inline, scrollSV, jumpSV, jump, focusKey, ctl, onDrop, draft, qc, enabled, onCommit, onPreview, handle, onOpenDay }: {
+const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pinchingSV, pinch, top, bottom, inset, inline, scrollSV, jumpSV, jump, focusKey, ctl, onDrop, draft, qc, enabled, onCommit, onPreview, heading, handle, onOpenDay }: {
   view: 'three' | 'week'; start: Instant; zoom: number; zoomSV: SharedValue<number>; pinchingSV: SharedValue<number>; pinch: PinchGesture;
   /** Space kept clear at each side (the camera, the 3-button bar), and one-line day names: the landscape week. */
   inset: { left: number; right: number }; inline: boolean;
   top: number; bottom: number; scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
   ctl: DragCtl; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl; enabled: boolean;
-  onCommit(first: Instant): void; onPreview(first: Instant): void; handle: Ref<StripHandle>; onOpenDay(d: Instant): void;
+  onCommit(first: Instant): void; onPreview(first: Instant): void; heading: SharedValue<Instant>; handle: Ref<StripHandle>; onOpenDay(d: Instant): void;
 }) {
   const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
   const { width } = useWindowDimensions();
@@ -447,7 +465,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pin
   const colW = (width - inset.left - MULTI_RAIL - inset.right - 8) / spec.columns;
   const headH = inline ? LAND_HEAD : MULTI_HEAD;
   const shiftDays = useCallback((d: Instant, n: number) => addDays(d, n, tz), [tz]);
-  const { gesture, pos, slots } = useColumnStrip({ start, ...spec, colW, enabled, alongside: pinch, shiftDays, onCommit, onPreview, handle });
+  const { gesture, pos, slots } = useColumnStrip({ start, ...spec, colW, enabled, alongside: pinch, shiftDays, onCommit, onPreview, handle, heading });
   const ppm = PER_MIN * zoom;
   const gridH = useSpan(zoomSV, 0, 24 * 60);
   const hours = useMemo(() => Array.from({ length: 24 }, (_, h) => h), []);

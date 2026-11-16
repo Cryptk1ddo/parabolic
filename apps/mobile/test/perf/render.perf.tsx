@@ -123,6 +123,12 @@ describe('render counts on the main screens', () => {
     }
 
     await measure('Timeline: next day (arrow; same work as a swipe landing)', tree => press(tree, /^Next$/));
+    await measure('Timeline: a swipe is released (the day it heads for is announced)', tree => {
+      const s = useStore.getState();
+      const carousel = tree.root.findAll(n => typeof n.props.onPreview === 'function' && typeof n.props.renderPage === 'function')[0];
+      if (!carousel) throw new Error('no carousel');
+      (carousel.props.onPreview as (d: number) => void)(addDays(s.selectedDay, 1, s.settings.timeZone));
+    });
     await measure('Timeline: the third day forward in a row', tree => press(tree, /^Next$/), async tree => { await act(async () => press(tree, /^Next$/)); await act(async () => press(tree, /^Next$/)); });
     await measure('Home: pick tomorrow on the week card', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); });
     await measure('Timeline: switch to the week view', () => useStore.getState().setTimelineView('week'));

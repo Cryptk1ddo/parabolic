@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { usePanGesture, useSimultaneousGestures, type SingleGesture } from 'react-native-gesture-handler';
@@ -20,10 +20,12 @@ export interface StripHandle { go(dir: -1 | 1): void }
  * `onCommit` names the new first day only once it has landed. Columns sit at fixed slots, so the
  * re-render that follows moves nothing on screen (the same idea as DateCarousel, by column instead of by page).
  */
-export function useColumnStrip({ start, columns, step, reach, colW, enabled, alongside, shiftDays, onCommit, onPreview, handle }: {
+export function useColumnStrip({ start, columns, step, reach, colW, enabled, alongside, shiftDays, onCommit, onPreview, handle, heading: told }: {
   /** The first day on screen. A change from outside (Home, search, the view menu) swaps the columns in place. */
   start: Instant; columns: number; step: number; reach: number; colW: number; enabled: boolean; alongside: SingleGesture;
   shiftDays(day: Instant, n: number): Instant; onCommit(first: Instant): void; onPreview(first: Instant): void; handle: Ref<StripHandle>;
+  /** The first day the strip is heading for, kept on the UI thread so the header's date follows without waiting for React. */
+  heading: SharedValue<Instant>;
 }) {
   const [shown, setShown] = useState({ slot: 0, day: start, seen: start });
   if (start !== shown.seen) setShown({ slot: shown.slot, day: start, seen: start });
@@ -32,7 +34,6 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
   const begin = useSharedValue(0);
   // The first day for each reachable slot, so the UI thread can name the one it is heading for.
   const firstDays = useSharedValue<Instant[]>([]);
-  const told = useSharedValue<Instant>(start);
   useLayoutEffect(() => {
     drawn.set(shown.slot);
     firstDays.set(Array.from({ length: reach * 2 + 1 }, (_, i) => shiftDays(shown.day, i - reach)));
@@ -50,21 +51,21 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
     onCommit(first);
   }, [shiftDays, onCommit]);
 
-  const heading = (target: number) => {
+  const heading = useCallback((target: number) => {
     'worklet';
     const k = Math.max(-reach, Math.min(reach, Math.round(target - drawn.get())));
     const d = firstDays.get()[k + reach];
     if (d == null || d === told.get()) return;
     told.set(d);
     scheduleOnRN(onPreview, d);
-  };
+  }, [reach, drawn, firstDays, told, onPreview]);
   useAnimatedReaction(() => Math.round(pos.get()), t => heading(t));
-  const settle = (target: number) => {
+  const settle = useCallback((target: number) => {
     'worklet';
     const t = Math.max(drawn.get() - reach, Math.min(drawn.get() + reach, target));
     heading(t);
     pos.set(withSpring(t, SETTLE, finished => { if (finished) scheduleOnRN(commit, t); }));
-  };
+  }, [reach, drawn, heading, pos, commit]);
   useImperativeHandle(handle, () => ({ go: (dir: -1 | 1) => settle(Math.round(pos.get()) + dir * step) }));
 
   // The first frame draws only the days on screen; the ones beyond each edge follow a frame later. Turning the
@@ -76,7 +77,8 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
     return () => clearTimeout(id);
   }, []);
 
-  const pan = usePanGesture({
+  // One config object until something it reads changes, so the gesture is not rebuilt on every render.
+  const pan = usePanGesture(useMemo(() => ({
     enabled: enabled && warm, // nothing to swipe to until the neighbours are drawn
     maxPointers: 1, // two fingers zoom the hours
     activeOffsetX: [-12, 12],
@@ -95,7 +97,7 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
       'worklet';
       settle(stripTarget({ base: drawn.get(), start: begin.get(), pos: pos.get(), vx: e.velocityX, colW, step, reach }));
     },
-  });
+  }), [enabled, warm, pos, begin, drawn, reach, colW, step, settle]));
   const gesture = useSimultaneousGestures(pan, alongside);
   // Every drawn column: the ones on screen and `reach` on each side, by slot and day.
   const slots = Array.from({ length: columns + reach * 2 }, (_, i) => {
