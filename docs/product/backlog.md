@@ -2,6 +2,51 @@
 
 Each item is sized for one agent PR. Estimates are focused hours including review and on-device check.
 
+## STATUS 2026-11-17
+
+### Phase 1: finishing what was open (branch `feat/par-131-137-agent-slice`)
+
+| Item | Status | Commit |
+| --- | --- | --- |
+| PAR-144 planner speed | Committed; not checked on the Pixel | `fec1439` |
+| PAR-145 golden vectors | Committed | `6441f1a` |
+| PAR-152, PAR-153 plan quality and guarded prototype (test side) | Committed; the deadline rule waits on a decision | `36dec7c` |
+| PAR-142 benchmark harness | Committed | `2ead2e8` |
+| PAR-131 to PAR-135 `packages/agent` | Committed; ADRs 0007 to 0009 need the founder's read | `d939d02` |
+| PAR-136, PAR-137 storage and store actions | Committed; export and delete need review | `5952f78` |
+| PAR-143 timing marks and Timings screen | Committed; the measuring is still open (human) | `f5b755c` |
+| PAR-138, PAR-139 goal screens and the assistant adapter | Committed; no real request made yet | `c994a27` |
+| Architecture audit, ADR 0010 (proposed) | Committed | `2c18f04` |
+| PAR-156 edit a plan before approving | Built and committed | `44f3423` |
+| Expo SDK 58 patch bump | Committed; `expo-doctor` 20 of 20; needs a new development build | `8ee175c` |
+
+Tickets are grouped where their files could not be separated: 131 to 135 are one package; 136 and 137 meet in `store.ts`; 138 and 139 share the connection the goal screens read. Each commit was checked on its own (typecheck, lint, tests) in a scratch checkout; the full `npm run ci` ran on the branch tip.
+
+### Waiting on Daniel
+
+**To do by hand**
+1. **PAR-139, first real request.** Make Hermes reachable from the Pixel over HTTPS, connect it in You → Assistant, ask for one plan, and note how long it takes. If the certificate comes from a private authority Android may refuse it; trusting it is native config and needs a decision.
+2. **PAR-143, measuring on the Pixel.** A `preview` build, then the table: cold start, engine refresh, 60-day health read, dropped frames on the pager and the Day timeline, memory, battery. Settings → Timings shares the in-app part as text.
+3. **PAR-151, research register.** Read each of the 40 entries against its source (`docs/product/register-verification-checklist.md`).
+4. **A new development build.** The Expo bump changed native modules (React Native 0.88.1, screens, safe-area-context). Nothing on this branch has been run on the phone.
+5. **Device checks** for every item above marked "not checked on the Pixel", PAR-156 included.
+
+**To approve or review (AGENTS.md)**
+6. ADRs 0007, 0008, 0009 (wording), ADR 0010 (proposed), the rule 4 sentence in `AGENTS.md`, `packages/shared/src/types.ts`, the privacy-baseline row, export and delete covering three more tables, the assistant consent flow and its wording.
+7. `app.json`: the Expo CLI added four option-less config plugins (`expo-image`, `expo-sharing`, `expo-status-bar`, `expo-web-browser`).
+8. **PAR-140, spend.** Not started: it only means something after a provider that charges is connected.
+9. **PAR-141, eval.** Costs about $2 in API calls. Not run; needs a yes.
+
+**Decisions**
+10. **D1** Revisit ADR 0005 (dose records)? Blocks PAR-149.
+11. **D2** May the person's own Hermes receive numbers derived from health? Blocks PAR-154.
+12. **D4** ADR 0010, how Rust would be bound into the app. Blocks PAR-146 and PAR-147.
+13. **PAR-153's deadline rule.** When not every deadline fits, which to give up: the fewest missed (today's prototype, which drops the longest task first), the least important, or ask the person.
+14. **Editing or dropping a goal.** `Milestone.status` has `dropped`, but nothing says what happens to the goal's open tasks, to a plan still waiting, or whether "done when" may change after tasks were approved against it.
+15. **Attaching a hand-made task to a goal.** `Task.milestoneId` exists; no design says where the person picks the goal, or whether such a task needs its own "done when" (ADR 0009).
+16. **A log entry for plan edits and for an undone verification.** Both need a new `AgentEvent` type in a reviewed file. Today an edit before approval is not logged, and undoing a verified completion leaves its `task.verified` event behind.
+17. **Timings switch** is not saved across restarts, and the benchmark imports fixtures outside demo mode. Keep, or change?
+
 ## Sprint 0: done (this commit)
 
 | ID | Item | Status |
