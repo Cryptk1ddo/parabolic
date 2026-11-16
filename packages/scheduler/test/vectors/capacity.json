@@ -1,0 +1,1001 @@
+{
+  "demo/typical": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":74,"exact":73.6712982465281,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":2.3,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":46,"exact":45.882012317961085,"label":"Low","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":72,"exact":72.09637480842085,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":73,"exact":73.28200188708416,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":73,"exact":72.80236368924616,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":73,"exact":73.10249995479737,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":69,"exact":69.15999999971186,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.75,"shown":2,"missing":false,"facts":{"value":468,"baseline":450.5,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":5.625,"shown":6,"missing":false,"facts":{"value":72,"baseline":64,"weight":0.5,"learning":false}},{"key":"resting_hr","points":2.5,"shown":2,"missing":false,"facts":{"value":54,"baseline":56,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":1.7999999999999998,"shown":2,"missing":false,"facts":{"value":82,"baseline":70,"weight":0.5}},{"key":"movement","points":0,"shown":0,"missing":false,"facts":{"value":4200,"weight":0.5}},{"key":"check_in","points":14,"shown":14,"missing":false,"facts":{"score":78,"weight":0.5,"energy":78,"fatigue":22}},{"key":"time_of_day","points":-0.07870175347190012,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":-2.25,"shown":-2,"missing":false,"facts":{"minutesLeft":90}}],
+      "value": 74,
+      "bodyShown": 12,
+      "confidence": "high",
+      "usedSignals": 5,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":36.834},{"t":1792449000000,"value":36.91925758061717},{"t":1792450800000,"value":36.98196522480349},{"t":1792452600000,"value":37.02993750000001},{"t":1792454400000,"value":37.07098897364775},{"t":1792456200000,"value":37.11293421318779},{"t":1792458000000,"value":37.163587786061164},{"t":1792459800000,"value":37.23076425970891},{"t":1792461600000,"value":37.3222782015721},{"t":1792463400000,"value":37.44594417909174},{"t":1792465200000,"value":37.60957675970892},{"t":1792467000000,"value":37.820990510864654},{"t":1792468800000,"value":38.088},{"t":1792470600000,"value":38.4936849953406},{"t":1792472400000,"value":49.68201231796108},{"t":1792474200000,"value":62.651115375857096},{"t":1792476000000,"value":68.87589080509144},{"t":1792477800000,"value":72.1457206116085},{"t":1792479600000,"value":74.15582510300221},{"t":1792481400000,"value":75.38328829862141},{"t":1792483200000,"value":75.89637480842084},{"t":1792485000000,"value":75.9713701990258},{"t":1792486800000,"value":75.92602021939278},{"t":1792488600000,"value":75.71681787616349},{"t":1792490400000,"value":75.23457438017826},{"t":1792492200000,"value":74.4087930116606},{"t":1792494000000,"value":73.28200188708416},{"t":1792495800000,"value":72.18294773083547},{"t":1792497600000,"value":71.43981622190515},{"t":1792499400000,"value":71.17392042775614},{"t":1792501200000,"value":71.13596543650878},{"t":1792503000000,"value":71.69894782285513},{"t":1792504800000,"value":72.80236368924616},{"t":1792506600000,"value":73.5679970658595},{"t":1792508400000,"value":73.78192464704568},{"t":1792510200000,"value":73.86074018434796},{"t":1792512000000,"value":73.87199975815584},{"t":1792513800000,"value":73.64993739521091},{"t":1792515600000,"value":73.10249995479737},{"t":1792517400000,"value":72.4078124805417},{"t":1792519200000,"value":71.74399999162098},{"t":1792521000000,"value":71.11581249639038},{"t":1792522800000,"value":70.44249999844612},{"t":1792524600000,"value":69.7739374993311},{"t":1792526400000,"value":69.15999999971186},{"t":1792528200000,"value":68.62324999987574},{"t":1792530000000,"value":68.13399999994638},{"t":1792531800000,"value":67.66374999997687}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":74.15582510300221,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":73.28200188708416,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":72.80236368924616,"label":"energy rise"},{"kind":"wind_down","t":1792517400000,"value":72.4078124805417,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":75.9713701990258},
+      "low": {"t":1792472400000,"value":49.68201231796108}
+    }
+  },
+  "demo/short-sleep-morning": {
+    "at": [
+      {"t":1792478400000,"estimate":{"value":17,"exact":17.343872953909536,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":11,"exact":10.617161460462418,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":18,"exact":18.205529549806037,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":21,"exact":21.213211072576993,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":21,"exact":21.074368436360732,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":21,"exact":21.161249986915028,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":20,"exact":20.01999999991659,"label":"Recover","recovery":8,"subjective":36,"readiness":22,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":-14.05,"shown":-14,"missing":false,"facts":{"value":310,"baseline":450.5,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":-8.4375,"shown":-8,"missing":false,"facts":{"value":52,"baseline":64,"weight":0.5,"learning":false}},{"key":"resting_hr","points":-7.5,"shown":-8,"missing":false,"facts":{"value":62,"baseline":56,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":-2.6999999999999997,"shown":-3,"missing":false,"facts":{"value":52,"baseline":70,"weight":0.5}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":-7,"shown":-7,"missing":false,"facts":{"score":36,"weight":0.5,"energy":38,"fatigue":70}},{"key":"time_of_day","points":-0.9061270460904667,"shown":-1,"missing":false,"facts":{"value":0.9588124069958879}},{"key":"meetings","points":-3.75,"shown":-4,"missing":false,"facts":{"minutesLeft":120}},{"key":"limit","points":11.687500000000004,"shown":12,"missing":false,"facts":{}}],
+      "value": 17,
+      "bodyShown": -33,
+      "confidence": "high",
+      "usedSignals": 4,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":10.698000000000004},{"t":1792449000000,"value":10.722679825968129},{"t":1792450800000,"value":10.740832038758906},{"t":1792452600000,"value":10.754718750000002},{"t":1792454400000,"value":10.766602071319088},{"t":1792456200000,"value":10.778744114343837},{"t":1792458000000,"value":10.793406990701918},{"t":1792459800000,"value":10.812852812021003},{"t":1792461600000,"value":10.839343689928768},{"t":1792463400000,"value":10.875141736052875},{"t":1792465200000,"value":10.922509062021003},{"t":1792467000000,"value":10.983707779460822},{"t":1792468800000,"value":11.061},{"t":1792470600000,"value":11.178435130230174},{"t":1792472400000,"value":14.417161460462417},{"t":1792474200000,"value":18.171375503537583},{"t":1792476000000,"value":19.97328418042121},{"t":1792477800000,"value":20.919813861255093},{"t":1792479600000,"value":21.501686214026957},{"t":1792481400000,"value":21.857004507495677},{"t":1792483200000,"value":22.005529549806038},{"t":1792485000000,"value":22.02723874182326},{"t":1792486800000,"value":22.01411111614002},{"t":1792488600000,"value":21.95355254309996},{"t":1792490400000,"value":21.77842942584108},{"t":1792492200000,"value":21.53938745074386},{"t":1792494000000,"value":21.213211072576993},{"t":1792495800000,"value":20.895063816820795},{"t":1792497600000,"value":20.679946801077804},{"t":1792499400000,"value":20.60297696592941},{"t":1792501200000,"value":20.59198999477886},{"t":1792503000000,"value":20.75495858030017},{"t":1792504800000,"value":21.074368436360732},{"t":1792506600000,"value":21.29599915064354},{"t":1792508400000,"value":21.357925555723753},{"t":1792510200000,"value":21.380740579679674},{"t":1792512000000,"value":21.38399992999248},{"t":1792513800000,"value":21.319718719666316},{"t":1792515600000,"value":21.161249986915028},{"t":1792517400000,"value":20.960156244367333},{"t":1792519200000,"value":20.767999997574496},{"t":1792521000000,"value":20.58615624895511},{"t":1792522800000,"value":20.391249999550194},{"t":1792524600000,"value":20.19771874980637},{"t":1792526400000,"value":20.01999999991659},{"t":1792528200000,"value":19.864624999964033},{"t":1792530000000,"value":19.72299999998448},{"t":1792531800000,"value":19.586874999993306}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":21.501686214026957,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":22.02723874182326},
+      "low": {"t":1792472400000,"value":14.417161460462417}
+    }
+  },
+  "demo/no-wearable": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":76,"exact":75.72111111111111,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":2.3,"wakeAt":null}},
+      {"t":1792472400000,"estimate":{"value":69,"exact":69.01873986467979,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":3.8,"wakeAt":null}},
+      {"t":1792483200000,"estimate":{"value":74,"exact":74.25,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":3.8,"wakeAt":null}},
+      {"t":1792494000000,"estimate":{"value":75,"exact":75.2115,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792504800000,"estimate":{"value":75,"exact":74.71822222222222,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792515600000,"estimate":{"value":75,"exact":75.02625,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792526400000,"estimate":{"value":71,"exact":70.98,"label":"Strong","recovery":null,"subjective":78,"readiness":78,"confidence":"medium","missing":[],"loadPenalty":0,"wakeAt":null}}
+    ],
+    "parts": {
+      "start": 78,
+      "parts": [{"key":"sleep","points":0,"shown":0,"missing":true,"facts":{}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":false,"facts":{"score":78,"weight":1,"energy":78,"fatigue":22}},{"key":"time_of_day","points":-0.02888888888888763,"shown":0,"missing":false,"facts":{"value":0.9996296296296296}},{"key":"meetings","points":-2.25,"shown":-2,"missing":false,"facts":{"minutesLeft":90}}],
+      "value": 76,
+      "bodyShown": 0,
+      "confidence": "medium",
+      "usedSignals": 0,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":68.69000000000001},{"t":1792449000000,"value":68.84909309301769},{"t":1792450800000,"value":68.9661073572888},{"t":1792452600000,"value":69.055625},{"t":1792454400000,"value":69.13222822833791},{"t":1792456200000,"value":69.21049924948917},{"t":1792458000000,"value":69.30502027064045},{"t":1792459800000,"value":69.43037349897835},{"t":1792461600000,"value":69.60114114168957},{"t":1792463400000,"value":69.83190540596067},{"t":1792465200000,"value":70.13724849897837},{"t":1792467000000,"value":70.53175262792925},{"t":1792468800000,"value":71.03},{"t":1792470600000,"value":71.78701984776475},{"t":1792472400000,"value":72.81873986467978},{"t":1792474200000,"value":73.93108994925491},{"t":1792476000000,"value":74.93},{"t":1792477800000,"value":75.91109375},{"t":1792479600000,"value":76.92875000000001},{"t":1792481400000,"value":77.72703125},{"t":1792483200000,"value":78.05},{"t":1792485000000,"value":78.0378125},{"t":1792486800000,"value":77.9525},{"t":1792488600000,"value":77.7209375},{"t":1792490400000,"value":77.22},{"t":1792492200000,"value":76.3693125},{"t":1792494000000,"value":75.2115},{"t":1792495800000,"value":74.0829375},{"t":1792497600000,"value":73.32000000000001},{"t":1792499400000,"value":73.04700000000001},{"t":1792501200000,"value":73.00800000000001},{"t":1792503000000,"value":73.58577777777778},{"t":1792504800000,"value":74.71822222222222},{"t":1792506600000,"value":75.504},{"t":1792508400000,"value":75.72355555555555},{"t":1792510200000,"value":75.80444444444444},{"t":1792512000000,"value":75.816},{"t":1792513800000,"value":75.58809375},{"t":1792515600000,"value":75.02625},{"t":1792517400000,"value":74.31328125},{"t":1792519200000,"value":73.632},{"t":1792521000000,"value":72.98728125},{"t":1792522800000,"value":72.29625000000001},{"t":1792524600000,"value":71.61009375},{"t":1792526400000,"value":70.98},{"t":1792528200000,"value":70.429125},{"t":1792530000000,"value":69.927},{"t":1792531800000,"value":69.44437500000001}],
+      "markers": [{"kind":"rise","t":1792474200000,"value":73.93108994925491,"label":"energy rise"},{"kind":"dip","t":1792494000000,"value":75.2115,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":74.71822222222222,"label":"energy rise"},{"kind":"dip","t":1792517400000,"value":74.31328125,"label":"energy dip"}],
+      "wakeAt": null,
+      "peak": {"t":1792483200000,"value":78.05},
+      "low": {"t":1792447200000,"value":68.69000000000001}
+    }
+  },
+  "demo/new-york-clocks-back": {
+    "at": [
+      {"t":1793451900000,"estimate":{"value":71,"exact":70.60958788185732,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1793444400000}},
+      {"t":1793444400000,"estimate":{"value":46,"exact":45.882012317961085,"label":"Low","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1793444400000}},
+      {"t":1793455200000,"estimate":{"value":72,"exact":72.09637480842085,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1793444400000}},
+      {"t":1793466000000,"estimate":{"value":73,"exact":73.28200188708416,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1793444400000}},
+      {"t":1793476800000,"estimate":{"value":73,"exact":72.80236368924616,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1793444400000}},
+      {"t":1793487600000,"estimate":{"value":73,"exact":73.10249995479737,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1793444400000}},
+      {"t":1793498400000,"estimate":{"value":69,"exact":69.15999999971186,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1793444400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.75,"shown":2,"missing":false,"facts":{"value":468,"baseline":450.5,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":5.625,"shown":6,"missing":false,"facts":{"value":72,"baseline":64,"weight":0.5,"learning":false}},{"key":"resting_hr","points":2.5,"shown":3,"missing":false,"facts":{"value":54,"baseline":56,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":1.7999999999999998,"shown":2,"missing":false,"facts":{"value":82,"baseline":70,"weight":0.5}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":14,"shown":14,"missing":false,"facts":{"score":78,"weight":0.5,"energy":78,"fatigue":22}},{"key":"time_of_day","points":-1.6404121181426792,"shown":-2,"missing":false,"facts":{"value":0.9784156300244384}},{"key":"meetings","points":-3.75,"shown":-4,"missing":false,"facts":{"minutesLeft":120}}],
+      "value": 71,
+      "bodyShown": 13,
+      "confidence": "high",
+      "usedSignals": 4,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1793419200000,"value":36.834},{"t":1793421000000,"value":36.91925758061717},{"t":1793422800000,"value":36.98196522480349},{"t":1793424600000,"value":37.02993750000001},{"t":1793426400000,"value":37.07098897364775},{"t":1793428200000,"value":37.11293421318779},{"t":1793430000000,"value":37.163587786061164},{"t":1793431800000,"value":37.23076425970891},{"t":1793433600000,"value":37.3222782015721},{"t":1793435400000,"value":37.44594417909174},{"t":1793437200000,"value":37.60957675970892},{"t":1793439000000,"value":37.820990510864654},{"t":1793440800000,"value":38.088},{"t":1793442600000,"value":38.4936849953406},{"t":1793444400000,"value":49.68201231796108},{"t":1793446200000,"value":62.651115375857096},{"t":1793448000000,"value":68.87589080509144},{"t":1793449800000,"value":72.1457206116085},{"t":1793451600000,"value":74.15582510300221},{"t":1793453400000,"value":75.38328829862141},{"t":1793455200000,"value":75.89637480842084},{"t":1793457000000,"value":75.9713701990258},{"t":1793458800000,"value":75.92602021939278},{"t":1793460600000,"value":75.71681787616349},{"t":1793462400000,"value":75.23457438017826},{"t":1793464200000,"value":74.4087930116606},{"t":1793466000000,"value":73.28200188708416},{"t":1793467800000,"value":72.18294773083547},{"t":1793469600000,"value":71.43981622190515},{"t":1793471400000,"value":71.17392042775614},{"t":1793473200000,"value":71.13596543650878},{"t":1793475000000,"value":71.69894782285513},{"t":1793476800000,"value":72.80236368924616},{"t":1793478600000,"value":73.5679970658595},{"t":1793480400000,"value":73.78192464704568},{"t":1793482200000,"value":73.86074018434796},{"t":1793484000000,"value":73.87199975815584},{"t":1793485800000,"value":73.64993739521091},{"t":1793487600000,"value":73.10249995479737},{"t":1793489400000,"value":72.4078124805417},{"t":1793491200000,"value":71.74399999162098},{"t":1793493000000,"value":71.11581249639038},{"t":1793494800000,"value":70.44249999844612},{"t":1793496600000,"value":69.7739374993311},{"t":1793498400000,"value":69.15999999971186},{"t":1793500200000,"value":68.62324999987574},{"t":1793502000000,"value":68.13399999994638},{"t":1793503800000,"value":67.66374999997687}],
+      "markers": [{"kind":"inertia_end","t":1793451000000,"value":74.15582510300221,"label":"end of sleep inertia"},{"kind":"dip","t":1793466000000,"value":73.28200188708416,"label":"energy dip"},{"kind":"rise","t":1793476800000,"value":72.80236368924616,"label":"energy rise"},{"kind":"wind_down","t":1793489400000,"value":72.4078124805417,"label":"wind-down"}],
+      "wakeAt": 1793444400000,
+      "peak": {"t":1793457000000,"value":75.9713701990258},
+      "low": {"t":1793444400000,"value":49.68201231796108}
+    }
+  },
+  "demo/sydney-clocks-forward": {
+    "at": [
+      {"t":1791002100000,"estimate":{"value":71,"exact":71.15792150262675,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1790974800000}},
+      {"t":1790974800000,"estimate":{"value":46,"exact":45.882012317961085,"label":"Low","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1790974800000}},
+      {"t":1790985600000,"estimate":{"value":72,"exact":72.09637480842085,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1790974800000}},
+      {"t":1790996400000,"estimate":{"value":73,"exact":73.28200188708416,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1790974800000}},
+      {"t":1791007200000,"estimate":{"value":73,"exact":72.80236368924616,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1790974800000}},
+      {"t":1791018000000,"estimate":{"value":73,"exact":73.10249995479737,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1790974800000}},
+      {"t":1791028800000,"estimate":{"value":69,"exact":69.15999999971186,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1790974800000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.75,"shown":2,"missing":false,"facts":{"value":468,"baseline":450.5,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":5.625,"shown":6,"missing":false,"facts":{"value":72,"baseline":64,"weight":0.5,"learning":false}},{"key":"resting_hr","points":2.5,"shown":2,"missing":false,"facts":{"value":54,"baseline":56,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":1.7999999999999998,"shown":2,"missing":false,"facts":{"value":82,"baseline":70,"weight":0.5}},{"key":"movement","points":0,"shown":0,"missing":false,"facts":{"value":4200,"weight":0.5}},{"key":"check_in","points":14,"shown":14,"missing":false,"facts":{"score":78,"weight":0.5,"energy":78,"fatigue":22}},{"key":"time_of_day","points":-4.842078497373251,"shown":-5,"missing":false,"facts":{"value":0.9362884408240362}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":45}}],
+      "value": 71,
+      "bodyShown": 12,
+      "confidence": "high",
+      "usedSignals": 5,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1790949600000,"value":36.834},{"t":1790951400000,"value":36.91925758061717},{"t":1790953200000,"value":36.98196522480349},{"t":1790955000000,"value":37.02993750000001},{"t":1790956800000,"value":37.07098897364775},{"t":1790958600000,"value":37.11293421318779},{"t":1790960400000,"value":37.163587786061164},{"t":1790962200000,"value":37.23076425970891},{"t":1790964000000,"value":37.3222782015721},{"t":1790965800000,"value":37.44594417909174},{"t":1790967600000,"value":37.60957675970892},{"t":1790969400000,"value":37.820990510864654},{"t":1790971200000,"value":38.088},{"t":1790973000000,"value":38.4936849953406},{"t":1790974800000,"value":49.68201231796108},{"t":1790976600000,"value":62.651115375857096},{"t":1790978400000,"value":68.87589080509144},{"t":1790980200000,"value":72.1457206116085},{"t":1790982000000,"value":74.15582510300221},{"t":1790983800000,"value":75.38328829862141},{"t":1790985600000,"value":75.89637480842084},{"t":1790987400000,"value":75.9713701990258},{"t":1790989200000,"value":75.92602021939278},{"t":1790991000000,"value":75.71681787616349},{"t":1790992800000,"value":75.23457438017826},{"t":1790994600000,"value":74.4087930116606},{"t":1790996400000,"value":73.28200188708416},{"t":1790998200000,"value":72.18294773083547},{"t":1791000000000,"value":71.43981622190515},{"t":1791001800000,"value":71.17392042775614},{"t":1791003600000,"value":71.13596543650878},{"t":1791005400000,"value":71.69894782285513},{"t":1791007200000,"value":72.80236368924616},{"t":1791009000000,"value":73.5679970658595},{"t":1791010800000,"value":73.78192464704568},{"t":1791012600000,"value":73.86074018434796},{"t":1791014400000,"value":73.87199975815584},{"t":1791016200000,"value":73.64993739521091},{"t":1791018000000,"value":73.10249995479737},{"t":1791019800000,"value":72.4078124805417},{"t":1791021600000,"value":71.74399999162098},{"t":1791023400000,"value":71.11581249639038},{"t":1791025200000,"value":70.44249999844612},{"t":1791027000000,"value":69.7739374993311},{"t":1791028800000,"value":69.15999999971186},{"t":1791030600000,"value":68.62324999987574},{"t":1791032400000,"value":68.13399999994638},{"t":1791034200000,"value":67.66374999997687}],
+      "markers": [{"kind":"inertia_end","t":1790981400000,"value":74.15582510300221,"label":"end of sleep inertia"},{"kind":"dip","t":1790996400000,"value":73.28200188708416,"label":"energy dip"},{"kind":"rise","t":1791007200000,"value":72.80236368924616,"label":"energy rise"},{"kind":"wind_down","t":1791019800000,"value":72.4078124805417,"label":"wind-down"}],
+      "wakeAt": 1790974800000,
+      "peak": {"t":1790987400000,"value":75.9713701990258},
+      "low": {"t":1790974800000,"value":49.68201231796108}
+    }
+  },
+  "large/69-tasks": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":74,"exact":73.6712982465281,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":2.3,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":46,"exact":45.882012317961085,"label":"Low","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":72,"exact":72.09637480842085,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":3.8,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":73,"exact":73.28200188708416,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":73,"exact":72.80236368924616,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":73,"exact":73.10249995479737,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":69,"exact":69.15999999971186,"label":"Strong","recovery":73,"subjective":78,"readiness":76,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.75,"shown":2,"missing":false,"facts":{"value":468,"baseline":450.5,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":5.625,"shown":6,"missing":false,"facts":{"value":72,"baseline":64,"weight":0.5,"learning":false}},{"key":"resting_hr","points":2.5,"shown":2,"missing":false,"facts":{"value":54,"baseline":56,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":1.7999999999999998,"shown":2,"missing":false,"facts":{"value":82,"baseline":70,"weight":0.5}},{"key":"movement","points":0,"shown":0,"missing":false,"facts":{"value":4200,"weight":0.5}},{"key":"check_in","points":14,"shown":14,"missing":false,"facts":{"score":78,"weight":0.5,"energy":78,"fatigue":22}},{"key":"time_of_day","points":-0.07870175347190012,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":-2.25,"shown":-2,"missing":false,"facts":{"minutesLeft":90}}],
+      "value": 74,
+      "bodyShown": 12,
+      "confidence": "high",
+      "usedSignals": 5,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":36.834},{"t":1792449000000,"value":36.91925758061717},{"t":1792450800000,"value":36.98196522480349},{"t":1792452600000,"value":37.02993750000001},{"t":1792454400000,"value":37.07098897364775},{"t":1792456200000,"value":37.11293421318779},{"t":1792458000000,"value":37.163587786061164},{"t":1792459800000,"value":37.23076425970891},{"t":1792461600000,"value":37.3222782015721},{"t":1792463400000,"value":37.44594417909174},{"t":1792465200000,"value":37.60957675970892},{"t":1792467000000,"value":37.820990510864654},{"t":1792468800000,"value":38.088},{"t":1792470600000,"value":38.4936849953406},{"t":1792472400000,"value":49.68201231796108},{"t":1792474200000,"value":62.651115375857096},{"t":1792476000000,"value":68.87589080509144},{"t":1792477800000,"value":72.1457206116085},{"t":1792479600000,"value":74.15582510300221},{"t":1792481400000,"value":75.38328829862141},{"t":1792483200000,"value":75.89637480842084},{"t":1792485000000,"value":75.9713701990258},{"t":1792486800000,"value":75.92602021939278},{"t":1792488600000,"value":75.71681787616349},{"t":1792490400000,"value":75.23457438017826},{"t":1792492200000,"value":74.4087930116606},{"t":1792494000000,"value":73.28200188708416},{"t":1792495800000,"value":72.18294773083547},{"t":1792497600000,"value":71.43981622190515},{"t":1792499400000,"value":71.17392042775614},{"t":1792501200000,"value":71.13596543650878},{"t":1792503000000,"value":71.69894782285513},{"t":1792504800000,"value":72.80236368924616},{"t":1792506600000,"value":73.5679970658595},{"t":1792508400000,"value":73.78192464704568},{"t":1792510200000,"value":73.86074018434796},{"t":1792512000000,"value":73.87199975815584},{"t":1792513800000,"value":73.64993739521091},{"t":1792515600000,"value":73.10249995479737},{"t":1792517400000,"value":72.4078124805417},{"t":1792519200000,"value":71.74399999162098},{"t":1792521000000,"value":71.11581249639038},{"t":1792522800000,"value":70.44249999844612},{"t":1792524600000,"value":69.7739374993311},{"t":1792526400000,"value":69.15999999971186},{"t":1792528200000,"value":68.62324999987574},{"t":1792530000000,"value":68.13399999994638},{"t":1792531800000,"value":67.66374999997687}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":74.15582510300221,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":73.28200188708416,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":72.80236368924616,"label":"energy rise"},{"kind":"wind_down","t":1792517400000,"value":72.4078124805417,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":75.9713701990258},
+      "low": {"t":1792472400000,"value":49.68201231796108}
+    }
+  },
+  "readiness/01 reads a short night lower than a usual one": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":21,"exact":20.978253462856447,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":14,"exact":13.714108666805036,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":21,"exact":20.95755093390576,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":20,"exact":20.248974205641677,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":20,"exact":20.11644259834433,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":20,"exact":20.199374987509795,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":19,"exact":19.10999999992038,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":-29.8,"shown":-30,"missing":false,"facts":{"value":300,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.021746537143551348,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 21,
+      "bodyShown": -29,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":10.164000000000003},{"t":1792449000000,"value":10.187558015696851},{"t":1792450800000,"value":10.204885127906229},{"t":1792452600000,"value":10.218140625},{"t":1792454400000,"value":10.229483795350037},{"t":1792456200000,"value":10.241073927328205},{"t":1792458000000,"value":10.255070309306376},{"t":1792459800000,"value":10.273632229656412},{"t":1792461600000,"value":10.298918976750185},{"t":1792463400000,"value":10.333089838959562},{"t":1792465200000,"value":10.378304104656413},{"t":1792467000000,"value":10.436721062212602},{"t":1792468800000,"value":10.5105},{"t":1792470600000,"value":10.622597169765166},{"t":1792472400000,"value":13.714108666805036},{"t":1792474200000,"value":17.297676617013146},{"t":1792476000000,"value":19.017680354038426},{"t":1792477800000,"value":19.92118595847077},{"t":1792479600000,"value":20.476609567934823},{"t":1792481400000,"value":20.815777029882234},{"t":1792483200000,"value":20.95755093390576},{"t":1792485000000,"value":20.97827334446766},{"t":1792486800000,"value":20.965742429042745},{"t":1792488600000,"value":20.907936518413596},{"t":1792490400000,"value":20.78850081557557},{"t":1792492200000,"value":20.560324384800957},{"t":1792494000000,"value":20.248974205641677},{"t":1792495800000,"value":19.945288188783486},{"t":1792497600000,"value":19.739949219210636},{"t":1792499400000,"value":19.66647801293262},{"t":1792501200000,"value":19.65599044956164},{"t":1792503000000,"value":19.811551372104706},{"t":1792504800000,"value":20.11644259834433},{"t":1792506600000,"value":20.32799918925065},{"t":1792508400000,"value":20.38711075773631},{"t":1792510200000,"value":20.408888735148782},{"t":1792512000000,"value":20.41199993317464},{"t":1792513800000,"value":20.35064059604512},{"t":1792515600000,"value":20.199374987509795},{"t":1792517400000,"value":20.007421869623364},{"t":1792519200000,"value":19.823999997684748},{"t":1792521000000,"value":19.650421874002603},{"t":1792522800000,"value":19.46437499957064},{"t":1792524600000,"value":19.279640624815173},{"t":1792526400000,"value":19.10999999992038},{"t":1792528200000,"value":18.961687499965667},{"t":1792530000000,"value":18.826499999985188},{"t":1792531800000,"value":18.696562499993608}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":20.476609567934823,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":20.97827334446766},
+      "low": {"t":1792472400000,"value":13.714108666805036}
+    }
+  },
+  "readiness/02 reads three short nights lower than one": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":21,"exact":20.978253462856447,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":14,"exact":13.714108666805036,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":21,"exact":20.95755093390576,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":20,"exact":20.248974205641677,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":20,"exact":20.11644259834433,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":20,"exact":20.199374987509795,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":19,"exact":19.10999999992038,"label":"Recover","recovery":21,"subjective":null,"readiness":21,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":-29.8,"shown":-29,"missing":false,"facts":{"value":300,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15171664102977991,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.89229417488999,"weight":1,"learning":false}},{"key":"resting_hr","points":0.19812211154837556,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.07924884461935,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.021746537143551348,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 21,
+      "bodyShown": -29,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":10.164000000000003},{"t":1792449000000,"value":10.187558015696851},{"t":1792450800000,"value":10.204885127906229},{"t":1792452600000,"value":10.218140625},{"t":1792454400000,"value":10.229483795350037},{"t":1792456200000,"value":10.241073927328205},{"t":1792458000000,"value":10.255070309306376},{"t":1792459800000,"value":10.273632229656412},{"t":1792461600000,"value":10.298918976750185},{"t":1792463400000,"value":10.333089838959562},{"t":1792465200000,"value":10.378304104656413},{"t":1792467000000,"value":10.436721062212602},{"t":1792468800000,"value":10.5105},{"t":1792470600000,"value":10.622597169765166},{"t":1792472400000,"value":13.714108666805036},{"t":1792474200000,"value":17.297676617013146},{"t":1792476000000,"value":19.017680354038426},{"t":1792477800000,"value":19.92118595847077},{"t":1792479600000,"value":20.476609567934823},{"t":1792481400000,"value":20.815777029882234},{"t":1792483200000,"value":20.95755093390576},{"t":1792485000000,"value":20.97827334446766},{"t":1792486800000,"value":20.965742429042745},{"t":1792488600000,"value":20.907936518413596},{"t":1792490400000,"value":20.78850081557557},{"t":1792492200000,"value":20.560324384800957},{"t":1792494000000,"value":20.248974205641677},{"t":1792495800000,"value":19.945288188783486},{"t":1792497600000,"value":19.739949219210636},{"t":1792499400000,"value":19.66647801293262},{"t":1792501200000,"value":19.65599044956164},{"t":1792503000000,"value":19.811551372104706},{"t":1792504800000,"value":20.11644259834433},{"t":1792506600000,"value":20.32799918925065},{"t":1792508400000,"value":20.38711075773631},{"t":1792510200000,"value":20.408888735148782},{"t":1792512000000,"value":20.41199993317464},{"t":1792513800000,"value":20.35064059604512},{"t":1792515600000,"value":20.199374987509795},{"t":1792517400000,"value":20.007421869623364},{"t":1792519200000,"value":19.823999997684748},{"t":1792521000000,"value":19.650421874002603},{"t":1792522800000,"value":19.46437499957064},{"t":1792524600000,"value":19.279640624815173},{"t":1792526400000,"value":19.10999999992038},{"t":1792528200000,"value":18.961687499965667},{"t":1792530000000,"value":18.826499999985188},{"t":1792531800000,"value":18.696562499993608}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":20.476609567934823,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":20.97827334446766},
+      "low": {"t":1792472400000,"value":13.714108666805036}
+    }
+  },
+  "readiness/03 restores readiness only partly after one long night": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":69,"exact":68.92854709224261,"label":"Strong","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":45,"exact":45.0606427623594,"label":"Low","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":69,"exact":68.86052449711893,"label":"Strong","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":67,"exact":66.53234381853694,"label":"Strong","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":66,"exact":66.09688282313138,"label":"Strong","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":66,"exact":66.36937495896076,"label":"Strong","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":63,"exact":62.78999999973839,"label":"Steady","recovery":69,"subjective":null,"readiness":69,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":18.8,"shown":19,"missing":false,"facts":{"value":540,"baseline":446,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.014042641362265011,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.99001567954496,"weight":1,"learning":false}},{"key":"resting_hr","points":0.10099832019216493,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.040399328076866,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.071452907757383,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 69,
+      "bodyShown": 19,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":33.39600000000001},{"t":1792449000000,"value":33.47340490871822},{"t":1792450800000,"value":33.53033684883475},{"t":1792452600000,"value":33.573890625000004},{"t":1792454400000,"value":33.61116104186441},{"t":1792456200000,"value":33.64924290407839},{"t":1792458000000,"value":33.695231016292375},{"t":1792459800000,"value":33.756220183156785},{"t":1792461600000,"value":33.83930520932204},{"t":1792463400000,"value":33.95158089943856},{"t":1792465200000,"value":34.100142058156784},{"t":1792467000000,"value":34.29208349012712},{"t":1792468800000,"value":34.5345},{"t":1792470600000,"value":34.902819272085544},{"t":1792472400000,"value":45.0606427623594},{"t":1792474200000,"value":56.83522317018605},{"t":1792476000000,"value":62.48666402041198},{"t":1792477800000,"value":65.45532529211825},{"t":1792479600000,"value":67.28028858035728},{"t":1792481400000,"value":68.39469595532735},{"t":1792483200000,"value":68.86052449711893},{"t":1792485000000,"value":68.9286124175366},{"t":1792486800000,"value":68.88743940971189},{"t":1792488600000,"value":68.69750570335896},{"t":1792490400000,"value":68.30507410831974},{"t":1792492200000,"value":67.5553515500603},{"t":1792494000000,"value":66.53234381853694},{"t":1792495800000,"value":65.53451833457432},{"t":1792497600000,"value":64.85983314883494},{"t":1792499400000,"value":64.61842775677862},{"t":1792501200000,"value":64.58396861998824},{"t":1792503000000,"value":65.09509736548688},{"t":1792504800000,"value":66.09688282313138},{"t":1792506600000,"value":66.79199733610928},{"t":1792508400000,"value":66.98622106113359},{"t":1792510200000,"value":67.05777727263171},{"t":1792512000000,"value":67.06799978043097},{"t":1792513800000,"value":66.86639052986253},{"t":1792515600000,"value":66.36937495896076},{"t":1792517400000,"value":65.73867185733391},{"t":1792519200000,"value":65.13599999239274},{"t":1792521000000,"value":64.56567187172286},{"t":1792522800000,"value":63.954374998589245},{"t":1792524600000,"value":63.34739062439271},{"t":1792526400000,"value":62.78999999973839},{"t":1792528200000,"value":62.3026874998872},{"t":1792530000000,"value":61.85849999995133},{"t":1792531800000,"value":61.431562499979}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":67.28028858035728,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":66.53234381853694,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":65.73867185733391,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":68.9286124175366},
+      "low": {"t":1792472400000,"value":45.0606427623594}
+    }
+  },
+  "readiness/04 counts at least seven hours as sleep need": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":59,"exact":58.94005302681968,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792472400000,"estimate":{"value":30,"exact":30.16754064209514,"label":"Recover","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792483200000,"estimate":{"value":59,"exact":58.84052905614789,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792494000000,"estimate":{"value":57,"exact":57.10153141088298,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792504800000,"estimate":{"value":56,"exact":56.31613600513161,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792515600000,"estimate":{"value":57,"exact":56.86509741967485,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792526400000,"estimate":{"value":54,"exact":53.79537642391758,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472820000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.6,"shown":1,"missing":false,"facts":{"value":367,"baseline":359,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":6.916455579090025,"shown":7,"missing":false,"facts":{"value":68.79801976342796,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.7608228827988128,"shown":1,"missing":false,"facts":{"value":55.77883995768751,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.059946973180312835,"shown":0,"missing":false,"facts":{"value":0.9989839496071133}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 59,
+      "bodyShown": 9,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":28.734599917476856},{"t":1792449000000,"value":28.608532098498795},{"t":1792450800000,"value":28.66075511502819},{"t":1792452600000,"value":28.70012329845885},{"t":1792454400000,"value":28.73270322088317},{"t":1792456200000,"value":28.764561454393544},{"t":1792458000000,"value":28.801764571082355},{"t":1792459800000,"value":28.850379143042005},{"t":1792461600000,"value":28.916471742364873},{"t":1792463400000,"value":29.00610894114336},{"t":1792465200000,"value":29.12535731146986},{"t":1792467000000,"value":29.28028342543675},{"t":1792468800000,"value":29.476953855136433},{"t":1792470600000,"value":29.757762956024},{"t":1792472400000,"value":30.16754064209514},{"t":1792474200000,"value":46.87103992260982},{"t":1792476000000,"value":52.591955924243244},{"t":1792477800000,"value":55.488467021358765},{"t":1792479600000,"value":57.22628866769385},{"t":1792481400000,"value":58.30856563820574},{"t":1792483200000,"value":58.84052905614789},{"t":1792485000000,"value":58.93289450816532},{"t":1792486800000,"value":58.921831299577235},{"t":1792488600000,"value":58.792920353314415},{"t":1792490400000,"value":58.502219629420345},{"t":1792492200000,"value":57.944603305984806},{"t":1792494000000,"value":57.10153141088298},{"t":1792495800000,"value":56.22049509323347},{"t":1792497600000,"value":55.55634269006718},{"t":1792499400000,"value":55.27926802555911},{"t":1792501200000,"value":55.224342167701444},{"t":1792503000000,"value":55.496450517694996},{"t":1792504800000,"value":56.31613600513161},{"t":1792506600000,"value":57.03267630982323},{"t":1792508400000,"value":57.25063244624647},{"t":1792510200000,"value":57.33160152206368},{"t":1792512000000,"value":57.34788873217512},{"t":1792513800000,"value":57.243511686373644},{"t":1792515600000,"value":56.86509741967485},{"t":1792517400000,"value":56.34010499607753},{"t":1792519200000,"value":55.80681568363429},{"t":1792521000000,"value":55.32667532702886},{"t":1792522800000,"value":54.8086829852213},{"t":1792524600000,"value":54.285343767307694},{"t":1792526400000,"value":53.79537642391758},{"t":1792528200000,"value":53.36642774756781},{"t":1792530000000,"value":52.979990039301214},{"t":1792531800000,"value":52.61346483099666}],
+      "markers": [{"kind":"inertia_end","t":1792479300000,"value":57.22628866769385,"label":"end of sleep inertia"},{"kind":"dip","t":1792495800000,"value":56.22049509323347,"label":"energy dip"},{"kind":"wind_down","t":1792519200000,"value":55.80681568363429,"label":"wind-down"}],
+      "wakeAt": 1792472820000,
+      "peak": {"t":1792485000000,"value":58.93289450816532},
+      "low": {"t":1792474200000,"value":46.87103992260982}
+    }
+  },
+  "readiness/05 treats missing HRV as neutral, not poor": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":50,"exact":49.948222530610586,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":32.65263968286913,"label":"Recover","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":50,"exact":49.89893079501372,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":48,"exact":48.2118433467659,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":48,"exact":47.89629190081985,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":48,"exact":48.09374997026142,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":45,"exact":45.499999999810434,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0,"shown":0,"missing":false,"facts":{"value":450,"baseline":450,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0,"shown":0,"missing":false,"facts":{"value":56,"baseline":56,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05177746938940797,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 50,
+      "bodyShown": 0,
+      "confidence": "low",
+      "usedSignals": 2,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.200000000000006},{"t":1792449000000,"value":24.25609051356393},{"t":1792450800000,"value":24.297345542633877},{"t":1792452600000,"value":24.328906250000003},{"t":1792454400000,"value":24.355913798452473},{"t":1792456200000,"value":24.383509350781445},{"t":1792458000000,"value":24.416834069777085},{"t":1792459800000,"value":24.46102911822955},{"t":1792461600000,"value":24.521235658929015},{"t":1792463400000,"value":24.602594854665625},{"t":1792465200000,"value":24.710247868229555},{"t":1792467000000,"value":24.84933586241096},{"t":1792468800000,"value":25.025000000000002},{"t":1792470600000,"value":25.291898023250397},{"t":1792472400000,"value":32.65263968286913},{"t":1792474200000,"value":41.184944326221775},{"t":1792476000000,"value":45.280191319139114},{"t":1792477800000,"value":47.431395139216114},{"t":1792479600000,"value":48.753832304606725},{"t":1792481400000,"value":49.56137388067199},{"t":1792483200000,"value":49.89893079501372},{"t":1792485000000,"value":49.94826986778014},{"t":1792486800000,"value":49.91843435486368},{"t":1792488600000,"value":49.78080123431808},{"t":1792490400000,"value":49.49643051327517},{"t":1792492200000,"value":48.953153297145136},{"t":1792494000000,"value":48.2118433467659},{"t":1792495800000,"value":47.488781401865445},{"t":1792497600000,"value":46.99987909335865},{"t":1792499400000,"value":46.82494764983957},{"t":1792501200000,"value":46.79997726086104},{"t":1792503000000,"value":47.17036040977311},{"t":1792504800000,"value":47.89629190081985},{"t":1792506600000,"value":48.399998069644404},{"t":1792508400000,"value":48.54073989937216},{"t":1792510200000,"value":48.59259222654472},{"t":1792512000000,"value":48.599999840891996},{"t":1792513800000,"value":48.453906181059814},{"t":1792515600000,"value":48.09374997026142},{"t":1792517400000,"value":47.636718737198485},{"t":1792519200000,"value":47.19999999448749},{"t":1792521000000,"value":46.786718747625244},{"t":1792522800000,"value":46.343749998977714},{"t":1792524600000,"value":45.90390624955994},{"t":1792526400000,"value":45.499999999810434},{"t":1792528200000,"value":45.14687499991825},{"t":1792530000000,"value":44.82499999996473},{"t":1792531800000,"value":44.51562499998478}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":48.753832304606725,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":48.2118433467659,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":47.636718737198485,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":49.94826986778014},
+      "low": {"t":1792472400000,"value":32.65263968286913}
+    }
+  },
+  "readiness/06 is less confident without HRV": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":50,"exact":49.948222530610586,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":32.65263968286913,"label":"Recover","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":50,"exact":49.89893079501372,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":48,"exact":48.2118433467659,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":48,"exact":47.89629190081985,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":48,"exact":48.09374997026142,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":45,"exact":45.499999999810434,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0,"shown":0,"missing":false,"facts":{"value":450,"baseline":450,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0,"shown":0,"missing":false,"facts":{"value":56,"baseline":56,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05177746938940797,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 50,
+      "bodyShown": 0,
+      "confidence": "low",
+      "usedSignals": 2,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.200000000000006},{"t":1792449000000,"value":24.25609051356393},{"t":1792450800000,"value":24.297345542633877},{"t":1792452600000,"value":24.328906250000003},{"t":1792454400000,"value":24.355913798452473},{"t":1792456200000,"value":24.383509350781445},{"t":1792458000000,"value":24.416834069777085},{"t":1792459800000,"value":24.46102911822955},{"t":1792461600000,"value":24.521235658929015},{"t":1792463400000,"value":24.602594854665625},{"t":1792465200000,"value":24.710247868229555},{"t":1792467000000,"value":24.84933586241096},{"t":1792468800000,"value":25.025000000000002},{"t":1792470600000,"value":25.291898023250397},{"t":1792472400000,"value":32.65263968286913},{"t":1792474200000,"value":41.184944326221775},{"t":1792476000000,"value":45.280191319139114},{"t":1792477800000,"value":47.431395139216114},{"t":1792479600000,"value":48.753832304606725},{"t":1792481400000,"value":49.56137388067199},{"t":1792483200000,"value":49.89893079501372},{"t":1792485000000,"value":49.94826986778014},{"t":1792486800000,"value":49.91843435486368},{"t":1792488600000,"value":49.78080123431808},{"t":1792490400000,"value":49.49643051327517},{"t":1792492200000,"value":48.953153297145136},{"t":1792494000000,"value":48.2118433467659},{"t":1792495800000,"value":47.488781401865445},{"t":1792497600000,"value":46.99987909335865},{"t":1792499400000,"value":46.82494764983957},{"t":1792501200000,"value":46.79997726086104},{"t":1792503000000,"value":47.17036040977311},{"t":1792504800000,"value":47.89629190081985},{"t":1792506600000,"value":48.399998069644404},{"t":1792508400000,"value":48.54073989937216},{"t":1792510200000,"value":48.59259222654472},{"t":1792512000000,"value":48.599999840891996},{"t":1792513800000,"value":48.453906181059814},{"t":1792515600000,"value":48.09374997026142},{"t":1792517400000,"value":47.636718737198485},{"t":1792519200000,"value":47.19999999448749},{"t":1792521000000,"value":46.786718747625244},{"t":1792522800000,"value":46.343749998977714},{"t":1792524600000,"value":45.90390624955994},{"t":1792526400000,"value":45.499999999810434},{"t":1792528200000,"value":45.14687499991825},{"t":1792530000000,"value":44.82499999996473},{"t":1792531800000,"value":44.51562499998478}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":48.753832304606725,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":48.2118433467659,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":47.636718737198485,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":49.94826986778014},
+      "low": {"t":1792472400000,"value":32.65263968286913}
+    }
+  },
+  "readiness/07 reads a day with no wearable as neutral": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":65,"exact":64.97592592592592,"label":"Strong","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792472400000,"estimate":{"value":61,"exact":60.64061655389982,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792483200000,"estimate":{"value":65,"exact":65,"label":"Strong","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792494000000,"estimate":{"value":63,"exact":62.67625,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792504800000,"estimate":{"value":62,"exact":62.26518518518519,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792515600000,"estimate":{"value":63,"exact":62.521875,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792526400000,"estimate":{"value":59,"exact":59.15,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}}
+    ],
+    "parts": {
+      "start": 65,
+      "parts": [{"key":"sleep","points":0,"shown":0,"missing":true,"facts":{}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.024074074074073026,"shown":0,"missing":false,"facts":{"value":0.9996296296296296}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 65,
+      "bodyShown": 0,
+      "confidence": "low",
+      "usedSignals": 0,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":57.20000000000001},{"t":1792449000000,"value":57.33257757751474},{"t":1792450800000,"value":57.43008946440734},{"t":1792452600000,"value":57.5046875},{"t":1792454400000,"value":57.56852352361493},{"t":1792456200000,"value":57.63374937457432},{"t":1792458000000,"value":57.71251689220038},{"t":1792459800000,"value":57.8169779158153},{"t":1792461600000,"value":57.9592842847413},{"t":1792463400000,"value":58.151587838300564},{"t":1792465200000,"value":58.406040415815305},{"t":1792467000000,"value":58.734793856607716},{"t":1792468800000,"value":59.15},{"t":1792470600000,"value":59.78084987313729},{"t":1792472400000,"value":60.64061655389982},{"t":1792474200000,"value":61.56757495771243},{"t":1792476000000,"value":62.400000000000006},{"t":1792477800000,"value":63.217578125},{"t":1792479600000,"value":64.06562500000001},{"t":1792481400000,"value":64.730859375},{"t":1792483200000,"value":65},{"t":1792485000000,"value":64.98984375},{"t":1792486800000,"value":64.91875},{"t":1792488600000,"value":64.72578125},{"t":1792490400000,"value":64.35},{"t":1792492200000,"value":63.64109375},{"t":1792494000000,"value":62.67625},{"t":1792495800000,"value":61.73578125},{"t":1792497600000,"value":61.1},{"t":1792499400000,"value":60.87250000000001},{"t":1792501200000,"value":60.84},{"t":1792503000000,"value":61.321481481481484},{"t":1792504800000,"value":62.26518518518519},{"t":1792506600000,"value":62.92000000000001},{"t":1792508400000,"value":63.10296296296296},{"t":1792510200000,"value":63.17037037037037},{"t":1792512000000,"value":63.18000000000001},{"t":1792513800000,"value":62.990078125000004},{"t":1792515600000,"value":62.521875},{"t":1792517400000,"value":61.927734375},{"t":1792519200000,"value":61.36000000000001},{"t":1792521000000,"value":60.822734375},{"t":1792522800000,"value":60.24687500000001},{"t":1792524600000,"value":59.675078125000006},{"t":1792526400000,"value":59.15},{"t":1792528200000,"value":58.690937500000004},{"t":1792530000000,"value":58.27250000000001},{"t":1792531800000,"value":57.870312500000004}],
+      "markers": [{"kind":"rise","t":1792474200000,"value":61.56757495771243,"label":"energy rise"},{"kind":"dip","t":1792494000000,"value":62.67625,"label":"energy dip"},{"kind":"dip","t":1792517400000,"value":61.927734375,"label":"energy dip"}],
+      "wakeAt": null,
+      "peak": {"t":1792483200000,"value":65},
+      "low": {"t":1792447200000,"value":57.20000000000001}
+    }
+  },
+  "readiness/08 ignores an HRV dip inside the smallest worthwhile change": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":49,"exact":48.94925807999837,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":32,"exact":31.99958688921175,"label":"Recover","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":49,"exact":48.900952179113446,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":47,"exact":47.24760647983059,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":47,"exact":46.938366062803446,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":47,"exact":47.131874970856195,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":45,"exact":44.589999999814225,"label":"Low","recovery":49,"subjective":null,"readiness":49,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":-1.2512726023490335,"shown":-1,"missing":false,"facts":{"value":63,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05074192000161981,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 49,
+      "bodyShown": -1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":23.716000000000005},{"t":1792449000000,"value":23.770968703292652},{"t":1792450800000,"value":23.8113986317812},{"t":1792452600000,"value":23.842328125},{"t":1792454400000,"value":23.86879552248342},{"t":1792456200000,"value":23.895839163765817},{"t":1792458000000,"value":23.928497388381544},{"t":1792459800000,"value":23.97180853586496},{"t":1792461600000,"value":24.030810945750435},{"t":1792463400000,"value":24.110542957572314},{"t":1792465200000,"value":24.216042910864964},{"t":1792467000000,"value":24.352349145162737},{"t":1792468800000,"value":24.524500000000003},{"t":1792470600000,"value":24.78606006278539},{"t":1792472400000,"value":31.99958688921175},{"t":1792474200000,"value":40.36124543969734},{"t":1792476000000,"value":44.37458749275633},{"t":1792477800000,"value":46.48276723643179},{"t":1792479600000,"value":47.778755658514584},{"t":1792481400000,"value":48.570146403058544},{"t":1792483200000,"value":48.900952179113446},{"t":1792485000000,"value":48.949304470424536},{"t":1792486800000,"value":48.9200656677664},{"t":1792488600000,"value":48.78518520963172},{"t":1792490400000,"value":48.50650190300967},{"t":1792492200000,"value":47.97409023120223},{"t":1792494000000,"value":47.24760647983059},{"t":1792495800000,"value":46.53900577382814},{"t":1792497600000,"value":46.059881511491476},{"t":1792499400000,"value":45.88844869684278},{"t":1792501200000,"value":45.86397771564382},{"t":1792503000000,"value":46.22695320157765},{"t":1792504800000,"value":46.938366062803446},{"t":1792506600000,"value":47.43199810825151},{"t":1792508400000,"value":47.56992510138472},{"t":1792510200000,"value":47.62074038201382},{"t":1792512000000,"value":47.62799984407417},{"t":1792513800000,"value":47.48482805743861},{"t":1792515600000,"value":47.131874970856195},{"t":1792517400000,"value":46.68398436245452},{"t":1792519200000,"value":46.255999994597744},{"t":1792521000000,"value":45.85098437267275},{"t":1792522800000,"value":45.41687499899816},{"t":1792524600000,"value":44.985828124568734},{"t":1792526400000,"value":44.589999999814225},{"t":1792528200000,"value":44.24393749991989},{"t":1792530000000,"value":43.92849999996544},{"t":1792531800000,"value":43.625312499985085}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":47.778755658514584,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":47.24760647983059,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":46.68398436245452,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":48.949304470424536},
+      "low": {"t":1792472400000,"value":31.99958688921175}
+    }
+  },
+  "readiness/09 reads a large HRV drop lower than usual": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":24,"exact":23.97514681469308,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":16,"exact":15.673267047777184,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":24,"exact":23.951486781606583,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":23,"exact":23.141684806447632,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":23,"exact":22.990220112393523,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":23,"exact":23.08499998572548,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":22,"exact":21.839999999909008,"label":"Recover","recovery":24,"subjective":null,"readiness":24,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":-26.608051858820737,"shown":-26,"missing":false,"facts":{"value":45,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.024853185306915826,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 24,
+      "bodyShown": -26,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":11.616000000000003},{"t":1792449000000,"value":11.642923446510686},{"t":1792450800000,"value":11.662725860464262},{"t":1792452600000,"value":11.677875000000002},{"t":1792454400000,"value":11.690838623257186},{"t":1792456200000,"value":11.704084488375093},{"t":1792458000000,"value":11.720080353493001},{"t":1792459800000,"value":11.741293976750185},{"t":1792461600000,"value":11.770193116285927},{"t":1792463400000,"value":11.8092455302395},{"t":1792465200000,"value":11.860918976750188},{"t":1792467000000,"value":11.927681213957259},{"t":1792468800000,"value":12.012},{"t":1792470600000,"value":12.14011105116019},{"t":1792472400000,"value":15.673267047777184},{"t":1792474200000,"value":19.76877327658645},{"t":1792476000000,"value":21.734491833186773},{"t":1792477800000,"value":22.767069666823737},{"t":1792479600000,"value":23.401839506211225},{"t":1792481400000,"value":23.78945946272255},{"t":1792483200000,"value":23.951486781606583},{"t":1792485000000,"value":23.975169536534466},{"t":1792486800000,"value":23.960848490334563},{"t":1792488600000,"value":23.89478459247268},{"t":1792490400000,"value":23.75828664637208},{"t":1792492200000,"value":23.497513582629665},{"t":1792494000000,"value":23.141684806447632},{"t":1792495800000,"value":22.794615072895414},{"t":1792497600000,"value":22.559941964812154},{"t":1792499400000,"value":22.475974871922993},{"t":1792501200000,"value":22.4639890852133},{"t":1792503000000,"value":22.641772996691092},{"t":1792504800000,"value":22.990220112393523},{"t":1792506600000,"value":23.231999073429314},{"t":1792508400000,"value":23.29955515169864},{"t":1792510200000,"value":23.324444268741466},{"t":1792512000000,"value":23.327999923628163},{"t":1792513800000,"value":23.25787496690871},{"t":1792515600000,"value":23.08499998572548},{"t":1792517400000,"value":22.865624993855274},{"t":1792519200000,"value":22.655999997353998},{"t":1792521000000,"value":22.45762499886012},{"t":1792522800000,"value":22.244999999509304},{"t":1792524600000,"value":22.033874999788768},{"t":1792526400000,"value":21.839999999909008},{"t":1792528200000,"value":21.67049999996076},{"t":1792530000000,"value":21.51599999998307},{"t":1792531800000,"value":21.367499999992692}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":23.401839506211225,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":23.141684806447632,"label":"energy dip"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":23.975169536534466},
+      "low": {"t":1792472400000,"value":15.673267047777184}
+    }
+  },
+  "readiness/10 raises strain after days of high resting HR and low HRV": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":11,"exact":10.98860895673433,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":7,"exact":7.183580730231209,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":11,"exact":10.977764774903019,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":11,"exact":10.606605536288496,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":11,"exact":10.537184218180366,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":11,"exact":10.580624993457514,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":10,"exact":10.009999999958294,"label":"Recover","recovery":11,"subjective":null,"readiness":11,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":-19.445334890049402,"shown":-19,"missing":false,"facts":{"value":50,"baseline":63.780332498032756,"weight":1,"learning":false}},{"key":"resting_hr","points":-19.551958342758216,"shown":-20,"missing":false,"facts":{"value":64,"baseline":56.179216662896714,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.011391043265669754,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 11,
+      "bodyShown": -39,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":5.324000000000002},{"t":1792449000000,"value":5.336339912984065},{"t":1792450800000,"value":5.345416019379453},{"t":1792452600000,"value":5.352359375000001},{"t":1792454400000,"value":5.358301035659544},{"t":1792456200000,"value":5.364372057171918},{"t":1792458000000,"value":5.371703495350959},{"t":1792459800000,"value":5.381426406010502},{"t":1792461600000,"value":5.394671844964384},{"t":1792463400000,"value":5.412570868026437},{"t":1792465200000,"value":5.436254531010501},{"t":1792467000000,"value":5.466853889730411},{"t":1792468800000,"value":5.5055000000000005},{"t":1792470600000,"value":5.564217565115087},{"t":1792472400000,"value":7.183580730231209},{"t":1792474200000,"value":9.060687751768791},{"t":1792476000000,"value":9.961642090210605},{"t":1792477800000,"value":10.434906930627546},{"t":1792479600000,"value":10.725843107013478},{"t":1792481400000,"value":10.903502253747838},{"t":1792483200000,"value":10.977764774903019},{"t":1792485000000,"value":10.98861937091163},{"t":1792486800000,"value":10.982055558070009},{"t":1792488600000,"value":10.95177627154998},{"t":1792490400000,"value":10.88921471292054},{"t":1792492200000,"value":10.76969372537193},{"t":1792494000000,"value":10.606605536288496},{"t":1792495800000,"value":10.447531908410397},{"t":1792497600000,"value":10.339973400538902},{"t":1792499400000,"value":10.301488482964706},{"t":1792501200000,"value":10.29599499738943},{"t":1792503000000,"value":10.377479290150085},{"t":1792504800000,"value":10.537184218180366},{"t":1792506600000,"value":10.64799957532177},{"t":1792508400000,"value":10.678962777861877},{"t":1792510200000,"value":10.690370289839837},{"t":1792512000000,"value":10.69199996499624},{"t":1792513800000,"value":10.659859359833158},{"t":1792515600000,"value":10.580624993457514},{"t":1792517400000,"value":10.480078122183667},{"t":1792519200000,"value":10.383999998787248},{"t":1792521000000,"value":10.293078124477555},{"t":1792522800000,"value":10.195624999775097},{"t":1792524600000,"value":10.098859374903185},{"t":1792526400000,"value":10.009999999958294},{"t":1792528200000,"value":9.932312499982016},{"t":1792530000000,"value":9.86149999999224},{"t":1792531800000,"value":9.793437499996653}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":10.725843107013478,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":10.98861937091163},
+      "low": {"t":1792472400000,"value":7.183580730231209}
+    }
+  },
+  "readiness/11 does not raise strain for one high resting HR day": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":31,"exact":30.967897968978566,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":20,"exact":20.24463660337886,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":31,"exact":30.937337092908507,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":30,"exact":29.89134287499486,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":30,"exact":29.695700978508302,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":30,"exact":29.818124981562082,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":28,"exact":28.20999999988247,"label":"Recover","recovery":31,"subjective":null,"readiness":31,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":-19.792077222982414,"shown":-19,"missing":false,"facts":{"value":64,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.03210203102143294,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 31,
+      "bodyShown": -19,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":15.004000000000003},{"t":1792449000000,"value":15.038776118409636},{"t":1792450800000,"value":15.064354236433005},{"t":1792452600000,"value":15.083921875000003},{"t":1792454400000,"value":15.100666555040531},{"t":1792456200000,"value":15.117775797484496},{"t":1792458000000,"value":15.138437123261793},{"t":1792459800000,"value":15.165838053302323},{"t":1792461600000,"value":15.203166108535989},{"t":1792463400000,"value":15.253608809892686},{"t":1792465200000,"value":15.320353678302324},{"t":1792467000000,"value":15.406588234694794},{"t":1792468800000,"value":15.515500000000001},{"t":1792470600000,"value":15.680976774415244},{"t":1792472400000,"value":20.24463660337886},{"t":1792474200000,"value":25.5346654822575},{"t":1792476000000,"value":28.07371861786625},{"t":1792477800000,"value":29.407464986313993},{"t":1792479600000,"value":30.227376028856167},{"t":1792481400000,"value":30.728051806016634},{"t":1792483200000,"value":30.937337092908507},{"t":1792485000000,"value":30.967927318023687},{"t":1792486800000,"value":30.94942930001548},{"t":1792488600000,"value":30.864096765277214},{"t":1792490400000,"value":30.687786918230607},{"t":1792492200000,"value":30.350955044229984},{"t":1792494000000,"value":29.89134287499486},{"t":1792495800000,"value":29.443044469156575},{"t":1792497600000,"value":29.139925037882364},{"t":1792499400000,"value":29.031467542900536},{"t":1792501200000,"value":29.015985901733846},{"t":1792503000000,"value":29.24562345405933},{"t":1792504800000,"value":29.695700978508302},{"t":1792506600000,"value":30.007998803179532},{"t":1792508400000,"value":30.09525873761074},{"t":1792510200000,"value":30.127407180457723},{"t":1792512000000,"value":30.13199990135304},{"t":1792513800000,"value":30.041421832257083},{"t":1792515600000,"value":29.818124981562082},{"t":1792517400000,"value":29.534765617063062},{"t":1792519200000,"value":29.263999996582246},{"t":1792521000000,"value":29.007765623527654},{"t":1792522800000,"value":28.733124999366183},{"t":1792524600000,"value":28.460421874727157},{"t":1792526400000,"value":28.20999999988247},{"t":1792528200000,"value":27.99106249994932},{"t":1792530000000,"value":27.791499999978132},{"t":1792531800000,"value":27.599687499990566}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":30.227376028856167,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":29.89134287499486,"label":"energy dip"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":30.967927318023687},
+      "low": {"t":1792472400000,"value":20.24463660337886}
+    }
+  },
+  "readiness/12 places a night owl’s peak later than an early riser’s": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":56,"exact":56.159166682019645,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792472400000,"estimate":{"value":29,"exact":29.12535731146986,"label":"Recover","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792483200000,"estimate":{"value":53,"exact":52.591955924243244,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792494000000,"estimate":{"value":59,"exact":58.921831299577235,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792504800000,"estimate":{"value":56,"exact":55.55634269006718,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792515600000,"estimate":{"value":57,"exact":57.25063244624647,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}},
+      {"t":1792526400000,"estimate":{"value":56,"exact":55.80681568363429,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792480020000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.6,"shown":1,"missing":false,"facts":{"value":457,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":6.916455579090025,"shown":7,"missing":false,"facts":{"value":68.79801976342796,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.7608228827988128,"shown":1,"missing":false,"facts":{"value":55.77883995768751,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-2.8408333179803518,"shown":-3,"missing":false,"facts":{"value":0.9518502827460957}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 56,
+      "bodyShown": 9,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":29.587457033304403},{"t":1792449000000,"value":29.351535261226854},{"t":1792450800000,"value":29.13899452164352},{"t":1792452600000,"value":28.937405657060186},{"t":1792454400000,"value":28.734599917476856},{"t":1792456200000,"value":28.608532098498795},{"t":1792458000000,"value":28.66075511502819},{"t":1792459800000,"value":28.70012329845885},{"t":1792461600000,"value":28.73270322088317},{"t":1792463400000,"value":28.764561454393544},{"t":1792465200000,"value":28.801764571082355},{"t":1792467000000,"value":28.850379143042005},{"t":1792468800000,"value":28.916471742364873},{"t":1792470600000,"value":29.00610894114336},{"t":1792472400000,"value":29.12535731146986},{"t":1792474200000,"value":29.28028342543675},{"t":1792476000000,"value":29.476953855136433},{"t":1792477800000,"value":29.757762956024},{"t":1792479600000,"value":30.16754064209514},{"t":1792481400000,"value":46.87103992260982},{"t":1792483200000,"value":52.591955924243244},{"t":1792485000000,"value":55.488467021358765},{"t":1792486800000,"value":57.22628866769385},{"t":1792488600000,"value":58.30856563820574},{"t":1792490400000,"value":58.84052905614789},{"t":1792492200000,"value":58.93289450816532},{"t":1792494000000,"value":58.921831299577235},{"t":1792495800000,"value":58.792920353314415},{"t":1792497600000,"value":58.502219629420345},{"t":1792499400000,"value":57.944603305984806},{"t":1792501200000,"value":57.10153141088298},{"t":1792503000000,"value":56.22049509323347},{"t":1792504800000,"value":55.55634269006718},{"t":1792506600000,"value":55.27926802555911},{"t":1792508400000,"value":55.224342167701444},{"t":1792510200000,"value":55.496450517694996},{"t":1792512000000,"value":56.31613600513161},{"t":1792513800000,"value":57.03267630982323},{"t":1792515600000,"value":57.25063244624647},{"t":1792517400000,"value":57.33160152206368},{"t":1792519200000,"value":57.34788873217512},{"t":1792521000000,"value":57.243511686373644},{"t":1792522800000,"value":56.86509741967485},{"t":1792524600000,"value":56.34010499607753},{"t":1792526400000,"value":55.80681568363429},{"t":1792528200000,"value":55.32667532702886},{"t":1792530000000,"value":54.8086829852213},{"t":1792531800000,"value":54.285343767307694}],
+      "markers": [{"kind":"inertia_end","t":1792486500000,"value":57.22628866769385,"label":"end of sleep inertia"},{"kind":"dip","t":1792503000000,"value":56.22049509323347,"label":"energy dip"},{"kind":"wind_down","t":1792526400000,"value":55.80681568363429,"label":"wind-down"}],
+      "wakeAt": 1792480020000,
+      "peak": {"t":1792492200000,"value":58.93289450816532},
+      "low": {"t":1792481400000,"value":46.87103992260982}
+    }
+  },
+  "readiness/13 is less confident right after a device change": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":55,"exact":54.94015349334341,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792472400000,"estimate":{"value":38,"exact":37.61297002267791,"label":"Low","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792483200000,"estimate":{"value":55,"exact":54.900494898300856,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792494000000,"estimate":{"value":53,"exact":52.920632048778415,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792504800000,"estimate":{"value":53,"exact":52.78779396410436,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792515600000,"estimate":{"value":53,"exact":52.83943700779991,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}},
+      {"t":1792526400000,"estimate":{"value":50,"exact":49.99548074055435,"label":"Steady","recovery":55,"subjective":null,"readiness":55,"confidence":"low","missing":["HRV baseline","resting HR baseline","energy check-in"],"loadPenalty":0,"wakeAt":1792472160000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":5.2,"shown":5,"missing":false,"facts":{"value":446,"baseline":420,"weight":1,"baselineIsDefault":true}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":true,"value":61.7330952799939,"daysSoFar":2}},{"key":"resting_hr","points":0,"shown":0,"missing":true,"facts":{"learning":true,"value":55.51168740476513,"daysSoFar":2}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05984650665658786,"shown":0,"missing":false,"facts":{"value":0.998911881697153}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 55,
+      "bodyShown": 5,
+      "confidence": "low",
+      "usedSignals": 1,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":26.62937279688845},{"t":1792449000000,"value":26.68856974129232},{"t":1792450800000,"value":26.732201689962036},{"t":1792452600000,"value":26.765923921966777},{"t":1792454400000,"value":26.795391716375715},{"t":1792456200000,"value":26.826260352258032},{"t":1792458000000,"value":26.864185108682907},{"t":1792459800000,"value":26.91482126471952},{"t":1792461600000,"value":26.983824099437044},{"t":1792463400000,"value":27.07684889190466},{"t":1792465200000,"value":27.199550921191545},{"t":1792467000000,"value":27.357585466366885},{"t":1792468800000,"value":27.557783924377667},{"t":1792470600000,"value":27.86992493917902},{"t":1792472400000,"value":37.61297002267791},{"t":1792474200000,"value":46.10738991852514},{"t":1792476000000,"value":50.2028186991322},{"t":1792477800000,"value":52.40902316371211},{"t":1792479600000,"value":53.7773121334622},{"t":1792481400000,"value":54.5977463285111},{"t":1792483200000,"value":54.900494898300856},{"t":1792485000000,"value":54.94426397843975},{"t":1792486800000,"value":54.89780122289921},{"t":1792488600000,"value":54.727508924428086},{"t":1792490400000,"value":54.3875506448358},{"t":1792492200000,"value":53.74713014911694},{"t":1792494000000,"value":52.920632048778415},{"t":1792495800000,"value":52.1458904151943},{"t":1792497600000,"value":51.65874923161397},{"t":1792499400000,"value":51.49784996160412},{"t":1792501200000,"value":51.48885245572789},{"t":1792503000000,"value":51.98514156254274},{"t":1792504800000,"value":52.78779396410436},{"t":1792506600000,"value":53.26804704266364},{"t":1792508400000,"value":53.407001201810644},{"t":1792510200000,"value":53.45469549701022},{"t":1792512000000,"value":53.456811880432674},{"t":1792513800000,"value":53.25726509423112},{"t":1792515600000,"value":52.83943700779991},{"t":1792517400000,"value":52.332233899452596},{"t":1792519200000,"value":51.86256980939473},{"t":1792521000000,"value":51.40152085414687},{"t":1792522800000,"value":50.91262814714318},{"t":1792524600000,"value":50.43198543938218},{"t":1792526400000,"value":49.99548074055435},{"t":1792528200000,"value":49.61281824066036},{"t":1792530000000,"value":49.26178074070606},{"t":1792531800000,"value":48.92174324072578}],
+      "markers": [{"kind":"inertia_end","t":1792478700000,"value":52.40902316371211,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":52.920632048778415,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":52.332233899452596,"label":"wind-down"}],
+      "wakeAt": 1792472160000,
+      "peak": {"t":1792485000000,"value":54.94426397843975},
+      "low": {"t":1792472400000,"value":37.61297002267791}
+    }
+  },
+  "readiness/14 treats an implausible HRV outlier as missing": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":50,"exact":49.948222530610586,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":32.65263968286913,"label":"Recover","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":50,"exact":49.89893079501372,"label":"Steady","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":48,"exact":48.2118433467659,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":48,"exact":47.89629190081985,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":48,"exact":48.09374997026142,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":45,"exact":45.499999999810434,"label":"Low","recovery":50,"subjective":null,"readiness":50,"confidence":"low","missing":["HRV","energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05177746938940797,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 50,
+      "bodyShown": 0,
+      "confidence": "low",
+      "usedSignals": 2,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.200000000000006},{"t":1792449000000,"value":24.25609051356393},{"t":1792450800000,"value":24.297345542633877},{"t":1792452600000,"value":24.328906250000003},{"t":1792454400000,"value":24.355913798452473},{"t":1792456200000,"value":24.383509350781445},{"t":1792458000000,"value":24.416834069777085},{"t":1792459800000,"value":24.46102911822955},{"t":1792461600000,"value":24.521235658929015},{"t":1792463400000,"value":24.602594854665625},{"t":1792465200000,"value":24.710247868229555},{"t":1792467000000,"value":24.84933586241096},{"t":1792468800000,"value":25.025000000000002},{"t":1792470600000,"value":25.291898023250397},{"t":1792472400000,"value":32.65263968286913},{"t":1792474200000,"value":41.184944326221775},{"t":1792476000000,"value":45.280191319139114},{"t":1792477800000,"value":47.431395139216114},{"t":1792479600000,"value":48.753832304606725},{"t":1792481400000,"value":49.56137388067199},{"t":1792483200000,"value":49.89893079501372},{"t":1792485000000,"value":49.94826986778014},{"t":1792486800000,"value":49.91843435486368},{"t":1792488600000,"value":49.78080123431808},{"t":1792490400000,"value":49.49643051327517},{"t":1792492200000,"value":48.953153297145136},{"t":1792494000000,"value":48.2118433467659},{"t":1792495800000,"value":47.488781401865445},{"t":1792497600000,"value":46.99987909335865},{"t":1792499400000,"value":46.82494764983957},{"t":1792501200000,"value":46.79997726086104},{"t":1792503000000,"value":47.17036040977311},{"t":1792504800000,"value":47.89629190081985},{"t":1792506600000,"value":48.399998069644404},{"t":1792508400000,"value":48.54073989937216},{"t":1792510200000,"value":48.59259222654472},{"t":1792512000000,"value":48.599999840891996},{"t":1792513800000,"value":48.453906181059814},{"t":1792515600000,"value":48.09374997026142},{"t":1792517400000,"value":47.636718737198485},{"t":1792519200000,"value":47.19999999448749},{"t":1792521000000,"value":46.786718747625244},{"t":1792522800000,"value":46.343749998977714},{"t":1792524600000,"value":45.90390624955994},{"t":1792526400000,"value":45.499999999810434},{"t":1792528200000,"value":45.14687499991825},{"t":1792530000000,"value":44.82499999996473},{"t":1792531800000,"value":44.51562499998478}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":48.753832304606725,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":48.2118433467659,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":47.636718737198485,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":49.94826986778014},
+      "low": {"t":1792472400000,"value":32.65263968286913}
+    }
+  },
+  "readiness/15 groups nights into the right days on the autumn clock change": {
+    "at": [
+      {"t":1792921200000,"estimate":{"value":59,"exact":58.71639928359452,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792908000000,"estimate":{"value":53,"exact":52.591955924243244,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792918800000,"estimate":{"value":59,"exact":58.921831299577235,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792929600000,"estimate":{"value":56,"exact":55.55634269006718,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792940400000,"estimate":{"value":57,"exact":57.25063244624647,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792951200000,"estimate":{"value":56,"exact":55.80681568363429,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}},
+      {"t":1792962000000,"estimate":{"value":53,"exact":52.979990039301214,"label":"Steady","recovery":59,"subjective":null,"readiness":59,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904820000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":1.6,"shown":1,"missing":false,"facts":{"value":457,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":6.916455579090025,"shown":7,"missing":false,"facts":{"value":68.79801976342796,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.7608228827988128,"shown":1,"missing":false,"facts":{"value":55.77883995768751,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.2836007164054761,"shown":0,"missing":false,"facts":{"value":0.9951932081965174}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 59,
+      "bodyShown": 9,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792879200000,"value":28.66075511502819},{"t":1792881000000,"value":28.70012329845885},{"t":1792882800000,"value":28.73270322088317},{"t":1792884600000,"value":28.764561454393544},{"t":1792886400000,"value":28.801764571082355},{"t":1792888200000,"value":28.850379143042005},{"t":1792890000000,"value":28.801764571082355},{"t":1792891800000,"value":28.850379143042005},{"t":1792893600000,"value":28.916471742364873},{"t":1792895400000,"value":29.00610894114336},{"t":1792897200000,"value":29.12535731146986},{"t":1792899000000,"value":29.28028342543675},{"t":1792900800000,"value":29.476953855136433},{"t":1792902600000,"value":29.757762956024},{"t":1792904400000,"value":30.16754064209514},{"t":1792906200000,"value":46.87103992260982},{"t":1792908000000,"value":52.591955924243244},{"t":1792909800000,"value":55.488467021358765},{"t":1792911600000,"value":57.22628866769385},{"t":1792913400000,"value":58.30856563820574},{"t":1792915200000,"value":58.84052905614789},{"t":1792917000000,"value":58.93289450816532},{"t":1792918800000,"value":58.921831299577235},{"t":1792920600000,"value":58.792920353314415},{"t":1792922400000,"value":58.502219629420345},{"t":1792924200000,"value":57.944603305984806},{"t":1792926000000,"value":57.10153141088298},{"t":1792927800000,"value":56.22049509323347},{"t":1792929600000,"value":55.55634269006718},{"t":1792931400000,"value":55.27926802555911},{"t":1792933200000,"value":55.224342167701444},{"t":1792935000000,"value":55.496450517694996},{"t":1792936800000,"value":56.31613600513161},{"t":1792938600000,"value":57.03267630982323},{"t":1792940400000,"value":57.25063244624647},{"t":1792942200000,"value":57.33160152206368},{"t":1792944000000,"value":57.34788873217512},{"t":1792945800000,"value":57.243511686373644},{"t":1792947600000,"value":56.86509741967485},{"t":1792949400000,"value":56.34010499607753},{"t":1792951200000,"value":55.80681568363429},{"t":1792953000000,"value":55.32667532702886},{"t":1792954800000,"value":54.8086829852213},{"t":1792956600000,"value":54.285343767307694},{"t":1792958400000,"value":53.79537642391758},{"t":1792960200000,"value":53.36642774756781},{"t":1792962000000,"value":52.979990039301214},{"t":1792963800000,"value":52.61346483099666},{"t":1792965600000,"value":52.24472712267576},{"t":1792967400000,"value":52.01551290635736}],
+      "markers": [{"kind":"inertia_end","t":1792911300000,"value":57.22628866769385,"label":"end of sleep inertia"},{"kind":"dip","t":1792927800000,"value":56.22049509323347,"label":"energy dip"},{"kind":"wind_down","t":1792951200000,"value":55.80681568363429,"label":"wind-down"}],
+      "wakeAt": 1792904820000,
+      "peak": {"t":1792917000000,"value":58.93289450816532},
+      "low": {"t":1792906200000,"value":46.87103992260982}
+    }
+  },
+  "readiness/16 reads a low-energy check-in lower than a high one": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":45,"exact":44.954277732320094,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792472400000,"estimate":{"value":23,"exact":23.009141167699685,"label":"Recover","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792483200000,"estimate":{"value":45,"exact":44.87836961909585,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792494000000,"estimate":{"value":44,"exact":43.55201548287684,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792504800000,"estimate":{"value":43,"exact":42.95298508865971,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792515600000,"estimate":{"value":43,"exact":43.37168447263336,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}},
+      {"t":1792526400000,"estimate":{"value":41,"exact":41.0303718487507,"label":"Low","recovery":59,"subjective":30,"readiness":45,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472820000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.8,"shown":1,"missing":false,"facts":{"value":457,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":3.4582277895450124,"shown":4,"missing":false,"facts":{"value":68.79801976342796,"baseline":63.8882400487252,"weight":0.5,"learning":false}},{"key":"resting_hr","points":0.3804114413994064,"shown":0,"missing":false,"facts":{"value":55.77883995768751,"baseline":56.083169110807034,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":-10,"shown":-10,"missing":false,"facts":{"score":30,"weight":0.5,"energy":30,"fatigue":70}},{"key":"time_of_day","points":-0.04572226767989962,"shown":0,"missing":false,"facts":{"value":0.9989839496071133}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 45,
+      "bodyShown": 5,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":21.916220276041667},{"t":1792449000000,"value":21.820066854787218},{"t":1792450800000,"value":21.859897969089296},{"t":1792452600000,"value":21.889924549672003},{"t":1792454400000,"value":21.914773643046487},{"t":1792456200000,"value":21.93907229572389},{"t":1792458000000,"value":21.967447554215358},{"t":1792459800000,"value":22.00452646503204},{"t":1792461600000,"value":22.054936074685074},{"t":1792463400000,"value":22.123303429685613},{"t":1792465200000,"value":22.214255576544804},{"t":1792467000000,"value":22.33241956177379},{"t":1792468800000,"value":22.48242243188372},{"t":1792470600000,"value":22.69659886476407},{"t":1792472400000,"value":23.009141167699685},{"t":1792474200000,"value":35.74909824605833},{"t":1792476000000,"value":40.11250875577874},{"t":1792477800000,"value":42.32171213493465},{"t":1792479600000,"value":43.64716932281735},{"t":1792481400000,"value":44.47263480880099},{"t":1792483200000,"value":44.87836961909585},{"t":1792485000000,"value":44.94881784521083},{"t":1792486800000,"value":44.940379804762294},{"t":1792488600000,"value":44.84205789659573},{"t":1792490400000,"value":44.62033700549009},{"t":1792492200000,"value":44.19503641981891},{"t":1792494000000,"value":43.55201548287684},{"t":1792495800000,"value":42.88003863043231},{"t":1792497600000,"value":42.37348171276311},{"t":1792499400000,"value":42.162153578816266},{"t":1792501200000,"value":42.120260975365504},{"t":1792503000000,"value":42.32780124230975},{"t":1792504800000,"value":42.95298508865971},{"t":1792506600000,"value":43.49949888037366},{"t":1792508400000,"value":43.66573661154392},{"t":1792510200000,"value":43.727492686319756},{"t":1792512000000,"value":43.73991513470984},{"t":1792513800000,"value":43.66030552350532},{"t":1792515600000,"value":43.37168447263336},{"t":1792517400000,"value":42.97126652243202},{"t":1792519200000,"value":42.56452043667022},{"t":1792521000000,"value":42.198311690106756},{"t":1792522800000,"value":41.80323278533828},{"t":1792524600000,"value":41.4040757547262},{"t":1792526400000,"value":41.0303718487507},{"t":1792528200000,"value":40.70320760407715},{"t":1792530000000,"value":40.40846697912804},{"t":1792531800000,"value":40.12891385415}],
+      "markers": [{"kind":"inertia_end","t":1792479300000,"value":43.64716932281735,"label":"end of sleep inertia"},{"kind":"dip","t":1792495800000,"value":42.88003863043231,"label":"energy dip"},{"kind":"wind_down","t":1792519200000,"value":42.56452043667022,"label":"wind-down"}],
+      "wakeAt": 1792472820000,
+      "peak": {"t":1792485000000,"value":44.94881784521083},
+      "low": {"t":1792474200000,"value":35.74909824605833}
+    }
+  },
+  "ranking/01 puts a task due today ahead of a more important one": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/02 prefers light work at low capacity": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":23,"exact":22.976182364080874,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":15,"exact":15.0202142541198,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":23,"exact":22.95350816570631,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":22,"exact":22.177447939512312,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":22,"exact":22.03229427437713,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":22,"exact":22.123124986320256,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":21,"exact":20.9299999999128,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":-14.9,"shown":-14,"missing":false,"facts":{"value":300,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":0.07585832051488996,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.89229417488999,"weight":0.5,"learning":false}},{"key":"resting_hr","points":0.09906105577418778,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.07924884461935,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":-13,"shown":-13,"missing":false,"facts":{"score":24,"weight":0.5,"energy":25,"fatigue":80}},{"key":"time_of_day","points":-0.023817635919127667,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 23,
+      "bodyShown": -14,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":11.132000000000001},{"t":1792449000000,"value":11.157801636239407},{"t":1792450800000,"value":11.176778949611583},{"t":1792452600000,"value":11.191296875000003},{"t":1792454400000,"value":11.203720347288137},{"t":1792456200000,"value":11.216414301359466},{"t":1792458000000,"value":11.231743672097458},{"t":1792459800000,"value":11.252073394385594},{"t":1792461600000,"value":11.279768403107347},{"t":1792463400000,"value":11.317193633146186},{"t":1792465200000,"value":11.366714019385595},{"t":1792467000000,"value":11.43069449670904},{"t":1792468800000,"value":11.511500000000002},{"t":1792470600000,"value":11.634273090695181},{"t":1792472400000,"value":15.0202142541198},{"t":1792474200000,"value":18.945074390062018},{"t":1792476000000,"value":20.828888006803993},{"t":1792477800000,"value":21.818441764039417},{"t":1792479600000,"value":22.42676286011909},{"t":1792481400000,"value":22.798231985109112},{"t":1792483200000,"value":22.95350816570631},{"t":1792485000000,"value":22.976204139178865},{"t":1792486800000,"value":22.962479803237294},{"t":1792488600000,"value":22.899168567786322},{"t":1792490400000,"value":22.76835803610658},{"t":1792492200000,"value":22.518450516686762},{"t":1792494000000,"value":22.177447939512312},{"t":1792495800000,"value":21.844839444858103},{"t":1792497600000,"value":21.61994438294498},{"t":1792499400000,"value":21.539475918926204},{"t":1792501200000,"value":21.527989539996078},{"t":1792503000000,"value":21.698365788495632},{"t":1792504800000,"value":22.03229427437713},{"t":1792506600000,"value":22.263999112036426},{"t":1792508400000,"value":22.328740353711197},{"t":1792510200000,"value":22.35259242421057},{"t":1792512000000,"value":22.35599992681032},{"t":1792513800000,"value":22.28879684328751},{"t":1792515600000,"value":22.123124986320256},{"t":1792517400000,"value":21.9128906191113},{"t":1792519200000,"value":21.711999997464247},{"t":1792521000000,"value":21.521890623907616},{"t":1792522800000,"value":21.318124999529747},{"t":1792524600000,"value":21.115796874797567},{"t":1792526400000,"value":20.9299999999128},{"t":1792528200000,"value":20.7675624999624},{"t":1792530000000,"value":20.619499999983777},{"t":1792531800000,"value":20.477187499993}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":22.42676286011909,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":22.976204139178865},
+      "low": {"t":1792472400000,"value":15.0202142541198}
+    }
+  },
+  "ranking/03 prefers the same deep work on a rested day": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":86,"exact":85.91094275265021,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":56,"exact":56.16254025453491,"label":"Steady","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":86,"exact":85.82616096742359,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":83,"exact":82.92437055643734,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":82,"exact":82.38162206941013,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":83,"exact":82.72124994884965,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":78,"exact":78.25999999967395,"label":"Strong","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":5.1,"shown":5,"missing":false,"facts":{"value":500,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":7.122268471636282,"shown":7,"missing":false,"facts":{"value":74,"baseline":63.8882400487252,"weight":0.5,"learning":false}},{"key":"resting_hr","points":3.853961388508793,"shown":4,"missing":false,"facts":{"value":53,"baseline":56.083169110807034,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":20,"shown":20,"missing":false,"facts":{"score":90,"weight":0.5,"energy":90,"fatigue":10}},{"key":"time_of_day","points":-0.08905724734978171,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 86,
+      "bodyShown": 16,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":41.62400000000001},{"t":1792449000000,"value":41.720475683329965},{"t":1792450800000,"value":41.79143433333027},{"t":1792452600000,"value":41.84571875000001},{"t":1792454400000,"value":41.892171733338245},{"t":1792456200000,"value":41.939636083344084},{"t":1792458000000,"value":41.996954600016586},{"t":1792459800000,"value":42.07297008335483},{"t":1792461600000,"value":42.17652533335791},{"t":1792463400000,"value":42.31646315002487},{"t":1792465200000,"value":42.501626333354835},{"t":1792467000000,"value":42.74085768334685},{"t":1792468800000,"value":43.043000000000006},{"t":1792470600000,"value":43.50206459999068},{"t":1792472400000,"value":56.16254025453491},{"t":1792474200000,"value":70.83810424110146},{"t":1792476000000,"value":77.88192906891926},{"t":1792477800000,"value":81.58199963945172},{"t":1792479600000,"value":83.85659156392356},{"t":1792481400000,"value":85.24556307475582},{"t":1792483200000,"value":85.82616096742359},{"t":1792485000000,"value":85.91102417258185},{"t":1792486800000,"value":85.85970709036552},{"t":1792488600000,"value":85.62297812302711},{"t":1792490400000,"value":85.1338604828333},{"t":1792492200000,"value":84.19942367108963},{"t":1792494000000,"value":82.92437055643734},{"t":1792495800000,"value":81.68070401120858},{"t":1792497600000,"value":80.83979204057688},{"t":1792499400000,"value":80.53890995772407},{"t":1792501200000,"value":80.495960888681},{"t":1792503000000,"value":81.13301990480974},{"t":1792504800000,"value":82.38162206941013},{"t":1792506600000,"value":83.24799667978837},{"t":1792508400000,"value":83.49007262692012},{"t":1792510200000,"value":83.57925862965692},{"t":1792512000000,"value":83.59199972633425},{"t":1792513800000,"value":83.34071863142287},{"t":1792515600000,"value":82.72124994884965},{"t":1792517400000,"value":81.9351562279814},{"t":1792519200000,"value":81.1839999905185},{"t":1792521000000,"value":80.47315624591543},{"t":1792522800000,"value":79.71124999824167},{"t":1792524600000,"value":78.95471874924309},{"t":1792526400000,"value":78.25999999967395},{"t":1792528200000,"value":77.6526249998594},{"t":1792530000000,"value":77.09899999993934},{"t":1792531800000,"value":76.56687499997383}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":83.85659156392356,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":82.92437055643734,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":82.38162206941013,"label":"energy rise"},{"kind":"wind_down","t":1792517400000,"value":81.9351562279814,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":85.91102417258185},
+      "low": {"t":1792472400000,"value":56.16254025453491}
+    }
+  },
+  "ranking/04 never ranks a blocked task": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/05 ranks the task that unblocks others above an equal one": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/06 defers a snoozed task": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/07 leaves finished tasks out": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/08 fits the task to a short opening between meetings": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":50,"exact":50.4471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.5,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":32.80569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.5,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":50,"exact":50.39690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.5,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":-0.5,"shown":0,"missing":false,"facts":{"minutesLeft":55}}],
+      "value": 50,
+      "bodyShown": 0,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/09 saves deep work for a strong morning": {
+    "at": [
+      {"t":1792481400000,"estimate":{"value":85,"exact":85.24556307475582,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":56,"exact":56.16254025453491,"label":"Steady","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":86,"exact":85.82616096742359,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":83,"exact":82.92437055643734,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":82,"exact":82.38162206941013,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":83,"exact":82.72124994884965,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":78,"exact":78.25999999967395,"label":"Strong","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":5.1,"shown":5,"missing":false,"facts":{"value":500,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":7.122268471636282,"shown":7,"missing":false,"facts":{"value":74,"baseline":63.8882400487252,"weight":0.5,"learning":false}},{"key":"resting_hr","points":3.853961388508793,"shown":4,"missing":false,"facts":{"value":53,"baseline":56.083169110807034,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":20,"shown":20,"missing":false,"facts":{"score":90,"weight":0.5,"energy":90,"fatigue":10}},{"key":"time_of_day","points":-0.75443692524418,"shown":-1,"missing":false,"facts":{"value":0.9912274776134398}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 85,
+      "bodyShown": 16,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":41.62400000000001},{"t":1792449000000,"value":41.720475683329965},{"t":1792450800000,"value":41.79143433333027},{"t":1792452600000,"value":41.84571875000001},{"t":1792454400000,"value":41.892171733338245},{"t":1792456200000,"value":41.939636083344084},{"t":1792458000000,"value":41.996954600016586},{"t":1792459800000,"value":42.07297008335483},{"t":1792461600000,"value":42.17652533335791},{"t":1792463400000,"value":42.31646315002487},{"t":1792465200000,"value":42.501626333354835},{"t":1792467000000,"value":42.74085768334685},{"t":1792468800000,"value":43.043000000000006},{"t":1792470600000,"value":43.50206459999068},{"t":1792472400000,"value":56.16254025453491},{"t":1792474200000,"value":70.83810424110146},{"t":1792476000000,"value":77.88192906891926},{"t":1792477800000,"value":81.58199963945172},{"t":1792479600000,"value":83.85659156392356},{"t":1792481400000,"value":85.24556307475582},{"t":1792483200000,"value":85.82616096742359},{"t":1792485000000,"value":85.91102417258185},{"t":1792486800000,"value":85.85970709036552},{"t":1792488600000,"value":85.62297812302711},{"t":1792490400000,"value":85.1338604828333},{"t":1792492200000,"value":84.19942367108963},{"t":1792494000000,"value":82.92437055643734},{"t":1792495800000,"value":81.68070401120858},{"t":1792497600000,"value":80.83979204057688},{"t":1792499400000,"value":80.53890995772407},{"t":1792501200000,"value":80.495960888681},{"t":1792503000000,"value":81.13301990480974},{"t":1792504800000,"value":82.38162206941013},{"t":1792506600000,"value":83.24799667978837},{"t":1792508400000,"value":83.49007262692012},{"t":1792510200000,"value":83.57925862965692},{"t":1792512000000,"value":83.59199972633425},{"t":1792513800000,"value":83.34071863142287},{"t":1792515600000,"value":82.72124994884965},{"t":1792517400000,"value":81.9351562279814},{"t":1792519200000,"value":81.1839999905185},{"t":1792521000000,"value":80.47315624591543},{"t":1792522800000,"value":79.71124999824167},{"t":1792524600000,"value":78.95471874924309},{"t":1792526400000,"value":78.25999999967395},{"t":1792528200000,"value":77.6526249998594},{"t":1792530000000,"value":77.09899999993934},{"t":1792531800000,"value":76.56687499997383}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":83.85659156392356,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":82.92437055643734,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":82.38162206941013,"label":"energy rise"},{"kind":"wind_down","t":1792517400000,"value":81.9351562279814,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":85.91102417258185},
+      "low": {"t":1792472400000,"value":56.16254025453491}
+    }
+  },
+  "ranking/10 finds the opening on the autumn clock change day": {
+    "at": [
+      {"t":1792920600000,"estimate":{"value":50,"exact":50.02641725900445,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.8,"wakeAt":1792904400000}},
+      {"t":1792908000000,"estimate":{"value":45,"exact":45.435795145521894,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.8,"wakeAt":1792904400000}},
+      {"t":1792918800000,"estimate":{"value":50,"exact":50.166803041960954,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0.8,"wakeAt":1792904400000}},
+      {"t":1792929600000,"estimate":{"value":48,"exact":47.939876675225825,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792940400000,"estimate":{"value":50,"exact":49.51155469735961,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792951200000,"estimate":{"value":48,"exact":48.143999994377246,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792962000000,"estimate":{"value":46,"exact":45.721499999964024,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.22358274099555442,"shown":0,"missing":false,"facts":{"value":0.9956160246863617}},{"key":"meetings","points":-0.75,"shown":0,"missing":false,"facts":{"minutesLeft":60}}],
+      "value": 50,
+      "bodyShown": 0,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792879200000,"value":24.833292453486553},{"t":1792881000000,"value":24.865484375000005},{"t":1792882800000,"value":24.893032074421523},{"t":1792884600000,"value":24.921179537797073},{"t":1792886400000,"value":24.95517075117263},{"t":1792888200000,"value":25.000249700594146},{"t":1792890000000,"value":24.95517075117263},{"t":1792891800000,"value":25.000249700594146},{"t":1792893600000,"value":25.061660372107596},{"t":1792895400000,"value":25.144646751758938},{"t":1792897200000,"value":25.254452825594147},{"t":1792899000000,"value":25.396322579659177},{"t":1792900800000,"value":25.575500000000005},{"t":1792902600000,"value":25.847735983715403},{"t":1792904400000,"value":33.355692476526514},{"t":1792906200000,"value":42.05864321274621},{"t":1792908000000,"value":46.23579514552189},{"t":1792909800000,"value":48.430023042000435},{"t":1792911600000,"value":49.778908950698856},{"t":1792913400000,"value":50.602601358285426},{"t":1792915200000,"value":50.94690941091399},{"t":1792917000000,"value":50.99723526513574},{"t":1792918800000,"value":50.96680304196095},{"t":1792920600000,"value":50.826417259004444},{"t":1792922400000,"value":50.53635912354068},{"t":1792924200000,"value":49.93221636308804},{"t":1792926000000,"value":49.17608021370122},{"t":1792927800000,"value":48.43855702990275},{"t":1792929600000,"value":47.939876675225825},{"t":1792931400000,"value":47.761446602836365},{"t":1792933200000,"value":47.73597680607826},{"t":1792935000000,"value":48.11376761796858},{"t":1792936800000,"value":48.85421773883624},{"t":1792938600000,"value":49.36799803103729},{"t":1792940400000,"value":49.51155469735961},{"t":1792942200000,"value":49.56444407107561},{"t":1792944000000,"value":49.57199983770984},{"t":1792945800000,"value":49.422984304681},{"t":1792947600000,"value":49.055624969666646},{"t":1792949400000,"value":48.58945311194245},{"t":1792951200000,"value":48.143999994377246},{"t":1792953000000,"value":47.722453122577754},{"t":1792954800000,"value":47.27062499895727},{"t":1792956600000,"value":46.821984374551135},{"t":1792958400000,"value":46.409999999806644},{"t":1792960200000,"value":46.04981249991662},{"t":1792962000000,"value":45.721499999964024},{"t":1792963800000,"value":45.405937499984475},{"t":1792965600000,"value":44.87999999999333},{"t":1792967400000,"value":44.9840224069702}],
+      "markers": [{"kind":"inertia_end","t":1792911000000,"value":49.778908950698856,"label":"end of sleep inertia"},{"kind":"dip","t":1792926000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792965600000,"value":44.87999999999333,"label":"wind-down"}],
+      "wakeAt": 1792904400000,
+      "peak": {"t":1792917000000,"value":50.99723526513574},
+      "low": {"t":1792904400000,"value":33.355692476526514}
+    }
+  },
+  "ranking/11 ranks the more important task first on the clock change day without the meeting": {
+    "at": [
+      {"t":1792920600000,"estimate":{"value":51,"exact":50.77641725900445,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792908000000,"estimate":{"value":46,"exact":46.185795145521894,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792918800000,"estimate":{"value":51,"exact":50.916803041960954,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792929600000,"estimate":{"value":48,"exact":47.939876675225825,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792940400000,"estimate":{"value":50,"exact":49.51155469735961,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792951200000,"estimate":{"value":48,"exact":48.143999994377246,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}},
+      {"t":1792962000000,"estimate":{"value":46,"exact":45.721499999964024,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792904400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.22358274099555442,"shown":0,"missing":false,"facts":{"value":0.9956160246863617}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792879200000,"value":24.783292453486553},{"t":1792881000000,"value":24.815484375000004},{"t":1792882800000,"value":24.843032074421522},{"t":1792884600000,"value":24.871179537797072},{"t":1792886400000,"value":24.90517075117263},{"t":1792888200000,"value":24.950249700594146},{"t":1792890000000,"value":24.90517075117263},{"t":1792891800000,"value":24.950249700594146},{"t":1792893600000,"value":25.011660372107595},{"t":1792895400000,"value":25.094646751758937},{"t":1792897200000,"value":25.204452825594146},{"t":1792899000000,"value":25.346322579659176},{"t":1792900800000,"value":25.525500000000005},{"t":1792902600000,"value":25.797735983715402},{"t":1792904400000,"value":33.30569247652652},{"t":1792906200000,"value":42.008643212746215},{"t":1792908000000,"value":46.185795145521894},{"t":1792909800000,"value":48.38002304200044},{"t":1792911600000,"value":49.72890895069886},{"t":1792913400000,"value":50.55260135828543},{"t":1792915200000,"value":50.89690941091399},{"t":1792917000000,"value":50.947235265135745},{"t":1792918800000,"value":50.916803041960954},{"t":1792920600000,"value":50.77641725900445},{"t":1792922400000,"value":50.48635912354068},{"t":1792924200000,"value":49.93221636308804},{"t":1792926000000,"value":49.17608021370122},{"t":1792927800000,"value":48.43855702990275},{"t":1792929600000,"value":47.939876675225825},{"t":1792931400000,"value":47.761446602836365},{"t":1792933200000,"value":47.73597680607826},{"t":1792935000000,"value":48.11376761796858},{"t":1792936800000,"value":48.85421773883624},{"t":1792938600000,"value":49.36799803103729},{"t":1792940400000,"value":49.51155469735961},{"t":1792942200000,"value":49.56444407107561},{"t":1792944000000,"value":49.57199983770984},{"t":1792945800000,"value":49.422984304681},{"t":1792947600000,"value":49.055624969666646},{"t":1792949400000,"value":48.58945311194245},{"t":1792951200000,"value":48.143999994377246},{"t":1792953000000,"value":47.722453122577754},{"t":1792954800000,"value":47.27062499895727},{"t":1792956600000,"value":46.821984374551135},{"t":1792958400000,"value":46.409999999806644},{"t":1792960200000,"value":46.04981249991662},{"t":1792962000000,"value":45.721499999964024},{"t":1792963800000,"value":45.405937499984475},{"t":1792965600000,"value":44.87999999999333},{"t":1792967400000,"value":44.9840224069702}],
+      "markers": [{"kind":"inertia_end","t":1792911000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792926000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792965600000,"value":44.87999999999333,"label":"wind-down"}],
+      "wakeAt": 1792904400000,
+      "peak": {"t":1792917000000,"value":50.947235265135745},
+      "low": {"t":1792904400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/12 still explains every task without a wearable": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":65,"exact":64.97592592592592,"label":"Strong","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792472400000,"estimate":{"value":61,"exact":60.64061655389982,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792483200000,"estimate":{"value":65,"exact":65,"label":"Strong","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792494000000,"estimate":{"value":63,"exact":62.67625,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792504800000,"estimate":{"value":62,"exact":62.26518518518519,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792515600000,"estimate":{"value":63,"exact":62.521875,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}},
+      {"t":1792526400000,"estimate":{"value":59,"exact":59.15,"label":"Steady","recovery":null,"subjective":null,"readiness":65,"confidence":"low","missing":["sleep","HRV","resting HR","energy check-in"],"loadPenalty":0,"wakeAt":null}}
+    ],
+    "parts": {
+      "start": 65,
+      "parts": [{"key":"sleep","points":0,"shown":0,"missing":true,"facts":{}},{"key":"hrv","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"resting_hr","points":0,"shown":0,"missing":true,"facts":{"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.024074074074073026,"shown":0,"missing":false,"facts":{"value":0.9996296296296296}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 65,
+      "bodyShown": 0,
+      "confidence": "low",
+      "usedSignals": 0,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":57.20000000000001},{"t":1792449000000,"value":57.33257757751474},{"t":1792450800000,"value":57.43008946440734},{"t":1792452600000,"value":57.5046875},{"t":1792454400000,"value":57.56852352361493},{"t":1792456200000,"value":57.63374937457432},{"t":1792458000000,"value":57.71251689220038},{"t":1792459800000,"value":57.8169779158153},{"t":1792461600000,"value":57.9592842847413},{"t":1792463400000,"value":58.151587838300564},{"t":1792465200000,"value":58.406040415815305},{"t":1792467000000,"value":58.734793856607716},{"t":1792468800000,"value":59.15},{"t":1792470600000,"value":59.78084987313729},{"t":1792472400000,"value":60.64061655389982},{"t":1792474200000,"value":61.56757495771243},{"t":1792476000000,"value":62.400000000000006},{"t":1792477800000,"value":63.217578125},{"t":1792479600000,"value":64.06562500000001},{"t":1792481400000,"value":64.730859375},{"t":1792483200000,"value":65},{"t":1792485000000,"value":64.98984375},{"t":1792486800000,"value":64.91875},{"t":1792488600000,"value":64.72578125},{"t":1792490400000,"value":64.35},{"t":1792492200000,"value":63.64109375},{"t":1792494000000,"value":62.67625},{"t":1792495800000,"value":61.73578125},{"t":1792497600000,"value":61.1},{"t":1792499400000,"value":60.87250000000001},{"t":1792501200000,"value":60.84},{"t":1792503000000,"value":61.321481481481484},{"t":1792504800000,"value":62.26518518518519},{"t":1792506600000,"value":62.92000000000001},{"t":1792508400000,"value":63.10296296296296},{"t":1792510200000,"value":63.17037037037037},{"t":1792512000000,"value":63.18000000000001},{"t":1792513800000,"value":62.990078125000004},{"t":1792515600000,"value":62.521875},{"t":1792517400000,"value":61.927734375},{"t":1792519200000,"value":61.36000000000001},{"t":1792521000000,"value":60.822734375},{"t":1792522800000,"value":60.24687500000001},{"t":1792524600000,"value":59.675078125000006},{"t":1792526400000,"value":59.15},{"t":1792528200000,"value":58.690937500000004},{"t":1792530000000,"value":58.27250000000001},{"t":1792531800000,"value":57.870312500000004}],
+      "markers": [{"kind":"rise","t":1792474200000,"value":61.56757495771243,"label":"energy rise"},{"kind":"dip","t":1792494000000,"value":62.67625,"label":"energy dip"},{"kind":"dip","t":1792517400000,"value":61.927734375,"label":"energy dip"}],
+      "wakeAt": null,
+      "peak": {"t":1792483200000,"value":65},
+      "low": {"t":1792447200000,"value":57.20000000000001}
+    }
+  },
+  "ranking/13 keeps an approved time in the plan": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":51,"exact":50.9471869812228,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":33,"exact":33.30569247652652,"label":"Recover","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":51,"exact":50.89690941091399,"label":"Steady","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":49,"exact":49.17608021370122,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":49,"exact":48.85421773883624,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":49,"exact":49.055624969666646,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":46,"exact":46.409999999806644,"label":"Low","recovery":51,"subjective":null,"readiness":51,"confidence":"medium","missing":["energy check-in"],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":0.2,"shown":0,"missing":false,"facts":{"value":450,"baseline":449,"weight":1,"baselineIsDefault":false}},{"key":"hrv","points":0.15743735634383907,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.8882400487252,"weight":1,"learning":false}},{"key":"resting_hr","points":0.2079227770175862,"shown":1,"missing":false,"facts":{"value":56,"baseline":56.083169110807034,"weight":1,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":0,"shown":0,"missing":true,"facts":{}},{"key":"time_of_day","points":-0.05281301877719613,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 51,
+      "bodyShown": 1,
+      "confidence": "medium",
+      "usedSignals": 3,
+      "hasCheckIn": false
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":24.684000000000005},{"t":1792449000000,"value":24.74121232383521},{"t":1792450800000,"value":24.783292453486553},{"t":1792452600000,"value":24.815484375000004},{"t":1792454400000,"value":24.843032074421522},{"t":1792456200000,"value":24.871179537797072},{"t":1792458000000,"value":24.90517075117263},{"t":1792459800000,"value":24.950249700594146},{"t":1792461600000,"value":25.011660372107595},{"t":1792463400000,"value":25.094646751758937},{"t":1792465200000,"value":25.204452825594146},{"t":1792467000000,"value":25.346322579659176},{"t":1792468800000,"value":25.525500000000005},{"t":1792470600000,"value":25.797735983715402},{"t":1792472400000,"value":33.30569247652652},{"t":1792474200000,"value":42.008643212746215},{"t":1792476000000,"value":46.185795145521894},{"t":1792477800000,"value":48.38002304200044},{"t":1792479600000,"value":49.72890895069886},{"t":1792481400000,"value":50.55260135828543},{"t":1792483200000,"value":50.89690941091399},{"t":1792485000000,"value":50.947235265135745},{"t":1792486800000,"value":50.916803041960954},{"t":1792488600000,"value":50.77641725900445},{"t":1792490400000,"value":50.48635912354068},{"t":1792492200000,"value":49.93221636308804},{"t":1792494000000,"value":49.17608021370122},{"t":1792495800000,"value":48.43855702990275},{"t":1792497600000,"value":47.939876675225825},{"t":1792499400000,"value":47.761446602836365},{"t":1792501200000,"value":47.73597680607826},{"t":1792503000000,"value":48.11376761796858},{"t":1792504800000,"value":48.85421773883624},{"t":1792506600000,"value":49.36799803103729},{"t":1792508400000,"value":49.51155469735961},{"t":1792510200000,"value":49.56444407107561},{"t":1792512000000,"value":49.57199983770984},{"t":1792513800000,"value":49.422984304681},{"t":1792515600000,"value":49.055624969666646},{"t":1792517400000,"value":48.58945311194245},{"t":1792519200000,"value":48.143999994377246},{"t":1792521000000,"value":47.722453122577754},{"t":1792522800000,"value":47.27062499895727},{"t":1792524600000,"value":46.821984374551135},{"t":1792526400000,"value":46.409999999806644},{"t":1792528200000,"value":46.04981249991662},{"t":1792530000000,"value":45.721499999964024},{"t":1792531800000,"value":45.405937499984475}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":49.72890895069886,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":49.17608021370122,"label":"energy dip"},{"kind":"wind_down","t":1792517400000,"value":48.58945311194245,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":50.947235265135745},
+      "low": {"t":1792472400000,"value":33.30569247652652}
+    }
+  },
+  "ranking/14 leaves a long deep task out of a low-capacity day": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":23,"exact":22.976182364080874,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":15,"exact":15.0202142541198,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":23,"exact":22.95350816570631,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":22,"exact":22.177447939512312,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":22,"exact":22.03229427437713,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":22,"exact":22.123124986320256,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":21,"exact":20.9299999999128,"label":"Recover","recovery":21,"subjective":24,"readiness":23,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":-14.9,"shown":-14,"missing":false,"facts":{"value":300,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":0.07585832051488996,"shown":0,"missing":false,"facts":{"value":64,"baseline":63.89229417488999,"weight":0.5,"learning":false}},{"key":"resting_hr","points":0.09906105577418778,"shown":0,"missing":false,"facts":{"value":56,"baseline":56.07924884461935,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":-13,"shown":-13,"missing":false,"facts":{"score":24,"weight":0.5,"energy":25,"fatigue":80}},{"key":"time_of_day","points":-0.023817635919127667,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 23,
+      "bodyShown": -14,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":11.132000000000001},{"t":1792449000000,"value":11.157801636239407},{"t":1792450800000,"value":11.176778949611583},{"t":1792452600000,"value":11.191296875000003},{"t":1792454400000,"value":11.203720347288137},{"t":1792456200000,"value":11.216414301359466},{"t":1792458000000,"value":11.231743672097458},{"t":1792459800000,"value":11.252073394385594},{"t":1792461600000,"value":11.279768403107347},{"t":1792463400000,"value":11.317193633146186},{"t":1792465200000,"value":11.366714019385595},{"t":1792467000000,"value":11.43069449670904},{"t":1792468800000,"value":11.511500000000002},{"t":1792470600000,"value":11.634273090695181},{"t":1792472400000,"value":15.0202142541198},{"t":1792474200000,"value":18.945074390062018},{"t":1792476000000,"value":20.828888006803993},{"t":1792477800000,"value":21.818441764039417},{"t":1792479600000,"value":22.42676286011909},{"t":1792481400000,"value":22.798231985109112},{"t":1792483200000,"value":22.95350816570631},{"t":1792485000000,"value":22.976204139178865},{"t":1792486800000,"value":22.962479803237294},{"t":1792488600000,"value":22.899168567786322},{"t":1792490400000,"value":22.76835803610658},{"t":1792492200000,"value":22.518450516686762},{"t":1792494000000,"value":22.177447939512312},{"t":1792495800000,"value":21.844839444858103},{"t":1792497600000,"value":21.61994438294498},{"t":1792499400000,"value":21.539475918926204},{"t":1792501200000,"value":21.527989539996078},{"t":1792503000000,"value":21.698365788495632},{"t":1792504800000,"value":22.03229427437713},{"t":1792506600000,"value":22.263999112036426},{"t":1792508400000,"value":22.328740353711197},{"t":1792510200000,"value":22.35259242421057},{"t":1792512000000,"value":22.35599992681032},{"t":1792513800000,"value":22.28879684328751},{"t":1792515600000,"value":22.123124986320256},{"t":1792517400000,"value":21.9128906191113},{"t":1792519200000,"value":21.711999997464247},{"t":1792521000000,"value":21.521890623907616},{"t":1792522800000,"value":21.318124999529747},{"t":1792524600000,"value":21.115796874797567},{"t":1792526400000,"value":20.9299999999128},{"t":1792528200000,"value":20.7675624999624},{"t":1792530000000,"value":20.619499999983777},{"t":1792531800000,"value":20.477187499993}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":22.42676286011909,"label":"end of sleep inertia"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":22.976204139178865},
+      "low": {"t":1792472400000,"value":15.0202142541198}
+    }
+  },
+  "ranking/15 plans the same long deep task on a rested day": {
+    "at": [
+      {"t":1792485600000,"estimate":{"value":86,"exact":85.91094275265021,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792472400000,"estimate":{"value":56,"exact":56.16254025453491,"label":"Steady","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792483200000,"estimate":{"value":86,"exact":85.82616096742359,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792494000000,"estimate":{"value":83,"exact":82.92437055643734,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792504800000,"estimate":{"value":82,"exact":82.38162206941013,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792515600000,"estimate":{"value":83,"exact":82.72124994884965,"label":"Peak","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}},
+      {"t":1792526400000,"estimate":{"value":78,"exact":78.25999999967395,"label":"Strong","recovery":82,"subjective":90,"readiness":86,"confidence":"high","missing":[],"loadPenalty":0,"wakeAt":1792472400000}}
+    ],
+    "parts": {
+      "start": 50,
+      "parts": [{"key":"sleep","points":5.1,"shown":5,"missing":false,"facts":{"value":500,"baseline":449,"weight":0.5,"baselineIsDefault":false}},{"key":"hrv","points":7.122268471636282,"shown":7,"missing":false,"facts":{"value":74,"baseline":63.8882400487252,"weight":0.5,"learning":false}},{"key":"resting_hr","points":3.853961388508793,"shown":4,"missing":false,"facts":{"value":53,"baseline":56.083169110807034,"weight":0.5,"learning":false}},{"key":"sleep_consistency","points":0,"shown":0,"missing":true,"facts":{}},{"key":"movement","points":0,"shown":0,"missing":true,"facts":{}},{"key":"check_in","points":20,"shown":20,"missing":false,"facts":{"score":90,"weight":0.5,"energy":90,"fatigue":10}},{"key":"time_of_day","points":-0.08905724734978171,"shown":0,"missing":false,"facts":{"value":0.9989644506122118}},{"key":"meetings","points":0,"shown":0,"missing":false,"facts":{"minutesLeft":0}}],
+      "value": 86,
+      "bodyShown": 16,
+      "confidence": "high",
+      "usedSignals": 3,
+      "hasCheckIn": true
+    },
+    "energyCurve30": {
+      "points": [{"t":1792447200000,"value":41.62400000000001},{"t":1792449000000,"value":41.720475683329965},{"t":1792450800000,"value":41.79143433333027},{"t":1792452600000,"value":41.84571875000001},{"t":1792454400000,"value":41.892171733338245},{"t":1792456200000,"value":41.939636083344084},{"t":1792458000000,"value":41.996954600016586},{"t":1792459800000,"value":42.07297008335483},{"t":1792461600000,"value":42.17652533335791},{"t":1792463400000,"value":42.31646315002487},{"t":1792465200000,"value":42.501626333354835},{"t":1792467000000,"value":42.74085768334685},{"t":1792468800000,"value":43.043000000000006},{"t":1792470600000,"value":43.50206459999068},{"t":1792472400000,"value":56.16254025453491},{"t":1792474200000,"value":70.83810424110146},{"t":1792476000000,"value":77.88192906891926},{"t":1792477800000,"value":81.58199963945172},{"t":1792479600000,"value":83.85659156392356},{"t":1792481400000,"value":85.24556307475582},{"t":1792483200000,"value":85.82616096742359},{"t":1792485000000,"value":85.91102417258185},{"t":1792486800000,"value":85.85970709036552},{"t":1792488600000,"value":85.62297812302711},{"t":1792490400000,"value":85.1338604828333},{"t":1792492200000,"value":84.19942367108963},{"t":1792494000000,"value":82.92437055643734},{"t":1792495800000,"value":81.68070401120858},{"t":1792497600000,"value":80.83979204057688},{"t":1792499400000,"value":80.53890995772407},{"t":1792501200000,"value":80.495960888681},{"t":1792503000000,"value":81.13301990480974},{"t":1792504800000,"value":82.38162206941013},{"t":1792506600000,"value":83.24799667978837},{"t":1792508400000,"value":83.49007262692012},{"t":1792510200000,"value":83.57925862965692},{"t":1792512000000,"value":83.59199972633425},{"t":1792513800000,"value":83.34071863142287},{"t":1792515600000,"value":82.72124994884965},{"t":1792517400000,"value":81.9351562279814},{"t":1792519200000,"value":81.1839999905185},{"t":1792521000000,"value":80.47315624591543},{"t":1792522800000,"value":79.71124999824167},{"t":1792524600000,"value":78.95471874924309},{"t":1792526400000,"value":78.25999999967395},{"t":1792528200000,"value":77.6526249998594},{"t":1792530000000,"value":77.09899999993934},{"t":1792531800000,"value":76.56687499997383}],
+      "markers": [{"kind":"inertia_end","t":1792479000000,"value":83.85659156392356,"label":"end of sleep inertia"},{"kind":"dip","t":1792494000000,"value":82.92437055643734,"label":"energy dip"},{"kind":"rise","t":1792504800000,"value":82.38162206941013,"label":"energy rise"},{"kind":"wind_down","t":1792517400000,"value":81.9351562279814,"label":"wind-down"}],
+      "wakeAt": 1792472400000,
+      "peak": {"t":1792485000000,"value":85.91102417258185},
+      "low": {"t":1792472400000,"value":56.16254025453491}
+    }
+  }
+}

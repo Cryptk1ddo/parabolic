@@ -1,0 +1,1335 @@
+{
+  "demo/typical": {
+    "signalsForDay": {
+      "sleepMin": 468,
+      "sleepConsistency": 82,
+      "hrvMs": 72,
+      "restingHr": 54,
+      "steps": 4200,
+      "energy": 78,
+      "fatigue": 22
+    },
+    "baseline": {
+      "days": {"sleep_duration":28,"hrv_rmssd":28,"resting_hr":28},
+      "sleepMin": 450.5,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":468,"baseline":{"centre":450.5,"spread":20.0151,"days":28},"z":0.8743398733955863,"band":"above","quality":"ok","source":"demo"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":72,"rolling7":66.48195479334818,"baseline":{"centre":63.99999999999998,"spread":0.05749391912059643,"days":28},"z":0.6617651321958286,"band":"above","quality":"ok","source":"demo"},
+      "resting_hr": {"metric":"resting_hr","today":54,"rolling7":55.57142857142857,"baseline":{"centre":56,"spread":1.4826,"days":28},"z":-0.2890674683471136,"band":"normal","quality":"ok","source":"demo"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":422.7,"hi":475.6,"centre":450.5,"days":28},
+      "hrv_rmssd": {"lo":59.7,"hi":68.3,"centre":64,"days":28},
+      "resting_hr": {"lo":55,"hi":57.3,"centre":56,"days":28}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":442,"onset":1791841091496.1174,"wake":1791867600000,"midpoint":1791854345748.0586},
+      {"day":-6,"asleepMin":475,"onset":1791925500928.9912,"wake":1791954000000,"midpoint":1791939750464.4956},
+      {"day":-5,"asleepMin":448,"onset":1792013518286.3171,"wake":1792040400000,"midpoint":1792026959143.1587},
+      {"day":-4,"asleepMin":465,"onset":1792098879369.2937,"wake":1792126800000,"midpoint":1792112839684.647},
+      {"day":-3,"asleepMin":488,"onset":1792183908578.526,"wake":1792213200000,"midpoint":1792198554289.263},
+      {"day":-2,"asleepMin":451,"onset":1792272512404.4766,"wake":1792299600000,"midpoint":1792286056202.2383},
+      {"day":-1,"asleepMin":463,"onset":1792358199767.9165,"wake":1792386000000,"midpoint":1792372099883.9583},
+      {"day":0,"asleepMin":468,"onset":1792444320000,"wake":1792472400000,"midpoint":1792458360000}
+    ]
+  },
+  "demo/short-sleep-morning": {
+    "signalsForDay": {
+      "sleepMin": 310,
+      "sleepConsistency": 52,
+      "hrvMs": 52,
+      "restingHr": 62,
+      "energy": 38,
+      "fatigue": 70
+    },
+    "baseline": {
+      "days": {"sleep_duration":28,"hrv_rmssd":28,"resting_hr":28},
+      "sleepMin": 450.5,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":310,"baseline":{"centre":450.5,"spread":20.0151,"days":28},"z":-7.019700126404564,"band":"below","quality":"ok","source":"demo"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":52,"rolling7":63.46202147714328,"baseline":{"centre":63.99999999999998,"spread":0.05749391912059643,"days":28},"z":-0.14682323782451734,"band":"normal","quality":"ok","source":"demo"},
+      "resting_hr": {"metric":"resting_hr","today":62,"rolling7":56.714285714285715,"baseline":{"centre":56,"spread":1.4826,"days":28},"z":0.4817791139118544,"band":"normal","quality":"ok","source":"demo"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":422.7,"hi":475.6,"centre":450.5,"days":28},
+      "hrv_rmssd": {"lo":59.7,"hi":68.3,"centre":64,"days":28},
+      "resting_hr": {"lo":55,"hi":57.3,"centre":56,"days":28}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":442,"onset":1791841091496.1174,"wake":1791867600000,"midpoint":1791854345748.0586},
+      {"day":-6,"asleepMin":475,"onset":1791925500928.9912,"wake":1791954000000,"midpoint":1791939750464.4956},
+      {"day":-5,"asleepMin":448,"onset":1792013518286.3171,"wake":1792040400000,"midpoint":1792026959143.1587},
+      {"day":-4,"asleepMin":465,"onset":1792098879369.2937,"wake":1792126800000,"midpoint":1792112839684.647},
+      {"day":-3,"asleepMin":488,"onset":1792183908578.526,"wake":1792213200000,"midpoint":1792198554289.263},
+      {"day":-2,"asleepMin":451,"onset":1792272512404.4766,"wake":1792299600000,"midpoint":1792286056202.2383},
+      {"day":-1,"asleepMin":463,"onset":1792358199767.9165,"wake":1792386000000,"midpoint":1792372099883.9583},
+      {"day":0,"asleepMin":310,"onset":1792453800000,"wake":1792472400000,"midpoint":1792463100000}
+    ]
+  },
+  "demo/no-wearable": {
+    "signalsForDay": {
+      "energy": 78,
+      "fatigue": 22
+    },
+    "baseline": {
+      "days": {"sleep_duration":0,"hrv_rmssd":0,"resting_hr":0}
+    },
+    "wakeTime": null,
+    "hypothesisFeatures": {},
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "resting_hr": {"metric":"resting_hr","baseline":{"days":0},"band":"normal","quality":"missing"}
+    },
+    "usualBand": {
+      "sleep_duration": null,
+      "hrv_rmssd": null,
+      "resting_hr": null
+    },
+    "sleepNights": []
+  },
+  "demo/new-york-clocks-back": {
+    "signalsForDay": {
+      "sleepMin": 468,
+      "sleepConsistency": 82,
+      "hrvMs": 72,
+      "restingHr": 54,
+      "energy": 78,
+      "fatigue": 22
+    },
+    "baseline": {
+      "days": {"sleep_duration":28,"hrv_rmssd":28,"resting_hr":28},
+      "sleepMin": 450.5,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "wakeTime": 1793444400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":468,"baseline":{"centre":450.5,"spread":20.0151,"days":28},"z":0.8743398733955863,"band":"above","quality":"ok","source":"demo"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":72,"rolling7":66.48195479334818,"baseline":{"centre":63.99999999999998,"spread":0.05749391912059643,"days":28},"z":0.6617651321958286,"band":"above","quality":"ok","source":"demo"},
+      "resting_hr": {"metric":"resting_hr","today":54,"rolling7":55.57142857142857,"baseline":{"centre":56,"spread":1.4826,"days":28},"z":-0.2890674683471136,"band":"normal","quality":"ok","source":"demo"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":422.7,"hi":475.6,"centre":450.5,"days":28},
+      "hrv_rmssd": {"lo":59.7,"hi":68.3,"centre":64,"days":28},
+      "resting_hr": {"lo":55,"hi":57.3,"centre":56,"days":28}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":442,"onset":1792813091496.1174,"wake":1792839600000,"midpoint":1792826345748.0586},
+      {"day":-6,"asleepMin":475,"onset":1792897500928.9912,"wake":1792926000000,"midpoint":1792911750464.4956},
+      {"day":-5,"asleepMin":448,"onset":1792985518286.3171,"wake":1793012400000,"midpoint":1792998959143.1587},
+      {"day":-4,"asleepMin":465,"onset":1793070879369.2937,"wake":1793098800000,"midpoint":1793084839684.647},
+      {"day":-3,"asleepMin":488,"onset":1793155908578.526,"wake":1793185200000,"midpoint":1793170554289.263},
+      {"day":-2,"asleepMin":451,"onset":1793244512404.4766,"wake":1793271600000,"midpoint":1793258056202.2383},
+      {"day":-1,"asleepMin":463,"onset":1793330199767.9165,"wake":1793358000000,"midpoint":1793344099883.9583},
+      {"day":0,"asleepMin":468,"onset":1793416320000,"wake":1793444400000,"midpoint":1793430360000}
+    ]
+  },
+  "demo/sydney-clocks-forward": {
+    "signalsForDay": {
+      "sleepMin": 468,
+      "sleepConsistency": 82,
+      "hrvMs": 72,
+      "restingHr": 54,
+      "steps": 4200,
+      "energy": 78,
+      "fatigue": 22
+    },
+    "baseline": {
+      "days": {"sleep_duration":28,"hrv_rmssd":28,"resting_hr":28},
+      "sleepMin": 450.5,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "wakeTime": 1790974800000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":468,"baseline":{"centre":450.5,"spread":20.0151,"days":28},"z":0.8743398733955863,"band":"above","quality":"ok","source":"demo"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":72,"rolling7":66.48195479334818,"baseline":{"centre":63.99999999999998,"spread":0.05749391912059643,"days":28},"z":0.6617651321958286,"band":"above","quality":"ok","source":"demo"},
+      "resting_hr": {"metric":"resting_hr","today":54,"rolling7":55.57142857142857,"baseline":{"centre":56,"spread":1.4826,"days":28},"z":-0.2890674683471136,"band":"normal","quality":"ok","source":"demo"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":422.7,"hi":475.6,"centre":450.5,"days":28},
+      "hrv_rmssd": {"lo":59.7,"hi":68.3,"centre":64,"days":28},
+      "resting_hr": {"lo":55,"hi":57.3,"centre":56,"days":28}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":442,"onset":1790343491496.1174,"wake":1790370000000,"midpoint":1790356745748.0586},
+      {"day":-6,"asleepMin":475,"onset":1790427900928.9912,"wake":1790456400000,"midpoint":1790442150464.4956},
+      {"day":-5,"asleepMin":448,"onset":1790515918286.3171,"wake":1790542800000,"midpoint":1790529359143.1587},
+      {"day":-4,"asleepMin":465,"onset":1790601279369.2937,"wake":1790629200000,"midpoint":1790615239684.647},
+      {"day":-3,"asleepMin":488,"onset":1790686308578.526,"wake":1790715600000,"midpoint":1790700954289.263},
+      {"day":-2,"asleepMin":451,"onset":1790774912404.4766,"wake":1790802000000,"midpoint":1790788456202.2383},
+      {"day":-1,"asleepMin":463,"onset":1790860599767.9165,"wake":1790888400000,"midpoint":1790874499883.9583},
+      {"day":0,"asleepMin":468,"onset":1790946720000,"wake":1790974800000,"midpoint":1790960760000}
+    ]
+  },
+  "large/69-tasks": {
+    "signalsForDay": {
+      "sleepMin": 468,
+      "sleepConsistency": 82,
+      "hrvMs": 72,
+      "restingHr": 54,
+      "steps": 4200,
+      "energy": 78,
+      "fatigue": 22
+    },
+    "baseline": {
+      "days": {"sleep_duration":28,"hrv_rmssd":28,"resting_hr":28},
+      "sleepMin": 450.5,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":468,"baseline":{"centre":450.5,"spread":20.0151,"days":28},"z":0.8743398733955863,"band":"above","quality":"ok","source":"demo"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":72,"rolling7":66.48195479334818,"baseline":{"centre":63.99999999999998,"spread":0.05749391912059643,"days":28},"z":0.6617651321958286,"band":"above","quality":"ok","source":"demo"},
+      "resting_hr": {"metric":"resting_hr","today":54,"rolling7":55.57142857142857,"baseline":{"centre":56,"spread":1.4826,"days":28},"z":-0.2890674683471136,"band":"normal","quality":"ok","source":"demo"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":422.7,"hi":475.6,"centre":450.5,"days":28},
+      "hrv_rmssd": {"lo":59.7,"hi":68.3,"centre":64,"days":28},
+      "resting_hr": {"lo":55,"hi":57.3,"centre":56,"days":28}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":442,"onset":1791841091496.1174,"wake":1791867600000,"midpoint":1791854345748.0586},
+      {"day":-6,"asleepMin":475,"onset":1791925500928.9912,"wake":1791954000000,"midpoint":1791939750464.4956},
+      {"day":-5,"asleepMin":448,"onset":1792013518286.3171,"wake":1792040400000,"midpoint":1792026959143.1587},
+      {"day":-4,"asleepMin":465,"onset":1792098879369.2937,"wake":1792126800000,"midpoint":1792112839684.647},
+      {"day":-3,"asleepMin":488,"onset":1792183908578.526,"wake":1792213200000,"midpoint":1792198554289.263},
+      {"day":-2,"asleepMin":451,"onset":1792272512404.4766,"wake":1792299600000,"midpoint":1792286056202.2383},
+      {"day":-1,"asleepMin":463,"onset":1792358199767.9165,"wake":1792386000000,"midpoint":1792372099883.9583},
+      {"day":0,"asleepMin":468,"onset":1792444320000,"wake":1792472400000,"midpoint":1792458360000}
+    ]
+  },
+  "readiness/01 reads a short night lower than a usual one": {
+    "signalsForDay": {
+      "sleepMin": 300,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":300,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":-16.749853860335445,"band":"below","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":300,"onset":1792454400000,"wake":1792472400000,"midpoint":1792463400000}
+    ]
+  },
+  "readiness/02 reads three short nights lower than one": {
+    "signalsForDay": {
+      "sleepMin": 300,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.89229417488999,
+      "restingHr": 56.07924884461935
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":300,"baseline":{"centre":449,"spread":13.343399999999999,"days":27},"z":-11.166569240223632,"band":"below","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.38050571077772,"baseline":{"centre":63.89229417488998,"spread":0.04207902179430371,"days":27},"z":-0.19112680304406987,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.367559090682974,"baseline":{"centre":56.07924884461935,"spread":0.7997215145915778,"days":27},"z":0.36051330469815535,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":431,"hi":461.8,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.89229417488999,"days":27},
+      "resting_hr": {"lo":55.17779253107663,"hi":57.0409913634275,"centre":56.07924884461935,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":300,"onset":1792281600000,"wake":1792299600000,"midpoint":1792290600000},
+      {"day":-1,"asleepMin":300,"onset":1792368000000,"wake":1792386000000,"midpoint":1792377000000},
+      {"day":0,"asleepMin":300,"onset":1792454400000,"wake":1792472400000,"midpoint":1792463400000}
+    ]
+  },
+  "readiness/03 restores readiness only partly after one long night": {
+    "signalsForDay": {
+      "sleepMin": 540,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 446,
+      "hrvMs": 63.99001567954496,
+      "restingHr": 56.040399328076866
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":540,"baseline":{"centre":446,"spread":11.8608,"days":27},"z":7.925266423849994,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.59898229047062,"baseline":{"centre":63.99001567954498,"spread":0.03480373163004344,"days":27},"z":-0.17611897918832867,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.3054664626797,"baseline":{"centre":56.040399328076866,"spread":0.7421232213656908,"days":27},"z":0.3571740203938751,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":300,"hi":461.8,"centre":446,"days":27},
+      "hrv_rmssd": {"lo":60.81004300601921,"hi":67.20257751630616,"centre":63.99001567954496,"days":27},
+      "resting_hr": {"lo":55.17779253107663,"hi":57.0409913634275,"centre":56.040399328076866,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":300,"onset":1792108800000,"wake":1792126800000,"midpoint":1792117800000},
+      {"day":-3,"asleepMin":300,"onset":1792195200000,"wake":1792213200000,"midpoint":1792204200000},
+      {"day":-2,"asleepMin":300,"onset":1792281600000,"wake":1792299600000,"midpoint":1792290600000},
+      {"day":-1,"asleepMin":300,"onset":1792368000000,"wake":1792386000000,"midpoint":1792377000000},
+      {"day":0,"asleepMin":540,"onset":1792440000000,"wake":1792472400000,"midpoint":1792456200000}
+    ]
+  },
+  "readiness/04 counts at least seven hours as sleep need": {
+    "signalsForDay": {
+      "sleepMin": 367,
+      "hrvMs": 68.79801976342796,
+      "restingHr": 55.77883995768751
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 359,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472820000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":367,"baseline":{"centre":359,"spread":8.8956,"days":27},"z":0.8993210126354603,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":68.79801976342796,"rolling7":64.00879611673945,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.044901943509571,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":55.77883995768751,"rolling7":56.27038409967599,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2209603189263976,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":346.8,"hi":373.4,"centre":359,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":359,"onset":1791846000000,"wake":1791867540000,"midpoint":1791856770000},
+      {"day":-6,"asleepMin":353,"onset":1791932400000,"wake":1791953580000,"midpoint":1791942990000},
+      {"day":-5,"asleepMin":348,"onset":1792018800000,"wake":1792039680000,"midpoint":1792029240000},
+      {"day":-4,"asleepMin":369,"onset":1792105200000,"wake":1792127340000,"midpoint":1792116270000},
+      {"day":-3,"asleepMin":363,"onset":1792191600000,"wake":1792213380000,"midpoint":1792202490000},
+      {"day":-2,"asleepMin":360,"onset":1792278000000,"wake":1792299600000,"midpoint":1792288800000},
+      {"day":-1,"asleepMin":379,"onset":1792364400000,"wake":1792387140000,"midpoint":1792375770000},
+      {"day":0,"asleepMin":367,"onset":1792450800000,"wake":1792472820000,"midpoint":1792461810000}
+    ]
+  },
+  "readiness/05 treats missing HRV as neutral, not poor": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":0,"resting_hr":27},
+      "sleepMin": 450,
+      "restingHr": 56
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":450,"days":27},"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56,"baseline":{"centre":56,"days":27},"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":450,"hi":450,"centre":450,"days":27},
+      "hrv_rmssd": null,
+      "resting_hr": {"lo":56,"hi":56,"centre":56,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":450,"onset":1791840600000,"wake":1791867600000,"midpoint":1791854100000},
+      {"day":-6,"asleepMin":450,"onset":1791927000000,"wake":1791954000000,"midpoint":1791940500000},
+      {"day":-5,"asleepMin":450,"onset":1792013400000,"wake":1792040400000,"midpoint":1792026900000},
+      {"day":-4,"asleepMin":450,"onset":1792099800000,"wake":1792126800000,"midpoint":1792113300000},
+      {"day":-3,"asleepMin":450,"onset":1792186200000,"wake":1792213200000,"midpoint":1792199700000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":450,"onset":1792359000000,"wake":1792386000000,"midpoint":1792372500000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/06 is less confident without HRV": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":0,"resting_hr":27},
+      "sleepMin": 450,
+      "restingHr": 56
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":450,"days":27},"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56,"baseline":{"centre":56,"days":27},"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":450,"hi":450,"centre":450,"days":27},
+      "hrv_rmssd": null,
+      "resting_hr": {"lo":56,"hi":56,"centre":56,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":450,"onset":1791840600000,"wake":1791867600000,"midpoint":1791854100000},
+      {"day":-6,"asleepMin":450,"onset":1791927000000,"wake":1791954000000,"midpoint":1791940500000},
+      {"day":-5,"asleepMin":450,"onset":1792013400000,"wake":1792040400000,"midpoint":1792026900000},
+      {"day":-4,"asleepMin":450,"onset":1792099800000,"wake":1792126800000,"midpoint":1792113300000},
+      {"day":-3,"asleepMin":450,"onset":1792186200000,"wake":1792213200000,"midpoint":1792199700000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":450,"onset":1792359000000,"wake":1792386000000,"midpoint":1792372500000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/07 reads a day with no wearable as neutral": {
+    "signalsForDay": {},
+    "baseline": {
+      "days": {"sleep_duration":0,"hrv_rmssd":0,"resting_hr":0}
+    },
+    "wakeTime": null,
+    "hypothesisFeatures": {},
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "resting_hr": {"metric":"resting_hr","baseline":{"days":0},"band":"normal","quality":"missing"}
+    },
+    "usualBand": {
+      "sleep_duration": null,
+      "hrv_rmssd": null,
+      "resting_hr": null
+    },
+    "sleepNights": []
+  },
+  "readiness/08 ignores an HRV dip inside the smallest worthwhile change": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 63,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":63,"rolling7":63.208787658851904,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.2546620259123751,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/09 reads a large HRV drop lower than usual": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 45,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":45,"rolling7":60.242366927653606,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-1.399535822384251,"band":"below","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/10 raises strain after days of high resting HR and low HRV": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 50,
+      "restingHr": 64
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.780332498032756,
+      "restingHr": 56.179216662896714
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":50,"rolling7":57.017552384518055,"baseline":{"centre":63.78033249803274,"spread":0.04964625190283355,"days":27},"z":-2.25768740785368,"band":"below","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":64,"rolling7":59.796130519254405,"baseline":{"centre":56.179216662896714,"spread":0.9846817158562632,"days":27},"z":3.673180681752054,"band":"above","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":461.8,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":59.272225521642106,"hi":67.20257751630616,"centre":63.780332498032756,"days":27},
+      "resting_hr": {"lo":55.17779253107663,"hi":57.37550700175374,"centre":56.179216662896714,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":450,"onset":1792359000000,"wake":1792386000000,"midpoint":1792372500000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/11 does not raise strain for one high resting HR day": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 64
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":64,"rolling7":57.444835534292054,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":1.6071055475970724,"band":"above","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/12 places a night owl’s peak later than an early riser’s": {
+    "signalsForDay": {
+      "sleepMin": 457,
+      "hrvMs": 68.79801976342796,
+      "restingHr": 55.77883995768751
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792480020000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":457,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.8993210126354603,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":68.79801976342796,"rolling7":64.00879611673945,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.044901943509571,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":55.77883995768751,"rolling7":56.27038409967599,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2209603189263976,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791847800000,"wake":1791874740000,"midpoint":1791861270000},
+      {"day":-6,"asleepMin":443,"onset":1791934200000,"wake":1791960780000,"midpoint":1791947490000},
+      {"day":-5,"asleepMin":438,"onset":1792020600000,"wake":1792046880000,"midpoint":1792033740000},
+      {"day":-4,"asleepMin":459,"onset":1792107000000,"wake":1792134540000,"midpoint":1792120770000},
+      {"day":-3,"asleepMin":453,"onset":1792193400000,"wake":1792220580000,"midpoint":1792206990000},
+      {"day":-2,"asleepMin":450,"onset":1792279800000,"wake":1792306800000,"midpoint":1792293300000},
+      {"day":-1,"asleepMin":469,"onset":1792366200000,"wake":1792394340000,"midpoint":1792380270000},
+      {"day":0,"asleepMin":457,"onset":1792452600000,"wake":1792480020000,"midpoint":1792466310000}
+    ]
+  },
+  "readiness/13 is less confident right after a device change": {
+    "signalsForDay": {
+      "sleepMin": 446,
+      "hrvMs": 61.7330952799939,
+      "restingHr": 55.51168740476513
+    },
+    "baseline": {
+      "days": {"sleep_duration":2,"hrv_rmssd":2,"resting_hr":2}
+    },
+    "wakeTime": 1792472160000,
+    "hypothesisFeatures": {},
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":446,"baseline":{"days":2},"band":"normal","quality":"ok","source":"oura"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":61.7330952799939,"rolling7":65.05158246044061,"baseline":{"days":2},"band":"normal","quality":"ok","source":"oura"},
+      "resting_hr": {"metric":"resting_hr","today":55.51168740476513,"rolling7":55.47237458403072,"baseline":{"days":2},"band":"normal","quality":"ok","source":"oura"}
+    },
+    "usualBand": {
+      "sleep_duration": null,
+      "hrv_rmssd": null,
+      "resting_hr": null
+    },
+    "sleepNights": [
+      {"day":-2,"asleepMin":461,"onset":1792272600000,"wake":1792300260000,"midpoint":1792286430000},
+      {"day":-1,"asleepMin":440,"onset":1792359000000,"wake":1792385400000,"midpoint":1792372200000},
+      {"day":0,"asleepMin":446,"onset":1792445400000,"wake":1792472160000,"midpoint":1792458780000}
+    ]
+  },
+  "readiness/14 treats an implausible HRV outlier as missing": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","rolling7":63.24365281220547,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.24152791161109807,"band":"normal","quality":"rejected","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "readiness/15 groups nights into the right days on the autumn clock change": {
+    "signalsForDay": {
+      "sleepMin": 457,
+      "hrvMs": 68.79801976342796,
+      "restingHr": 55.77883995768751
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792904820000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 1
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":457,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.8993210126354603,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":68.79801976342796,"rolling7":64.00879611673945,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.044901943509571,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":55.77883995768751,"rolling7":56.27038409967599,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2209603189263976,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1792272600000,"wake":1792299540000,"midpoint":1792286070000},
+      {"day":-6,"asleepMin":443,"onset":1792359000000,"wake":1792385580000,"midpoint":1792372290000},
+      {"day":-5,"asleepMin":438,"onset":1792445400000,"wake":1792471680000,"midpoint":1792458540000},
+      {"day":-4,"asleepMin":459,"onset":1792531800000,"wake":1792559340000,"midpoint":1792545570000},
+      {"day":-3,"asleepMin":453,"onset":1792618200000,"wake":1792645380000,"midpoint":1792631790000},
+      {"day":-2,"asleepMin":450,"onset":1792704600000,"wake":1792731600000,"midpoint":1792718100000},
+      {"day":-1,"asleepMin":469,"onset":1792791000000,"wake":1792819140000,"midpoint":1792805070000},
+      {"day":0,"asleepMin":457,"onset":1792877400000,"wake":1792904820000,"midpoint":1792891110000}
+    ]
+  },
+  "readiness/16 reads a low-energy check-in lower than a high one": {
+    "signalsForDay": {
+      "sleepMin": 457,
+      "hrvMs": 68.79801976342796,
+      "restingHr": 55.77883995768751,
+      "energy": 30,
+      "fatigue": 70
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472820000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":457,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.8993210126354603,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":68.79801976342796,"rolling7":64.00879611673945,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.044901943509571,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":55.77883995768751,"rolling7":56.27038409967599,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2209603189263976,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":457,"onset":1792445400000,"wake":1792472820000,"midpoint":1792459110000}
+    ]
+  },
+  "ranking/01 puts a task due today ahead of a more important one": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/02 prefers light work at low capacity": {
+    "signalsForDay": {
+      "sleepMin": 300,
+      "hrvMs": 64,
+      "restingHr": 56,
+      "energy": 25,
+      "fatigue": 80
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.89229417488999,
+      "restingHr": 56.07924884461935
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":300,"baseline":{"centre":449,"spread":13.343399999999999,"days":27},"z":-11.166569240223632,"band":"below","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.38050571077772,"baseline":{"centre":63.89229417488998,"spread":0.04207902179430371,"days":27},"z":-0.19112680304406987,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.367559090682974,"baseline":{"centre":56.07924884461935,"spread":0.7997215145915778,"days":27},"z":0.36051330469815535,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":431,"hi":461.8,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.89229417488999,"days":27},
+      "resting_hr": {"lo":55.17779253107663,"hi":57.0409913634275,"centre":56.07924884461935,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":300,"onset":1792281600000,"wake":1792299600000,"midpoint":1792290600000},
+      {"day":-1,"asleepMin":300,"onset":1792368000000,"wake":1792386000000,"midpoint":1792377000000},
+      {"day":0,"asleepMin":300,"onset":1792454400000,"wake":1792472400000,"midpoint":1792463400000}
+    ]
+  },
+  "ranking/03 prefers the same deep work on a rested day": {
+    "signalsForDay": {
+      "sleepMin": 500,
+      "hrvMs": 74,
+      "restingHr": 53,
+      "energy": 90,
+      "fatigue": 10
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":500,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":5.733171455551059,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":74,"rolling7":64.6787940147935,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.2929164663595017,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":53,"rolling7":55.873406962863484,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":-0.24757158274723837,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":500,"onset":1792442400000,"wake":1792472400000,"midpoint":1792457400000}
+    ]
+  },
+  "ranking/04 never ranks a blocked task": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/05 ranks the task that unblocks others above an equal one": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/06 defers a snoozed task": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/07 leaves finished tasks out": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/08 fits the task to a short opening between meetings": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/09 saves deep work for a strong morning": {
+    "signalsForDay": {
+      "sleepMin": 500,
+      "hrvMs": 74,
+      "restingHr": 53,
+      "energy": 90,
+      "fatigue": 10
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":500,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":5.733171455551059,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":74,"rolling7":64.6787940147935,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.2929164663595017,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":53,"rolling7":55.873406962863484,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":-0.24757158274723837,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":500,"onset":1792442400000,"wake":1792472400000,"midpoint":1792457400000}
+    ]
+  },
+  "ranking/10 finds the opening on the autumn clock change day": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792904400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 1
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1792272600000,"wake":1792299540000,"midpoint":1792286070000},
+      {"day":-6,"asleepMin":443,"onset":1792359000000,"wake":1792385580000,"midpoint":1792372290000},
+      {"day":-5,"asleepMin":438,"onset":1792445400000,"wake":1792471680000,"midpoint":1792458540000},
+      {"day":-4,"asleepMin":459,"onset":1792531800000,"wake":1792559340000,"midpoint":1792545570000},
+      {"day":-3,"asleepMin":453,"onset":1792618200000,"wake":1792645380000,"midpoint":1792631790000},
+      {"day":-2,"asleepMin":450,"onset":1792704600000,"wake":1792731600000,"midpoint":1792718100000},
+      {"day":-1,"asleepMin":469,"onset":1792791000000,"wake":1792819140000,"midpoint":1792805070000},
+      {"day":0,"asleepMin":450,"onset":1792877400000,"wake":1792904400000,"midpoint":1792890900000}
+    ]
+  },
+  "ranking/11 ranks the more important task first on the clock change day without the meeting": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792904400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 1
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1792272600000,"wake":1792299540000,"midpoint":1792286070000},
+      {"day":-6,"asleepMin":443,"onset":1792359000000,"wake":1792385580000,"midpoint":1792372290000},
+      {"day":-5,"asleepMin":438,"onset":1792445400000,"wake":1792471680000,"midpoint":1792458540000},
+      {"day":-4,"asleepMin":459,"onset":1792531800000,"wake":1792559340000,"midpoint":1792545570000},
+      {"day":-3,"asleepMin":453,"onset":1792618200000,"wake":1792645380000,"midpoint":1792631790000},
+      {"day":-2,"asleepMin":450,"onset":1792704600000,"wake":1792731600000,"midpoint":1792718100000},
+      {"day":-1,"asleepMin":469,"onset":1792791000000,"wake":1792819140000,"midpoint":1792805070000},
+      {"day":0,"asleepMin":450,"onset":1792877400000,"wake":1792904400000,"midpoint":1792890900000}
+    ]
+  },
+  "ranking/12 still explains every task without a wearable": {
+    "signalsForDay": {},
+    "baseline": {
+      "days": {"sleep_duration":0,"hrv_rmssd":0,"resting_hr":0}
+    },
+    "wakeTime": null,
+    "hypothesisFeatures": {},
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","baseline":{"days":0},"band":"normal","quality":"missing"},
+      "resting_hr": {"metric":"resting_hr","baseline":{"days":0},"band":"normal","quality":"missing"}
+    },
+    "usualBand": {
+      "sleep_duration": null,
+      "hrv_rmssd": null,
+      "resting_hr": null
+    },
+    "sleepNights": []
+  },
+  "ranking/13 keeps an approved time in the plan": {
+    "signalsForDay": {
+      "sleepMin": 450,
+      "hrvMs": 64,
+      "restingHr": 56
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":450,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":0.11241512657943253,"band":"normal","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.351152678682915,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":-0.20107697707933933,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.30197839143491,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":0.2582494528012047,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":450,"onset":1792445400000,"wake":1792472400000,"midpoint":1792458900000}
+    ]
+  },
+  "ranking/14 leaves a long deep task out of a low-capacity day": {
+    "signalsForDay": {
+      "sleepMin": 300,
+      "hrvMs": 64,
+      "restingHr": 56,
+      "energy": 25,
+      "fatigue": 80
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.89229417488999,
+      "restingHr": 56.07924884461935
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":300,"baseline":{"centre":449,"spread":13.343399999999999,"days":27},"z":-11.166569240223632,"band":"below","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":64,"rolling7":63.38050571077772,"baseline":{"centre":63.89229417488998,"spread":0.04207902179430371,"days":27},"z":-0.19112680304406987,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":56,"rolling7":56.367559090682974,"baseline":{"centre":56.07924884461935,"spread":0.7997215145915778,"days":27},"z":0.36051330469815535,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":431,"hi":461.8,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.89229417488999,"days":27},
+      "resting_hr": {"lo":55.17779253107663,"hi":57.0409913634275,"centre":56.07924884461935,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":300,"onset":1792281600000,"wake":1792299600000,"midpoint":1792290600000},
+      {"day":-1,"asleepMin":300,"onset":1792368000000,"wake":1792386000000,"midpoint":1792377000000},
+      {"day":0,"asleepMin":300,"onset":1792454400000,"wake":1792472400000,"midpoint":1792463400000}
+    ]
+  },
+  "ranking/15 plans the same long deep task on a rested day": {
+    "signalsForDay": {
+      "sleepMin": 500,
+      "hrvMs": 74,
+      "restingHr": 53,
+      "energy": 90,
+      "fatigue": 10
+    },
+    "baseline": {
+      "days": {"sleep_duration":27,"hrv_rmssd":27,"resting_hr":27},
+      "sleepMin": 449,
+      "hrvMs": 63.8882400487252,
+      "restingHr": 56.083169110807034
+    },
+    "wakeTime": 1792472400000,
+    "hypothesisFeatures": {
+      "earlyMorningArousal": 0
+    },
+    "signalState": {
+      "sleep_duration": {"metric":"sleep_duration","today":500,"baseline":{"centre":449,"spread":8.8956,"days":27},"z":5.733171455551059,"band":"above","quality":"ok","source":"fixture"},
+      "hrv_rmssd": {"metric":"hrv_rmssd","today":74,"rolling7":64.6787940147935,"baseline":{"centre":63.88824004872518,"spread":0.04198494412448546,"days":27},"z":0.2929164663595017,"band":"normal","quality":"ok","source":"fixture"},
+      "resting_hr": {"metric":"resting_hr","today":53,"rolling7":55.873406962863484,"baseline":{"centre":56.083169110807034,"spread":0.8472787773777327,"days":27},"z":-0.24757158274723837,"band":"normal","quality":"ok","source":"fixture"}
+    },
+    "usualBand": {
+      "sleep_duration": {"lo":436.8,"hi":463.4,"centre":449,"days":27},
+      "hrv_rmssd": {"lo":60.294223953815454,"hi":67.20257751630616,"centre":63.8882400487252,"days":27},
+      "resting_hr": {"lo":55.08299083552699,"hi":57.0409913634275,"centre":56.083169110807034,"days":27}
+    },
+    "sleepNights": [
+      {"day":-7,"asleepMin":449,"onset":1791840600000,"wake":1791867540000,"midpoint":1791854070000},
+      {"day":-6,"asleepMin":443,"onset":1791927000000,"wake":1791953580000,"midpoint":1791940290000},
+      {"day":-5,"asleepMin":438,"onset":1792013400000,"wake":1792039680000,"midpoint":1792026540000},
+      {"day":-4,"asleepMin":459,"onset":1792099800000,"wake":1792127340000,"midpoint":1792113570000},
+      {"day":-3,"asleepMin":453,"onset":1792186200000,"wake":1792213380000,"midpoint":1792199790000},
+      {"day":-2,"asleepMin":450,"onset":1792272600000,"wake":1792299600000,"midpoint":1792286100000},
+      {"day":-1,"asleepMin":469,"onset":1792359000000,"wake":1792387140000,"midpoint":1792373070000},
+      {"day":0,"asleepMin":500,"onset":1792442400000,"wake":1792472400000,"midpoint":1792457400000}
+    ]
+  }
+}
