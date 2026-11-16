@@ -31,4 +31,5 @@ From the repo root, `npm start` (or `npm run android` / `npm run web`) runs the 
 - `AGENTS.md`: rules for every contributor and coding agent
 - `docs/decisions/`: ADRs, including **0003 (open): roles of the mobile app vs the macOS menu-bar app**
 - `docs/product/backlog.md`: Sprint 1 issues, sized for one PR each
+- `docs/architecture/system-architecture.md`: layers, measured baseline, and what would have to be true before anything moves to Rust
 - `docs/security/privacy-baseline.md`

@@ -696,3 +696,232 @@ Tapping Parabolic's privacy policy in Health Connect's permission dialog used to
 - **Process:** designed and reviewed by Opus, implemented by Sonnet; the review found the hypothesis features were on a scale that could never reach significance, a missing feature that was not neutral, and a test file whose timestamps were NaN. All fixed.
 - **Before item 11:** feed, review and next-actions treat any other kind as a move (`insights.ts:169`, `review.ts:50`, `next-actions.ts:76`), so they must filter `calibrate`. The reason text uses raw feature ids; the UI must map them to plain words. Callers must leave the check-in component out of check-in rows.
 - **Open:** the spec's demand term is `demandGap` for now (note added to 8.1). Nothing has been run on a device.
+
+## PAR-131 to PAR-137: Agent layer, first slice without a network
+Design: `docs/superpowers/specs/2026-11-10-agent-layer-design.md`. Decisions: ADR 0007 (model port; Hermes on the person's own machine is the first provider), 0008 (plan proposals), 0009 (verified completion). A goal becomes a brief, a model's reply becomes a validated draft, the draft becomes a proposal, an approval adds its tasks unscheduled, the day planner places them, completion is recorded against a criterion or a session, and the person confirms the goal. No screen reaches any of it yet, and no real provider exists: every test runs on a scripted one.
+- **PAR-131:** new pure package `packages/agent`. `validateDraft` (hand-written, no dependency), `DRAFT_SCHEMA`, `parseDraft`. A draft holds 1 to 12 tasks with a kind, demand, an estimate of 10 to 120 min on a 5-minute grid, dependencies on earlier tasks only, a first step, a "done when" and a reason.
+- **PAR-132:** `outbound` builds the `GoalBrief` (goal, "done when", today and the deadline as local dates, the objective's name and notes only if ticked). It is the only code that builds what is sent, and takes planning types only. One list of field names decides both what is sent and what the log says was sent.
+- **PAR-133:** `Milestone`, `PlanProposal`, `toTasks`, `decidePlan`, `undoPlan`. Importance and the deadline come from the goal, the estimate goes through the person's bias, the draft's reason becomes `contribution`.
+- **PAR-134:** `previewPlan` runs `planDays` over the plan plus the candidate tasks and says where they land and whether they fit before the deadline.
+- **PAR-135:** `ModelProvider` port, scripted provider, `route`, `costUsd`, `authorize`, `reduceRun`, `runPlan`. One run is at most two provider calls. A cancelled run makes no further call.
+- **PAR-136:** migration 3 (`milestones`, `plan_proposals`, `agent_events`), repositories, persistence, export version 3 (`goals`, `planProposals`, `agentEvents`), delete-everything.
+- **PAR-137:** store actions in `apps/mobile/src/state/agent.ts` (`addMilestone`, `requestPlan`, `decidePlanProposal`, `completeWithCriterion`, `achieveMilestone`), `finishSession` records a session verification, and `apps/mobile/test/agent-slice.test.ts` walks the whole slice and every refusal path.
+- **Tested:** 178 new tests; `npm run ci` passes (1,240 tests, Android and iOS bundle check). Leak tests build briefs and run the slice beside health samples, check-ins, calendar events and estimate days and find none of it in any request, including the repair call.
+- **Needs human review (AGENTS.md):** ADRs 0007 to 0009; the rule 4 sentence in `AGENTS.md`; the new row in `docs/security/privacy-baseline.md`; `packages/shared/src/types.ts` (new record types and three optional `Task` fields; `contracts.ts` is untouched); export and delete now cover three more tables.
+- **Process:** designed and reviewed by Fable, implemented by Sonnet. The review replaced a DOM type dependency with a small `CancelSignal`, made the validator return clean copies, typed the event builder, added the cancelled path and made ids safe under a pinned clock.
+- **Known gaps:** undoing a verified completion from the toast restores the task but leaves its `task.verified` event in the log. Editing a draft before approving is not built. Provider consent and connection are passed in by the caller until PAR-139. `state/handoffs.ts` still keeps saved briefs in memory only and still lists assistants with no documented API.
+- **Next:** PAR-138 (screens, Paper first), PAR-139 (Hermes through the `openai_compatible` adapter, after its API is checked against the vendor's docs and a running instance), PAR-140 (spend), PAR-141 (eval).
+- Not yet checked on the physical Android device. Nothing here is visible on a device until PAR-138.
+
+## PAR-138: Goal screens
+Paper: page "Goals · proposed", five boards (Objectives with goals, New goal, Goal before asking, Plan to approve, Done check). The slice from PAR-131 to 137 is now reachable in the app.
+- **Objectives** lists each objective's goals, the ones waiting on the person first, and has "Add a goal".
+- **New goal** (`/goal-new`, sheet): name, "done when" (required, because completion is judged against it), due date, objective, how much it matters. Saving sends nothing.
+- **Goal** (`/goal/[id]`): the goal, its "done when", and whatever it waits on. Before asking, it shows the brief row by row, built from the same `planBrief` value the request sends; dates read exactly as sent. The objective's name is off until the person includes it. While a request runs it shows a waiting state with Cancel, read from the agent log, so it survives leaving the screen. A failure says what happened in one sentence and changes nothing.
+- **Plan** (`/plan/[id]`, sheet): task count and total time, whether it fits before the deadline and where the first and last tasks land (the ordinary day planner, on the phone), then each task with its estimate, reason, what it waits on and its "done when". "Add n tasks" and "Decline plan"; the toast offers Undo.
+- **Done check** (`/task-done`, sheet): Done on a task that has a "done when" asks "Is this true?" first. "Not yet" leaves it open. The task sheet shows "Done when".
+- **Needs you:** Home's activity list gains a row for a plan waiting for approval and for a goal whose tasks are all done; both open the goal. Only the person's "Yes, the goal is met" achieves it.
+- **Demo assistant:** in demo mode a built-in assistant returns one canned five-task plan for any goal after a short pause, so the flow can be walked without a model. It sends nothing. Goals made in demo mode are not saved, like everything else there.
+- **Differs from the boards:** the "Objective" switch sits under the brief as "Include the objective's name" and starts off; dates in the brief are shown as `2026-11-10`, the form that is sent.
+- **Tested:** `apps/mobile/test/goals.test.ts` (28 tests): goal states, the request state read from the log, the brief rows against the fields sent, deadlines across the change to winter time, the fit sentences, and the whole flow on the demo assistant including Cancel.
+- **Known gaps:** editing a draft before approving is still not built. A task added by hand cannot be attached to a goal. A goal cannot be edited or dropped from the app yet. The Home review circles still hold engine suggestions only; goals appear in the activity list below them.
+- Not yet checked on the physical Android device. To check: Settings → Developer → demo data, You → Objectives → Add a goal, ask the demo assistant, approve, complete the tasks from Activity, confirm the goal.
+
+## PAR-139: Connect an assistant (Hermes first)
+ADR 0007. One adapter for anything that speaks the OpenAI chat format; Hermes Agent's API server is the first, checked against the vendor's documentation (see the ADR for what was and was not checked). No real request has been made: every test runs on a fake `fetch`.
+- **Adapter** (`apps/mobile/src/assistant/openai-compatible.ts`): `POST {base}/chat/completions` with a bearer key and the two messages; no schema is sent. Its own timeout (120 s per call, because Hermes runs its full agent), the person's Cancel forwarded, one retry on 429 and 5xx after the server's `Retry-After` (at most 5 s), none on 4xx, a network error or a timeout. 401 and 403 read as a key problem. A refusal, an empty reply, an agent-side error or a body that is not a chat completion never becomes a plan. It logs nothing and returns no error text.
+- **Address and key:** HTTPS only, no sign-in details or query in the address; `/v1` is added when missing. Both are kept as one item in `expo-secure-store` (already a dependency), never in the database, the export or the log.
+- **Consent:** the Assistant screen (You → Assistant) names what is sent and what never is, and "Connect" needs "Allow sending" on. Consent is a versioned `Consent` record for that one address (`assistantConsent`, saved with the other settings). A request without it is refused before any call and writes no event.
+- **Disconnect** revokes consent, stops any request in flight, then deletes the address and key. Delete everything does the same first.
+- **Test connection** asks the address for its model list with the key. It sends no goal text and says plainly what answered.
+- **Demo mode** always uses the demo assistant, so demo data is never sent.
+- **Tested:** `apps/mobile/test/assistant.test.ts` (40 tests): the exact request, every status mapping, retry and no-retry, timeout, cancel, refusals and malformed replies, no console output, the address rules, consent per address, and one run through the store on a fake `fetch` beside health samples, a check-in note and a calendar event: none of it is in the request, and neither the key nor the address is in the agent log or the export.
+- **Needs human review (AGENTS.md):** the consent flow and its wording (`src/app/assistant.tsx`, `state/assistant.ts`); delete everything now also deletes the assistant (`storage/use-storage.ts`); the checked-facts section of ADR 0007. No new dependency and no native config.
+- **Not built:** the Anthropic adapter (it would need `@anthropic-ai/sdk`, a new dependency; one adapter is enough until Hermes has been tried), spend tracking (PAR-140) and the eval (PAR-141). The Assistant screen has no Paper board yet; it follows the Health Connect screen.
+- **Open before the first real request:** Hermes must be reachable from the Pixel over HTTPS. If its certificate comes from a private authority, Android may refuse it without native config, which needs review. How long a plan takes through the full agent is unknown; the limit is 120 s per call.
+- Not yet checked on the physical Android device, and not yet tried against a running Hermes.
+
+
+## Architecture evolution: a Rust core where measurements call for one
+
+Audit, measurements, diagrams and the decision matrix: `docs/architecture/system-architecture.md`. Binding approach: ADR 0010 (proposed). This is a plan. Nothing in it is built.
+
+Status words: **Implemented**, **In progress**, **Planned**, **Blocked** (on a named decision), **Proposed** (not decided). Priority P0 is next; P3 is not before the beta. Complexity: S is a day or less, M is under a week, L is more.
+
+**What the audit changes in the brief's phases.**
+- There is no substance engine to port. No such code exists here, and ADR 0005 and rule 8 forbid dose records. The Phase 2 pilot is therefore the day planner, the only workload with a measured problem, and the substance engine waits on decision D1.
+- No measurement supports moving anything to Rust today. The engine costs about 1.3 ms per refresh at demo size in Node, and the planner's growth is an algorithm problem. So Phase 0 gates everything native.
+- The agent cannot be given engine numbers while the model runs on a server (rule 7, ADR 0007). Phases 4 and 5 keep the engine on the phone and wait on decision D2 for anything more.
+- The beta's critical path is not in this section. It is the on-device checks still open on almost every item above, and the first real request to Hermes.
+
+**Order and what can run side by side.**
+
+```mermaid
+flowchart LR
+  P142["PAR-142 bench harness"] --> P143["PAR-143 device baseline"]
+  P142 --> P144["PAR-144 planner fix in TS"]
+  P144 --> P143
+  P143 --> G1{"Gate G1"}
+  P145["PAR-145 golden vectors"] --> P146["PAR-146 Rust workspace, CI only"]
+  D4(["D4: ADR 0010"]) --> P146
+  P146 --> P147["PAR-147 native bridge spike"]
+  G1 --> P147
+  P147 --> P148["PAR-148 planner pilot in Rust"]
+  P148 --> G2{"Gate G2: keep or delete"}
+  D1(["D1: ADR 0005"]) --> P149["PAR-149 substance engine"]
+  P151["PAR-151 register verified"] --> P150["PAR-150 calibration wired"]
+  P152["PAR-152 plan quality measures"] --> P153["PAR-153 optimiser prototype"]
+  P153 --> G1
+  P139["PAR-139 first real Hermes request"] --> P140["PAR-140 spend"]
+  P139 --> P141["PAR-141 eval"]
+  D2(["D2: rule 7 scope"]) --> P154["PAR-154 engine results for the agent"]
+  G2 --> P155["PAR-155 profile again"]
+```
+
+Four tracks share no code and can run at once: **measure** (142, 143, 144), **agent** (139, 140, 141), **physiology** (150, 151), **Rust foundation in CI only** (145, 146). The native track (147, 148) starts only through gate G1.
+
+### Phase 0: baseline and profiling
+
+**PAR-142 · Engine benchmark harness (3h).** Implemented 2026-11-11 · P0 · S.
+- Value: every later claim about speed has a number that anyone can reproduce.
+- Exists: nothing. The figures in the architecture document came from a throwaway script.
+- Change: a benchmark file per engine entry point over three fixed worlds (demo, heavy at 230 tasks, extreme at 1,150), run by `npm run bench`, outside `npm run ci`. Fixtures gain a deterministic large-world builder.
+- Depends on: nothing.
+- Risk: timing in CI is noisy, so the harness reports and does not fail a build.
+- Acceptance: one command prints median and 95th percentile for the full refresh, `planDays`, `rankNow`, `createCapacityModel`, `capacityParts`, `energyCurve`, `hypothesisFeatures` and `proposeCalibration`; two runs on one machine agree within 15%.
+- Verify: run it twice; compare with the table in the architecture document.
+- Done: `npm run bench` runs `packages/scheduler/bench/engine.bench.ts` through `vitest.bench.config.ts`; `largeWorld` and `BENCH_WORLDS` are in `packages/fixtures/src/large.ts`. Two runs on the M1 agreed within a few percent on medians. Not run on the Pixel: that is PAR-143.
+
+**PAR-143 · Device baseline on the Pixel, release build (6h, human).** In Progress: the marks and the screen are built, the measuring is not done · P0 · M.
+- Value: tells us whether the person waits for anything, and for what.
+- Exists: nothing. PAR-007's frame-rate acceptance was never recorded.
+- Change: timing marks behind a developer switch around the engine refresh, the Health Connect read, start-up to first usable screen and each database transaction. Marks hold durations and counts only, never a value (rule 7). A developer screen shows them.
+- Depends on: PAR-142 for the same worlds; a `preview` EAS build.
+- Risk: a development build is several times slower than release and must not be used; one phone is one data point.
+- Acceptance: a recorded table for the Pixel with cold start, engine refresh (median, 95th percentile) on real data and on the heavy world, a 60-day health read, dropped frames while swiping the pager and the Day timeline, memory after ten minutes, and battery drain over one normal day with the app in use.
+- Verify: Android Studio profiler or Perfetto for frames and memory, `dumpsys batterystats` for battery, the in-app marks for the rest. Agents cannot do this step.
+- Done (2026-11-11, not run on the Pixel): `apps/mobile/src/state/marks.ts` holds named durations in memory (the last 200 per mark), never a value, and nothing is saved or sent. Marks: `start.native`, `start.storage`, `start.first_screen`, `db.open`, `db.transaction`, `health.read` (the whole 60-day read), and one per engine call (`engine.model`, `engine.plan`, `engine.plan_unbudgeted`, `engine.rank`, `engine.recommend`, `engine.adjustments`, `engine.curve`). Start-up marks are always taken; the rest only while "Record timings" is on. Settings → Timings (`/developer`) shows the table, runs the full refresh of `npm run bench` on the person's own data and on the three fixture worlds (`state/dev-bench.ts`), and shares the table as text through the share sheet.
+- Still open, all human: a `preview` build; the recorded table; frames, memory and battery from the profiler. Two things for review: the benchmark imports `@parabolic/fixtures` outside demo mode (the repository map says demo mode only), and the switch is not saved, so it is off again after a restart.
+
+**PAR-144 · The day planner stops slowing down with task count (4h).** Implemented 2026-11-11, not yet checked on the Pixel · P0 · S.
+- Value: a long task list plans as quickly as a short one.
+- Exists: `planDays` rescans and rescores every open task for each placement; `scoreTask` scans all open tasks per call (`score.ts:71`); the dependency check is a linear search (`engine.ts:139`). Measured: 0.5 ms at 23 tasks, 42 ms at 230, 740 ms at 1,150.
+- Change: index tasks by id once, count what each task unblocks once, keep the open set as placements are made. No change to `WEIGHTS`, scores, tie-breaks or output.
+- Depends on: PAR-142, so the gain is measured.
+- Risk: a changed tie-break would silently reorder plans.
+- Acceptance: plans for all three worlds are identical before and after; the generated-world test still passes; the heavy world plans at least 5 times faster.
+- Verify: a test that compares the full output with a snapshot taken before the change; the harness.
+- Done: tasks are indexed by id once (`indexById`), what each task unblocks is counted once (`unblocksIndex`), the candidate list shrinks as tasks are placed, and `scoreBounds` lets the planner score exactly only the candidates that could still win. The old planner is kept word for word in `packages/scheduler/test/plan-reference.ts`; `plan-parity.test.ts` compares the two on the three worlds and on 200 generated worlds (approved times, snoozes, extra and unknown dependencies, repeated ids). Heavy world: 34 ms to 2.2 ms. Extreme: 591 ms to 12.5 ms. `WEIGHTS`, scores and tie-breaks are untouched. `rankNow` uses the same indexes.
+
+### Phase 1: Rust foundation
+
+**PAR-145 · Golden vectors from the TypeScript engine (4h).** Implemented 2026-11-11 · P1 · S.
+- Value: a fixed record of what the engine answers, useful for a Rust core, for comparing the Tauri Capacity Engine (ADR 0003), and as a regression net today.
+- Exists: scenario worlds in `packages/fixtures/src/scenarios`; no stored outputs.
+- Change: a script writes input and output pairs as JSON for time helpers (including both DST changes), signals, capacity, ranking and planning. A test fails when the engine's answers drift from them without the vectors being regenerated on purpose.
+- Depends on: nothing. Do after PAR-144 so the planner vectors are final.
+- Risk: vectors made from fixtures contain no real health data, and must stay that way.
+- Acceptance: vectors cover every exported engine function the app calls; regenerating twice gives identical files.
+- Verify: `npm test`.
+- Done: `npm run vectors` writes eight JSON files to `packages/scheduler/test/vectors/` (1.7 MB) from 37 fixture worlds and seeded numbers; `golden-vectors.test.ts` fails on drift. Covered: the time helpers over the six clock changes of 2026 in five zones, `formatHM`, `formatDuration`, `formatDeadline`, `signalsForDay`, `computeBaseline`, `wakeTime`, `hypothesisFeatures`, `signalState`, `usualBand`, `sleepNights`, `sleepCycles`, `createCapacityModel`, `capacityParts`, `energyCurve`, `rankNow`, `recommendNow`, `lowCapacityAdjustments`, `planDays`, `nextWindow`, `freeIntervals`, `slotsFor`, `slotAt`, `nearestSlots`, `placementConflicts`, `proposeMove` and `decide` (approve, then undo), `applySession`, `proposeCalibration` and `decideCalibration` (approve, undo, reject), and `computeLinks`. Regenerating twice gave identical files.
+- Known gaps: no vector reaches the `weekend_shift` link's verdicts beyond "too few", and the explanation strings are covered only where a recommendation carries them. The builders are `test/vectors/build.ts` and `build-more.ts`.
+
+**PAR-146 · Rust workspace with parity tests, no app dependency (8h).** Proposed · P2 · M. Needs decision D4 and human review (new toolchain).
+- Value: none for the person yet. It proves the contract and the tests before any native work is paid for.
+- Exists: nothing.
+- Change: `core/` with one crate, `parabolic-core`, and modules `time` and `signals`. Port the statistics helpers and one capacity function. A test reads the golden vectors. A separate CI job runs format, lint and tests. `npm run ci` is untouched.
+- Depends on: PAR-145; D4.
+- Risk: the Rust time-zone database disagrees with the phone's `Intl`; floating-point results differ in the last bit.
+- Acceptance: every ported function reproduces its vectors (exact for integers and ordering, within 1e-9 for floats) including the DST cases; a contributor without Rust can still run `npm run ci`.
+- Verify: `cargo test` in CI.
+
+**PAR-147 · Native bridge spike on the Pixel (10h, part human).** Blocked on gate G1 · P2 · M. Needs human review (native build config).
+- Value: none for the person. It prices the boundary.
+- Exists: no local module, no native directories.
+- Change: local Expo module `apps/mobile/modules/parabolic-core`, Android first. Two functions: the core's version, and a round trip of a realistic 50 KB JSON input. EAS builds the library.
+- Depends on: PAR-146; gate G1.
+- Risk: EAS images may lack Rust; the generated bindings may not compile against Expo SDK 58's Kotlin; iOS can only be compile-checked.
+- Acceptance: a development build installs on the Pixel and both functions answer; recorded figures for one call's round trip, the size added per ABI and the build time added; iOS compiles; with the flag off the app behaves exactly as before.
+- Verify: the PAR-143 marks; APK size before and after; EAS build logs.
+
+### Phase 2: pilot
+
+**PAR-148 · Planner pilot in Rust (L).** Blocked on gate G1 and PAR-147 · P3.
+- Value: a long list plans without a visible pause, if and only if TypeScript could not get there.
+- Exists: TypeScript planner, capacity, signals and time, about 1,700 lines that must move together because the planner calls the capacity model in its inner loop.
+- Change: port time, signals, capacity, scoring and `planDays`; one coarse call; a flag chooses the engine; the hooks in `state/engine.ts` keep the last plan while the next is computed.
+- Depends on: PAR-147.
+- Risk: the engine becomes asynchronous, which touches every screen that shows a plan; two engines to keep in step for the length of the pilot; `capacityParts` must follow any model change (PAR-109).
+- Acceptance: gate G2 in the architecture document, all of it. Otherwise the module and flag are deleted.
+- Verify: golden vectors; the harness on the Pixel with both engines on the same worlds.
+
+**PAR-149 · Substance engine.** Blocked on decision D1 · not prioritised.
+- Value: concentration curves over the day for what a person takes.
+- Exists: nothing. Not in the data model ("Not in the MVP"), no schema, no screen.
+- Change: none until ADR 0005 is revisited, which needs a privacy and regulatory review of intended purpose, a DPIA and evidence the core loop retains users.
+- Risk: GDPR special-category data, store review and medical-device classification, as ADR 0005 states.
+- Note: a one-compartment curve is a few hundred exponentials. Whatever language the engine is in by then will be fast enough, so this is not a reason to build the Rust core.
+
+### Phase 3: physiological intelligence
+
+Implemented already, in TypeScript: quality gates and primary source (PAR-076), baselines and usual bands, signal state, sleep nights, regularity and cycles, capacity and its parts (PAR-109), links with intervals (PAR-118), hypothesis features at weight 0 (PAR-129), the calibration engine (PAR-130), nine metrics from Health Connect over 60 days (PAR-077).
+
+**PAR-151 · Research register verified (human).** In progress · P1. The entries are `Verified: no`; the checklist is `docs/product/register-verification-checklist.md`. Readiness components should not merge before this. Acceptance: every entry read against its source, DOI added, `Verified: yes`.
+
+**PAR-150 · Calibration proposals reach the person (work item 11 of the readiness design) (8h).** Planned · P1 · M.
+- Value: the weights behind readiness adapt to the person, only with approval, and can be undone.
+- Exists: `proposeCalibration` and `decideCalibration`, tested, with no caller.
+- Change: build the session and check-in rows, call it at most weekly, show the proposal with plain words for each feature, filter `calibrate` out of the feed, review and next-actions code that treats every kind as a move.
+- Depends on: PAR-151 for the entries it relies on; needs human review (weights).
+- Risk: showing a hypothesis feature as if it were established.
+- Acceptance: no weight changes without an approved recommendation; undo restores the earlier weights exactly; a missing feature stays neutral (rule 6).
+- Verify: tests through the store; on the Pixel.
+
+**PAR-021 · HealthKit provider.** Planned, deferred · P3. Needs an iOS device, an Apple developer account and a dependency decision.
+
+**Raw wearable streams and Bluetooth.** Proposed · P3. Not approved (wrist concept). This is the physiology workload that could justify Rust, and it does not exist yet.
+
+### Phase 4: intelligent scheduler
+
+Implemented already: greedy day planner over free intervals, placement conflicts and nearest slots, postpone slots, low-capacity adjustments, approve and undo.
+
+**PAR-152 · Measures of plan quality (5h).** Implemented 2026-11-11 · P2 · S.
+- Value: a way to say one plan is better than another before building a cleverer planner.
+- Change: over the scenario suite, count deadlines missed, demanding work placed in low capacity, context switches and unused budget. Report only.
+- Acceptance: the measures are deterministic and printed by `npm run scenarios`.
+- Done: `planQuality` in `packages/scheduler/test/plan-quality.ts` (test tooling, not part of the engine's exports) takes a plan and its input and counts deadlines due inside the plan, deadlines missed, a floor on misses, demanding minutes placed below `LOW_CAPACITY_THRESHOLD` with the mean capacity under demanding work, changes of project between consecutive tasks, and budget left unused while work waits. Times the person approved are left out of the demanding-work and budget counts. `npm run scenarios` prints one row per ranking scenario and per benchmark world (typical and short sleep) over 8 days; `plan-quality.test.ts` checks each measure on hand-made plans and that the report is the same every time. Nothing in the engine changed.
+- The floor: the fewest deadlines any planner could miss under the same daily budget (Moore-Hodgson on the budget up to each deadline's day). It ignores openings, dependencies and snoozes, so the true floor may be higher; missed minus floor is the most a better planner could gain.
+- First reading (fixtures, 8 days): demo world 0 of 16 deadlines missed; demo with short sleep 1 missed, floor 0; heavy world 62 of 97 missed, floor 12; heavy with short sleep 76, floor 45; extreme 442 of 472, floor 304. On short-sleep days all demanding work the planner places starts below the threshold (420 of 420 minutes in the demo world). One scenario leaves 930 budget minutes unused over 8 days: a 180-minute task never fits a 120-minute daily budget, so it is never planned.
+- Limits: the heavy and extreme worlds repeat the demo's tasks and are overloaded on purpose, so their gap is an upper limit on what PAR-153 could win, not a forecast for a real list. The demo world shows almost no gap.
+
+**PAR-153 · Constraint-based planner prototype, in TypeScript (L).** In progress: a prototype is built on the test side, not in the engine and not in the app · P3.
+- Value: plans that meet deadlines the greedy planner misses.
+- Depends on: PAR-152 showing a real gap.
+- Change: a second planner behind the `planDays` contract, same inputs and outputs, fixed events never moved (rule 3), every placement explained (rule 5).
+- Risk: an optimiser that cannot say why is not allowed; search time.
+- Acceptance: better on PAR-152's measures with no rule broken; if it misses the gate G1 budget on the heavy world it becomes the first real Rust candidate.
+- Prototype (2026-11-11): `planGuarded` in `packages/scheduler/test/plan-guarded.ts` is `planDays` with one extra rule, and not a search. Before each placement it works out which deadlines can still all be met (the same count as PAR-152's floor) and how much room each has to spare; a candidate that would use room an earlier deadline needs is set aside for that slot, and the best-scoring of the rest is placed by the same score and tie-break. A task that a deadline waits on inherits that deadline. Each placement the guard changed carries a reason (rule 5). With the guard off it gives `planDays` exactly, which is tested on every fixture world. `WEIGHTS` and the engine are untouched.
+- Reading (fixtures, 8 days, deadlines missed, day planner → guarded, floor): demo 0 → 0 (0); demo with short sleep 1 → 0 (0); heavy 62 → 18 (12); heavy with short sleep 76 → 50 (45); extreme 442 → 320 (304); extreme with short sleep 453 → 397 (388). `npm run scenarios` prints the full table.
+- What it costs: in the overloaded worlds demanding work is crowded out (heavy world: 1,625 planned demanding minutes fall to 815) and changes of project rise (10 to 38), because the rule that decides which deadlines to give up drops the longest task first and takes no account of importance. In the demo world the plan is the same, or better by one deadline.
+- Time, Node on the M1, median: demo 0.22 ms (day planner 0.15), heavy 6.4 ms (2.3), extreme 77 ms (12). Not measured on the Pixel.
+- Still open: which deadlines to give up when not all fit is a product decision (count, importance, or ask the person); moving it into the engine needs review, golden vectors regenerated and a place in the UI for the reason; openings too short for the tight task are counted as room; the deadlines beyond the planned days are ignored.
+
+**PAR-154 · Engine results for the agent.** Blocked on decision D2 · P3. Today the phone runs the planner on a model's draft after the reply (`previewPlan`), and nothing derived from health is sent. Letting the agent ask for a schedule means either a loop on the phone or a channel from Hermes to the phone, both ruled out by ADR 0007, and it sends health-derived numbers to a server.
+
+### Phase 5: agent intelligence
+
+Implemented or in progress: the model port, the `openai_compatible` adapter, consent per address, validated drafts, `PlanProposal` and `decidePlan`, the append-only run log, routing and policy (PAR-131 to PAR-139, uncommitted on this branch).
+
+- **PAR-139, first real request to Hermes.** In progress · P0 · human. No request has ever left a phone. Acceptance: a plan comes back from Daniel's Hermes over HTTPS on the Pixel; the time it takes is recorded.
+- **PAR-140, spend.** Planned · P1. **PAR-141, eval.** Planned · P1; costs about $2 and needs approval.
+- **Hand-off contract (ADR 0006).** Proposed; the ADR is a draft.
+- **Memory and retrieval on the phone.** Proposed · P3. Today Hermes keeps its own memory of what it is sent, outside the app's export and delete.
+- **A model on the phone.** Proposed · P3. To be evaluated on its own, apart from the Rust work. It is the only way to reason over health-derived numbers without changing rule 7.
+
+### Phase 6: optimisation and scaling
+
+**PAR-155 · Profile the whole app again (human).** Planned, after gate G2 or the beta, whichever is first · P2. Repeat PAR-143 and compare.
+
+**Sync.** Blocked on ADR 0003 (decision D3), then ADR 0002.
+
+**Background refresh and notifications.** Proposed · P3. Nothing runs while the app is closed and no dependency for it is installed. Both platforms limit how often and how long background work may run, so this cannot carry anything the plan depends on.
