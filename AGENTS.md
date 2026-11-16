@@ -14,6 +14,7 @@ Parabolic is a local-first, explainable personal execution app. This file is the
 | --- | --- | --- |
 | `packages/shared` | Domain types, time-zone helpers, integration contracts | everything |
 | `packages/scheduler` | Capacity model, ranking, day planning, recommendations, learning. Pure TypeScript. | apps, fixtures |
+| `packages/agent` | Goal brief, draft validation, plan proposals, model port, run log. Pure TypeScript, under the same rule 1 as the scheduler. No health imports (ADR 0007, 0008). | apps |
 | `packages/fixtures` | Deterministic demo data and mock providers | tests, apps (demo mode only) |
 | `apps/mobile` | Expo Router app (SDK 58, React Native 0.88, New Architecture) | nothing |
 | `docs/decisions` | Architecture decision records. Read before changing anything they cover. | |
@@ -23,7 +24,7 @@ Parabolic is a local-first, explainable personal execution app. This file is the
 1. **The scheduler stays pure.** No React, React Native, Expo, network, storage, `Date.now()`, `Math.random()` or machine time zone inside `packages/scheduler` or `packages/shared`. Inputs in, outputs out. Same input, same output.
 2. **Time is absolute plus a zone.** Store epoch ms. Convert with `@parabolic/shared` helpers and an explicit IANA zone. Never `new Date().getHours()` in domain code. New time logic needs a DST test (see `packages/shared/test/time.test.ts`).
 3. **Fixed events are never moved or overlapped.** `CalendarProvider` has no write methods by design. Do not add any. The generated-world test in `packages/scheduler/test/engine.test.ts` must keep passing.
-4. **Nothing changes the user's plan without approval.** Engine outputs are `Recommendation` records. Only `decide(rec, 'approved')` changes tasks, and `'undone'` must restore the previous state exactly.
+4. **Nothing changes the user's plan without approval.** Engine outputs are `Recommendation` records. Only `decide(rec, 'approved')` changes tasks, and `'undone'` must restore the previous state exactly. Agent output is a `PlanProposal`: only `decidePlan(proposal, 'approved')` adds its tasks, and undo must restore the previous task list exactly (ADR 0008).
 5. **Every recommendation is explained.** No UI may show a ranked task without its `reason`.
 6. **Unknown is not poor.** Missing health signals are neutral and lower confidence; they never lower capacity. HRV and resting HR only count against the user's own baseline.
 7. **Health data stays on the device.** No health sample, subjective report or intervention record is sent to any server or LLM. Not in logs, analytics, crash reports or prompts.
@@ -44,6 +45,8 @@ Parabolic is a local-first, explainable personal execution app. This file is the
 npm install                 # workspace install (root only)
 npm run ci                  # typecheck + lint + tests + Android/iOS bundle check
 npm test                    # vitest, all packages
+npm run bench               # engine timings (median, p95); reports only, not part of ci
+npm run vectors             # rewrite the golden vectors after an intended engine change; review the diff
 npm run typecheck
 npm run lint
 npm start -w @parabolic/mobile   # Expo dev server (requires a development build; Expo Go lacks native modules we add in Sprint 1)

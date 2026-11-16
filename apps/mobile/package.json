@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.21",
+    "@parabolic/agent": "0.1.0",
     "@parabolic/capture": "0.1.0",
     "@parabolic/database": "0.1.0",
     "@parabolic/fixtures": "0.1.0",

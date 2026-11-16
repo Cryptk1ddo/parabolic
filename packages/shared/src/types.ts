@@ -24,6 +24,8 @@ export interface Repeat {
   weekday?: number;
 }
 
+export interface TaskVerification { method: 'criterion' | 'session'; at: Instant; criterion?: string; sessionId?: Id }
+
 export interface Task {
   id: Id;
   title: string;
@@ -46,6 +48,12 @@ export interface Task {
   /** Plain-language link to the project goal. */
   contribution?: string;
   milestoneId?: Id;
+  /** Something the person can check to confirm the task is finished. */
+  doneWhen?: string;
+  /** The plan proposal that created this task, if any. */
+  proposalId?: Id;
+  /** How completion was confirmed. */
+  verification?: TaskVerification;
   steps: TaskStep[];
   skipCount: number;
   snoozedUntil?: Instant;
@@ -259,3 +267,62 @@ export interface Consent {
   grantedAt: Instant;
   revokedAt?: Instant;
 }
+
+/* ---------- Goals and plan proposals (agent layer) ---------- */
+
+/** A goal the person states. The UI says "Goal". `importance` has the same 0-100 meaning as `Task.importance`. */
+export interface Milestone {
+  id: Id;
+  projectId: Id;
+  title: string;
+  doneWhen: string;
+  deadline?: Instant;
+  importance: number;
+  status: 'open' | 'achieved' | 'dropped';
+  createdAt: Instant;
+  achievedAt?: Instant;
+}
+
+export type ProviderId = 'anthropic' | 'openai_compatible' | 'scripted';
+export interface ModelUsage { inputTokens: number; outputTokens: number }
+
+/** One task as a model proposed it. `key` is local to the draft; `dependsOn` lists keys of earlier tasks. */
+export interface DraftTask {
+  key: string;
+  title: string;
+  kind: WorkKind;
+  demand: Demand;
+  estimateMin: number;
+  dependsOn: string[];
+  firstStep: string;
+  doneWhen: string;
+  /** How the task moves the goal; becomes `Task.contribution`. */
+  reason: string;
+}
+export interface PlanDraft { summary: string; tasks: DraftTask[]; questions: string[] }
+
+/** A draft awaiting the person's decision. Nothing in the plan changes until it is approved. */
+export interface PlanProposal {
+  id: Id;
+  milestoneId: Id;
+  createdAt: Instant;
+  source: { provider: ProviderId; model: string };
+  draft: PlanDraft;
+  decision?: 'approved' | 'declined';
+  decidedAt?: Instant;
+  /** Filled on approval. */
+  taskIds: Id[];
+}
+
+export type RunFailure = 'offline' | 'timeout' | 'auth' | 'rate_limited' | 'server' | 'bad_request' | 'cancelled' | 'refused' | 'invalid';
+
+/** The audit log. Events hold ids, counts and field names, never goal text, replies or errors. */
+export type AgentEvent = { id: Id; at: Instant; runId: Id } & (
+  | { type: 'run.started'; milestoneId: Id; provider: ProviderId; model: string; fields: string[] }
+  | { type: 'run.reply'; valid: boolean; usage: ModelUsage; costUsd: number; errorCount: number }
+  | { type: 'run.failed'; kind: RunFailure }
+  | { type: 'plan.proposed'; proposalId: Id; taskCount: number }
+  | { type: 'plan.decided'; proposalId: Id; decision: 'approved' | 'declined' | 'undone' }
+  | { type: 'task.verified'; taskId: Id; method: 'criterion' | 'session' }
+  | { type: 'milestone.achieved'; milestoneId: Id }
+);
