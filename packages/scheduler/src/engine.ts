@@ -11,7 +11,7 @@ import {
 import { freeIntervals, minutesOf, nextWindow, type Window } from './availability';
 import type { CapacityEstimate, CapacityModel } from './capacity';
 import { explain } from './explain';
-import { DEMAND_ENERGY, compareScored, scoreTask, type ScoredTask, type Weights } from './score';
+import { DEMAND_ENERGY, compareScored, scoreBounds, scoreTask, unblocksIndex, type ScoredTask, type Weights } from './score';
 
 export interface EngineInput {
   now: Instant;
@@ -39,8 +39,18 @@ export interface Ranking {
 
 const isOpen = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
 
+/** Tasks by id. If an id repeats, the first one wins, as `tasks.find` would. */
+function indexById(tasks: Task[]): Map<Id, Task> {
+  const byId = new Map<Id, Task>();
+  for (const t of tasks) if (!byId.has(t.id)) byId.set(t.id, t);
+  return byId;
+}
+
+const openBlockers = (task: Task, byId: ReadonlyMap<Id, Task>): Task[] =>
+  task.dependsOn.map(id => byId.get(id)).filter((x): x is Task => !!x && isOpen(x));
+
 export function blockersOf(task: Task, tasks: Task[]): Task[] {
-  return task.dependsOn.map(id => tasks.find(x => x.id === id)).filter((x): x is Task => !!x && isOpen(x));
+  return openBlockers(task, indexById(tasks));
 }
 
 /** What to do next, best first, each with its reason. */
@@ -50,11 +60,13 @@ export function rankNow(input: EngineInput): Ranking {
   const capacity = input.capacity.at(window?.start ?? now);
   const windowMin = window?.minutes ?? 60;
   const open = tasks.filter(isOpen);
+  const byId = indexById(tasks);
+  const unblocksOf = unblocksIndex(open);
   const blocked: Ranking['blocked'] = [];
   const deferred: Ranking['deferred'] = [];
   const scored: ScoredTask[] = [];
   for (const t of open) {
-    const bl = blockersOf(t, tasks);
+    const bl = openBlockers(t, byId);
     if (bl.length) {
       blocked.push({ task: t, blockers: bl });
       continue;
@@ -64,7 +76,7 @@ export function rankNow(input: EngineInput): Ranking {
       deferred.push({ task: t, until: later });
       continue;
     }
-    scored.push(scoreTask(t, { now, windowMin, capacity, lastProjectId: input.lastProjectId, openTasks: open, weights: input.weights }));
+    scored.push(scoreTask(t, { now, windowMin, capacity, lastProjectId: input.lastProjectId, openTasks: open, unblocksOf, weights: input.weights }));
   }
   scored.sort(compareScored);
   const ctx = { now, timeZone: settings.timeZone, windowMin, windowUntil: window?.until, capacity, projectName: input.projectName };
@@ -98,6 +110,7 @@ export const BREAK_MIN = 10;
 /**
  * Lay out flexible tasks into the free time of `days` local days starting today.
  * Greedy, slot by slot, re-scoring for each slot with the capacity at that hour.
+ * Tasks are indexed once and the candidate list shrinks as tasks are placed (PAR-144); the plan itself is unchanged.
  * Guarantees: no block overlaps a fixed event or another block; dependencies come first.
  */
 export interface PlanOptions {
@@ -119,6 +132,10 @@ export function planDays(input: EngineInput, days = 2, opts: PlanOptions = {}): 
   const placed = new Set<Id>();
   let last = input.lastProjectId;
   const open = tasks.filter(isOpen);
+  const byId = indexById(tasks);
+  const unblocksOf = unblocksIndex(open);
+  /** Open tasks the planner may still place, in list order. A task with an approved time is never a candidate. */
+  let pending = open.filter(t => t.scheduledAt == null);
   const out: PlanBlock[][] = [];
 
   for (let d = 0; d < days; d++) {
@@ -135,7 +152,7 @@ export function planDays(input: EngineInput, days = 2, opts: PlanOptions = {}): 
       }
     }
     const ready = (t: Task) => t.dependsOn.every(id => {
-      const b = tasks.find(x => x.id === id);
+      const b = byId.get(id);
       return !b || !isOpen(b) || placed.has(id);
     });
 
@@ -144,24 +161,36 @@ export function planDays(input: EngineInput, days = 2, opts: PlanOptions = {}): 
       let cur = iv.start;
       while (iv.end - cur >= settings.minWindowMin * MINUTE) {
         const remain = Math.round((iv.end - cur) / MINUTE);
-        const cands = open.filter(t => !placed.has(t.id) && ready(t) && t.estimateMin <= remain && t.estimateMin <= budget
-          && !(t.snoozedUntil != null && t.snoozedUntil > cur) && t.scheduledAt == null);
+        const cands = pending.filter(t => t.estimateMin <= remain && t.estimateMin <= budget
+          && !(t.snoozedUntil != null && t.snoozedUntil > cur) && ready(t));
         if (!cands.length) break;
         const capacity = input.capacity.at(cur);
+        const ctx = { now: cur, windowMin: remain, capacity, lastProjectId: last, openTasks: open, unblocksOf, weights: input.weights };
+        const bonusOf = (t: Task) => (t.deadline != null && t.deadline >= cur && t.deadline <= iv.end ? DEADLINE_IN_WINDOW_BONUS : 0);
+        // First pass, cheap: the most each candidate could total, and the least the eventual winner must total.
+        const most: number[] = [];
+        let floor = -Infinity;
+        for (const t of cands) {
+          const b = scoreBounds(t, ctx);
+          const bonus = bonusOf(t);
+          most.push(b.max + bonus);
+          if (b.min + bonus > floor) floor = b.min + bonus;
+        }
+        // Second pass, exact: only candidates that could still win or tie. The winner and the tie-break are as before.
         let best: Task | undefined;
         let bestScore = -Infinity;
-        for (const t of cands) {
-          const s = scoreTask(t, { now: cur, windowMin: remain, capacity, lastProjectId: last, openTasks: open, weights: input.weights });
-          const bonus = t.deadline != null && t.deadline >= cur && t.deadline <= iv.end ? DEADLINE_IN_WINDOW_BONUS : 0;
-          const total = s.score + bonus;
+        cands.forEach((t, i) => {
+          if (most[i]! < floor) return; // `most` has one entry per candidate
+          const total = scoreTask(t, ctx).score + bonusOf(t);
           if (total > bestScore || (total === bestScore && best && t.id < best.id)) {
             bestScore = total;
             best = t;
           }
-        }
+        });
         const t = best!;
         blocks.push({ id: `task:${t.id}`, type: 'task', start: cur, end: cur + t.estimateMin * MINUTE, title: t.title, taskId: t.id });
         placed.add(t.id);
+        pending = pending.filter(x => x.id !== t.id);
         last = t.projectId;
         cur += t.estimateMin * MINUTE;
         budget -= t.estimateMin;

@@ -38,6 +38,8 @@ export interface ScoreContext {
   lastProjectId?: Id;
   /** Open tasks, used to count what a task unblocks. */
   openTasks: Task[];
+  /** `unblocksIndex(openTasks)`, built once by a caller that scores many tasks. Gives the same answer as scanning `openTasks`. */
+  unblocksOf?: ReadonlyMap<Id, Task[]>;
   weights?: Weights;
 }
 
@@ -64,11 +66,27 @@ export function deadlinePressure(task: Task, now: Instant): number {
   return 0.2;
 }
 
-export function scoreTask(task: Task, ctx: ScoreContext): ScoredTask {
-  const w = ctx.weights ?? WEIGHTS;
+/**
+ * For each task id, the open tasks that wait on it, in the order of `openTasks`.
+ * One pass instead of a scan of every open task for every task scored.
+ */
+export function unblocksIndex(openTasks: Task[]): Map<Id, Task[]> {
+  const index = new Map<Id, Task[]>();
+  for (const x of openTasks) {
+    for (const id of new Set(x.dependsOn)) {
+      if (id === x.id) continue; // a task does not unblock itself
+      const list = index.get(id);
+      if (list) list.push(x);
+      else index.set(id, [x]);
+    }
+  }
+  return index;
+}
+
+/** The seven factor values (0-1) for a task. The single place they are computed, for exact scores and for bounds alike. */
+function factorValues(task: Task, ctx: ScoreContext, unblockCount: number): { values: Record<FactorKey, number>; fits: boolean; restorative: boolean } {
   const cap = ctx.capacity.value;
   const win = ctx.windowMin;
-  const unblocks = ctx.openTasks.filter(x => x.id !== task.id && x.dependsOn.includes(task.id));
   const fits = task.estimateMin <= win;
   const needed = DEMAND_ENERGY[task.demand];
 
@@ -87,12 +105,20 @@ export function scoreTask(task: Task, ctx: ScoreContext): ScoredTask {
     0.15, 1,
   );
   const switching = ctx.lastProjectId ? (task.projectId === ctx.lastProjectId ? 1 : 0.5) : 0.7;
-  const unblocksV = clamp(unblocks.length / 2, 0, 1);
+  const unblocks = clamp(unblockCount / 2, 0, 1);
 
-  const values: Record<FactorKey, number> = {
-    strategic, urgency, time_fit, energy_match, completion, switching, unblocks: unblocksV,
-  };
-  const factors: ScoreFactor[] = (Object.keys(WEIGHTS) as FactorKey[]).map(k => ({
+  return { values: { strategic, urgency, time_fit, energy_match, completion, switching, unblocks }, fits, restorative };
+}
+
+const FACTOR_KEYS = Object.keys(WEIGHTS) as FactorKey[];
+
+export function scoreTask(task: Task, ctx: ScoreContext): ScoredTask {
+  const w = ctx.weights ?? WEIGHTS;
+  const unblocks = ctx.unblocksOf
+    ? ctx.unblocksOf.get(task.id) ?? []
+    : ctx.openTasks.filter(x => x.id !== task.id && x.dependsOn.includes(task.id));
+  const { values, fits, restorative } = factorValues(task, ctx, unblocks.length);
+  const factors: ScoreFactor[] = FACTOR_KEYS.map(k => ({
     key: k,
     label: FACTOR_LABEL[k],
     value: Number(values[k].toFixed(4)),
@@ -101,6 +127,25 @@ export function scoreTask(task: Task, ctx: ScoreContext): ScoredTask {
   }));
   const score = Math.round(factors.reduce((a, f) => a + f.points, 0));
   return { task, score, factors, fits, unblocks, restorative };
+}
+
+/**
+ * `scoreTask` rounds each factor's points to two places before adding them, which moves the total by at most
+ * 0.005 per factor: 0.035 over seven. This margin covers that and floating-point error in the sum.
+ */
+const BOUND_SLACK = 0.04;
+
+/**
+ * Cheap limits on what `scoreTask` would return for this task: `min <= scoreTask(task, ctx).score <= max`,
+ * usually equal. Lets a caller that only wants the best of many tasks skip the exact score for most of them.
+ * Needs `ctx.unblocksOf`.
+ */
+export function scoreBounds(task: Task, ctx: ScoreContext & { unblocksOf: ReadonlyMap<Id, Task[]> }): { min: number; max: number } {
+  const w = ctx.weights ?? WEIGHTS;
+  const { values } = factorValues(task, ctx, ctx.unblocksOf.get(task.id)?.length ?? 0);
+  let sum = 0;
+  for (const k of FACTOR_KEYS) sum += values[k] * w[k];
+  return { min: Math.round(sum - BOUND_SLACK), max: Math.round(sum + BOUND_SLACK) };
 }
 
 /** Deterministic order: score, then importance, then earlier deadline, then id. */
