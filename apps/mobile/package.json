@@ -61,7 +61,8 @@
     "web": "expo start --web",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "bundle:check": "expo export --platform android --output-dir dist/check && expo export --platform ios --output-dir dist/check"
+    "bundle:check": "expo export --platform android --output-dir dist/check && expo export --platform ios --output-dir dist/check",
+    "export:perf": "expo export --platform android --no-bytecode --source-maps --output-dir dist/perf"
   },
   "private": true
 }

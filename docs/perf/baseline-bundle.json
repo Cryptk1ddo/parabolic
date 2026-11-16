@@ -1,0 +1,120 @@
+{
+  "bundle": {
+    "minifiedKb": 4143,
+    "hermesBytecodeKb": null,
+    "modules": 2199,
+    "appModules": 247
+  },
+  "startup": {
+    "modules": 1612,
+    "kb": 2844,
+    "appModules": 141,
+    "appKb": 601,
+    "shareOfBundle": 70
+  },
+  "deferred": {
+    "modules": 587,
+    "kb": 1226,
+    "appModules": 106
+  },
+  "largestAtStartup": [
+    {
+      "name": "react-native-reanimated",
+      "kb": 656
+    },
+    {
+      "name": "apps/mobile",
+      "kb": 489
+    },
+    {
+      "name": "expo-router",
+      "kb": 479
+    },
+    {
+      "name": "react-native",
+      "kb": 286
+    },
+    {
+      "name": "react-native-gesture-handler",
+      "kb": 192
+    },
+    {
+      "name": "react-native-svg",
+      "kb": 122
+    },
+    {
+      "name": "react-native-worklets",
+      "kb": 99
+    },
+    {
+      "name": "(other)",
+      "kb": 97
+    },
+    {
+      "name": "@expo/ui",
+      "kb": 86
+    },
+    {
+      "name": "packages/scheduler",
+      "kb": 54
+    },
+    {
+      "name": "react-native-screens",
+      "kb": 50
+    },
+    {
+      "name": "packages/fixtures",
+      "kb": 30
+    }
+  ],
+  "largestOverall": [
+    {
+      "name": "apps/mobile",
+      "kb": 1114
+    },
+    {
+      "name": "react-native",
+      "kb": 672
+    },
+    {
+      "name": "react-native-reanimated",
+      "kb": 656
+    },
+    {
+      "name": "expo-router",
+      "kb": 479
+    },
+    {
+      "name": "react-native-gesture-handler",
+      "kb": 192
+    },
+    {
+      "name": "react-native-svg",
+      "kb": 123
+    },
+    {
+      "name": "(other)",
+      "kb": 107
+    },
+    {
+      "name": "react-native-worklets",
+      "kb": 99
+    },
+    {
+      "name": "@expo/ui",
+      "kb": 86
+    },
+    {
+      "name": "react-native-screens",
+      "kb": 70
+    },
+    {
+      "name": "packages/scheduler",
+      "kb": 54
+    },
+    {
+      "name": "@react-native/virtualized-lists",
+      "kb": 51
+    }
+  ]
+}
