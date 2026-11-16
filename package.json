@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "vectors": "UPDATE_VECTORS=1 vitest run packages/scheduler/test/golden-vectors.test.ts",
-    "scenarios": "vitest run packages/scheduler/test/scenarios.test.ts --reporter=verbose",
+    "scenarios": "SCENARIO_REPORT=1 vitest run packages/scheduler/test/scenarios.test.ts packages/scheduler/test/plan-quality.test.ts packages/scheduler/test/plan-guarded.test.ts --reporter=verbose",
     "lint": "npm run lint -w @parabolic/mobile",
     "bundle:check": "npm run bundle:check -w @parabolic/mobile",
     "ci": "npm run typecheck && npm run lint && npm run test && npm run bundle:check",
