@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINUTE, type FixedEvent } from '@parabolic/shared';
 import type { SqlDriver } from '@parabolic/database';
+import { createRepositories } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
-import { attachPersistence, changesBetween, type Persistence } from '../src/state/persistence';
+import { attachPersistence, changesBetween, load, type Persistence } from '../src/state/persistence';
 import { useStore } from '../src/state/store';
 
 const dirs: string[] = [];
@@ -178,5 +179,54 @@ describe('chart hold hint', () => {
     expect(useStore.getState().chartHoldSeen).toBe(true);
     useStore.getState().wipe();
     expect(useStore.getState().chartHoldSeen).toBe(false);
+  });
+});
+
+describe('goals, plan proposals and the agent log', () => {
+  const milestone = { id: 'g1', projectId: 'polymath', title: 'Launch', doneWhen: 'Sent', importance: 70, status: 'open' as const, createdAt: 1 };
+  const proposal = { id: 'plan-r1', milestoneId: 'g1', createdAt: 2, source: { provider: 'scripted' as const, model: 'm' }, taskIds: [], draft: { summary: 's', questions: [], tasks: [] } };
+  const event = { id: 'e1', at: 3, runId: 'r1', type: 'plan.proposed' as const, proposalId: 'plan-r1', taskCount: 0 };
+
+  it('are empty in the demo world', () => {
+    useStore.getState().reset();
+    const s = useStore.getState();
+    expect([s.milestones, s.planProposals, s.agentEvents]).toEqual([[], [], []]);
+  });
+
+  it('are kept after the app is killed and opened again', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    useStore.setState({ milestones: [milestone], planProposals: [proposal], agentEvents: [event] });
+    await p.flush();
+
+    relaunch();
+    expect(useStore.getState().milestones).toEqual([]);
+    await attach(nodeDriver(file));
+    const s = useStore.getState();
+    expect(s.milestones).toEqual([milestone]);
+    expect(s.planProposals).toEqual([proposal]);
+    expect(s.agentEvents).toEqual([event]);
+  });
+
+  it('are read back by load and written by changesBetween only when they change', async () => {
+    const db = nodeDriver();
+    const p = await attach(db);
+    useStore.setState({ milestones: [milestone] });
+    await p.flush();
+    expect((await load(db))?.milestones).toEqual([milestone]);
+    const s = useStore.getState();
+    expect(changesBetween(s, s).docs.milestones).toEqual({ upserts: [], removes: [] });
+  });
+
+  it('are not written in demo mode', async () => {
+    const db = nodeDriver();
+    const p = await attach(db);
+    useStore.getState().setDemo(true);
+    useStore.setState({ milestones: [milestone], planProposals: [proposal], agentEvents: [event] });
+    await p.flush();
+    const repos = createRepositories(db);
+    expect(await repos.milestones.list()).toEqual([]);
+    expect(await repos.planProposals.list()).toEqual([]);
+    expect(await repos.agentEvents.list()).toEqual([]);
   });
 });

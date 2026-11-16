@@ -10,7 +10,7 @@ import type { SqlDriver } from './driver';
 
 /** The tables the first migration made. Frozen: later tables get their own migration. */
 const FIRST_DOC_TABLES = ['tasks', 'sessions', 'reports', 'recommendations', 'projects', 'events'] as const;
-export const DOC_TABLES = [...FIRST_DOC_TABLES, 'estimate_days'] as const;
+export const DOC_TABLES = [...FIRST_DOC_TABLES, 'estimate_days', 'milestones', 'plan_proposals', 'agent_events'] as const;
 export type DocTable = (typeof DOC_TABLES)[number];
 
 export const MIGRATIONS: string[] = [
@@ -30,6 +30,12 @@ export const MIGRATIONS: string[] = [
   `,
   // PAR-120: one derived estimate record per day.
   `CREATE TABLE estimate_days (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);`,
+  // PAR-136: goals, plan proposals and the agent audit log.
+  `
+  CREATE TABLE milestones (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);
+  CREATE TABLE plan_proposals (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);
+  CREATE TABLE agent_events (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);
+  `,
 ];
 
 export async function schemaVersion(db: SqlDriver): Promise<number> {

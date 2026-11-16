@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HOUR, type HealthSample, type Task } from '@parabolic/shared';
+import { HOUR, type AgentEvent, type HealthSample, type Milestone, type PlanProposal, type Task } from '@parabolic/shared';
 import { demoWorld } from '@parabolic/fixtures';
 import { MIGRATIONS, applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, schemaVersion, type Changes } from '../src';
 import { nodeDriver } from './node-driver';
@@ -166,5 +166,54 @@ describe('changes', () => {
     expect(await repos.tasks.list()).toEqual([]);
     expect(await repos.meta.all()).toEqual({});
     expect(await schemaVersion(db)).toBe(MIGRATIONS.length);
+  });
+});
+
+describe('goals, proposals and the agent log (PAR-136)', () => {
+  const milestone: Milestone = { id: 'g1', projectId: 'p1', title: 'Launch', doneWhen: 'Sent', importance: 70, status: 'open', createdAt: 1 };
+  const proposal: PlanProposal = {
+    id: 'plan-r1', milestoneId: 'g1', createdAt: 2, source: { provider: 'scripted', model: 'm' }, taskIds: [],
+    draft: { summary: 's', questions: [], tasks: [] },
+  };
+  const event: AgentEvent = { id: 'e1', at: 3, runId: 'r1', type: 'plan.proposed', proposalId: 'plan-r1', taskCount: 0 };
+
+  it('migrates a version 2 database holding data to 3 with the data intact', async () => {
+    const db = nodeDriver();
+    expect(await migrate(db, MIGRATIONS.slice(0, 2))).toBe(2);
+    const old = createRepositories(db);
+    await old.tasks.upsert({ id: 'kept', title: 'Kept' } as Task);
+    await old.estimateDays.upsert({ id: '2026-10-20', date: '2026-10-20', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 });
+    await old.meta.set('onboarded', true);
+
+    expect(await migrate(db)).toBe(MIGRATIONS.length);
+    expect(await schemaVersion(db)).toBe(3);
+    const repos = createRepositories(db);
+    expect((await repos.tasks.list()).map(t => t.id)).toEqual(['kept']);
+    expect(await repos.estimateDays.list()).toHaveLength(1);
+    expect(await repos.meta.get('onboarded')).toBe(true);
+    expect(await repos.milestones.list()).toEqual([]);
+    expect(await repos.planProposals.list()).toEqual([]);
+    expect(await repos.agentEvents.list()).toEqual([]);
+  });
+
+  it('round-trips the three collections through applyChanges and removes them', async () => {
+    const db = nodeDriver();
+    await migrate(db);
+    await applyChanges(db, { docs: {
+      milestones: { upserts: [milestone], removes: [] },
+      plan_proposals: { upserts: [proposal], removes: [] },
+      agent_events: { upserts: [event], removes: [] },
+    }, meta: {} });
+    const repos = createRepositories(db);
+    expect(await repos.milestones.list()).toEqual([milestone]);
+    expect(await repos.planProposals.list()).toEqual([proposal]);
+    expect(await repos.agentEvents.list()).toEqual([event]);
+
+    await applyChanges(db, { docs: { milestones: { upserts: [], removes: ['g1'] } }, meta: {} });
+    expect(await repos.milestones.list()).toEqual([]);
+
+    await clearAll(db);
+    expect(await repos.planProposals.list()).toEqual([]);
+    expect(await repos.agentEvents.list()).toEqual([]);
   });
 });

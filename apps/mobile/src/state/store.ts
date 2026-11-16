@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
+import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
 import { buildOnboarding } from './onboarding';
 import { withNextOccurrence } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
@@ -14,7 +15,7 @@ import type { TimelineView } from './timeline';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, isValidTimeZone, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
-  type Consent, type EstimateDay, type SubjectiveReport, type Task,
+  type AgentEvent, type Consent, type EstimateDay, type Milestone, type PlanProposal, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
 
 export function deviceTimeZone(): string {
@@ -50,6 +51,10 @@ interface Data {
   reports: SubjectiveReport[];
   /** One derived estimate record per day (PAR-120). Never written in demo mode. */
   estimateDays: EstimateDay[];
+  /** Goals, the plan proposals made for them and the agent audit log (PAR-136). Empty in the demo world. */
+  milestones: Milestone[];
+  planProposals: PlanProposal[];
+  agentEvents: AgentEvent[];
   sessions: FocusSession[];
   recommendations: Recommendation[];
   bias: EstimateBias;
@@ -134,6 +139,9 @@ interface Actions {
   connectHealth(at: Instant): void;
   /** Revokes that consent: the readings are dropped and health signals turn off. */
   disconnectHealth(at: Instant): void;
+  /** Records consent to send goal text to the connected assistant (PAR-139). Revoking keeps the record, with its date. */
+  grantAssistantConsent(consent: Consent): void;
+  revokeAssistantConsent(at: Instant): void;
   /** Replaces the health readings with a fresh read. Ignored in demo mode or without consent. */
   setHealthSamples(samples: HealthSample[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
@@ -149,7 +157,7 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 export type Storage = 'loading' | 'encrypted' | 'memory';
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
-export type AppStore = Data & Actions & {
+export type AppStore = Data & Actions & AgentActions & {
   storage: Storage;
   /** False from the moment demo mode is turned off until the person's own data has been reloaded. Not saved. */
   dataLoaded: boolean;
@@ -166,6 +174,8 @@ export type AppStore = Data & Actions & {
   name: string;
   /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
   healthConsent: Consent | null;
+  /** Consent to send goal text to the one connected assistant; its address and key are in secure storage, not here. */
+  assistantConsent: Consent | null;
   onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
@@ -176,7 +186,7 @@ function empty(): Data {
   return {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
-    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], sessions: [], recommendations: [],
+    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], recommendations: [],
     bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
@@ -197,6 +207,7 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
     samples: w.samples,
     reports: w.reports,
     estimateDays: [],
+    milestones: [], planProposals: [], agentEvents: [],
     sessions: [{
       id: 'seed-session', taskId: 'l0', startedAt: w.now - 115 * MINUTE, endedAt: w.now - 60 * MINUTE, plannedMin: 50, activeMin: 55,
       interruptions: 1, outcome: 'done', focusRating: 4, estimateFeel: 'longer',
@@ -230,6 +241,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   foregroundAt: 0,
   calendarIds: null,
   healthConsent: null,
+  assistantConsent: null,
   name: '',
   onboarded: false,
   timelineView: 'day',
@@ -237,6 +249,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   chartHoldSeen: false,
   recentSearches: [],
   requestedPage: null,
+  ...agentSlice(set, get),
 
   complete(id) {
     const prev = get().tasks;
@@ -321,6 +334,7 @@ export const useStore = create<AppStore>()((set, get) => ({
       now: s.clockMode === 'demo' ? Math.max(s.now, session.endedAt) : s.now,
       skipped: [],
     });
+    recordSessionVerification(set, get, session);
   },
 
   saveCheckIn(input) {
@@ -489,7 +503,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });
@@ -499,6 +513,12 @@ export const useStore = create<AppStore>()((set, get) => ({
       healthConsent: { permission: HEALTH_PERMISSION, purpose: HEALTH_PURPOSE, version: HEALTH_CONSENT_VERSION, grantedAt: at },
       settings: { ...s.settings, adaptToHealth: true }, skipped: [],
     }));
+  },
+  grantAssistantConsent(consent) {
+    set({ assistantConsent: consent });
+  },
+  revokeAssistantConsent(at) {
+    set(s => ({ assistantConsent: s.assistantConsent && s.assistantConsent.revokedAt == null ? { ...s.assistantConsent, revokedAt: at } : s.assistantConsent }));
   },
   disconnectHealth(at) {
     set(s => ({

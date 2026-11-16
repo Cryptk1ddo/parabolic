@@ -3,7 +3,7 @@
  * what is kept is written in one transaction, in order. If a write fails, the store is reloaded from the database,
  * which holds exactly what was saved, and a toast says the change was undone.
  *
- * Kept: tasks, sessions, check-ins, decisions, estimate days, projects, the person's own time blocks and their settings.
+ * Kept: tasks, sessions, check-ins, decisions, estimate days, goals, plan proposals, the agent log, projects, the person's own time blocks and their settings.
  * Not kept: calendar events and health readings, which come from their providers on every launch, and anything
  * done in demo mode. Turning demo mode off reloads the person's own data.
  */
@@ -13,9 +13,9 @@ import type { FixedEvent } from '@parabolic/shared';
 import type { AppStore } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
 type MetaKey = (typeof META_KEYS)[number];
-export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | MetaKey>;
+export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
 const own = (events: FixedEvent[]) => events.filter(e => e.source === 'parabolic');
 
@@ -32,6 +32,9 @@ export function changesBetween(prev: Kept, next: Kept): Changes {
       projects: diffById(prev.projects, next.projects),
       events: prev.events === next.events ? { upserts: [], removes: [] } : diffById(own(prev.events), own(next.events)),
       estimate_days: diffById(prev.estimateDays, next.estimateDays),
+      milestones: diffById(prev.milestones, next.milestones),
+      plan_proposals: diffById(prev.planProposals, next.planProposals),
+      agent_events: diffById(prev.agentEvents, next.agentEvents),
     },
     meta,
   };
@@ -39,7 +42,7 @@ export function changesBetween(prev: Kept, next: Kept): Changes {
 
 /** Everything kept, as writes onto an empty database. */
 export function everything(s: Kept): Changes {
-  const empty = { ...s, tasks: [], sessions: [], reports: [], recommendations: [], projects: [], events: [], estimateDays: [] } as Kept;
+  const empty = { ...s, tasks: [], sessions: [], reports: [], recommendations: [], projects: [], events: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [] } as Kept;
   const c = changesBetween(empty, s);
   for (const k of META_KEYS) c.meta[k] = s[k] ?? null;
   return c;
@@ -50,10 +53,11 @@ export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
   const repos = createRepositories(db);
   const meta = await repos.meta.all();
   if (!('settings' in meta)) return null;
-  const [tasks, sessions, reports, recommendations, projects, events, estimateDays] = await Promise.all([
+  const [tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents] = await Promise.all([
     repos.tasks.list(), repos.sessions.list(), repos.reports.list(), repos.recommendations.list(), repos.projects.list(), repos.events.list(), repos.estimateDays.list(),
+    repos.milestones.list(), repos.planProposals.list(), repos.agentEvents.list(),
   ]);
-  const out: Partial<Kept> = { tasks, sessions, reports, recommendations, projects, events, estimateDays };
+  const out: Partial<Kept> = { tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents };
   // An empty value (saved as null) is left out, so the store keeps its own default for it.
   for (const k of META_KEYS) if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];
   return out;

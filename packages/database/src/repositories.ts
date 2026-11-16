@@ -3,7 +3,7 @@
  * (projects, the person's own time blocks, and settings as key-value). See `migrations.ts` for the schema.
  */
 import type {
-  EstimateDay, FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Project, Recommendation, Repositories, Repository, SubjectiveReport, Task, TimeRange,
+  AgentEvent, EstimateDay, FixedEvent, FocusSession, HealthMetric, HealthSample, Id, Milestone, PlanProposal, Project, Recommendation, Repositories, Repository, SubjectiveReport, Task, TimeRange,
 } from '@parabolic/shared';
 import type { SqlDriver } from './driver';
 import type { DocTable } from './migrations';
@@ -20,6 +20,11 @@ export interface LocalRepositories extends Repositories {
   estimateDays: Repository<EstimateDay>;
   /** Time blocks made in Parabolic (source 'parabolic'). Calendar events are read live and never stored here. */
   events: Repository<FixedEvent>;
+  /** Goals (PAR-136). */
+  milestones: Repository<Milestone>;
+  planProposals: Repository<PlanProposal>;
+  /** The agent audit log: ids, counts and field names, never goal text. */
+  agentEvents: Repository<AgentEvent>;
   meta: KeyValue;
 }
 
@@ -99,6 +104,9 @@ export function createRepositories(db: SqlDriver): LocalRepositories {
     projects: docRepository<Project>(db, 'projects'),
     events: docRepository<FixedEvent>(db, 'events'),
     estimateDays: docRepository<EstimateDay>(db, 'estimate_days'),
+    milestones: docRepository<Milestone>(db, 'milestones'),
+    planProposals: docRepository<PlanProposal>(db, 'plan_proposals'),
+    agentEvents: docRepository<AgentEvent>(db, 'agent_events'),
     healthSamples: healthSamples(db),
     meta: keyValue(db),
   };
