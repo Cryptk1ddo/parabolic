@@ -2,6 +2,7 @@
 
 - Status: Proposed (draft, needs human review: AGENTS.md lists `docs/decisions/`, `packages/shared/src/contracts.ts`, consent flows and new dependencies)
 - Date: 2026-11-03
+- See also: ADR 0007 (2026-11-10) adds a separate, stateless `ModelProvider` port for planning and keeps every rule below. This hand-off contract stays a draft for delegated work, Hermes first.
 
 ## Context
 Delegate (PAR-042, PAR-043) already prepares briefs and saves them on the phone. Its provider menu names Claude Duet, ChatGPT Dots and Grok Bot, all "not connected". Nothing leaves the device today. The backlog makes connecting any assistant wait on this decision: which providers, what may be sent, consent, key storage and logging.

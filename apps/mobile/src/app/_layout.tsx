@@ -95,6 +95,11 @@ export default function RootLayout() {
           <Stack.Screen name="developer" />
           <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />
+          <Stack.Screen name="goal/[id]" />
+          <Stack.Screen name="assistant" />
+          <Stack.Screen name="goal-new" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
+          <Stack.Screen name="plan/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
+          <Stack.Screen name="task-done" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="task/[id]" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />
           <Stack.Screen name="task-edit" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 30, contentStyle: { backgroundColor: paper.color.sheet } }} />

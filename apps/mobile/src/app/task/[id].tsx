@@ -103,6 +103,12 @@ export default function TaskSheet() {
             <Icon n="target" s={15} c={paper.color.textSecondary} />
             <T v="callout" c={paper.color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '700' }}>{project?.goal}. </T>{task.contribution}</T>
           </View>
+          {task.doneWhen ? (
+            <View style={styles.row}>
+              <Icon n="check" s={15} c={paper.color.textSecondary} />
+              <T v="callout" c={paper.color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '700' }}>Done when: </T>{task.doneWhen}</T>
+            </View>
+          ) : null}
           {blockers.map(b => <T key={b.id} v="caption" c={paper.color.textSecondary}>Waiting on “{b.title}”</T>)}
           {unblocks.map(b => <T key={b.id} v="caption" c={paper.color.textSecondary}>Unblocks “{b.title}”</T>)}
 

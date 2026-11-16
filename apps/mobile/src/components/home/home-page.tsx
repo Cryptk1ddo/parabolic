@@ -26,6 +26,7 @@ import { Icon } from '@/design/primitives';
 import { detent, haptic, spring } from '@/design/motion';
 import { DETENT_STEPS, frictionStep, give, tensionOf } from '@/state/detent';
 import { buildActivity } from '@/state/activity';
+import { goalsNeedingYou } from '@/state/goals';
 import { useWeather, useWeatherRefresh } from '@/state/weather';
 import type { Forecast, Place } from '@/weather/types';
 import { conditionOf, rainToday, rainWindows, umbrellaText } from '@/weather/rain';
@@ -51,8 +52,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   vpos: SharedValue<number>; onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, events, tasks, sessions, recs, reports, name, selected, selectDay, decideRec, toast } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, name: s.name, selected: s.selectedDay, selectDay: s.selectDay,
+  const { now, tz, events, tasks, sessions, recs, reports, name, selected, selectDay, milestones, planProposals, decideRec, toast } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, name: s.name, selected: s.selectedDay, selectDay: s.selectDay, milestones: s.milestones, planProposals: s.planProposals,
     decideRec: s.decideRecommendation, toast: s.showToast,
   })));
   useWeatherRefresh();
@@ -63,7 +64,8 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   }, [forecast, now, tz]);
   const loads = useDayLoads(selected, tz);
   const pending = usePendingAdjustments();
-  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports }), [now, tz, tasks, sessions, recs, pending, rain, events, reports]);
+  const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
+  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals]);
   const ranking = useRanking();
   const suggestions = useReviewSuggestions();
   const queue = useMemo(() => reviewQueue(suggestions, tasks, now, tz), [suggestions, tasks, now, tz]);

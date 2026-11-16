@@ -9,15 +9,18 @@ import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { projectHue } from '@/design/tokens';
 import { useEngineInput } from '@/state/engine';
+import { goalsFor, type GoalSummary } from '@/state/goals';
 import { dueWords, objectiveSummary, type ObjectiveSummary } from '@/state/profile';
 import { useStore } from '@/state/store';
 
 const FALLBACK = [paper.color.accentCobalt, '#6FC4F5', '#9ADBFF', paper.color.icon];
 
-/** Every objective with how far it has come and the one task that moves it next. */
+/** Every objective with how far it has come, the one task that moves it next, and its goals (Paper: "Goals / 1 Objectives with goals"). */
 export default function ObjectivesScreen() {
   const input = useEngineInput();
   const projects = useStore(s => s.projects);
+  const milestones = useStore(s => s.milestones);
+  const planProposals = useStore(s => s.planProposals);
   const tz = input.settings.timeZone;
   const list = useMemo(() => projects.map(p => objectiveSummary({ project: p, tasks: input.tasks, now: input.now, tz })), [projects, input.tasks, input.now, tz]);
   const open = list.reduce((n, s) => n + s.open, 0);
@@ -38,13 +41,13 @@ export default function ObjectivesScreen() {
           <Text style={profileText.lede}>Objectives come from the areas you picked during setup. Each task belongs to one, and ranking weighs how much it moves that objective.</Text>
         </Card>
       )}
-      {list.map((s, i) => <Objective key={s.project.id} s={s} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
+      {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks, planProposals }, input.now, tz)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
       {list.length > 0 && <Text style={styles.note}>Progress counts finished tasks, not time spent.</Text>}
     </Screen>
   );
 }
 
-function Objective({ s, hue }: { s: ObjectiveSummary; hue: string }) {
+function Objective({ s, hue, goals }: { s: ObjectiveSummary; hue: string; goals: GoalSummary[] }) {
   const pct = Math.round(s.progress * 100);
   const urgent = s.dueInDays != null && s.dueInDays <= 1;
   const next = s.next;
@@ -85,6 +88,27 @@ function Objective({ s, hue }: { s: ObjectiveSummary; hue: string }) {
           ))}
         </View>
       </View>
+
+      <View>
+        <Text style={styles.nextLabel}>Goals</Text>
+        {goals.map(g => (
+          <Press key={g.milestone.id} to={0.985} accessibilityRole="button"
+            accessibilityLabel={`Goal: ${g.milestone.title}. ${g.line}${g.dueInDays != null ? `. ${dueWords(g.dueInDays)}` : ''}. Open goal.`}
+            onPress={() => { haptic.tap(); router.push({ pathname: '/goal/[id]', params: { id: g.milestone.id } }); }} style={styles.goalRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.nextTitle} numberOfLines={2}>{g.milestone.title}</Text>
+              <Text style={[styles.goalLine, g.needsYou && { color: paper.color.accentYellow }]}>{g.line}</Text>
+            </View>
+            {g.dueInDays != null && <Text style={styles.due}>{dueWords(g.dueInDays)}</Text>}
+            <Icon n="right" s={16} c={paper.color.textTertiary} />
+          </Press>
+        ))}
+        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`Add a goal to ${s.project.name}`}
+          onPress={() => { haptic.tap(); router.push({ pathname: '/goal-new', params: { projectId: s.project.id } }); }} style={styles.addGoal}>
+          <Icon n="plus" s={16} c={paper.color.accentCobalt} />
+          <Text style={styles.addGoalText}>Add a goal</Text>
+        </Press>
+      </View>
     </Card>
   );
 }
@@ -111,5 +135,9 @@ const styles = StyleSheet.create({
   countN: { color: paper.color.textPrimary, fontWeight: '700', fontVariant: ['tabular-nums'] },
   segments: { flex: 1, flexDirection: 'row', gap: 3, justifyContent: 'flex-end' },
   segment: { flex: 1, maxWidth: 14, height: 4, borderRadius: 2, backgroundColor: paper.color.surfaceSelected },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
+  goalLine: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
+  addGoal: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  addGoalText: { color: paper.color.accentCobalt, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
 });

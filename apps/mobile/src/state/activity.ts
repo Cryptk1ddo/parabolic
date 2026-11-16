@@ -7,11 +7,13 @@ import { todaysCheckIn } from './check-in';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal';
   title: string;
   detail: string;
   /** A second, quieter line (the upcoming event's source). */
   sub?: string;
+  /** For a goal row: the goal it opens. */
+  goalId?: string;
   at: Instant;
 }
 
@@ -25,6 +27,8 @@ export function buildActivity(a: {
   events?: FixedEvent[];
   /** Self-reports; with none recorded today, a check-in prompt leads the list. Leave out to skip the prompt. */
   reports?: SubjectiveReport[];
+  /** Goals waiting on the person: a plan to approve, or a finished goal to confirm (see `goalsNeedingYou`). */
+  goals?: { id: string; title: string; detail: string }[];
   /** Most items returned; Home shows three, the Activity screen's "Earlier today" takes them all. */
   limit?: number;
 }): ActivityItem[] {
@@ -36,6 +40,8 @@ export function buildActivity(a: {
     out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in: energy and tiredness. Takes ten seconds', at: now + 2 });
   }
   if (rain) out.push({ id: 'rain', kind: 'rain', title: rain.title, detail: rain.detail, at: now + 1 });
+
+  for (const g of a.goals ?? []) out.push({ id: `g:${g.id}`, kind: 'goal', title: g.title, detail: g.detail, goalId: g.id, at: now });
 
   for (const r of pending) {
     const t = byId.get(r.taskId);

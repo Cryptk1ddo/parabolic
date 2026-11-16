@@ -4,7 +4,10 @@
  */
 import { useEffect } from 'react';
 import { createRepositories, type SqlDriver } from '@parabolic/database';
+import { secureVault } from '@/assistant/vault';
 import { attachPersistence, type Persistence } from '@/state/persistence';
+import { disconnectAssistant } from '@/state/plan-connection';
+import { useAssistant } from '@/state/assistant';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import type { Place } from '@/weather/types';
@@ -12,8 +15,10 @@ import { NotEncryptedError, openEncryptedDatabase } from './encrypted-db';
 
 let active: Persistence | null = null;
 
-/** Deletes everything Parabolic keeps: the database (when open), the store and the weather city. */
+/** Deletes everything Parabolic keeps: the connected assistant's address and key, the database (when open), the store and the weather city. */
 export async function deleteAllData(): Promise<void> {
+  // The assistant's address and key go first, with any request in flight, so nothing can be sent after this point.
+  await disconnectAssistant(secureVault);
   if (active) await active.wipe();
   else useStore.getState().wipe();
   await useWeather.getState().setPlace(null);
@@ -30,6 +35,8 @@ async function keepWeatherPlace(db: SqlDriver): Promise<() => void> {
 }
 
 export function useStorage(): void {
+  // The connected assistant's address and key come from secure storage, not the database.
+  useEffect(() => { void useAssistant.getState().load(secureVault); }, []);
   useEffect(() => {
     let stop: (() => void) | undefined;
     let cancelled = false;

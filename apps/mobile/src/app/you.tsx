@@ -11,6 +11,7 @@ import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { useCalendarAccess } from '@/calendar/use-calendar-access';
+import { useAssistant } from '@/state/assistant';
 import { useEngineInput } from '@/state/engine';
 import { clockOf, focusFigure, hoursWords, learnedEstimates, objectiveSummary, weekRhythm } from '@/state/profile';
 import { nameInitial, useStore } from '@/state/store';
@@ -29,6 +30,7 @@ export default function YouScreen() {
   const bias = useStore(s => s.bias);
   const samples = useStore(s => s.samples);
   const demo = useStore(s => s.demo);
+  const assistant = useAssistant(s => s.saved);
   const storage = useStore(s => s.storage);
   const consent = useStore(s => s.healthConsent);
   const calendarIds = useStore(s => s.calendarIds);
@@ -115,6 +117,8 @@ export default function YouScreen() {
           status={open ? `${open} open${next ? ` · next: ${next.title}` : ''}` : 'Nothing open'} tone={open ? 'on' : 'off'} />
         <NavRow icon="calendar" title="Calendars" href="/calendars" status={calendarStatus[0]} tone={calendarStatus[1]} />
         <NavRow icon="heart" title="Health intelligence" href="/health" status={healthStatus[0]} tone={healthStatus[1]} />
+        <NavRow icon="spark" title="Assistant" href="/assistant"
+          status={assistant ? `${assistant.name} drafts plans · you approve them` : 'Not connected · optional'} tone={assistant ? 'on' : 'off'} />
       </Group>
 
       <Group title="Privacy and app">

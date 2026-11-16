@@ -142,7 +142,12 @@ export default function ActivityScreen() {
               onOpen={() => router.push(`/task/${top.task.id}`)}
               startLabel={`Start ${formatDuration(top.task.estimateMin)} focus`}
               onStart={at => openFocus(top.task.id, at)}
-              onDone={() => { complete(top.task.id); setWhy(false); }}
+              onDone={() => {
+                // A task with its own "done when" is confirmed against it first (ADR 0009).
+                if (top.task.doneWhen) router.push({ pathname: '/task-done', params: { id: top.task.id } });
+                else complete(top.task.id);
+                setWhy(false);
+              }}
               onLater={() => { snooze(top.task.id, 60); setWhy(false); }}
             />
           ) : (

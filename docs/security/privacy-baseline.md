@@ -7,6 +7,7 @@ This is an engineering baseline, not legal advice. A qualified EU privacy/regula
 | --- | --- | --- |
 | Health (GDPR Art. 9) | sleep, HRV, resting HR, steps, energy/fatigue check-ins | on-device only, encrypted at rest, never synced, never sent to an LLM |
 | Planning | tasks, sessions, recommendations | on-device, encrypted; synced only after ADR 0002, end-to-end encrypted |
+| Planning text sent to a model provider | a goal's title and "done when", today's date and the deadline as local dates; the objective's name and notes only if ticked | off by default; sent only after consent for that provider, on a screen that names the fields; shown before each send; never includes health, calendar or derived-from-health data, or the placed schedule; a self-hosted endpoint counts as a server (ADR 0006, 0007) |
 | Calendar | external events | read live (60 days back, up to the end of next quarter), held in memory only, never written |
 | Derived from health | the daily estimate record (`EstimateDay`: readiness, the 10:00 estimate, tasks planned) | numbers derived from health signals, no reading itself; on-device, encrypted, never synced; included in export and delete |
 
@@ -19,6 +20,6 @@ This is an engineering baseline, not legal advice. A qualified EU privacy/regula
 - Consent records versioned (`Consent` entity); revoking deletes the related samples.
 
 ## Open
-- DPIA: likely required (systematic processing of health data). Owner: Daniel, before Week 11 beta.
+- DPIA: likely required (systematic processing of health data). Owner: Daniel, before Week 11 beta. It must also cover planning text sent to each model provider: where it is processed, how long the provider keeps it, and that the app's delete does not reach a provider's own memory.
 - Google Play health-apps declaration and Health Connect permissions rationale screen.
 - Medical-device qualification: wording must stay "planning support", never diagnostic or performance claims.
