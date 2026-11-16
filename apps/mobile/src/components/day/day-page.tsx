@@ -160,9 +160,15 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
   // Pages beside the current one follow the zoom React laid out, so a pinch re-lays out one page, not three.
   const laidZoomSV = useSharedValue(1);
   useEffect(() => { laidZoomSV.set(zoom); }, [zoom, laidZoomSV]);
+  // Which day page is the current one, for the UI thread. A page is never told through its props: when the day
+  // changes, the two pages that stay would get new props and render every hour row and block again.
+  const currentDay = useSharedValue(selected);
+  useLayoutEffect(() => { currentDay.set(selected); }, [selected, currentDay]);
   const baseZoom = useSharedValue(1);
   const anchorMin = useSharedValue(0);
-  const pinch = usePinchGesture({
+  // Kept until something it reads changes: Gesture Handler rebuilds a gesture, and sends its settings to the native
+  // side again, whenever it is handed a new config object. A stable pinch also keeps every block's `memo` intact.
+  const pinch = usePinchGesture(useMemo(() => ({
     enabled: plannable,
     onActivate: e => {
       'worklet';
@@ -181,7 +187,7 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
       pinchingSV.set(0);
       scheduleOnRN(setZoom, zoomSV.get());
     },
-  });
+  }), [plannable, gridTop, pinchingSV, baseZoom, zoomSV, anchorMin, scrollSV, jumpSV]));
   const dragCtl = useMemo<DragCtl>(() => ({ scrollSV, autoSV, edgeTop: gridTop + 40, edgeBottom: winH - insets.bottom - 150, setDragging }), [scrollSV, autoSV, gridTop, winH, insets.bottom]);
   // Opening the Timeline scrolls the day to now (or to waking); paging between days keeps the hour.
   const [focus, setFocus] = useState({ key: 0, active });
@@ -319,13 +325,13 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
   const pageKey = useCallback((d: Instant) => { const t = viewTitle(view, d, tz); return `${view}:${t.big} ${t.small}`; }, [view, tz]);
   const bottom = insets.bottom + 120;
   const strip = useRef<StripHandle>(null);
-  const renderPage = useCallback((d: Instant, current: boolean) => (view === 'day'
-    ? <DayTimeline day={d} current={current} zoom={zoom} pinchingSV={pinchingSV} showEnergy={showEnergy} top={headerSpace} bottom={bottom} scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} zoomSV={current ? zoomSV : laidZoomSV} ctl={dragCtl} pinch={pinch} onDrop={dropTask}
+  const renderPage = useCallback((d: Instant) => (view === 'day'
+    ? <DayTimeline day={d} currentDay={currentDay} zoom={zoom} pinchingSV={pinchingSV} showEnergy={showEnergy} top={headerSpace} bottom={bottom} scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} liveZoomSV={zoomSV} laidZoomSV={laidZoomSV} ctl={dragCtl} pinch={pinch} onDrop={dropTask}
         draft={draft && draft.day === startOfDay(d, tz) ? draft : null} qc={qc} />
     : view === 'quarter'
       ? <QuarterPanel anchor={d} top={headerSpace} bottom={bottom} onOpenDay={openDay} onOpenWeek={openWeek} onOpenTask={openTask} />
       : <RangePanel view={view} anchor={d} top={headerSpace} bottom={bottom} onSelect={selectDay} onOpenDay={openDay} />),
-  [view, zoom, pinchingSV, showEnergy, headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, laidZoomSV, dragCtl, pinch, dropTask, selectDay, openDay, openWeek, openTask, draft, tz, qc]);
+  [view, zoom, pinchingSV, showEnergy, headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, laidZoomSV, currentDay, dragCtl, pinch, dropTask, selectDay, openDay, openWeek, openTask, draft, tz, qc]);
 
   return (
     <View style={styles.screen}>
@@ -374,6 +380,9 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
     </View>
   );
 }
+
+/** Whether a day page is the one on screen, read when asked. Pages use it in effects and handlers, never while rendering. */
+const isCurrentDay = (d: Instant) => useStore.getState().selectedDay === d;
 
 /** Every day a multi-day view draws: the visible days, or the whole month grid. */
 function rangeOf(view: TimelineView, anchor: Instant, tz: string): Instant[] {
@@ -589,11 +598,15 @@ function ColumnNow({ m, zoomSV }: { m: number; zoomSV: SharedValue<number> }) {
 }
 
 /** One day of the Day view: the hour grid beside the energy curve. Neighbours follow the current page's scroll. */
-const DayTimeline = memo(function DayTimeline({ day: selected, current, zoom, pinchingSV, showEnergy, top: headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, ctl, pinch, onDrop, draft, qc }: {
-  day: Instant; current: boolean; zoom: number; pinchingSV: SharedValue<number>; showEnergy: boolean; top: number; bottom: number;
-  scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number; zoomSV: SharedValue<number>;
+const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, zoom, pinchingSV, showEnergy, top: headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, liveZoomSV, laidZoomSV, ctl, pinch, onDrop, draft, qc }: {
+  /** `currentDay` names the page on screen. It is read on the UI thread, so paging re-renders no page that stays. */
+  day: Instant; currentDay: SharedValue<Instant>; zoom: number; pinchingSV: SharedValue<number>; showEnergy: boolean; top: number; bottom: number;
+  scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
+  /** The zoom under the fingers, and the zoom React last laid out. The current page follows the first, its neighbours the second. */
+  liveZoomSV: SharedValue<number>; laidZoomSV: SharedValue<number>;
   ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
 }) {
+  const zoomSV = useDerivedValue(() => (currentDay.get() === selected ? liveZoomSV.get() : laidZoomSV.get()));
   const { now, tz, tasks, events, dayLabels, sessions } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, dayLabels: s.dayLabels, sessions: s.sessions,
   })));
@@ -638,22 +651,24 @@ const DayTimeline = memo(function DayTimeline({ day: selected, current, zoom, pi
   const wake = curve.wakeAt;
 
   // Scroll: the current page reports its offset; the others follow it, all on the UI thread.
-  // Whether this page is current is read live on the UI thread: a worklet that captured the prop would keep a
+  // Whether this page is current is read live on the UI thread: a worklet that captured a prop would keep a
   // page that started as a neighbour following the old offset forever, so it could not be scrolled.
-  const isCurrent = useSharedValue(current);
-  useEffect(() => { isCurrent.set(current); }, [current, isCurrent]);
   const scroller = useAnimatedRef<Animated.ScrollView>();
   const scrollProps = useAnimatedProps(() => ({ scrollEnabled: pinchingSV.get() === 0 }));
-  const onScroll = useAnimatedScrollHandler({ onScroll: e => { if (isCurrent.get()) scrollSV.set(e.contentOffset.y); } });
-  useAnimatedReaction(() => scrollSV.get(), y => { if (!isCurrent.get()) scrollTo(scroller, 0, y, false); });
+  const onScroll = useAnimatedScrollHandler({ onScroll: e => { if (currentDay.get() === selected) scrollSV.set(e.contentOffset.y); } });
+  useAnimatedReaction(() => scrollSV.get(), y => { if (currentDay.get() !== selected) scrollTo(scroller, 0, y, false); });
   useAnimatedReaction(() => jumpSV.get(), (j, prev) => { if (prev && j.n !== prev.n) scrollTo(scroller, 0, j.y, false); });
-  // Opening the Timeline focuses now (or waking). A neighbour that becomes current by paging keeps the hour.
-  const focused = useRef(current ? -1 : focusKey);
+  // Opening the Timeline focuses now (or waking), and so does a day picked from elsewhere, whose page is new.
+  // A neighbour that becomes current by paging keeps the hour: it marks each opening as seen while it waits beside
+  // the current page. Without that, the first swipe to it after coming back to the Timeline threw the scroll to
+  // that day's morning, under the finger.
+  const focused = useRef(-1);
   useEffect(() => {
-    if (!current || focused.current === focusKey) return;
+    const seen = focused.current;
     focused.current = focusKey;
+    if (seen === focusKey || !isCurrentDay(selected)) return;
     jump(yOf(isToday ? now : wake ?? atMinuteOfDay(d0, 8 * 60, tz)) - 160);
-  }, [current, focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tap an empty spot to put a draft event there (see QuickCtl). A touch that scrolled the grid is not a tap, even if the press survives it.
   const pressedAt = useRef(0);
@@ -667,7 +682,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, current, zoom, pi
 
   return (
     <Animated.ScrollView ref={scroller} animatedProps={scrollProps} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}
-      onContentSizeChange={() => { if (!current) scroller.current?.scrollTo({ y: scrollSV.get(), animated: false }); }}
+      onContentSizeChange={() => { if (!isCurrentDay(selected)) scroller.current?.scrollTo({ y: scrollSV.get(), animated: false }); }}
       contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: bottom }}>
       {allDay.length + labels.length > 0 && (
         <View style={styles.allDay} accessible
@@ -773,7 +788,7 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl
   const active = useSharedValue(0);
   const lift = useSharedValue(0);
   const snapPx = SNAP_MIN * ppm;
-  const pan = usePanGesture({
+  const pan = usePanGesture(useMemo(() => ({
     enabled: movable,
     activateAfterLongPress: 350,
     maxPointers: 1, // a second finger is a pinch, not a drag
@@ -807,7 +822,7 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl
       lift.set(withSpring(0, spring.settle));
       scheduleOnRN(onDrop, item, minutes);
     },
-  });
+  }), [movable, pinch, ctl, startScroll, active, lift, trans, snapPx, ppm, onDrop, item]));
   // Snaps to 15 min while held; the scroll offset is included so the block stays under the finger as the grid auto-scrolls.
   const offset = useDerivedValue(() => {
     const raw = trans.get() + (active.get() ? ctl.scrollSV.get() - startScroll.get() : 0);

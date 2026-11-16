@@ -90,7 +90,13 @@ export const reanimated = () => {
   return auto({
     default: Animated,
     useSharedValue<T>(init: T) { const r = useRef<SV<T> | null>(null); return (r.current ??= shared(init)); },
-    useDerivedValue<T>(fn: () => T) { return { get value() { return fn(); }, get: fn }; },
+    // As on the phone: one object for the component's life, reading the latest function.
+    useDerivedValue<T>(fn: () => T) {
+      const latest = useRef(fn);
+      latest.current = fn;
+      const r = useRef<{ readonly value: T; get(): T } | null>(null);
+      return (r.current ??= { get value() { return latest.current(); }, get: () => latest.current() });
+    },
     // On the phone these run on the UI thread. Here they are not run at all.
     useAnimatedStyle: () => EMPTY,
     useAnimatedProps: () => EMPTY,

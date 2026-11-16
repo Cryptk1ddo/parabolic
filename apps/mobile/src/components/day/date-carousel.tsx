@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, useSimultaneousGestures, type SingleGesture } from 'react-native-gesture-handler';
@@ -31,7 +31,8 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   onCommit(day: Instant): void;
   /** The day the carousel is heading for, told as soon as it is known (past halfway, or on release) so the header can follow at once. */
   onPreview(day: Instant): void;
-  renderPage(day: Instant, current: boolean): ReactNode;
+  /** A page is not told whether it is the current one: that would re-render the pages that stay on every day change. */
+  renderPage(day: Instant): ReactNode;
   /** A gesture that runs alongside the swipe, such as the Day view's pinch. */
   alongside: SingleGesture;
 }>(function DateCarousel({ day, pageKey, width, enabled, shift, onCommit, onPreview, renderPage, alongside }, ref) {
@@ -50,10 +51,10 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
     told.set(shown.day);
   }, [shown.slot, shown.day, shift, drawn, days, told]);
   /** Only the drawn neighbours can be landed on, so a quick second swipe never slides into an empty page. */
-  const reachable = (target: number) => {
+  const reachable = useCallback((target: number) => {
     'worklet';
     return Math.max(drawn.get() - 1, Math.min(drawn.get() + 1, target));
-  };
+  }, [drawn]);
 
   const shownRef = useRef(shown);
   useLayoutEffect(() => { shownRef.current = shown; }, [shown]);
@@ -68,30 +69,31 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   }, [shift, onCommit]);
 
   /** Tells the header the day of the slot the carousel is heading for, once per change, in either direction. */
-  const heading = (target: number) => {
+  const heading = useCallback((target: number) => {
     'worklet';
     const k = Math.max(-1, Math.min(1, Math.round(target - drawn.get())));
     const d = days.get()[k + 1]!; // k + 1 is 0, 1 or 2
     if (d === told.get()) return;
     told.set(d);
     scheduleOnRN(onPreview, d);
-  };
+  }, [drawn, days, told, onPreview]);
   // While the finger drags, the header switches when the next page covers more than half the screen.
   useAnimatedReaction(() => Math.round(pos.get()), t => heading(t));
 
-  const settle = (target: number) => {
+  const settle = useCallback((target: number) => {
     'worklet';
     heading(target); // the header changes on release; the page lands after
     pos.set(withSpring(target, SETTLE, finished => {
       if (finished) scheduleOnRN(commit, target);
     }));
-  };
+  }, [heading, pos, commit]);
 
   useImperativeHandle(ref, () => ({
     go: (dir: -1 | 1) => settle(reachable(Math.round(pos.get()) + dir)),
   }));
 
-  const pan = usePanGesture({
+  // One config object until something it reads changes, so the gesture is not rebuilt on every render (see DayPage's pinch).
+  const pan = usePanGesture(useMemo(() => ({
     enabled,
     maxPointers: 1, // two fingers are a pinch, never a page turn
     activeOffsetX: [-14, 14],
@@ -112,7 +114,7 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
       const dir = moved > COMMIT_SHARE || e.velocityX < -COMMIT_VELOCITY ? 1 : moved < -COMMIT_SHARE || e.velocityX > COMMIT_VELOCITY ? -1 : 0;
       settle(reachable(from + dir));
     },
-  });
+  }), [enabled, width, pos, start, settle, reachable]));
   const both = useSimultaneousGestures(pan, alongside);
   const pages = ([-1, 0, 1] as const).map(k => ({ k, day: k === 0 ? shown.day : shift(shown.day, k) }));
   return (
@@ -120,7 +122,7 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
       <View style={styles.clip}>
         {pages.map(p => (
           <Page key={pageKey(p.day)} slot={shown.slot + p.k} pos={pos} width={width} current={p.k === 0}>
-            {renderPage(p.day, p.k === 0)}
+            {renderPage(p.day)}
           </Page>
         ))}
       </View>
