@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
@@ -42,24 +42,27 @@ export function MainPager() {
   const [vpage, setVPage] = useState(0);
   const [quickCreating, setQuickCreating] = useState(false);
   const blurTarget = mainBlurTarget;
-  const top = useRanking().ranked[0];
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const veil = useRotationVeil(landscape);
 
-  const goTo = (n: number) => {
-    if (vpage !== 0) { vpos.set(withSpring(0, spring.settle)); setVPage(0); }
+  // Stable for the pager's life, so the three pages (memoised below) do not render again when the page changes.
+  const at = useRef({ page, vpage });
+  useEffect(() => { at.current = { page, vpage }; }, [page, vpage]);
+  const goTo = useCallback((n: number) => {
+    if (at.current.vpage !== 0) { vpos.set(withSpring(0, spring.settle)); setVPage(0); }
     pos.set(withSpring(n, spring.settle));
-    if (n !== page) haptic.tick();
+    if (n !== at.current.page) haptic.tick();
     setPage(n);
-  };
+  }, [pos, vpos]);
 
   // Landscape is allowed only on the Timeline, and only while nothing is pushed over it. It shows the week.
   useOrientationPolicy(path === '/' && page === PAGE.timeline);
 
   // Pages with their own sideways swipes hand the pager only an edge strip (see EDGE_ONLY_PAGES).
   const edgeOnly = EDGE_ONLY_PAGES.has(page);
-  const pagerPan = (enabled: boolean): PanGestureConfig => ({
+  // One config object per pan until something it reads changes: a new object rebuilds the gesture on the native side.
+  const pagerPan = useCallback((enabled: boolean): PanGestureConfig => ({
     enabled,
     activeOffsetX: [-14, 14],
     failOffsetY: [-10, 10],
@@ -86,41 +89,29 @@ export function MainPager() {
       pos.value = withSpring(n, spring.settle);
       scheduleOnRN(setPage, n);
     },
-  });
-  const pan = usePanGesture(pagerPan(!landscape && !edgeOnly));
-  const edgePan = usePanGesture(pagerPan(!landscape && edgeOnly));
+  }), [W, ignore, weekLock, vpos, start, pos]);
+  const pan = usePanGesture(useMemo(() => pagerPan(!landscape && !edgeOnly), [pagerPan, landscape, edgeOnly]));
+  const edgePan = usePanGesture(useMemo(() => pagerPan(!landscape && edgeOnly), [pagerPan, landscape, edgeOnly]));
 
   // Search (and anything else) can ask for a page; the pager moves once and clears the request.
-  const goRef = useRef(goTo);
-  useEffect(() => { goRef.current = goTo; });
   useEffect(() => useStore.subscribe((state, prev) => {
     if (state.requestedPage != null && state.requestedPage !== prev.requestedPage) {
-      goRef.current(state.requestedPage);
+      goTo(state.requestedPage);
       state.requestPage(null);
     }
-  }), []);
+  }), [goTo]);
 
   useEffect(() => {
     if ((page === PAGE.home && vpage === 0) || Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { goTo(PAGE.home); return true; });
     return () => sub.remove();
-  }, [page, vpage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, vpage, goTo]);
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
   const holdingPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.holding, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
-  // Top to bottom; the most-used action sits nearest the thumb.
-  const actions: FabAction[] = [
-    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') },
-    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
-    {
-      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
-      onPress: at => (top ? openFocus(top.task.id, at) : router.push('/feed')),
-    },
-    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => router.push('/event') },
-    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => router.push('/capture') },
-  ];
+  const fabInset = useMemo(() => (landscape ? { right: insets.right + 24, bottom: 16 } : undefined), [landscape, insets.right]);
 
   return (
     <View style={styles.root}>
@@ -128,7 +119,7 @@ export function MainPager() {
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
             <Animated.View style={[{ width: W }, holdingPage]}><HoldingPage /></Animated.View>
-            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} onVPage={setVPage} onPage={goTo} /></Animated.View>
+            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
             <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} onQuickCreate={setQuickCreating} /></Animated.View>
           </Animated.View>
         </GestureDetector>
@@ -141,12 +132,32 @@ export function MainPager() {
       )}
       {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
       {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
-      {!quickCreating && <FabMenu actions={actions} blurTarget={blurTarget} inset={landscape ? { right: insets.right + 24, bottom: 16 } : undefined}
-        onDictated={title => router.push({ pathname: '/capture', params: { title } })} />}
+      {!quickCreating && <PagerFab blurTarget={blurTarget} inset={fabInset} />}
       <RotationVeil veil={veil} />
     </View>
   );
 }
+
+/**
+ * The quick-actions button with what it offers. It reads the ranking itself (for "Start focus"), so a change of
+ * plan renders this button and not the pager around the three pages.
+ */
+const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typeof mainBlurTarget; inset?: { right: number; bottom: number } }) {
+  const top = useRanking().ranked[0];
+  // Top to bottom; the most-used action sits nearest the thumb.
+  const actions = useMemo<FabAction[]>(() => [
+    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') },
+    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
+    {
+      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
+      onPress: at => (top ? openFocus(top.task.id, at) : router.push('/feed')),
+    },
+    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => router.push('/event') },
+    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => router.push('/capture') },
+  ], [top]);
+  const onDictated = useCallback((title: string) => router.push({ pathname: '/capture', params: { title } }), []);
+  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onDictated={onDictated} />;
+});
 
 /** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */
 const VEIL_LIFT = { ...spring.snappy, overshootClamping: true };

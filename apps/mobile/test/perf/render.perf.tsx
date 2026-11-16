@@ -131,6 +131,7 @@ describe('render counts on the main screens', () => {
     });
     await measure('Timeline: the third day forward in a row', tree => press(tree, /^Next$/), async tree => { await act(async () => press(tree, /^Next$/)); await act(async () => press(tree, /^Next$/)); });
     await measure('Home: pick tomorrow on the week card', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); });
+    await measure('Go from Home to the Timeline', () => useStore.getState().requestPage(2));
     await measure('Timeline: switch to the week view', () => useStore.getState().setTimelineView('week'));
     await measure('A toast appears', () => useStore.getState().showToast('Saved'));
     await measure('Complete the top task', () => { const s = useStore.getState(); const t = s.tasks.find(x => x.status !== 'done'); if (t) s.complete(t.id); });

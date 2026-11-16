@@ -100,7 +100,7 @@ interface QuickCtl { place(day: Instant, minute: number, dayMin: number): void; 
  * Screen 2 of 2: the selected day as a timeline beside the energy curve.
  * `onQuickCreate` hears when a draft event opens and closes, so the pager can hide the FAB under its sheet.
  */
-export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCreate?(open: boolean): void }) {
+export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCreate?(open: boolean): void }) {
   const insets = useSafeAreaInsets();
   const { now, tz, tasks, events, sessions, selected, selectDay, view, setView, showEnergy, setShowEnergy } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events,
@@ -397,7 +397,7 @@ export function DayPage({ active, onQuickCreate }: { active: boolean; onQuickCre
       {confirmDiscard && <DiscardDialog onKeep={() => setConfirmDiscard(false)} onDiscard={closeDraft} />}
     </View>
   );
-}
+});
 
 /** Whether a day page is the one on screen, read when asked. Pages use it in effects and handlers, never while rendering. */
 const isCurrentDay = (d: Instant) => useStore.getState().selectedDay === d;

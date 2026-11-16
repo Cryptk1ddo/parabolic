@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { DRIFT_AT_REST, driftPose } from '@/design/drift';
 import { paper } from '@/design/paper-tokens';
@@ -9,6 +9,13 @@ import { useRanking } from '@/state/engine';
 import { dimSky, isLowCapacityDay, skyAt } from '@/state/sky';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
+
+/**
+ * The drift is slow (at most about 15 pt a second), so its pose is worked out 30 times a second, not on every frame.
+ * Each new pose is a style update on two full-screen layers; at 120 Hz that was 120 a second for as long as Home
+ * was open, under every scroll and swipe.
+ */
+const DRIFT_STEP_MS = 1000 / 30;
 
 /** How far each glow's layer overhangs the screen, so drifting never shows its edge. */
 const OVER_X = 0.25;
@@ -20,7 +27,10 @@ const OVER_Y = 0.1;
  * Each glow is drawn once to its own layer and only that layer moves, which keeps the drift cheap. It runs while
  * the screen is on show and the app is open, and holds still under Reduce Motion.
  */
-export function GlowBackground() {
+export function GlowBackground({ pager, pagerIndex = 0 }: {
+  /** On a page of the main pager: its position and this page's index. The sky holds still while the page is fully off screen. */
+  pager?: SharedValue<number>; pagerIndex?: number;
+}) {
   const [size, setSize] = useState({ w: 402, h: 874 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -40,7 +50,13 @@ export function GlowBackground() {
   const reduce = useReducedMotion();
   // Frame time is shared by every aura, so moving between screens never makes the glow jump.
   const seconds = useSharedValue(0);
-  const clock = useFrameCallback(frame => { seconds.set(frame.timestamp / 1000); }, false);
+  const clock = useFrameCallback(frame => {
+    // Off screen: nothing to draw. Time is absolute, so it is right again on the first frame the page shows an edge.
+    if (pager && Math.abs(pager.get() - pagerIndex) >= 1) return;
+    const t = frame.timestamp;
+    if (t - seconds.get() * 1000 < DRIFT_STEP_MS) return;
+    seconds.set(t / 1000);
+  }, false);
   useFocusEffect(useCallback(() => {
     if (reduce) return undefined;
     clock.setActive(AppState.currentState === 'active');

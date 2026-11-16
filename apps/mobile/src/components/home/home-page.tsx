@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
@@ -46,10 +46,13 @@ const ZONE_EXTRA = ZONE - REVIEW.header;
  * Below it, a swipe up away, sit Today and then Due and waiting. Pulling Home down opens the review row:
  * the suggestions waiting behind the readiness ring fan out under the header, and pulling further opens the first one.
  */
-export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
+export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos, onVPage, onPage }: {
   collapse: SharedValue<number>; lock: SharedValue<number>;
   /** The vertical page: 0 Home, 1 Today, 2 Due; fractional while dragging. Owned by the pager so it can leave sideways swiping to Home. */
-  vpos: SharedValue<number>; onVPage(n: number): void; onPage(n: number): void;
+  vpos: SharedValue<number>;
+  /** The main pager's position, so the sky can stop drifting while Home is off screen. */
+  pagerPos: SharedValue<number>;
+  onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
   const { now, tz, events, tasks, sessions, recs, reports, name, selected, selectDay, milestones, planProposals, decideRec, toast } = useStore(useShallow(s => ({
@@ -292,7 +295,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
   return (
     <GestureDetector gesture={vpan}>
       <View style={styles.root} onLayout={e => setMeasured(Math.round(e.nativeEvent.layout.height))}>
-        <GlowBackground />
+        <GlowBackground pager={pagerPos} pagerIndex={PAGE.home} />
         <Animated.View style={[{ height: H * 3 }, track]}>
           <Animated.View style={{ height: H, overflow: 'hidden' }}>
     <View style={styles.screen}>
@@ -363,7 +366,7 @@ export function HomePage({ collapse, lock, vpos, onVPage, onPage }: {
       </View>
     </GestureDetector>
   );
-}
+});
 
 /** The Parabolic wordmark, set in type alone (Paper: "Round 6d / Home · wordmark"). */
 function Wordmark() {

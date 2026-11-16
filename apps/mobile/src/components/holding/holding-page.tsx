@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,7 @@ const WEEK = 7 * 24 * 3_600_000;
  * You manage outcomes, not agents: what needs you, what is running, what is stuck, what shipped.
  * Counts are counts of real records; nothing here shows a percentage or made-up activity.
  */
-export function HoldingPage() {
+export const HoldingPage = memo(function HoldingPage() {
   const insets = useSafeAreaInsets();
   const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
   const org = useOrg();
@@ -45,7 +45,7 @@ export function HoldingPage() {
       </ScrollView>
     </View>
   );
-}
+});
 
 function Body({ org, now, tz }: { org: Org; now: number; tz: string }) {
   const b = board(org);
