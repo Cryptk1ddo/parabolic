@@ -8,6 +8,7 @@ import {
   createCapacityModel, dailyBudget, energyCurve, lowCapacityAdjustments, planDays, rankNow, recommendNow, type EngineInput, type Ranking,
 } from '@parabolic/scheduler';
 import { dayDiff, type Id, type Instant } from '@parabolic/shared';
+import { timed } from './marks';
 import { useStore } from './store';
 import { reviewSuggestions } from './review';
 
@@ -28,7 +29,7 @@ function inputFor(s: InputSlices): EngineInput {
     tasks: s.tasks,
     events: s.events,
     lastProjectId: s.lastProjectId,
-    capacity: createCapacityModel({ samples: s.samples, reports: s.reports, events: s.events, settings: s.settings, asOf: s.now }),
+    capacity: timed('engine.model', () => createCapacityModel({ samples: s.samples, reports: s.reports, events: s.events, settings: s.settings, asOf: s.now })),
     projectName: id => s.projects.find(p => p.id === id)?.name,
   };
   shared = { from: s, input };
@@ -70,10 +71,10 @@ function perInput<T>(fn: (input: EngineInput) => T): (input: EngineInput) => T {
  * exactly the plan for n days; every view slices this one.
  * Leave open time: plan only as much flexible work as today's readiness supports.
  */
-const cachedPlans = perInput(input => planDays(input, HORIZON, { budgetMin: dailyBudget(input.capacity.at(input.now).readiness) }));
-const cachedRank = perInput(rankNow);
-const cachedRecommendNow = perInput(recommendNow);
-const cachedAdjustments = perInput(lowCapacityAdjustments);
+const cachedPlans = perInput(input => timed('engine.plan', () => planDays(input, HORIZON, { budgetMin: dailyBudget(input.capacity.at(input.now).readiness) })));
+const cachedRank = perInput(input => timed('engine.rank', () => rankNow(input)));
+const cachedRecommendNow = perInput(input => timed('engine.recommend', () => recommendNow(input)));
+const cachedAdjustments = perInput(input => timed('engine.adjustments', () => lowCapacityAdjustments(input)));
 const curveCache = new WeakMap<EngineInput, Map<Instant, ReturnType<typeof energyCurve>>>();
 
 const rankedCache = new WeakMap<Ranking, { skipped: Id[]; out: Ranking }>();
@@ -97,7 +98,7 @@ export function useRanking(): Ranking {
 
 export function usePlan(days = 2) {
   const input = useEngineInput();
-  return useMemo(() => planDays(input, days), [input, days]);
+  return useMemo(() => timed('engine.plan_unbudgeted', () => planDays(input, days)), [input, days]);
 }
 
 export function usePendingAdjustments() {
@@ -121,7 +122,7 @@ export function useEnergyCurve(day: Instant) {
     let byDay = curveCache.get(input);
     if (!byDay) { byDay = new Map(); curveCache.set(input, byDay); }
     let curve = byDay.get(day);
-    if (!curve) { curve = energyCurve(input.capacity, day, input.settings.timeZone); byDay.set(day, curve); }
+    if (!curve) { const c = input.capacity; curve = timed('engine.curve', () => energyCurve(c, day, input.settings.timeZone)); byDay.set(day, curve); }
     return curve;
   }, [input, day]);
 }

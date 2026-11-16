@@ -99,6 +99,10 @@ export default function SettingsScreen() {
         </>}
       </Group>
 
+      <Group>
+        <NavRow icon="pulse" title="Timings" href="/developer" status="How long start-up, the planner and reads take on this phone" />
+      </Group>
+
       <Text style={styles.footer}>Parabolic Alpha 0.1 · {storage === 'memory' ? 'Running from memory; nothing is saved' : 'Stored encrypted on this phone'}</Text>
     </Screen>
   );

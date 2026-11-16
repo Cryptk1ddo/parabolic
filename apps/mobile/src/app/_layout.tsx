@@ -10,11 +10,15 @@ import { paper } from '@/design/paper-tokens';
 import { useOrientationPolicy } from '@/design/orientation';
 import { stackAnimation } from '@/design/transitions';
 import { useDeviceClock, useForegroundMark } from '@/state/clock';
+import { clockMs, endStartup, record } from '@/state/marks';
 import { useStore } from '@/state/store';
 import { useRecordEstimateDay } from '@/state/estimate-days';
 import { useStorage } from '@/storage/use-storage';
 import { useCalendarSync } from '@/calendar/use-calendar-sync';
 import { useHealthSync } from '@/health/use-health-sync';
+
+/** When this file was first run: the start of the app's own code, for the start-up marks (PAR-143). */
+const jsStart = clockMs();
 
 // Held until saved data has loaded (see useStorage).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -23,6 +27,12 @@ const theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: paper.color.bg, card: paper.color.bg, text: paper.color.textPrimary, border: paper.color.surfaceChip, primary: paper.color.accentCobalt },
 };
+
+/** Milliseconds from the process starting to the app's code starting, when React Native reports it. */
+function nativeStartMs(): number | null {
+  const t = (performance as { rnStartupTiming?: { startTime?: number | null; executeJavaScriptBundleEntryPointStart?: number | null } }).rnStartupTiming;
+  return t?.startTime != null && t.executeJavaScriptBundleEntryPointStart != null ? t.executeJavaScriptBundleEntryPointStart - t.startTime : null;
+}
 
 /** Keeps the daily estimate record. Its own component, so the root does not re-render on every engine change. */
 function RecordEstimateDay() {
@@ -38,7 +48,19 @@ export default function RootLayout() {
   useDeviceClock();
   useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
   const loading = useStore(s => s.storage === 'loading');
-  useEffect(() => { if (!loading) void SplashScreen.hideAsync().catch(() => undefined); }, [loading]);
+  useEffect(() => {
+    if (loading) return;
+    void SplashScreen.hideAsync().catch(() => undefined);
+    record('start.storage', clockMs() - jsStart);
+    // Two frames on, the first screen has been drawn.
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      record('start.first_screen', clockMs() - jsStart);
+      const native = nativeStartMs();
+      if (native != null) record('start.native', native);
+      endStartup();
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [loading]);
   if (loading) return <View style={{ flex: 1, backgroundColor: paper.color.bg }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: paper.color.bg }}>
@@ -70,6 +92,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="calendars" />
           <Stack.Screen name="data" />
+          <Stack.Screen name="developer" />
           <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />

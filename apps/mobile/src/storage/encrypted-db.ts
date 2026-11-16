@@ -7,6 +7,7 @@ import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import type { SqlDriver } from '@parabolic/database';
+import { timedAsync } from '@/state/marks';
 
 const FILE = 'parabolic.db';
 const KEY_NAME = 'parabolic.db.key';
@@ -35,7 +36,7 @@ function driver(db: SQLiteDatabase): SqlDriver {
     all: <T,>(sql: string, params: (string | number | null)[] = []) => db.getAllAsync<T>(sql, params),
     // Not the exclusive variant: that opens a second connection, which would not carry the key. Writes are already
     // serialised by the persistence queue, so nothing else runs inside the transaction.
-    transaction: work => db.withTransactionAsync(() => work(self)),
+    transaction: work => timedAsync('db.transaction', () => db.withTransactionAsync(() => work(self))),
   };
   return self;
 }
@@ -49,7 +50,7 @@ export async function openEncryptedDatabase(): Promise<SqlDriver> {
   const { key, created } = await databaseKey();
   const file = (await SecureStore.getItemAsync(FILE_NAME)) ?? FILE;
   try {
-    return await open(file, key);
+    return await timedAsync('db.open', () => open(file, key));
   } catch (e) {
     if (!created || e instanceof NotEncryptedError) throw e;
     const fresh = `parabolic-${Date.now()}.db`;

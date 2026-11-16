@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { addDays, MINUTE } from '@parabolic/shared';
+import { timedAsync } from '@/state/marks';
 import { useStore } from '@/state/store';
 import { healthConnect } from './health-connect';
 import { READ_DAYS, consentedMetrics, readInSteps, singleFlight } from './health-connect-map';
@@ -21,7 +22,9 @@ const refreshOnce = singleFlight(async () => {
     if ((await health.availability()) !== 'available') return;
     const now = startedAt;
     const range = { start: addDays(now, -READ_DAYS, s.settings.timeZone), end: now };
-    await readInSteps(consentedMetrics(s.healthConsent), m => health.read(m, range).catch(() => []), samples => useStore.getState().setHealthSamples(samples));
+    const consent = s.healthConsent;
+    // The mark is the duration of the whole 60-day read, nothing about what was read.
+    await timedAsync('health.read', () => readInSteps(consentedMetrics(consent), m => health.read(m, range).catch(() => []), samples => useStore.getState().setHealthSamples(samples)));
   } finally {
     // Done however it ended; a failed read must not keep the daily estimate from being recorded.
     useStore.getState().markRead('health', startedAt, Date.now());
