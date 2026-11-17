@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { addDays, MINUTE } from '@parabolic/shared';
+import { afterFirstFrame } from '@/state/defer';
 import { timedAsync } from '@/state/marks';
 import { useStore } from '@/state/store';
 import { healthConnect } from './health-connect';
@@ -40,9 +41,10 @@ export function useHealthSync(): void {
   useEffect(() => {
     if (!active) return;
     const sync = () => { refreshHealth().catch(() => undefined); };
-    sync();
+    // The first read waits for the screen to be drawn, so it does not compete with the first frame.
+    const cancel = afterFirstFrame(sync);
     const iv = setInterval(sync, REFRESH_MS);
     const sub = AppState.addEventListener('change', st => { if (st === 'active') sync(); });
-    return () => { clearInterval(iv); sub.remove(); };
+    return () => { cancel(); clearInterval(iv); sub.remove(); };
   }, [active]);
 }

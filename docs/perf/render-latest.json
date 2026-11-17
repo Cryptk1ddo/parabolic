@@ -1,23 +1,33 @@
 [
   {
-    "scenario": "Mount the app (Home, Timeline, Holding co.)",
+    "scenario": "First frame: mount what the app opens on",
+    "commits": 1,
+    "renders": 0,
+    "mounts": 122,
+    "gestures": 8,
+    "ms": 11.2,
+    "who": "Press×63, Icon×6, WeekRow2×6, GestureDetector×5, Line×4, Muted×4, Link×3, Strong×3",
+    "all": "Press×63, Icon×6, WeekRow2×6, GestureDetector×5, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, App×1, MainPager×1, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, PagerIndicator×1, PagerFab2×1, FabMenu×1, RotationVeil×1, ToastHost×1"
+  },
+  {
+    "scenario": "After the first frame: the pages beside Home",
     "commits": 2,
-    "renders": 4,
-    "mounts": 396,
-    "gestures": 34,
-    "ms": 23.5,
-    "who": "Press×117, HourRow2×72, Block2×48, GestureDetector×18, Icon×13, MarkerDot×12, MarkerGlyph×12, LockGlyph×10",
-    "all": "Press×117, HourRow2×72, Block2×48, GestureDetector×18, Icon×13, MarkerDot×12, MarkerGlyph×12, LockGlyph×10, MarkGlyph×8, WeekRow2×6, TeamLine×5, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Title×3, CapacityGauge×2, Avatar×2, Buffer×2, StackGlyph×2, GripGlyph×2, App×1, MainPager×1, HoldingPage2×1, Glow×1, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, Sun×1, SunGlyph×1, CheckDiscGlyph×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerIndicator×1, PagerFab2×1, FabMenu×1, RotationVeil×1, ToastHost×1, Body×1, DecisionCard×1, Wash×1"
+    "renders": 10,
+    "mounts": 287,
+    "gestures": 31,
+    "ms": 21,
+    "who": "HourRow2×72, Block2×58, Press×56, GestureDetector×17, LockGlyph×10, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8",
+    "all": "HourRow2×72, Block2×58, Press×56, GestureDetector×17, LockGlyph×10, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8, Icon×7, GripGlyph×5, TeamLine×5, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Buffer×3, StackGlyph×3, Title×3, HoldingPage2×1, Glow×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, Body×1, DecisionCard×1, Wash×1"
   },
   {
     "scenario": "Timeline: next day (arrow; same work as a swipe landing)",
     "commits": 1,
-    "renders": 128,
-    "mounts": 84,
-    "gestures": 13,
-    "ms": 4,
-    "who": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
-    "all": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
+    "renders": 130,
+    "mounts": 74,
+    "gestures": 11,
+    "ms": 4.6,
+    "who": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
+    "all": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
   },
   {
     "scenario": "Timeline: a swipe is released (the day it heads for is announced)",
@@ -25,47 +35,47 @@
     "renders": 21,
     "mounts": 0,
     "gestures": 0,
-    "ms": 0.3,
+    "ms": 0.4,
     "who": "Press×6, Icon×4, Page×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, TimelineHeader×1",
     "all": "Press×6, Icon×4, Page×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, TimelineHeader×1, Chevron×1"
   },
   {
     "scenario": "Timeline: the third day forward in a row",
     "commits": 1,
-    "renders": 128,
-    "mounts": 77,
-    "gestures": 11,
-    "ms": 3.6,
-    "who": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
-    "all": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
+    "renders": 130,
+    "mounts": 58,
+    "gestures": 8,
+    "ms": 3.5,
+    "who": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
+    "all": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
   },
   {
     "scenario": "Home: pick tomorrow on the week card",
     "commits": 2,
-    "renders": 128,
-    "mounts": 84,
-    "gestures": 15,
-    "ms": 3.6,
-    "who": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
-    "all": "Press×68, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
+    "renders": 130,
+    "mounts": 74,
+    "gestures": 13,
+    "ms": 4.2,
+    "who": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
+    "all": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
   },
   {
     "scenario": "Go from Home to the Timeline",
     "commits": 1,
-    "renders": 80,
+    "renders": 70,
     "mounts": 1,
     "gestures": 2,
-    "ms": 1.4,
-    "who": "Press×22, MarkerDot×12, MarkerGlyph×12, Icon×6, Page×3, DayTimeline2×3, Rail×3, Title×3",
-    "all": "Press×22, MarkerDot×12, MarkerGlyph×12, Icon×6, Page×3, DayTimeline2×3, Rail×3, Title×3, GestureDetector×2, Buffer×2, StackGlyph×2, MainPager×1, DayPage2×1, DateCarousel2×1, Sun×1, SunGlyph×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerIndicator×1, RotationVeil×1"
+    "ms": 1.7,
+    "who": "Press×18, MarkerDot×9, MarkerGlyph×9, Icon×6, Page×3, DayTimeline2×3, Rail×3, Buffer×3",
+    "all": "Press×18, MarkerDot×9, MarkerGlyph×9, Icon×6, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3, GestureDetector×2, MainPager×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerIndicator×1, RotationVeil×1"
   },
   {
     "scenario": "Timeline: switch to the week view",
     "commits": 1,
     "renders": 11,
-    "mounts": 230,
-    "gestures": 47,
-    "ms": 2.8,
+    "mounts": 223,
+    "gestures": 45,
+    "ms": 3.3,
     "who": "Press×5, Icon×3, DayPage2×1, TimelineHeader×1, Chevron×1",
     "all": "Press×5, Icon×3, DayPage2×1, TimelineHeader×1, Chevron×1"
   },
@@ -82,32 +92,32 @@
   {
     "scenario": "Complete the top task",
     "commits": 2,
-    "renders": 219,
-    "mounts": 9,
-    "gestures": 17,
-    "ms": 6,
-    "who": "Press×92, Block2×16, MarkerDot×12, MarkerGlyph×12, GestureDetector×11, Icon×8, WeekRow2×6, Line×4",
-    "all": "Press×92, Block2×16, MarkerDot×12, MarkerGlyph×12, GestureDetector×11, Icon×8, WeekRow2×6, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Title×3, CapacityGauge×2, Avatar×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, Sun×1, SunGlyph×1, NowLine×1, Buffer×1, StackGlyph×1, GripGlyph×1, TimelineHeader×1, Chevron×1, PagerFab2×1, FabMenu×1, ToastHost×1"
+    "renders": 216,
+    "mounts": 10,
+    "gestures": 19,
+    "ms": 6.9,
+    "who": "Press×90, Block2×18, GestureDetector×12, MarkerDot×9, MarkerGlyph×9, Icon×8, WeekRow2×6, Line×4",
+    "all": "Press×90, Block2×18, GestureDetector×12, MarkerDot×9, MarkerGlyph×9, Icon×8, WeekRow2×6, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Buffer×3, StackGlyph×3, Title×3, CapacityGauge×2, Avatar×2, LedgerRow×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerFab2×1, FabMenu×1, ToastHost×1"
   },
   {
     "scenario": "Five minutes pass (clock tick)",
     "commits": 2,
-    "renders": 217,
+    "renders": 209,
     "mounts": 2,
     "gestures": 8,
-    "ms": 5.8,
-    "who": "Press×92, MarkerDot×12, MarkerGlyph×12, Icon×11, MarkGlyph×8, WeekRow2×6, TeamLine×5, GestureDetector×5",
-    "all": "Press×92, MarkerDot×12, MarkerGlyph×12, Icon×11, MarkGlyph×8, WeekRow2×6, TeamLine×5, GestureDetector×5, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Title×3, CapacityGauge×2, Avatar×2, Buffer×2, StackGlyph×2, HoldingPage2×1, Glow×1, Body×1, DecisionCard×1, Wash×1, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, LedgerRow×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, Sun×1, SunGlyph×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerFab2×1, FabMenu×1"
+    "ms": 6.9,
+    "who": "Press×89, Icon×11, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8, WeekRow2×6, TeamLine×5, GestureDetector×5",
+    "all": "Press×89, Icon×11, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8, WeekRow2×6, TeamLine×5, GestureDetector×5, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Buffer×3, StackGlyph×3, Title×3, CapacityGauge×2, Avatar×2, LedgerRow×2, HoldingPage2×1, Glow×1, Body×1, DecisionCard×1, Wash×1, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerFab2×1, FabMenu×1"
   },
   {
     "scenario": "Energy curve off",
     "commits": 1,
-    "renders": 35,
+    "renders": 37,
     "mounts": 0,
     "gestures": 0,
-    "ms": 0.7,
-    "who": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Title×3, Buffer×2, StackGlyph×2",
-    "all": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Title×3, Buffer×2, StackGlyph×2, DayPage2×1, DateCarousel2×1, GestureDetector×1, NowLine×1, TimelineHeader×1, Chevron×1"
+    "ms": 1,
+    "who": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3",
+    "all": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, NowLine×1, TimelineHeader×1, Chevron×1"
   },
   {
     "scenario": "Calendar read that found nothing new",

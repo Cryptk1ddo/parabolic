@@ -68,6 +68,9 @@ async function world() {
   return { useStore, start, App: () => <><MainPager /><ToastHost /></> };
 }
 
+/** Lets work that was put off until after the first frame run: two frame callbacks, then whatever they scheduled. */
+const settled = () => new Promise<void>(resolve => { setTimeout(resolve, 30); });
+
 /** Presses the first control whose accessibility label matches. */
 function press(tree: ReactTestRenderer, label: RegExp) {
   const hit = tree.root.findAll(n => typeof n.props.accessibilityLabel === 'string' && label.test(n.props.accessibilityLabel as string) && typeof n.props.onPress === 'function')[0];
@@ -92,6 +95,7 @@ describe('render counts on the main screens', () => {
         start();
         let tree!: ReactTestRenderer;
         await act(async () => { tree = create(timed(<App />)); });
+        await act(settled);
         if (prepare) await act(async () => { await prepare(tree); });
         take(); spent = 0; gestures.reconfigured = 0;
         await act(async () => { await step(tree); });
@@ -108,18 +112,27 @@ describe('render counts on the main screens', () => {
     // Cold mount: everything the first frame of the app needs from React.
     {
       const times: number[] = [];
+      const afterTimes: number[] = [];
       let row: Row | null = null;
+      let after: Row | null = null;
       for (let i = 0; i < RUNS; i++) {
         start(); take(); spent = 0; gestures.reconfigured = 0;
         let tree!: ReactTestRenderer;
         await act(async () => { tree = create(timed(<App />)); });
         const t = take();
-        row ??= { scenario: 'Mount the app (Home, Timeline, Holding co.)', commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: 0, who: top(t.mounts), all: top(t.mounts, 200) };
+        row ??= { scenario: 'First frame: mount what the app opens on', commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: 0, who: top(t.mounts), all: top(t.mounts, 200) };
         times.push(spent);
+        // What is built after the first frame: the pages beside Home.
+        take(); spent = 0; gestures.reconfigured = 0;
+        await act(settled);
+        const later = take();
+        after ??= { scenario: 'After the first frame: the pages beside Home', commits: later.commits, renders: total(later.renders), mounts: total(later.mounts), gestures: gestures.reconfigured, ms: 0, who: top(later.mounts), all: top(later.mounts, 200) };
+        afterTimes.push(spent);
         await act(async () => { tree.unmount(); });
       }
       // The first run also pays for loading modules; the median leaves it out.
       rows.push({ ...row!, ms: Math.round(median(times) * 10) / 10 });
+      rows.push({ ...after!, ms: Math.round(median(afterTimes) * 10) / 10 });
     }
 
     await measure('Timeline: next day (arrow; same work as a swipe landing)', tree => press(tree, /^Next$/));

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
@@ -21,6 +21,7 @@ import { pageStyle } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
 import { mainBlurTarget } from '@/design/blur-target';
 import { useRanking } from '@/state/engine';
+import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 
 /**
@@ -43,6 +44,10 @@ export function MainPager() {
   const [quickCreating, setQuickCreating] = useState(false);
   const blurTarget = mainBlurTarget;
   const path = usePathname();
+  // The app opens on Home. The two pages beside it are built once Home has been drawn, as work React may pause
+  // for a touch, so the first frame pays for one screen and not three.
+  const [beside, setBeside] = useState(false);
+  useEffect(() => afterFirstFrame(() => startTransition(() => setBeside(true))), []);
   const insets = useSafeAreaInsets();
   const veil = useRotationVeil(landscape);
 
@@ -118,9 +123,9 @@ export function MainPager() {
       <BlurTargetView ref={blurTarget} style={styles.root}>
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
-            <Animated.View style={[{ width: W }, holdingPage]}><HoldingPage /></Animated.View>
+            <Animated.View style={[{ width: W }, holdingPage]}>{beside && <HoldingPage />}</Animated.View>
             <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-            <Animated.View style={[{ width: W }, timelinePage]}><DayPage active={page === PAGE.timeline} onQuickCreate={setQuickCreating} /></Animated.View>
+            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage active={page === PAGE.timeline} onQuickCreate={setQuickCreating} />}</Animated.View>
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>

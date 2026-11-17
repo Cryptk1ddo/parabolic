@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { MINUTE } from '@parabolic/shared';
+import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { deviceCalendar } from './device-calendar';
 import { readCalendar } from './read-calendar';
@@ -23,9 +24,10 @@ export function useCalendarSync(): void {
   useEffect(() => {
     if (!ready) return;
     const sync = () => { refreshCalendar().catch(() => undefined); };
-    sync();
+    // The first read waits for the screen to be drawn, so it does not compete with the first frame.
+    const cancel = afterFirstFrame(sync);
     const iv = setInterval(sync, REFRESH_MS);
     const sub = AppState.addEventListener('change', st => { if (st === 'active') sync(); });
-    return () => { clearInterval(iv); sub.remove(); };
+    return () => { cancel(); clearInterval(iv); sub.remove(); };
   }, [ready, ids, onboarded]);
 }
