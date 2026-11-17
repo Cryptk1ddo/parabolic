@@ -19,11 +19,12 @@ export function ActivityStack({ items }: { items: ActivityItem[] }) {
     <View style={styles.stack}>
       {items.map((it, i) => {
         const faded = it.kind === 'upcoming' || (items.length > 1 && i === items.length - 1 && !items.some(x => x.kind === 'upcoming'));
-        const now = it.kind === 'suggest' || it.kind === 'rain' || it.kind === 'checkin' || it.kind === 'goal';
-        const needs = it.kind === 'suggest' || it.kind === 'goal';
+        const now = it.kind === 'suggest' || it.kind === 'rain' || it.kind === 'checkin' || it.kind === 'goal' || it.kind === 'deadline';
+        const needs = it.kind === 'suggest' || it.kind === 'goal' || it.kind === 'deadline';
         const detail = it.kind === 'suggest' ? 'could move to tomorrow. Needs your approval' : it.kind === 'upcoming' && it.sub ? `${it.detail}. ${it.sub}` : it.detail;
         const goalId = it.goalId;
         const onPress = it.kind === 'checkin' ? () => { haptic.tap(); router.push('/check-in'); }
+          : it.kind === 'deadline' ? () => { haptic.tap(); router.push('/deadline-conflict'); }
           : goalId ? () => { haptic.tap(); router.push({ pathname: '/goal/[id]', params: { id: goalId } }); } : undefined;
         return <LedgerRow key={it.id} lane={now ? 'Now' : formatHM(it.at, tz)} title={it.title} detail={detail} detailColor={needs ? paper.color.accentYellow : undefined} faded={faded} onPress={onPress} />;
       })}

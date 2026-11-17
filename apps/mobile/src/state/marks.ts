@@ -12,7 +12,7 @@ export type MarkName =
   | 'start.native' | 'start.storage' | 'start.first_screen'
   | 'db.open' | 'db.transaction'
   | 'health.read'
-  | 'engine.model' | 'engine.plan' | 'engine.plan_unbudgeted' | 'engine.rank' | 'engine.recommend' | 'engine.adjustments' | 'engine.curve';
+  | 'engine.model' | 'engine.plan' | 'engine.plan_unbudgeted' | 'engine.rank' | 'engine.recommend' | 'engine.adjustments' | 'engine.curve' | 'engine.deadlines';
 
 export interface MarkSummary { name: string; count: number; last: number; median: number; p95: number; max: number }
 

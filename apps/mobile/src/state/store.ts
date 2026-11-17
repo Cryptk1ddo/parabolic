@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
-import { NEUTRAL_BIAS, applySession, decide, type EstimateBias } from '@parabolic/scheduler';
+import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
 import { buildOnboarding } from './onboarding';
@@ -61,6 +61,10 @@ interface Data {
   lastProjectId?: Id;
   /** Skipped in this browsing session; skipping lowers rank, it never hides permanently. */
   skipped: Id[];
+  /** Tasks the person accepted as late (PAR-153): the app does not ask about them again. Saved. */
+  lateAccepted: Id[];
+  /** Deadline conflicts set aside with "Not now", by id. Not saved: the question may come back after a restart. */
+  dismissedConflicts: string[];
   toast: Toast | null;
   /** Free all-day calendar events (birthdays, holidays): shown on their day, never given to the planner. Not saved. */
   dayLabels: FixedEvent[];
@@ -72,6 +76,12 @@ interface Actions {
   complete(id: Id): void;
   skip(id: Id): void;
   snooze(id: Id, minutes: number): void;
+  /**
+   * The person's answer to a deadline conflict (PAR-153). `accepted` holds back the tasks in the suggestion and
+   * remembers them as knowingly late; the toast's Undo restores the tasks and that list exactly. `declined` only
+   * sets the question aside. Nothing slips any other way.
+   */
+  answerDeadlineConflict(conflict: DeadlineConflict, decision: 'accepted' | 'declined'): void;
   toggleStep(id: Id, stepId: Id): void;
   addTask(task: Task): void;
   /** Undo for a just-added task, without a toast. */
@@ -187,7 +197,7 @@ function empty(): Data {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
     projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], recommendations: [],
-    bias: NEUTRAL_BIAS, skipped: [], toast: null, selectedDay: day0, dayLabels: [],
+    bias: NEUTRAL_BIAS, skipped: [], lateAccepted: [], dismissedConflicts: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
 
@@ -216,6 +226,8 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
     bias: NEUTRAL_BIAS,
     lastProjectId: 'polymath',
     skipped: [],
+    lateAccepted: [],
+    dismissedConflicts: [],
     toast: null,
     selectedDay: w.day0,
     dayLabels: [],
@@ -268,6 +280,21 @@ export const useStore = create<AppStore>()((set, get) => ({
       tasks: s.tasks.map(t => (t.id === id ? { ...t, skipCount: t.skipCount + 1 } : t)),
       skipped: [...s.skipped.filter(x => x !== id), id],
     }));
+  },
+
+  answerDeadlineConflict(conflict, decision) {
+    const s = get();
+    if (decision === 'declined') {
+      if (!s.dismissedConflicts.includes(conflict.id)) set({ dismissedConflicts: [...s.dismissedConflicts, conflict.id] });
+      return;
+    }
+    const prevTasks = s.tasks;
+    const prevAccepted = s.lateAccepted;
+    const res = decideDeadlineConflict(conflict, 'accepted', prevTasks, s.now);
+    set({ tasks: res.tasks, lateAccepted: [...prevAccepted, ...res.accepted.filter(id => !prevAccepted.includes(id))], skipped: [] });
+    const n = res.accepted.length;
+    get().showToast(n === 1 ? '1 task will be late. The rest keep their time.' : `${n} tasks will be late. The rest keep their time.`,
+      () => set({ tasks: prevTasks, lateAccepted: prevAccepted }));
   },
 
   snooze(id, minutes) {

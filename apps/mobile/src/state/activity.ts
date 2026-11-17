@@ -7,7 +7,7 @@ import { todaysCheckIn } from './check-in';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal' | 'deadline';
   title: string;
   detail: string;
   /** A second, quieter line (the upcoming event's source). */
@@ -29,6 +29,8 @@ export function buildActivity(a: {
   reports?: SubjectiveReport[];
   /** Goals waiting on the person: a plan to approve, or a finished goal to confirm (see `goalsNeedingYou`). */
   goals?: { id: string; title: string; detail: string }[];
+  /** Tasks that cannot all be done by their deadlines: one row that opens the question (see `conflictWords`). */
+  deadline?: { title: string; detail: string } | null;
   /** Most items returned; Home shows three, the Activity screen's "Earlier today" takes them all. */
   limit?: number;
 }): ActivityItem[] {
@@ -41,6 +43,7 @@ export function buildActivity(a: {
   }
   if (rain) out.push({ id: 'rain', kind: 'rain', title: rain.title, detail: rain.detail, at: now + 1 });
 
+  if (a.deadline) out.push({ id: 'deadline-conflict', kind: 'deadline', title: a.deadline.title, detail: a.deadline.detail, at: now });
   for (const g of a.goals ?? []) out.push({ id: `g:${g.id}`, kind: 'goal', title: g.title, detail: g.detail, goalId: g.id, at: now });
 
   for (const r of pending) {

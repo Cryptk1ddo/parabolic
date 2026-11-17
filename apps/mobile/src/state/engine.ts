@@ -5,7 +5,8 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  createCapacityModel, dailyBudget, energyCurve, lowCapacityAdjustments, planDays, rankNow, recommendNow, type EngineInput, type Ranking,
+  createCapacityModel, dailyBudget, energyCurve, findDeadlineConflict, lowCapacityAdjustments, planDays, rankNow, recommendNow,
+  type DeadlineConflict, type EngineInput, type Ranking,
 } from '@parabolic/scheduler';
 import { dayDiff, type Id, type Instant } from '@parabolic/shared';
 import { timed } from './marks';
@@ -125,6 +126,32 @@ export function useEnergyCurve(day: Instant) {
     if (!curve) { const c = input.capacity; curve = timed('engine.curve', () => energyCurve(c, day, input.settings.timeZone)); byDay.set(day, curve); }
     return curve;
   }, [input, day]);
+}
+
+const conflictCache = new WeakMap<EngineInput, { accepted: Id[]; out: DeadlineConflict | null }>();
+/** The conflict for an engine input, worked out once per input and per list of accepted tasks. */
+export function deadlineConflictFor(input: EngineInput, accepted: Id[]): DeadlineConflict | null {
+  const hit = conflictCache.get(input);
+  if (hit && hit.accepted === accepted) return hit.out;
+  const budgetMin = dailyBudget(input.capacity.at(input.now).readiness);
+  const out = timed('engine.deadlines', () => findDeadlineConflict(input, HORIZON, { budgetMin }, accepted, cachedPlans(input)));
+  conflictCache.set(input, { accepted, out });
+  return out;
+}
+
+/**
+ * Tasks that cannot all be done by their deadlines, with a suggestion of what to let slip, or null. It is a
+ * question for the person: nothing in the plan changes until they answer (PAR-153). A conflict they set aside
+ * with "Not now" stays quiet until the tasks involved change.
+ */
+export function useDeadlineConflict(): DeadlineConflict | null {
+  const input = useEngineInput();
+  const accepted = useStore(st => st.lateAccepted);
+  const dismissed = useStore(st => st.dismissedConflicts);
+  return useMemo(() => {
+    const c = deadlineConflictFor(input, accepted);
+    return c && !dismissed.includes(c.id) ? c : null;
+  }, [input, accepted, dismissed]);
 }
 
 /** One plan per day for a run of days (null outside the planning horizon). Plans once, not once per day. */

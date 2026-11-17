@@ -27,6 +27,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 - `scheduledAt` changes only through an approved `Recommendation` or a direct user edit.
 - `Recommendation.previousStart` makes every approved move exactly undoable.
 - A task with open `dependsOn` is never ranked or planned before its blockers.
+- When tasks cannot all be done by their deadlines, nothing is dropped or moved: the engine returns a `DeadlineConflict` (what is late, what to let slip, least important first, what then fits, why) and only the person's acceptance holds a task back. Accepted task ids are kept in `meta` as `lateAccepted` (PAR-153).
 - Agent-proposed tasks are added only by `decidePlan(proposal, 'approved')`, without `scheduledAt`; undo restores the previous task list exactly. A model never sets importance, urgency, a deadline or a time (ADR 0008).
 - `Task.verification` is set only by the person confirming `doneWhen` or by a focus session that ended `done`; a `Milestone` is `achieved` only by the person's confirmation (ADR 0009).
 - No function in `packages/agent` that builds an outgoing request can receive health, check-in, capacity, calendar or estimate data (ADR 0007; boundary and leak tests).
