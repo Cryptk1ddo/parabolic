@@ -22,6 +22,8 @@ const MAX_RUNS = 400;
 
 interface Row { world: string; name: string; runs: number; median: number; p95: number }
 const rows: Row[] = [];
+/** Sizes of what would cross a native boundary, printed under the table. */
+const bytes: string[] = [];
 
 /** Sorted-sample quantile, nearest rank. */
 const quantile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] ?? NaN;
@@ -88,6 +90,13 @@ it('engine benchmark', () => {
     // Only a low-capacity day does any work here, so this one runs on the short-sleep variant of the world.
     const tired = engineInput(largeWorld(REF, copies, { scenario: 'short_sleep', clock: '08:40' }));
     measure(world, 'lowCapacityAdjustments', () => lowCapacityAdjustments(tired));
+    // What a native engine would pay before it computes anything: the input written out and the plan read back.
+    // This is the JavaScript half only (the native side parses and writes too), so it is the least a call could cost.
+    const wire = { now: w.now, settings: w.settings, tasks: w.tasks, events: w.events, samples: w.samples, reports: w.reports };
+    const planOut = planDays(input, HORIZON, { budgetMin: dailyBudget(input.capacity.at(input.now).readiness) });
+    const planText = JSON.stringify(planOut);
+    bytes.push(`${world}: input ${(JSON.stringify(wire).length / 1024).toFixed(0)} KB, plan ${(planText.length / 1024).toFixed(0)} KB as JSON`);
+    measure(world, 'boundary: write input, read plan', () => { JSON.stringify(wire); JSON.parse(planText); });
   }
 
   // These do not depend on the task count: one world is enough.
@@ -113,5 +122,6 @@ it('engine benchmark', () => {
     last = r.world;
     lines.push(`  ${r.name.padEnd(28)}${fmt(r.median)}${fmt(r.p95)}${String(r.runs).padStart(6)}`);
   }
+  lines.push('', 'Across a native boundary (JSON)', ...bytes.map(b => `  ${b}`));
   console.log(lines.join('\n'));
 }, 600_000);

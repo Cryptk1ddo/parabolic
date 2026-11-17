@@ -1,6 +1,6 @@
 # 0010: A Rust core, if measurements call for one, is bound through a local Expo module and UniFFI
 
-- Status: Proposed. Needs Daniel's decision (changes under `docs/decisions/` need human review). Nothing here is built.
+- Status: Accepted in principle. Decision D4, made by Daniel on 2026-11-17: Rust is approved for whatever part of the app measurably improves speed, and only there. The binding approach below stands; what to build, and when, is decided by measurement (`docs/perf/rust-plan.md`). Nothing here is built: no candidate shows a clear measured win yet, and the deciding number is on the Pixel (PAR-143).
 - Date: 2026-11-11
 - Amends, if accepted: ADR 0001 (the engine is "pure TypeScript") and the wording of AGENTS.md rule 1, which would name the Rust core beside the two packages.
 
