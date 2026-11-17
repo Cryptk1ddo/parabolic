@@ -4,11 +4,9 @@ import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSh
 import { usePanGesture, useSimultaneousGestures, type SingleGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
-import { haptic, spring } from '@/design/motion';
+import { PAGE_SETTLE, haptic } from '@/design/motion';
 import { stripTarget } from '@/state/timeline';
 
-/** Settles like a card, without overshoot: past the drawn columns nothing is drawn yet. */
-const SETTLE = { ...spring.settle, overshootClamping: true };
 /** When the columns beyond each edge are drawn after the strip first appears. */
 const WARM_MS = 260;
 
@@ -64,7 +62,7 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
     'worklet';
     const t = Math.max(drawn.get() - reach, Math.min(drawn.get() + reach, target));
     heading(t);
-    pos.set(withSpring(t, SETTLE, finished => { if (finished) scheduleOnRN(commit, t); }));
+    pos.set(withSpring(t, PAGE_SETTLE, finished => { if (finished) scheduleOnRN(commit, t); }));
   }, [reach, drawn, heading, pos, commit]);
   useImperativeHandle(handle, () => ({ go: (dir: -1 | 1) => settle(Math.round(pos.get()) + dir * step) }));
 
@@ -85,6 +83,9 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
     failOffsetY: [-10, 10], // a vertical drag scrolls the hours
     onActivate: () => {
       'worklet';
+      // A finger landing mid-settle commits the days already reached, so the columns beyond them get drawn (see DateCarousel).
+      const landed = Math.round(pos.get());
+      if (landed !== drawn.get()) scheduleOnRN(commit, landed);
       cancelAnimation(pos);
       begin.set(pos.get());
     },
@@ -97,7 +98,7 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
       'worklet';
       settle(stripTarget({ base: drawn.get(), start: begin.get(), pos: pos.get(), vx: e.velocityX, colW, step, reach }));
     },
-  }), [enabled, warm, pos, begin, drawn, reach, colW, step, settle]));
+  }), [enabled, warm, pos, begin, drawn, commit, reach, colW, step, settle]));
   const gesture = useSimultaneousGestures(pan, alongside);
   // Every drawn column: the ones on screen and `reach` on each side, by slot and day.
   const slots = Array.from({ length: columns + reach * 2 }, (_, i) => {

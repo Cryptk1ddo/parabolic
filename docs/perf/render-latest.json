@@ -15,7 +15,7 @@
     "renders": 10,
     "mounts": 287,
     "gestures": 31,
-    "ms": 21,
+    "ms": 20.7,
     "who": "HourRow2×72, Block2×58, Press×56, GestureDetector×17, LockGlyph×10, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8",
     "all": "HourRow2×72, Block2×58, Press×56, GestureDetector×17, LockGlyph×10, MarkerDot×9, MarkerGlyph×9, MarkGlyph×8, Icon×7, GripGlyph×5, TeamLine×5, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Buffer×3, StackGlyph×3, Title×3, HoldingPage2×1, Glow×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, Body×1, DecisionCard×1, Wash×1"
   },
@@ -35,7 +35,7 @@
     "renders": 21,
     "mounts": 0,
     "gestures": 0,
-    "ms": 0.4,
+    "ms": 0.5,
     "who": "Press×6, Icon×4, Page×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, TimelineHeader×1",
     "all": "Press×6, Icon×4, Page×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, TimelineHeader×1, Chevron×1"
   },
@@ -45,7 +45,7 @@
     "renders": 130,
     "mounts": 58,
     "gestures": 8,
-    "ms": 3.5,
+    "ms": 3.6,
     "who": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
     "all": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
   },
@@ -55,7 +55,7 @@
     "renders": 130,
     "mounts": 74,
     "gestures": 13,
-    "ms": 4.2,
+    "ms": 4.3,
     "who": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
     "all": "Press×69, Icon×8, WeekRow2×6, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, CapacityGauge×2, Avatar×2, LedgerRow×2, Page×2, Title×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, TimelineHeader×1, Chevron×1"
   },
@@ -65,7 +65,7 @@
     "renders": 70,
     "mounts": 1,
     "gestures": 2,
-    "ms": 1.7,
+    "ms": 2.5,
     "who": "Press×18, MarkerDot×9, MarkerGlyph×9, Icon×6, Page×3, DayTimeline2×3, Rail×3, Buffer×3",
     "all": "Press×18, MarkerDot×9, MarkerGlyph×9, Icon×6, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3, GestureDetector×2, MainPager×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerIndicator×1, RotationVeil×1"
   },
@@ -75,7 +75,7 @@
     "renders": 11,
     "mounts": 223,
     "gestures": 45,
-    "ms": 3.3,
+    "ms": 3.5,
     "who": "Press×5, Icon×3, DayPage2×1, TimelineHeader×1, Chevron×1",
     "all": "Press×5, Icon×3, DayPage2×1, TimelineHeader×1, Chevron×1"
   },
@@ -95,7 +95,7 @@
     "renders": 216,
     "mounts": 10,
     "gestures": 19,
-    "ms": 6.9,
+    "ms": 8.4,
     "who": "Press×90, Block2×18, GestureDetector×12, MarkerDot×9, MarkerGlyph×9, Icon×8, WeekRow2×6, Line×4",
     "all": "Press×90, Block2×18, GestureDetector×12, MarkerDot×9, MarkerGlyph×9, Icon×8, WeekRow2×6, Line×4, Muted×4, Link×3, Strong×3, Page×3, DayTimeline2×3, Rail×3, EnergyGutter2×3, Buffer×3, StackGlyph×3, Title×3, CapacityGauge×2, Avatar×2, LedgerRow×2, HomePage2×1, GlowBackground×1, Wordmark×1, ReviewLayer×1, ReviewCircle×1, CalendarWidget×1, WeatherRow×1, Greeting×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, ActivityStack×1, OpenActivity×1, VerticalRail×1, ReviewCard×1, DayPage2×1, DateCarousel2×1, NowLine×1, TimelineHeader×1, Chevron×1, PagerFab2×1, FabMenu×1, ToastHost×1"
   },
@@ -115,7 +115,7 @@
     "renders": 37,
     "mounts": 0,
     "gestures": 0,
-    "ms": 1,
+    "ms": 1.1,
     "who": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3",
     "all": "Press×9, Icon×4, Page×3, DayTimeline2×3, Rail×3, Buffer×3, StackGlyph×3, Title×3, DayPage2×1, DateCarousel2×1, GestureDetector×1, NowLine×1, TimelineHeader×1, Chevron×1"
   },

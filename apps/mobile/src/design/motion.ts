@@ -23,6 +23,13 @@ export const spring = {
   gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
 } as const;
 
+/**
+ * A page or strip sliding to its slot (the Timeline's days). Like `settle` without overshoot: past the slot nothing
+ * is drawn yet. It also counts as arrived once it is within about a point of the slot. The default waits for a
+ * far smaller remainder, about a quarter of a second after the page looks still, and the day only changes on arrival.
+ */
+export const PAGE_SETTLE = { ...spring.settle, overshootClamping: true, energyThreshold: 4e-6 } satisfies WithSpringConfig;
+
 /** Horizontal distance (pt) a card must travel to commit a swipe. */
 export const SWIPE_COMMIT = 110;
 export const SWIPE_VELOCITY = 700;

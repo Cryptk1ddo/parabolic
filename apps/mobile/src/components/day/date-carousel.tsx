@@ -4,13 +4,11 @@ import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSh
 import { GestureDetector, usePanGesture, useSimultaneousGestures, type SingleGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
-import { haptic, spring } from '@/design/motion';
+import { PAGE_SETTLE, haptic } from '@/design/motion';
 
 /** A sideways swipe changes the range once it travels this far (share of the width) or is flicked this fast (pt/s). */
 const COMMIT_SHARE = 0.22;
 const COMMIT_VELOCITY = 450;
-/** Settles like a card, without overshoot: past the next page nothing is drawn yet. */
-const SETTLE = { ...spring.settle, overshootClamping: true };
 
 export interface DateCarouselHandle { go(dir: -1 | 1): void }
 
@@ -84,7 +82,7 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   const settle = useCallback((target: number) => {
     'worklet';
     heading(target); // the header changes on release; the page lands after
-    pos.set(withSpring(target, SETTLE, finished => {
+    pos.set(withSpring(target, PAGE_SETTLE, finished => {
       if (finished) scheduleOnRN(commit, target);
     }));
   }, [heading, pos, commit]);
@@ -101,6 +99,11 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
     failOffsetY: [-10, 10],
     onActivate: () => {
       'worklet';
+      // A finger landing while the last page is still settling: that day counts now. Without this the change was
+      // never committed (the cancelled settle reports nothing), the next page was not drawn, and this swipe could
+      // only land where the last one did, so a quick second swipe did nothing.
+      const landed = Math.round(pos.get());
+      if (landed !== drawn.get()) scheduleOnRN(commit, landed);
       cancelAnimation(pos);
       start.set(pos.get());
     },
@@ -115,7 +118,7 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
       const dir = moved > COMMIT_SHARE || e.velocityX < -COMMIT_VELOCITY ? 1 : moved < -COMMIT_SHARE || e.velocityX > COMMIT_VELOCITY ? -1 : 0;
       settle(reachable(from + dir));
     },
-  }), [enabled, width, pos, start, settle, reachable]));
+  }), [enabled, width, pos, start, drawn, commit, settle, reachable]));
   const both = useSimultaneousGestures(pan, alongside);
   const pages = ([-1, 0, 1] as const).map(k => ({ k, day: k === 0 ? shown.day : shift(shown.day, k) }));
   return (
