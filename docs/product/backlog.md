@@ -22,6 +22,34 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 
 Tickets are grouped where their files could not be separated: 131 to 135 are one package; 136 and 137 meet in `store.ts`; 138 and 139 share the connection the goal screens read. Each commit was checked on its own (typecheck, lint, tests) in a scratch checkout; the full `npm run ci` ran on the branch tip.
 
+### Phase 2: speed and motion (branch `perf/motion`, off the branch above)
+
+Measured before and after in `docs/perf/baseline-2026-11-17.md` and `docs/perf/after-2026-11-17.md`. Nothing was run on the Pixel; no frame rate was measured.
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| Measurement tools (`npm run perf:bundle`, `npm run perf:render`) and the baseline | Done | `2aa20fc` |
+| Stable gestures; day pages not told through props that they are current; scroll no longer thrown to the morning | Done; needs the phone | `b32dfb3` |
+| Header date on the UI thread | Done; needs the phone | `aaab7b0` |
+| Page change renders the pager's shell only; the sky steps at 30 Hz and rests off screen | Done; needs the phone | `0823eb9` |
+| First frame builds Home only | Done; needs the phone | `3d7ba6d` |
+| A quick second day swipe is accepted | Done; needs the phone | `6760600` |
+| Fewer scroll commands per pinch frame; `landing()` spring helper | Done | `c450ca7` |
+| Pinch smoothness | Not fixed: needs the Reanimated flag or a pinch by transform, both phone work | |
+| "Opacity drifting on Home scroll" | Not changed: the cause is not identified | |
+| Inline requires | Tried, not committed: cannot be verified without launching the app | |
+| Bundle size | Unchanged (4.1 MB minified, 2,200 modules) | |
+
+Headline numbers: first frame 392 components to 122; a day change 305 re-renders to 130 and 39 gestures rebuilt to 11; Home to Timeline 221 to 70.
+
+**Phase 2, waiting on Daniel**
+1. Check the six "needs the phone" rows on the Pixel, in a release build. The table in `docs/perf/after-2026-11-17.md` says what to try for each.
+2. Which opacity drifts on Home's scroll: the compact header fading in, Home dimming on a diagonal scroll, or something else?
+3. Try `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` (one line in `apps/mobile/package.json`, native config) and report whether any tap is lost.
+4. Try inline requires (one file) and compare cold start in Settings → Timings.
+5. Pinch: accept text and corners stretching while the fingers move, or keep today's layout animation?
+6. Review `react-test-renderer` 19.3.0 as a development-only dependency.
+
 ### Waiting on Daniel
 
 **To do by hand**

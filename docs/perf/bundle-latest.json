@@ -1,15 +1,15 @@
 {
   "bundle": {
-    "minifiedKb": 4143,
+    "minifiedKb": 4148,
     "hermesBytecodeKb": null,
-    "modules": 2199,
-    "appModules": 247
+    "modules": 2200,
+    "appModules": 248
   },
   "startup": {
-    "modules": 1612,
-    "kb": 2844,
-    "appModules": 141,
-    "appKb": 601,
+    "modules": 1613,
+    "kb": 2849,
+    "appModules": 142,
+    "appKb": 607,
     "shareOfBundle": 70
   },
   "deferred": {
@@ -24,7 +24,7 @@
     },
     {
       "name": "apps/mobile",
-      "kb": 489
+      "kb": 494
     },
     {
       "name": "expo-router",
@@ -70,7 +70,7 @@
   "largestOverall": [
     {
       "name": "apps/mobile",
-      "kb": 1114
+      "kb": 1119
     },
     {
       "name": "react-native",
