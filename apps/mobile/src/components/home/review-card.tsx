@@ -8,7 +8,7 @@ import { dayDiff, formatDuration, formatHM, WEEKDAY_SHORT, toWall, type Instant 
 import { tapPoint, type Point } from '@/components/focus/open';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
-import { haptic, spring } from '@/design/motion';
+import { haptic, landing, spring } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import type { ReviewItem } from '@/state/review';
 import { TONE } from './review-row';
@@ -60,7 +60,7 @@ export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, o
     if (closing.current) return;
     closing.current = true;
     drag.set(withSpring(0, spring.settle));
-    t.set(withSpring(0, { ...spring.surface, overshootClamping: true }, done => { if (done) scheduleOnRN(onClose); }));
+    t.set(withSpring(0, landing(spring.surface), done => { if (done) scheduleOnRN(onClose); }));
   };
   // The queue shrinks as suggestions are decided; once it is empty the card goes home.
   useEffect(() => { if (visible && i >= items.length) close(); });

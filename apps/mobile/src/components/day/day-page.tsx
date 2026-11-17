@@ -675,7 +675,9 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, zoom,
   const scrollProps = useAnimatedProps(() => ({ scrollEnabled: pinchingSV.get() === 0 }));
   const onScroll = useAnimatedScrollHandler({ onScroll: e => { if (currentDay.get() === selected) scrollSV.set(e.contentOffset.y); } });
   useAnimatedReaction(() => scrollSV.get(), y => { if (currentDay.get() !== selected) scrollTo(scroller, 0, y, false); });
-  useAnimatedReaction(() => jumpSV.get(), (j, prev) => { if (prev && j.n !== prev.n) scrollTo(scroller, 0, j.y, false); });
+  // Only the current page takes a jump. Its neighbours follow its offset through the line above; sending them the
+  // jump as well scrolled each of them twice on every frame of a pinch or an auto-scroll.
+  useAnimatedReaction(() => jumpSV.get(), (j, prev) => { if (prev && j.n !== prev.n && currentDay.get() === selected) scrollTo(scroller, 0, j.y, false); });
   // Opening the Timeline focuses now (or waking), and so does a day picked from elsewhere, whose page is new.
   // A neighbour that becomes current by paging keeps the hour: it marks each opening as seen while it waits beside
   // the current page. Without that, the first swipe to it after coming back to the Timeline threw the scroll to

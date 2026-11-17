@@ -14,7 +14,7 @@ import { Press } from '@/components/press';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { Icon } from '@/design/primitives';
-import { haptic, hold, MORPH_STAGGER_MS, spring } from '@/design/motion';
+import { MORPH_STAGGER_MS, haptic, hold, landing, spring } from '@/design/motion';
 import { HOLD_FAB, HOLD_NONE, HOLD_PILL, dictatedTitle, holdTarget } from '@/state/fab-hold';
 import { useStore } from '@/state/store';
 import { DICTATION_PROBLEM, useDictation, type DictationProblem } from '@/voice/dictation';
@@ -135,7 +135,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
     haptic.tap();
     backdrop.set(fade(200, Easing.in(Easing.quad)));
     disk.set(fade(200, Easing.in(Easing.quad)));
-    pill.set(withSpring(0, { ...spring.handoff, overshootClamping: true }, done => { if (done) scheduleOnRN(setMounted, false); }));
+    pill.set(withSpring(0, landing(spring.handoff), done => { if (done) scheduleOnRN(setMounted, false); }));
     after?.();
   };
 

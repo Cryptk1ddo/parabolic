@@ -24,11 +24,17 @@ export const spring = {
 } as const;
 
 /**
+ * A spring that stops at its target instead of passing it: for things that leave the screen or close, where an
+ * overshoot would show what lies beyond. One helper, so "no overshoot" is spelled the same everywhere.
+ */
+export const landing = <T extends WithSpringConfig>(s: T) => ({ ...s, overshootClamping: true }) satisfies WithSpringConfig;
+
+/**
  * A page or strip sliding to its slot (the Timeline's days). Like `settle` without overshoot: past the slot nothing
  * is drawn yet. It also counts as arrived once it is within about a point of the slot. The default waits for a
  * far smaller remainder, about a quarter of a second after the page looks still, and the day only changes on arrival.
  */
-export const PAGE_SETTLE = { ...spring.settle, overshootClamping: true, energyThreshold: 4e-6 } satisfies WithSpringConfig;
+export const PAGE_SETTLE = { ...landing(spring.settle), energyThreshold: 4e-6 } satisfies WithSpringConfig;
 
 /** Horizontal distance (pt) a card must travel to commit a swipe. */
 export const SWIPE_COMMIT = 110;

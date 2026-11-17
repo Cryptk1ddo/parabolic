@@ -6,7 +6,7 @@ import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { InsightsPage } from './insights-page';
 import { mainBlurTarget } from '@/design/blur-target';
-import { haptic, spring } from '@/design/motion';
+import { haptic, landing, spring } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 
 /** How small the page is when it appears at the ring. */
@@ -31,7 +31,7 @@ export function InsightsSheet({ origin }: { origin: { x: number; y: number } }) 
     if (closing.current) return;
     closing.current = true;
     haptic.tap();
-    t.set(withSpring(0, { ...spring.zoom, overshootClamping: true }, done => { if (done) scheduleOnRN(back); }));
+    t.set(withSpring(0, landing(spring.zoom), done => { if (done) scheduleOnRN(back); }));
   };
 
   useEffect(() => {

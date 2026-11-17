@@ -5,7 +5,7 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-na
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { formatDuration } from '@parabolic/shared';
-import { haptic, spring } from '@/design/motion';
+import { haptic, landing, spring } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { PHASE_ESTIMATE_NOTE, PHASE_GUIDE, type GuidePhase } from '@/state/phase-guide';
 
@@ -57,7 +57,7 @@ export function PhaseSheet({ phase, minutes, onClose }: { phase: GuidePhase | nu
 
   const close = () => {
     haptic.tap();
-    y.set(withSpring(H, { ...spring.settle, overshootClamping: true }, done => { if (done) scheduleOnRN(onClose); }));
+    y.set(withSpring(H, landing(spring.settle), done => { if (done) scheduleOnRN(onClose); }));
   };
 
   const pan = usePanGesture({
@@ -69,7 +69,7 @@ export function PhaseSheet({ phase, minutes, onClose }: { phase: GuidePhase | nu
     onDeactivate: e => {
       'worklet';
       if (e.translationY > CLOSE_DRAG || e.velocityY > CLOSE_VELOCITY) {
-        y.set(withSpring(H, { ...spring.settle, overshootClamping: true }, done => { if (done) scheduleOnRN(onClose); }));
+        y.set(withSpring(H, landing(spring.settle), done => { if (done) scheduleOnRN(onClose); }));
       } else {
         y.set(withSpring(0, spring.settle));
       }

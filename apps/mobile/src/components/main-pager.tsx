@@ -16,7 +16,7 @@ import { HEADER_HEIGHT } from './day/timeline-header';
 import { PagerIndicator } from './pager-indicator';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
-import { haptic, spring } from '@/design/motion';
+import { haptic, landing, spring } from '@/design/motion';
 import { pageStyle } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
 import { mainBlurTarget } from '@/design/blur-target';
@@ -165,7 +165,7 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
 });
 
 /** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */
-const VEIL_LIFT = { ...spring.snappy, overshootClamping: true };
+const VEIL_LIFT = landing(spring.snappy);
 
 /**
  * Turning the phone resizes the native views at once, but React lays out the new orientation a few frames later

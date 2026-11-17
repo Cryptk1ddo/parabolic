@@ -23,7 +23,7 @@ import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
-import { detent, haptic, spring } from '@/design/motion';
+import { detent, haptic, landing, spring } from '@/design/motion';
 import { DETENT_STEPS, frictionStep, give, tensionOf } from '@/state/detent';
 import { buildActivity } from '@/state/activity';
 import { goalsNeedingYou } from '@/state/goals';
@@ -203,7 +203,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
         if (held.get() === 1) {
           // Never broke free: it bounces back, however fast the flick.
           held.set(0);
-          pull.set(withSpring(0, { ...spring.morph, overshootClamping: true })); // the strain wobbles; Home itself stops at rest
+          pull.set(withSpring(0, landing(spring.morph))); // the strain wobbles; Home itself stops at rest
           return;
         }
         const p = pull.get();
