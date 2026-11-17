@@ -53,7 +53,17 @@ export function systemText(): string {
 }
 
 /** Every field a brief may carry, in the order sent. Anything else on the object is dropped. */
-const BRIEF_FIELDS = ['goal', 'doneWhen', 'today', 'deadline', 'projectName', 'notes'] as const satisfies readonly (keyof GoalBrief)[];
+const BRIEF_FIELDS = ['goal', 'doneWhen', 'today', 'deadline', 'projectName', 'notes', 'engine'] as const satisfies readonly (keyof GoalBrief)[];
+
+/** Added to the instructions only when the brief carries engine results, so every other request reads as before. */
+const ENGINE_LINE = 'The user message also has engine: readiness (0 to 100, how much demanding work today supports) and focusMinutesToday (minutes of focused work that fit today). Use them to size the plan; do not repeat them.';
+
+/** The same brief without engine results. */
+export function withoutEngine(brief: GoalBrief): GoalBrief {
+  if (brief.engine === undefined) return brief;
+  const { engine: _engine, ...rest } = brief;
+  return rest;
+}
 
 /** The names of the fields that will be sent: what the audit log records, never their values. */
 export function briefFields(brief: GoalBrief): string[] {
@@ -62,7 +72,7 @@ export function briefFields(brief: GoalBrief): string[] {
 
 /** Deterministic JSON of the brief: fixed key order, only the listed keys that are present. */
 export function briefJson(brief: GoalBrief): string {
-  const o: Record<string, string> = {};
+  const o: Record<string, unknown> = {};
   for (const k of BRIEF_FIELDS) {
     const v = brief[k];
     if (v !== undefined) o[k] = v;
@@ -71,14 +81,14 @@ export function briefJson(brief: GoalBrief): string {
 }
 
 export function buildPrompt(brief: GoalBrief): Prompt {
-  return { system: systemText(), user: briefJson(brief) };
+  return { system: brief.engine ? `${systemText()}\n${ENGINE_LINE}` : systemText(), user: briefJson(brief) };
 }
 
 /** A second try after an invalid reply. Carries the brief and the error list only; the earlier reply is never repeated. */
 export function buildRepair(brief: GoalBrief, errors: string[]): Prompt {
   const list = errors.map(e => `- ${e}`).join('\n');
   return {
-    system: `${systemText()}\nYour previous reply was rejected for these reasons:\n${list}\nReply again with corrected JSON only.`,
+    system: `${buildPrompt(brief).system}\nYour previous reply was rejected for these reasons:\n${list}\nReply again with corrected JSON only.`,
     user: briefJson(brief),
   };
 }

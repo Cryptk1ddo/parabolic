@@ -27,7 +27,7 @@ Parabolic is a local-first, explainable personal execution app. This file is the
 4. **Nothing changes the user's plan without approval.** Engine outputs are `Recommendation` records. Only `decide(rec, 'approved')` changes tasks, and `'undone'` must restore the previous state exactly. Agent output is a `PlanProposal`: only `decidePlan(proposal, 'approved')` adds its tasks, and undo must restore the previous task list exactly (ADR 0008).
 5. **Every recommendation is explained.** No UI may show a ranked task without its `reason`.
 6. **Unknown is not poor.** Missing health signals are neutral and lower confidence; they never lower capacity. HRV and resting HR only count against the user's own baseline.
-7. **Health data stays on the device.** No health sample, subjective report or intervention record is sent to any server or LLM. Not in logs, analytics, crash reports or prompts.
+7. **Health data stays on the device.** No health sample, subjective report or intervention record is sent to any server or LLM. Not in logs, analytics, crash reports or prompts. Numbers the engine works out from health follow the same rule, with one exception: a server the person owns, connected by them, with a separate consent for it, and then only what `mayReceiveDerived` and `outbound` let through (ADR 0011).
 8. **No intervention, compound or dose logging in the MVP.** See ADR 0005. Do not add schemas, screens or fields for it.
 9. **No streaks, badges, infinite feeds or engagement mechanics.** The feed's five-card checkpoint stays.
 

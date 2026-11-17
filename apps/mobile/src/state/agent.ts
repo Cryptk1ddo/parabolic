@@ -6,7 +6,10 @@
  * so nothing here could put them in a brief (hard rule 7); `agent-preview.ts` is the one place that touches the plan engine.
  * Nothing changes the plan without approval: `decidePlanProposal` is the only place agent-proposed tasks are added.
  */
-import { decidePlan, editDraft, outbound, runPlan, type CancelSignal, type DraftEdit, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome } from '@parabolic/agent';
+import {
+  decidePlan, editDraft, mayReceiveDerived, outbound, runPlan,
+  type CancelSignal, type DerivedGate, type DraftEdit, type EngineSummary, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome, type ServerOwnership,
+} from '@parabolic/agent';
 import type { AgentEvent, Id, Instant, Milestone, Project, Task } from '@parabolic/shared';
 import type { AppStore } from './store';
 
@@ -23,6 +26,13 @@ export interface PlanRequestDeps {
   shares: { projectName: boolean; notes: boolean };
   notesText?: string;
   signal: CancelSignal;
+  /**
+   * Engine results the caller would like to include (decision D2, ADR 0011). They are sent only to a server the
+   * person owns and has approved for it: `ownership` and `derivedConsented` decide, and both default to no.
+   */
+  engine?: EngineSummary;
+  ownership?: ServerOwnership;
+  derivedConsented?: boolean;
 }
 
 export interface AgentActions {
@@ -57,8 +67,9 @@ export function milestonesToConfirm(s: Pick<AppStore, 'milestones' | 'tasks'>): 
  */
 export function planBrief(
   s: { projects: Project[]; now: Instant; settings: { timeZone: string } }, milestone: Milestone, shares: { projectName: boolean; notes: boolean }, notesText?: string,
+  derived?: { summary: EngineSummary; gate: DerivedGate },
 ): GoalBrief {
-  return outbound({ milestone, project: s.projects.find(p => p.id === milestone.projectId), now: s.now, timeZone: s.settings.timeZone, shares, notesText });
+  return outbound({ milestone, project: s.projects.find(p => p.id === milestone.projectId), now: s.now, timeZone: s.settings.timeZone, shares, notesText, derived });
 }
 
 let seq = 0;
@@ -94,10 +105,11 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
       const s = get();
       const milestone = s.milestones.find(m => m.id === milestoneId);
       if (!milestone || milestone.status !== 'open') return { status: 'failed', kind: 'bad_request' };
-      const brief = planBrief(s, milestone, deps.shares, deps.notesText);
+      const gate: DerivedGate = { ownership: deps.ownership, consented: deps.consented, derivedConsented: deps.derivedConsented === true };
+      const brief = planBrief(s, milestone, deps.shares, deps.notesText, deps.engine ? { summary: deps.engine, gate } : undefined);
       const outcome = await runPlan({
         runId: newId('run', s.now), milestoneId, brief, provider: deps.provider, route: deps.route, pricePerMTok: deps.pricePerMTok,
-        consented: deps.consented, now: () => get().now, nextId: () => newId('evt', get().now), emit: log, signal: deps.signal,
+        consented: deps.consented, derivedAllowed: mayReceiveDerived(gate), now: () => get().now, nextId: () => newId('evt', get().now), emit: log, signal: deps.signal,
       });
       if (outcome.status === 'proposed') {
         const p = outcome.proposal;

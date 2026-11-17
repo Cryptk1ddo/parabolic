@@ -14,6 +14,11 @@ export interface SavedAssistant {
   baseUrl: string;
   model: string;
   key: string;
+  /**
+   * Whether the person has said this machine is their own (decision D2, ADR 0011). Left out means no. No screen
+   * sets it yet, so every connected assistant counts as remote and receives no engine results.
+   */
+  ownership?: 'remote' | 'user_owned';
 }
 
 /** Secure storage for the one saved assistant. The app passes the Keystore-backed one; tests pass their own. */
@@ -83,6 +88,21 @@ export function assistantConsent(baseUrl: string, at: number): Consent {
   return { permission: assistantPermission(baseUrl), purpose: ASSISTANT_PURPOSE, version: ASSISTANT_CONSENT_VERSION, grantedAt: at };
 }
 
+/**
+ * A second consent, for one address: to receive the two engine results a brief can carry. Its permission names
+ * them, so consent to send a goal never covers it, and consent for one address never covers another.
+ */
+export const ASSISTANT_DERIVED_PURPOSE = 'Send today’s readiness and the focus minutes that fit today, both worked out on this phone, to the assistant you run on your own machine, so its plans fit the day.';
+export const assistantDerivedPermission = (baseUrl: string) => `assistant:${hostOf(baseUrl)}:send:engine_readiness,engine_focus_minutes`;
+
+export function assistantDerivedConsent(baseUrl: string, at: number): Consent {
+  return { permission: assistantDerivedPermission(baseUrl), purpose: ASSISTANT_DERIVED_PURPOSE, version: ASSISTANT_CONSENT_VERSION, grantedAt: at };
+}
+
+export function derivedConsentCovers(consent: Consent | null, baseUrl: string): boolean {
+  return consent != null && consent.revokedAt == null && consent.version === ASSISTANT_CONSENT_VERSION && consent.permission === assistantDerivedPermission(baseUrl);
+}
+
 /** Whether the recorded consent allows sending to this address today. */
 export function consentCovers(consent: Consent | null, baseUrl: string): boolean {
   return consent != null && consent.revokedAt == null && consent.version === ASSISTANT_CONSENT_VERSION && consent.permission === assistantPermission(baseUrl);
@@ -126,10 +146,11 @@ export function parseSaved(text: string | null): SavedAssistant | null {
   try {
     const v: unknown = JSON.parse(text);
     if (typeof v !== 'object' || v === null) return null;
-    const { name, baseUrl, model, key } = v as Record<string, unknown>;
+    const { name, baseUrl, model, key, ownership } = v as Record<string, unknown>;
     if (typeof name !== 'string' || typeof baseUrl !== 'string' || typeof model !== 'string' || typeof key !== 'string') return null;
     if (!key || !assistantAddress(baseUrl).ok) return null;
-    return { name, baseUrl, model, key };
+    // Only the exact word counts; anything else is a remote server.
+    return { name, baseUrl, model, key, ...(ownership === 'user_owned' ? { ownership: 'user_owned' as const } : {}) };
   } catch {
     return null;
   }

@@ -7,10 +7,10 @@
  * goal screen says so. Demo data is never sent to a real assistant.
  */
 import { useMemo } from 'react';
-import type { CancelSignal, ModelProvider, ModelResult, PlanDraft, Route, RouterConfig, RunOutcome } from '@parabolic/agent';
+import type { CancelSignal, EngineSummary, ModelProvider, ModelResult, PlanDraft, Route, RouterConfig, RunOutcome, ServerOwnership } from '@parabolic/agent';
 import type { Consent, Id } from '@parabolic/shared';
 import { openAiCompatible, type FetchLike } from '../assistant/openai-compatible';
-import { assistantConsent, consentCovers, hostOf, useAssistant, type SavedAssistant, type Vault } from './assistant';
+import { assistantConsent, consentCovers, derivedConsentCovers, hostOf, useAssistant, type SavedAssistant, type Vault } from './assistant';
 import { useStore } from './store';
 
 export interface PlanConnection {
@@ -19,6 +19,9 @@ export interface PlanConnection {
   pricePerMTok: RouterConfig['pricePerMTok'];
   /** Consent for this provider is recorded. The demo assistant needs none: nothing leaves the phone. */
   consented: boolean;
+  /** Whether the person said this machine is their own, and whether they gave the separate consent for engine results (ADR 0011). */
+  ownership: ServerOwnership;
+  derivedConsented: boolean;
   /** As it reads in a control: "Ask Hermes for a plan". */
   name: string;
   /** One line about where it runs and what it receives. */
@@ -67,6 +70,9 @@ const DEMO: PlanConnection = {
   route: { provider: 'scripted', model: 'demo', effort: 'low', maxOutputTokens: 2000, timeoutMs: 30_000 },
   pricePerMTok: {},
   consented: true,
+  // The demo assistant runs on the phone, but it is not a server the person approved: it gets the goal and nothing else.
+  ownership: 'remote',
+  derivedConsented: false,
   name: 'the demo assistant',
   where: 'Demo: the plan is canned and nothing leaves this phone.',
 };
@@ -76,7 +82,9 @@ export const ASSISTANT_TIMEOUT_MS = 120_000;
 const platformFetch: FetchLike = (url, init) => fetch(url, init);
 
 /** The assistant a plan request would go to, or null when none is connected. */
-export function planConnection(demo: boolean, saved: SavedAssistant | null = null, consent: Consent | null = null, fetcher: FetchLike = platformFetch): PlanConnection | null {
+export function planConnection(
+  demo: boolean, saved: SavedAssistant | null = null, consent: Consent | null = null, fetcher: FetchLike = platformFetch, derivedConsent: Consent | null = null,
+): PlanConnection | null {
   if (demo) return DEMO;
   if (!saved) return null;
   return {
@@ -84,6 +92,8 @@ export function planConnection(demo: boolean, saved: SavedAssistant | null = nul
     route: { provider: 'openai_compatible', model: saved.model, effort: 'medium', maxOutputTokens: 4000, timeoutMs: ASSISTANT_TIMEOUT_MS },
     pricePerMTok: {},
     consented: consentCovers(consent, saved.baseUrl),
+    ownership: saved.ownership === 'user_owned' ? 'user_owned' : 'remote',
+    derivedConsented: derivedConsentCovers(derivedConsent, saved.baseUrl),
     name: saved.name,
     where: `${saved.name} at ${hostOf(saved.baseUrl)} keeps what it is sent.`,
   };
@@ -102,12 +112,12 @@ export const waitLimitMs = (c: PlanConnection | null) => (c ? c.route.timeoutMs 
 const running = new Map<Id, { stop: AbortController; done: Promise<RunOutcome> }>();
 
 /** Starts a plan request for a goal, or returns the one already in flight. It keeps running if the person leaves the screen. */
-export function startPlan(milestoneId: Id, c: PlanConnection, shares: { projectName: boolean }): Promise<RunOutcome> {
+export function startPlan(milestoneId: Id, c: PlanConnection, shares: { projectName: boolean }, engine?: EngineSummary): Promise<RunOutcome> {
   const existing = running.get(milestoneId);
   if (existing) return existing.done;
   const stop = new AbortController();
   const done = useStore.getState()
-    .requestPlan(milestoneId, { provider: c.provider, route: c.route, pricePerMTok: c.pricePerMTok, consented: c.consented, shares: { projectName: shares.projectName, notes: false }, signal: stop.signal })
+    .requestPlan(milestoneId, { provider: c.provider, route: c.route, pricePerMTok: c.pricePerMTok, consented: c.consented, shares: { projectName: shares.projectName, notes: false }, signal: stop.signal, engine, ownership: c.ownership, derivedConsented: c.derivedConsented })
     .finally(() => { running.delete(milestoneId); });
   running.set(milestoneId, { stop, done });
   return done;

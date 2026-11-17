@@ -8,7 +8,7 @@ import { DRAFT_SCHEMA, parseDraft } from './draft';
 import type { GoalBrief } from './outbound';
 import { authorize } from './policy';
 import type { CancelSignal, ModelProvider, ModelRequest, ModelResult } from './ports';
-import { briefFields, buildPrompt, buildRepair, type Prompt } from './prompt';
+import { briefFields, buildPrompt, buildRepair, withoutEngine, type Prompt } from './prompt';
 import { costUsd, type Route, type RouterConfig } from './router';
 
 export interface RunDeps {
@@ -20,6 +20,11 @@ export interface RunDeps {
   pricePerMTok: RouterConfig['pricePerMTok'];
   /** Consent for this provider is recorded. */
   consented: boolean;
+  /**
+   * `mayReceiveDerived` said yes for this provider. Anything else, a missing value included, and the run removes
+   * engine results from the brief before the first call: a second check behind the one in `outbound`.
+   */
+  derivedAllowed?: boolean;
   now: () => Instant;
   nextId: () => Id;
   emit: (e: AgentEvent) => void;
@@ -40,17 +45,18 @@ export const MAX_CALLS = 2;
 export async function runPlan(d: RunDeps): Promise<RunOutcome> {
   if (authorize('model.send_brief', d.consented) !== 'allow') return { status: 'blocked', reason: 'needs_consent' };
 
+  const brief = d.derivedAllowed === true ? d.brief : withoutEngine(d.brief);
   const emit = (e: EventBody) => d.emit({ id: d.nextId(), at: d.now(), runId: d.runId, ...e });
   const fail = (kind: RunFailure): RunOutcome => { emit({ type: 'run.failed', kind }); return { status: 'failed', kind }; };
 
-  emit({ type: 'run.started', milestoneId: d.milestoneId, provider: d.provider.id, model: d.route.model, fields: briefFields(d.brief) });
+  emit({ type: 'run.started', milestoneId: d.milestoneId, provider: d.provider.id, model: d.route.model, fields: briefFields(brief) });
 
   const call = async (p: Prompt): Promise<ModelResult> => {
     const req: ModelRequest = { job: 'plan.decompose', system: p.system, user: p.user, schema: DRAFT_SCHEMA, maxOutputTokens: d.route.maxOutputTokens, effort: d.route.effort };
     try { return await d.provider.complete(req, d.route.model, d.signal); } catch { return { status: 'failed', kind: 'server' }; }
   };
 
-  let prompt = buildPrompt(d.brief);
+  let prompt = buildPrompt(brief);
   for (let attempt = 1; attempt <= MAX_CALLS; attempt++) {
     if (d.signal.aborted) return fail('cancelled');
     const result = await call(prompt);
@@ -68,7 +74,7 @@ export async function runPlan(d: RunDeps): Promise<RunOutcome> {
       return { status: 'proposed', proposal };
     }
     if (attempt === MAX_CALLS) return fail('invalid');
-    prompt = buildRepair(d.brief, parsed.errors);
+    prompt = buildRepair(brief, parsed.errors);
   }
   return fail('invalid');
 }

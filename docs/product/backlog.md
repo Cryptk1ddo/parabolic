@@ -50,6 +50,22 @@ Headline numbers: first frame 392 components to 122; a day change 305 re-renders
 5. Pinch: accept text and corners stretching while the fingers move, or keep today's layout animation?
 6. Review `react-test-renderer` 19.3.0 as a development-only dependency.
 
+### Founder decisions, 2026-11-17 (00:16 Rome)
+
+| Decision | Answer | What it changes |
+| --- | --- | --- |
+| **D1** substance engine (PAR-149) | **Parked.** Not implemented; ADR 0005 and rule 8 stand as they are | PAR-149 stays blocked. Nothing was built |
+| **D2** rule 7 scope (PAR-154) | **No.** Health data and engine results stay on the phone. A server may receive them only if it is local or the person's own, the person connected it, and the person approved it for exactly this | ADR 0011. Enforced in `packages/agent` (`mayReceiveDerived`, applied in `outbound` and again in `runPlan`) and in the assistant path. 15 new tests. No screen grants it yet, so today nothing but the goal brief is sent to anyone |
+| **D4** Rust | **Approved** where it measurably improves speed, and only there | ADR 0010 accepted in principle. `docs/perf/rust-plan.md`: no candidate shows a clear win yet (at a real list's size, writing the input out costs as much as planning in TypeScript: 0.14 ms against 0.15 ms). Nothing built. The deciding number is the engine refresh on the Pixel (gate G1: over 8 ms at the 95th percentile) |
+| **PAR-153** deadline rule | **Still open.** Not decided, not moved into the engine | The guarded planner stays on the test side |
+
+Items 10, 11 and 12 in the list below are answered by this table. Item 13 stays open.
+
+**New, from D2 and D4**
+- D2: the Assistant screen needs "this is my own machine" and the second consent before any engine result can be sent. That is a consent flow (reviewed) and has no design. Until then PAR-154 does nothing.
+- D2: `AGENTS.md` rule 7 gained one sentence, the privacy baseline one row, and ADR 0011 is new. All three need your read.
+- D4: take the Timings table on the Pixel (PAR-143). It decides whether the Rust engine starts.
+
 ### Waiting on Daniel
 
 **To do by hand**
@@ -908,7 +924,7 @@ Four tracks share no code and can run at once: **measure** (142, 143, 144), **ag
 - Done: `npm run vectors` writes eight JSON files to `packages/scheduler/test/vectors/` (1.7 MB) from 37 fixture worlds and seeded numbers; `golden-vectors.test.ts` fails on drift. Covered: the time helpers over the six clock changes of 2026 in five zones, `formatHM`, `formatDuration`, `formatDeadline`, `signalsForDay`, `computeBaseline`, `wakeTime`, `hypothesisFeatures`, `signalState`, `usualBand`, `sleepNights`, `sleepCycles`, `createCapacityModel`, `capacityParts`, `energyCurve`, `rankNow`, `recommendNow`, `lowCapacityAdjustments`, `planDays`, `nextWindow`, `freeIntervals`, `slotsFor`, `slotAt`, `nearestSlots`, `placementConflicts`, `proposeMove` and `decide` (approve, then undo), `applySession`, `proposeCalibration` and `decideCalibration` (approve, undo, reject), and `computeLinks`. Regenerating twice gave identical files.
 - Known gaps: no vector reaches the `weekend_shift` link's verdicts beyond "too few", and the explanation strings are covered only where a recommendation carries them. The builders are `test/vectors/build.ts` and `build-more.ts`.
 
-**PAR-146 · Rust workspace with parity tests, no app dependency (8h).** Proposed · P2 · M. Needs decision D4 and human review (new toolchain).
+**PAR-146 · Rust workspace with parity tests, no app dependency (8h).** Approved in principle (D4, 2026-11-17), starts when gate G1 is met on the Pixel (`docs/perf/rust-plan.md`) · P2 · M. Needs human review (new toolchain).
 - Value: none for the person yet. It proves the contract and the tests before any native work is paid for.
 - Exists: nothing.
 - Change: `core/` with one crate, `parabolic-core`, and modules `time` and `signals`. Port the statistics helpers and one capacity function. A test reads the golden vectors. A separate CI job runs format, lint and tests. `npm run ci` is untouched.
@@ -937,7 +953,7 @@ Four tracks share no code and can run at once: **measure** (142, 143, 144), **ag
 - Acceptance: gate G2 in the architecture document, all of it. Otherwise the module and flag are deleted.
 - Verify: golden vectors; the harness on the Pixel with both engines on the same worlds.
 
-**PAR-149 · Substance engine.** Blocked on decision D1 · not prioritised.
+**PAR-149 · Substance engine.** Parked (decision D1, 2026-11-17) · not prioritised.
 - Value: concentration curves over the day for what a person takes.
 - Exists: nothing. Not in the data model ("Not in the MVP"), no schema, no screen.
 - Change: none until ADR 0005 is revisited, which needs a privacy and regulatory review of intended purpose, a DPIA and evidence the core loop retains users.
@@ -988,7 +1004,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 - Time, Node on the M1, median: demo 0.22 ms (day planner 0.15), heavy 6.4 ms (2.3), extreme 77 ms (12). Not measured on the Pixel.
 - Still open: which deadlines to give up when not all fit is a product decision (count, importance, or ask the person); moving it into the engine needs review, golden vectors regenerated and a place in the UI for the reason; openings too short for the tight task are counted as room; the deadlines beyond the planned days are ignored.
 
-**PAR-154 · Engine results for the agent.** Blocked on decision D2 · P3. Today the phone runs the planner on a model's draft after the reply (`previewPlan`), and nothing derived from health is sent. Letting the agent ask for a schedule means either a loop on the phone or a channel from Hermes to the phone, both ruled out by ADR 0007, and it sends health-derived numbers to a server.
+**PAR-154 · Engine results for the agent.** Decided 2026-11-17 (D2, ADR 0011): never for a remote server; for a person's own, approved server the rule and its tests exist, the screen and the consent do not · P3. Today the phone runs the planner on a model's draft after the reply (`previewPlan`), and nothing derived from health is sent. Letting the agent ask for a schedule means either a loop on the phone or a channel from Hermes to the phone, both ruled out by ADR 0007, and it sends health-derived numbers to a server.
 
 ### Phase 5: agent intelligence
 

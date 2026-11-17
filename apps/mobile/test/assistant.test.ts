@@ -5,7 +5,7 @@ import type { ModelRequest } from '@parabolic/agent';
 import { MINUTE, type FixedEvent } from '@parabolic/shared';
 import { openAiCompatible, testConnection, type FetchLike } from '../src/assistant/openai-compatible';
 import {
-  assistantAddress, assistantConsent, assistantProblem, consentCovers, hostOf, parseSaved, testLine, useAssistant, type SavedAssistant, type Vault,
+  assistantAddress, assistantConsent, assistantDerivedConsent, assistantProblem, consentCovers, hostOf, parseSaved, testLine, useAssistant, type SavedAssistant, type Vault,
 } from '../src/state/assistant';
 import { buildExport } from '../src/state/export';
 import { DEMO_DRAFT, connectAssistant, disconnectAssistant, planConnection, startPlan } from '../src/state/plan-connection';
@@ -286,6 +286,84 @@ describe('connecting, consent and disconnecting', () => {
     const connection = planConnection(false, saved, st().assistantConsent, f.fetch)!; // connected one line up
     await startPlan(addGoal(), connection, { projectName: true });
     expect(JSON.stringify(f.calls[0])).toContain(st().projects[0]?.name ?? 'no project');
+  });
+
+  // Decision D2 (ADR 0011): engine results and anything worked out from health stay on the phone, unless the server
+  // is the person's own, connected by them, and approved for exactly this.
+  const ENGINE = { readiness: 37, focusMinutesToday: 85 };
+  const userBody = (f: ReturnType<typeof fakeFetch>, call = 0) => JSON.parse(f.calls[call]?.init.body ?? '{}').messages[1].content as string;
+  const owned: SavedAssistant = { ...saved, ownership: 'user_owned' };
+  const derivedOk = () => assistantDerivedConsent(BASE, st().now);
+
+  it('sends no engine results to an assistant at a default address, even when the caller hands them over', async () => {
+    await connectAssistant(saved, fakeVault());
+    const f = fakeFetch([{ status: 200, body: completion(JSON.stringify(DEMO_DRAFT)) }]);
+    const connection = planConnection(false, saved, st().assistantConsent, f.fetch)!; // connected two lines up
+    expect(connection).toMatchObject({ ownership: 'remote', derivedConsented: false });
+    expect((await startPlan(addGoal(), connection, { projectName: false }, ENGINE)).status).toBe('proposed');
+    expect(JSON.stringify(f.calls)).not.toMatch(/engine|readiness|focusMinutesToday/);
+    expect(st().agentEvents.find(e => e.type === 'run.started')).toMatchObject({ fields: ['goal', 'doneWhen', 'today', 'deadline'] });
+  });
+
+  it('sends none to a remote server even with the extra consent, and none to an owned server without it', async () => {
+    await connectAssistant(saved, fakeVault());
+    const cases: [SavedAssistant, ReturnType<typeof derivedOk> | null][] = [
+      [saved, derivedOk()], // remote, consent given
+      [{ ...saved, ownership: 'remote' }, derivedOk()],
+      [owned, null], // owned, no consent for engine results
+      [owned, { ...derivedOk(), revokedAt: st().now }], // owned, consent withdrawn
+      [owned, assistantDerivedConsent('https://other.example.net/v1', st().now)], // consent for another address
+      [owned, assistantConsent(BASE, st().now)], // the consent to send a goal does not cover it
+    ];
+    for (const [assistant, derived] of cases) {
+      const f = fakeFetch([{ status: 200, body: completion(JSON.stringify(DEMO_DRAFT)) }]);
+      const connection = planConnection(false, assistant, st().assistantConsent, f.fetch, derived)!; // `assistant` is given
+      expect((await startPlan(addGoal(), connection, { projectName: false }, ENGINE)).status).toBe('proposed');
+      expect(f.calls).toHaveLength(1);
+      expect(JSON.stringify(f.calls)).not.toMatch(/engine|readiness|focusMinutesToday/);
+    }
+  });
+
+  it('sends none to an owned, approved server when consent to send the goal itself is missing: nothing is sent at all', async () => {
+    useAssistant.setState({ status: 'connected', saved: owned });
+    const f = fakeFetch([{ status: 200, body: completion(JSON.stringify(DEMO_DRAFT)) }]);
+    const connection = planConnection(false, owned, null, f.fetch, derivedOk())!; // `owned` is given
+    expect(await startPlan(addGoal(), connection, { projectName: false }, ENGINE)).toEqual({ status: 'blocked', reason: 'needs_consent' });
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it('sends the two engine numbers only to a server the person owns, after both consents, and still nothing else about health', async () => {
+    await connectAssistant(owned, fakeVault());
+    const f = fakeFetch([{ status: 200, body: completion(JSON.stringify(DEMO_DRAFT)) }]);
+    const connection = planConnection(false, owned, st().assistantConsent, f.fetch, derivedOk())!; // connected two lines up
+    expect(connection).toMatchObject({ ownership: 'user_owned', consented: true, derivedConsented: true });
+    expect((await startPlan(addGoal(), connection, { projectName: false }, ENGINE)).status).toBe('proposed');
+    expect(JSON.parse(userBody(f)).engine).toEqual(ENGINE);
+    const sent = JSON.stringify(f.calls[0]);
+    expect(sent).not.toContain(SENTINEL_EVENT);
+    expect(sent).not.toContain(SENTINEL_NOTE);
+    for (const sample of st().samples.slice(0, 50)) expect(sent).not.toContain(`"${sample.metric}"`);
+    expect(userBody(f)).not.toMatch(/sleep|hrv|scheduledAt|\d{2}:\d{2}/i);
+    // The log names the field and never holds the numbers.
+    const started = st().agentEvents.find(e => e.type === 'run.started');
+    expect(started).toMatchObject({ fields: ['goal', 'doneWhen', 'today', 'deadline', 'engine'] });
+    expect(JSON.stringify(st().agentEvents)).not.toMatch(/"readiness"|focusMinutesToday/);
+  });
+
+  it('sends no engine results when the caller offers none, and never to the demo assistant', async () => {
+    await connectAssistant(owned, fakeVault());
+    const f = fakeFetch([{ status: 200, body: completion(JSON.stringify(DEMO_DRAFT)) }]);
+    const connection = planConnection(false, owned, st().assistantConsent, f.fetch, derivedOk())!; // connected two lines up
+    await startPlan(addGoal(), connection, { projectName: false });
+    expect(userBody(f)).not.toMatch(/engine|readiness/);
+    expect(planConnection(true, owned, st().assistantConsent, f.fetch, derivedOk())).toMatchObject({ ownership: 'remote', derivedConsented: false });
+  });
+
+  it('reads "owned" from secure storage only when it says exactly that', () => {
+    const base = { name: 'Hermes', baseUrl: BASE, model: 'hermes-agent', key: KEY };
+    expect(parseSaved(JSON.stringify({ ...base, ownership: 'user_owned' }))?.ownership).toBe('user_owned');
+    for (const v of ['remote', 'local', true, 1, null, 'USER_OWNED']) expect(parseSaved(JSON.stringify({ ...base, ownership: v }))?.ownership).toBeUndefined();
+    expect(parseSaved(JSON.stringify(base))?.ownership).toBeUndefined();
   });
 
   it('sends nothing without consent for this address', async () => {

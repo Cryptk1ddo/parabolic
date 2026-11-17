@@ -2,6 +2,7 @@
 
 - Status: Accepted (decision approved by Daniel on 2026-11-10; this wording still needs his read before merge)
 - Date: 2026-11-10
+- See also: ADR 0011 (2026-11-17, decision D2) settles what a person's own server may receive beyond the goal brief, and how that is enforced.
 
 ## Context
 The first agent feature turns a stated goal into a list of tasks (design: `docs/superpowers/specs/2026-11-10-agent-layer-design.md`). ADR 0006 covers a different job, handing a brief to an outside assistant and reading a result later, and is still a draft.
