@@ -11,7 +11,7 @@ import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { MINUTE, addDays } from '@parabolic/shared';
+import { MINUTE, MONTH_NAMES, addDays, toWall } from '@parabolic/shared';
 import { take, top, total } from './counter';
 import { gestures } from './stubs';
 
@@ -55,7 +55,7 @@ vi.mock('@/voice/dictation', async () => (await import('./stubs')).auto());
 const RUNS = 7;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 
-interface Row { scenario: string; commits: number; renders: number; mounts: number; gestures: number; ms: number; who: string; /** Every component that rendered, for the JSON file. */ all: string }
+interface Row { scenario: string; commits: number; renders: number; mounts: number; gestures: number; ms: number; who: string; /** Of the renders, how many were inside Home. */ home: number; /** What Home re-rendered, most first. */ homeWho: string; /** Every component that rendered, for the JSON file. */ all: string }
 
 let spent = 0;
 const timed = (node: ReactNode) => <Profiler id="app" onRender={(_id, _phase, actual) => { spent += actual; }}>{node}</Profiler>;
@@ -100,7 +100,7 @@ describe('render counts on the main screens', () => {
         take(); spent = 0; gestures.reconfigured = 0;
         await act(async () => { await step(tree); });
         const t = take();
-        const row: Row = { scenario, commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: spent, who: top(t.renders), all: top(t.renders, 200) };
+        const row: Row = { scenario, commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: spent, who: top(t.renders), all: top(t.renders, 200), home: total(t.screens.get('HomePage') ?? new Map()), homeWho: top(t.screens.get('HomePage') ?? new Map(), 200) };
         if (first) expect({ commits: row.commits, renders: row.renders, mounts: row.mounts, gestures: row.gestures }, `${scenario}: counts differ between runs`).toEqual({ commits: first.commits, renders: first.renders, mounts: first.mounts, gestures: first.gestures });
         first ??= row;
         times.push(spent);
@@ -120,13 +120,13 @@ describe('render counts on the main screens', () => {
         let tree!: ReactTestRenderer;
         await act(async () => { tree = create(timed(<App />)); });
         const t = take();
-        row ??= { scenario: 'First frame: mount what the app opens on', commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: 0, who: top(t.mounts), all: top(t.mounts, 200) };
+        row ??= { scenario: 'First frame: mount what the app opens on', commits: t.commits, renders: total(t.renders), mounts: total(t.mounts), gestures: gestures.reconfigured, ms: 0, who: top(t.mounts), all: top(t.mounts, 200), home: 0, homeWho: '' };
         times.push(spent);
         // What is built after the first frame: the pages beside Home.
         take(); spent = 0; gestures.reconfigured = 0;
         await act(settled);
         const later = take();
-        after ??= { scenario: 'After the first frame: the pages beside Home', commits: later.commits, renders: total(later.renders), mounts: total(later.mounts), gestures: gestures.reconfigured, ms: 0, who: top(later.mounts), all: top(later.mounts, 200) };
+        after ??= { scenario: 'After the first frame: the pages beside Home', commits: later.commits, renders: total(later.renders), mounts: total(later.mounts), gestures: gestures.reconfigured, ms: 0, who: top(later.mounts), all: top(later.mounts, 200), home: 0, homeWho: '' };
         afterTimes.push(spent);
         await act(async () => { tree.unmount(); });
       }
@@ -156,12 +156,34 @@ describe('render counts on the main screens', () => {
       s.setCalendarEvents(s.events.filter(e => e.source !== 'parabolic').map(e => ({ ...e })));
     });
 
-    const head = `| Scenario | Commits | Components re-rendered | Mounted | Gestures set up again | Render ms (median of ${RUNS}) | Most re-rendered (mounted, for the first row) |\n| --- | ---: | ---: | ---: | ---: | ---: | --- |`;
-    const table = [head, ...rows.map(r => `| ${r.scenario} | ${r.commits} | ${r.renders} | ${r.mounts} | ${r.gestures} | ${r.ms} | ${r.who} |`)].join('\n');
+    const head = `| Scenario | Commits | Components re-rendered | of them in Home | Mounted | Gestures set up again | Render ms (median of ${RUNS}) | Most re-rendered (mounted, for the first row) |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |`;
+    const table = [head, ...rows.map(r => `| ${r.scenario} | ${r.commits} | ${r.renders} | ${r.home} | ${r.mounts} | ${r.gestures} | ${r.ms} | ${r.who} |`)].join('\n');
     console.log(`\n${table}\n`);
     const out = fileURLToPath(new URL('../../../../docs/perf/', import.meta.url));
     mkdirSync(out, { recursive: true });
     writeFileSync(`${out}render-latest.json`, `${JSON.stringify(rows, null, 2)}\n`);
     expect(rows.length).toBeGreaterThan(0);
+  });
+
+  // The sections read their own slice of the store; this makes sure none of them was left showing the old day.
+  it('keeps every part of Home that shows the day in step with the picked day', async () => {
+    const { useStore, start, App } = await world();
+    start();
+    let tree!: ReactTestRenderer;
+    await act(async () => { tree = create(<App />); });
+    await act(settled);
+    const text = () => JSON.stringify(tree.toJSON());
+    const before = useStore.getState();
+    expect(text()).toMatch(/Good (morning|afternoon|evening)\./);
+    const tomorrow = addDays(before.selectedDay, 1, before.settings.timeZone);
+    await act(async () => { useStore.getState().selectDay(tomorrow); });
+    expect(text()).toContain('Tomorrow.');
+    const w = toWall(tomorrow, before.settings.timeZone);
+    expect(text()).toContain(`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`);
+    expect(text()).toContain(`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`);
+    expect(text()).not.toMatch(/Good (morning|afternoon|evening)\./);
+    await act(async () => { useStore.getState().selectDay(before.selectedDay); });
+    expect(text()).toMatch(/Good (morning|afternoon|evening)\./);
+    await act(async () => { tree.unmount(); });
   });
 });
