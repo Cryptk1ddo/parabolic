@@ -9,7 +9,7 @@ import { BENCH_WORLDS, largeWorld, type DemoWorld } from '@parabolic/fixtures';
 import { HOUR, fromWall } from '@parabolic/shared';
 import {
   capacityParts, createCapacityModel, dailyBudget, defaultWeights, energyCurve, hypothesisFeatures, lowCapacityAdjustments,
-  planDays, proposeCalibration, rankNow, recommendNow, type CalibrationCheckIn, type CalibrationSession, type EngineInput,
+  findDeadlineConflict, planDays, proposeCalibration, rankNow, recommendNow, type CalibrationCheckIn, type CalibrationSession, type EngineInput,
 } from '../src';
 import { planDaysGuarded } from '../test/plan-guarded';
 
@@ -24,6 +24,8 @@ interface Row { world: string; name: string; runs: number; median: number; p95: 
 const rows: Row[] = [];
 /** Sizes of what would cross a native boundary, printed under the table. */
 const bytes: string[] = [];
+/** What the worlds contain, where that decides what a row measures. */
+const notes: string[] = [];
 
 /** Sorted-sample quantile, nearest rank. */
 const quantile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)] ?? NaN;
@@ -86,6 +88,11 @@ it('engine benchmark', () => {
     measure(world, `planDays(${HORIZON}), no budget`, () => planDays(input, HORIZON));
     // The PAR-153 prototype, for comparison. Not part of the engine.
     measure(world, `guarded prototype(${HORIZON}), budgeted`, () => planDaysGuarded(input, HORIZON, { budgetMin: dailyBudget(input.capacity.at(input.now).readiness) }));
+    // The real PAR-153 check (`findDeadlineConflict`), as the app calls it: one `planDays`, then more only when something would be late.
+    const budgeted = { budgetMin: dailyBudget(input.capacity.at(input.now).readiness) };
+    const found = findDeadlineConflict(input, HORIZON, budgeted);
+    notes.push(`${world}: findDeadlineConflict ${found ? `finds a conflict (${found.late.length} late, ${found.slip.length} to slip)` : 'finds none'}`);
+    measure(world, `findDeadlineConflict(${HORIZON}), real`, () => findDeadlineConflict(input, HORIZON, budgeted));
     measure(world, 'rankNow', () => rankNow(input));
     // Only a low-capacity day does any work here, so this one runs on the short-sleep variant of the world.
     const tired = engineInput(largeWorld(REF, copies, { scenario: 'short_sleep', clock: '08:40' }));
@@ -122,6 +129,6 @@ it('engine benchmark', () => {
     last = r.world;
     lines.push(`  ${r.name.padEnd(28)}${fmt(r.median)}${fmt(r.p95)}${String(r.runs).padStart(6)}`);
   }
-  lines.push('', 'Across a native boundary (JSON)', ...bytes.map(b => `  ${b}`));
+  lines.push('', 'Across a native boundary (JSON)', ...bytes.map(b => `  ${b}`), '', 'What the worlds hold', ...notes.map(n => `  ${n}`));
   console.log(lines.join('\n'));
 }, 600_000);
