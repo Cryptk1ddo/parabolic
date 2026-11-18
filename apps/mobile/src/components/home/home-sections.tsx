@@ -1,0 +1,87 @@
+import { memo, useMemo } from 'react';
+import { View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
+import { useShallow } from 'zustand/react/shallow';
+import { minuteOfDay, startOfDay } from '@parabolic/shared';
+import { CalendarWidget } from './calendar-widget';
+import { ActivityStack, OpenActivity } from './activity';
+import { Greeting, salutation, summarize } from './greeting';
+import { WeatherRow } from './weather-row';
+import { useDayLoads } from '@/state/load';
+import { buildActivity } from '@/state/activity';
+import { conflictRow } from '@/state/deadline-conflict';
+import { goalsNeedingYou } from '@/state/goals';
+import { sameJson, useStable } from '@/state/stable';
+import { useWeather, useWeatherRefresh } from '@/state/weather';
+import { rainToday, rainWindows, umbrellaText } from '@/weather/rain';
+import { usePendingAdjustments, useDeadlineConflict } from '@/state/engine';
+import { useStore } from '@/state/store';
+
+/*
+ * Home is built from sections that each read only what they show. A day change then renders the date, the
+ * calendar and the greeting, and leaves the header, the weather, the activity list and the review row alone;
+ * a clock tick renders the few that say something about the time, and no more.
+ */
+
+/** The umbrella line, when rain is coming today. The object stays the same until its words change. */
+function useRain(): { title: string; detail: string } | undefined {
+  const forecast = useWeather(s => s.forecast);
+  const windows = useMemo(() => (forecast ? rainWindows(forecast.hours) : null), [forecast]);
+  const text = useStore(useShallow(s => {
+    const r = windows ? rainToday(windows, s.now, s.settings.timeZone) : null;
+    return r ? umbrellaText(r, s.settings.timeZone) : { title: '', detail: '' };
+  }));
+  return text.title ? text : undefined;
+}
+
+/** The month or week card. */
+export const HomeCalendar = memo(function HomeCalendar({ collapse, lock }: { collapse: SharedValue<number>; lock: SharedValue<number> }) {
+  const { tz, selected, selectDay } = useStore(useShallow(s => ({ tz: s.settings.timeZone, selected: s.selectedDay, selectDay: s.selectDay })));
+  const today = useStore(s => startOfDay(s.now, s.settings.timeZone));
+  const loads = useDayLoads(selected, tz);
+  return (
+    <View>
+      <CalendarWidget selected={selected} today={today} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} lock={lock} />
+    </View>
+  );
+});
+
+/** The weather line under the calendar. */
+export const HomeWeather = memo(function HomeWeather() {
+  useWeatherRefresh();
+  const { place, forecast, status } = useWeather(useShallow(s => ({ place: s.place, forecast: s.forecast, status: s.status })));
+  const night = useStore(s => { const m = minuteOfDay(s.now, s.settings.timeZone); return m >= 20 * 60 || m < 6 * 60; });
+  const rain = useRain();
+  return <WeatherRow place={place} forecast={forecast} status={status} night={night} rainy={rain != null} />;
+});
+
+/** "Good morning. You have 2 events, 1 meeting and 3 tasks today." */
+export const HomeGreeting = memo(function HomeGreeting({ onEvents, onTasks }: { onEvents(): void; onTasks(): void }) {
+  const tz = useStore(s => s.settings.timeZone);
+  const day = useStore(s => s.selectedDay);
+  const { hello, ...summary } = useStore(useShallow(s => ({
+    ...summarize(s.selectedDay, s.now, s.settings.timeZone, s.events, s.tasks), hello: salutation(s.now, s.settings.timeZone),
+  })));
+  return <Greeting day={day} hello={hello} timeZone={tz} summary={summary} onEvents={onEvents} onTasks={onTasks} />;
+});
+
+/** What happened today, and what needs an answer. */
+export const HomeActivity = memo(function HomeActivity() {
+  const { now, tz, events, tasks, sessions, recs, reports, milestones, planProposals } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports,
+    milestones: s.milestones, planProposals: s.planProposals,
+  })));
+  const rain = useRain();
+  const pending = usePendingAdjustments();
+  const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
+  const conflict = useDeadlineConflict();
+  const deadline = useMemo(() => (conflict ? conflictRow(conflict, tasks) : null), [conflict, tasks]);
+  const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline]);
+  const items = useStable(built, sameJson);
+  return (
+    <>
+      <ActivityStack items={items} />
+      <OpenActivity />
+    </>
+  );
+});

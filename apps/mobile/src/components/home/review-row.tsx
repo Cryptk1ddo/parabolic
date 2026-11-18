@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Press } from '@/components/press';
@@ -68,7 +69,7 @@ export const TONE: Record<ReviewTone, { ring: string; fill: string }> = {
  * the stack, and times and labels fade in last. Pulled past the open row, the first suggestion swells and the others
  * give way. Every value is a function of `pull`, so it follows the finger and reverses exactly.
  */
-export function ReviewLayer({ items, pull, strain, open, onOpen }: {
+export const ReviewLayer = memo(function ReviewLayer({ items, pull, strain, open, onOpen }: {
   items: ReviewItem[]; pull: SharedValue<number>;
   /** 0 to 1 while the pull strains against its detent; the dots stretch with it. */
   strain: Readonly<SharedValue<number>>;
@@ -91,7 +92,7 @@ export function ReviewLayer({ items, pull, strain, open, onOpen }: {
       )}
     </View>
   );
-}
+});
 
 /** 0 until the row is open, 1 once the first suggestion is armed. Worklet. */
 export function armOf(pull: number) {

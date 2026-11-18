@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Press } from '@/components/press';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -29,7 +29,7 @@ export interface CalendarWidgetProps {
  * previous week (month, when expanded). Taps on days pass through because each pan needs travel to activate.
  * While a finger is down here the page pager stays out of the way (`lock`).
  */
-export function CalendarWidget(p: CalendarWidgetProps) {
+export const CalendarWidget = memo(function CalendarWidget(p: CalendarWidgetProps) {
   const grid = useMemo(() => monthGrid(p.selected, p.timeZone), [p.selected, p.timeZone]);
   const selRow = rowOf(grid, p.selected, p.timeZone);
   const full = L.cardPadV * 2 + grid.weeks.length * L.row;
@@ -113,11 +113,12 @@ export function CalendarWidget(p: CalendarWidgetProps) {
 
   const today0 = startOfDay(p.today, p.timeZone);
   const sel0 = startOfDay(p.selected, p.timeZone);
-  const select = (d: Instant) => {
+  const { onSelect } = p;
+  const select = useCallback((d: Instant) => {
     if (dragged.get() === 1) return;
     haptic.tick();
-    p.onSelect(d);
-  };
+    onSelect(d);
+  }, [dragged, onSelect]);
 
   return (
     <View>
@@ -138,6 +139,12 @@ export function CalendarWidget(p: CalendarWidgetProps) {
       )}
     </View>
   );
+});
+
+/** What one row draws, so a row whose own days did not change is left alone when another day is picked. */
+function rowKey(r: { week: DayCell[]; selRow: number; index: number; sel0: number; today0: number; loads: Map<Instant, number> }) {
+  const days = r.week.map(c => `${c.day}${c.inMonth ? '+' : '-'}${c.day === r.sel0 ? 's' : ''}${c.day === r.today0 ? 't' : ''}:${r.loads.get(c.day) ?? ''}`).join(' ');
+  return `${r.index === r.selRow}|${days}`;
 }
 
 const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, today0, loads, onSelect }: {
@@ -167,7 +174,7 @@ const WeekRow = memo(function WeekRow({ week, index, selRow, collapse, sel0, tod
       })}
     </Animated.View>
   );
-});
+}, (a, b) => a.index === b.index && a.collapse === b.collapse && a.onSelect === b.onSelect && rowKey(a) === rowKey(b));
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: L.sideInset, backgroundColor: paper.color.card, borderRadius: L.cardRadius, overflow: 'hidden', paddingVertical: L.cardPadV, borderWidth: 1, borderColor: paper.color.hairline },

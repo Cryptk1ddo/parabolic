@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
@@ -12,7 +13,7 @@ import type { ActivityItem } from '@/state/activity';
  * What happened today, in the app's own words: a time, a title, one quiet line. Empty is a calm sentence, not a blank.
  * The last row fades: older news matters less. (Paper: "Round 5 / Home · ledger feed".)
  */
-export function ActivityStack({ items }: { items: ActivityItem[] }) {
+export const ActivityStack = memo(function ActivityStack({ items }: { items: ActivityItem[] }) {
   const tz = useStore(s => s.settings.timeZone);
   if (!items.length) return <Text style={styles.empty}>Nothing yet today. Your first finished task will show up here.</Text>;
   return (
@@ -30,16 +31,16 @@ export function ActivityStack({ items }: { items: ActivityItem[] }) {
       })}
     </View>
   );
-}
+});
 
-export function OpenActivity() {
+export const OpenActivity = memo(function OpenActivity() {
   return (
     <Press accessibilityRole="button" accessibilityLabel="Open Activity: your next actions" hitSlop={6}
       onPress={() => { haptic.tap(); router.push('/feed'); }} style={styles.open}>
       <Text style={styles.openText}>Open Activity</Text>
     </Press>
   );
-}
+});
 
 const styles = StyleSheet.create({
   stack: { gap: 20 },

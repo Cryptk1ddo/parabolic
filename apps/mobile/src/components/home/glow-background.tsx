@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -27,7 +27,7 @@ const OVER_Y = 0.1;
  * Each glow is drawn once to its own layer and only that layer moves, which keeps the drift cheap. It runs while
  * the screen is on show and the app is open, and holds still under Reduce Motion.
  */
-export function GlowBackground({ pager, pagerIndex = 0 }: {
+export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex = 0 }: {
   /** On a page of the main pager: its position and this page's index. The sky holds still while the page is fully off screen. */
   pager?: SharedValue<number>; pagerIndex?: number;
 }) {
@@ -105,7 +105,7 @@ export function GlowBackground({ pager, pagerIndex = 0 }: {
       </Animated.View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   base: { backgroundColor: paper.color.bg, overflow: 'hidden' },

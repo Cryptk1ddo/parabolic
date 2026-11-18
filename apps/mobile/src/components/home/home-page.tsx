@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
@@ -6,32 +6,23 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
-import { MONTH_NAMES, minuteOfDay, startOfDay, toWall } from '@parabolic/shared';
-import { CalendarWidget } from './calendar-widget';
+import { MONTH_NAMES, startOfDay, toWall } from '@parabolic/shared';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground } from './glow-background';
-import { CloudGlyph, LocationGlyph, MoonGlyph, RainGlyph, SunGlyph } from './glyphs';
+import { HomeActivity, HomeCalendar, HomeGreeting, HomeWeather } from './home-sections';
 import { PAGE } from '../pages';
-import { useDayLoads } from '@/state/load';
-import { ActivityStack, OpenActivity } from './activity';
 import { DuePage, TodayPage, useEdgeScroll, type Edge } from './vertical-pages';
 import { REVIEW, ReviewLayer, armOf, rubber, slotX, unrubber } from './review-row';
 import { ReviewCard } from './review-card';
 import { openFocus, type Point } from '@/components/focus/open';
-import { Greeting, summarize } from './greeting';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { detent, haptic, landing, spring } from '@/design/motion';
 import { DETENT_STEPS, frictionStep, give, tensionOf } from '@/state/detent';
-import { buildActivity } from '@/state/activity';
-import { conflictRow } from '@/state/deadline-conflict';
-import { goalsNeedingYou } from '@/state/goals';
-import { useWeather, useWeatherRefresh } from '@/state/weather';
-import type { Forecast, Place } from '@/weather/types';
-import { conditionOf, rainToday, rainWindows, umbrellaText } from '@/weather/rain';
-import { usePendingAdjustments, useRanking, useReviewSuggestions, useDeadlineConflict } from '@/state/engine';
+import { sameJson, useStable } from '@/state/stable';
+import { useRanking, useReviewSuggestions } from '@/state/engine';
 import { pendingTitle } from '@/state/next-actions';
 import { reviewQueue, type ReviewItem } from '@/state/review';
 import { nameInitial, useStore } from '@/state/store';
@@ -41,6 +32,12 @@ const BRAND = 48;
 /** The header zone holds the open row's circles and labels; the content below starts this much higher than the zone's bottom. */
 const ZONE = REVIEW.labelY + 20;
 const ZONE_EXTRA = ZONE - REVIEW.header;
+const REVIEW_ACTIONS = [{ name: 'review', label: 'Review suggestions' }];
+
+const openInsights = (x: number, y: number) => router.push({ pathname: '/insights', params: { x: String(Math.round(x)), y: String(Math.round(y)) } });
+const openFeed = () => { haptic.tap(); router.push('/feed'); };
+const openProfile = () => { haptic.tap(); router.push('/you'); };
+const goToday = () => { haptic.tick(); const st = useStore.getState(); st.selectDay(startOfDay(st.now, st.settings.timeZone)); };
 
 /**
  * The day's brief: the first page of the main pager (Paper: "Round 6d / Home · wordmark").
@@ -56,25 +53,11 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, events, tasks, sessions, recs, reports, name, selected, selectDay, milestones, planProposals, decideRec, toast } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports, name: s.name, selected: s.selectedDay, selectDay: s.selectDay, milestones: s.milestones, planProposals: s.planProposals,
-    decideRec: s.decideRecommendation, toast: s.showToast,
-  })));
-  useWeatherRefresh();
-  const { place, forecast, weatherStatus } = useWeather(useShallow(s => ({ place: s.place, forecast: s.forecast, weatherStatus: s.status })));
-  const rain = useMemo(() => {
-    const r = forecast ? rainToday(rainWindows(forecast.hours), now, tz) : null;
-    return r ? umbrellaText(r, tz) : undefined;
-  }, [forecast, now, tz]);
-  const loads = useDayLoads(selected, tz);
-  const pending = usePendingAdjustments();
-  const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
-  const conflict = useDeadlineConflict();
-  const deadline = useMemo(() => (conflict ? conflictRow(conflict, tasks) : null), [conflict, tasks]);
-  const activity = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline]);
-  const ranking = useRanking();
+  // The shell reads only what the review row needs. Every other section reads its own slice (home-sections.tsx).
+  const { now, tz, tasks } = useStore(useShallow(st => ({ now: st.now, tz: st.settings.timeZone, tasks: st.tasks })));
   const suggestions = useReviewSuggestions();
-  const queue = useMemo(() => reviewQueue(suggestions, tasks, now, tz), [suggestions, tasks, now, tz]);
+  const built = useMemo(() => reviewQueue(suggestions, tasks, now, tz), [suggestions, tasks, now, tz]);
+  const queue = useStable(built, sameJson);
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
   // The vertical pager: Home, then Today and Due below. A drag is the pager's only at an edge of the page's own scroll.
@@ -92,7 +75,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   const startV = useSharedValue(1);
   const sx = useSharedValue(0);
   const sy = useSharedValue(0);
-  const goV = (n: number) => { haptic.tick(); setWarm(true); vpos.set(withSpring(n, spring.settle)); onVPage(n); };
+  const goV = useCallback((n: number) => { haptic.tick(); setWarm(true); vpos.set(withSpring(n, spring.settle)); onVPage(n); }, [vpos, onVPage]);
 
   // The review pull, in points. 0 closed, REVIEW.row open, more while the first suggestion is being armed.
   const pull = useSharedValue(0);
@@ -124,7 +107,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   useAnimatedReaction(() => scrollY.get() > 12, (cur, prev) => {
     if (cur && !prev && mode.get() !== 2 && pull.get() > 0) pull.set(withSpring(0, spring.settle));
   });
-  const openRow = () => { haptic.tick(); pull.set(withSpring(REVIEW.row, spring.settle)); };
+  const openRow = useCallback(() => { haptic.tick(); pull.set(withSpring(REVIEW.row, spring.settle)); }, [pull]);
   const vpan = usePanGesture({
     manualActivation: true,
     onTouchesDown: e => {
@@ -261,22 +244,23 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
     opacity: interpolate(scrollY.get(), [40, 90], [0, 1], Extrapolation.CLAMP),
     transform: [{ translateY: interpolate(scrollY.get(), [40, 90], [-10, 0], Extrapolation.CLAMP) }],
   }));
-  const summary = useMemo(() => summarize(selected, now, tz, events, tasks), [selected, now, tz, events, tasks]);
-  const w = toWall(selected, tz);
-  const m = minuteOfDay(now, tz);
-  const night = m >= 20 * 60 || m < 6 * 60;
-
+  // What the memoised children below are handed stays the same between renders, so a render of the shell passes them by.
   // Window position of the header row's top, for things that grow out of it.
-  const headerTop = () => insets.top + BRAND - scrollY.get();
-  const openInsights = (x: number, y: number) => router.push({ pathname: '/insights', params: { x: String(Math.round(x)), y: String(Math.round(y)) } });
-  const ringPressed = () => {
+  const headerTop = useCallback(() => insets.top + BRAND - scrollY.get(), [insets.top, scrollY]);
+  const ringPressed = useCallback(() => {
     const p = Math.min(1, pull.get() / REVIEW.row);
     openInsights(REVIEW.ring.x + (slotX(0) - REVIEW.ring.x) * p, headerTop() + REVIEW.ring.y + (REVIEW.circleY - REVIEW.ring.y) * p);
-  };
-  const decide = (item: ReviewItem, decision: 'approved' | 'dismissed', at?: Point) => {
-    const title = pendingTitle(item.rec, tasks, now, tz);
+  }, [pull, headerTop]);
+  const stickyRingPressed = useCallback(() => openInsights(home.layout.sideInset + 17, insets.top + 25), [insets.top]);
+  const reviewAction = useCallback((a: string) => { if (a === 'review') openRow(); }, [openRow]);
+  const goTimeline = useCallback(() => { haptic.tap(); onPage(PAGE.timeline); }, [onPage]);
+  const closeCard = useCallback(() => setCard(null), []);
+  const cardOrigin = useCallback((i: number) => ({ x: slotX(i + 1), y: headerTop() + REVIEW.circleY }), [headerTop]);
+  const decide = useCallback((item: ReviewItem, decision: 'approved' | 'dismissed', at?: Point) => {
+    const st = useStore.getState();
+    const title = pendingTitle(item.rec, st.tasks, st.now, st.settings.timeZone);
     try {
-      decideRec(item.rec, decision);
+      st.decideRecommendation(item.rec, decision);
       if (decision === 'approved' && item.tone === 'start') {
         haptic.firm();
         setCard(null);
@@ -285,15 +269,15 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
       }
       if (decision === 'approved') {
         haptic.success();
-        toast(`${title}. Fixed events untouched.`, () => decideRec({ ...item.rec, decision: 'approved' }, 'undone'));
+        st.showToast(`${title}. Fixed events untouched.`, () => st.decideRecommendation({ ...item.rec, decision: 'approved' }, 'undone'));
       }
       return true;
     } catch (err) {
       haptic.warn();
-      toast(err instanceof Error ? err.message : 'That move no longer fits.');
+      st.showToast(err instanceof Error ? err.message : 'That move no longer fits.');
       return false;
     }
-  };
+  }, []);
 
   return (
     <GestureDetector gesture={vpan}>
@@ -310,52 +294,38 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
           <View style={styles.header}>
             <View style={{ width: queue.length ? REVIEW.stackWidth : home.layout.gauge }}>
               <Animated.View style={[styles.ringBox, ringStyle]}>
-                <CapacityGauge value={ranking.capacity.value} onPress={ringPressed}
-                  actions={queue.length ? [{ name: 'review', label: 'Review suggestions' }] : undefined} onAction={a => { if (a === 'review') openRow(); }} />
+                <HomeGauge onPress={ringPressed} actions={queue.length ? REVIEW_ACTIONS : undefined} onAction={reviewAction} />
               </Animated.View>
             </View>
             <Animated.View style={[styles.dateBox, dateStyle]}>
-              <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`}
-                onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }} style={styles.date}>
-                <Text style={[home.type.date, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
-                <Text style={[home.type.month, { color: paper.color.textSecondary }]}>{MONTH_NAMES[w.month - 1]}</Text>
-              </Press>
+              <HeaderDate />
             </Animated.View>
-            <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.avatar}>
-              <Avatar name={name} style={[home.type.avatar, { color: paper.color.textPrimary }]} size={20} />
+            <Press accessibilityRole="button" accessibilityLabel="You" onPress={openProfile} style={styles.avatar}>
+              <Avatar style={[home.type.avatar, { color: paper.color.textPrimary }]} size={20} />
             </Press>
           </View>
         </View>
 
         <Animated.View style={[{ marginTop: home.layout.headerToCard - ZONE_EXTRA }, belowStyle]}>
-        <View>
-          <CalendarWidget selected={selected} today={now} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} lock={lock} />
-        </View>
+        <HomeCalendar collapse={collapse} lock={lock} />
 
-        <WeatherRow place={place} forecast={forecast} status={weatherStatus} night={night} rainy={rain != null} />
+        <HomeWeather />
 
         <View style={styles.greeting}>
-          <Greeting day={selected} now={now} timeZone={tz} summary={summary}
-            onEvents={() => { haptic.tap(); onPage(PAGE.timeline); }}
-            onTasks={() => { haptic.tap(); router.push('/feed'); }} />
+          <HomeGreeting onEvents={goTimeline} onTasks={openFeed} />
         </View>
 
         <View style={styles.below}>
-          <ActivityStack items={activity} />
-          <OpenActivity />
+          <HomeActivity />
         </View>
         </Animated.View>
       </Animated.ScrollView>
 
       <Animated.View pointerEvents={stuck ? 'auto' : 'none'} style={[styles.sticky, { paddingTop: insets.top + 8 }, sticky]}>
-        <CapacityGauge size={34} value={ranking.capacity.value} onPress={() => openInsights(home.layout.sideInset + 17, insets.top + 25)} />
-        <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate}
-          onPress={() => { haptic.tick(); selectDay(startOfDay(now, tz)); }}>
-          <Text style={styles.stickyDay}>{w.day}</Text>
-          <Text style={styles.stickyMonth}>{MONTH_NAMES[w.month - 1]}</Text>
-        </Press>
-        <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); router.push('/you'); }} style={styles.miniAvatar}>
-          <Avatar name={name} style={styles.miniAvatarText} size={15} />
+        <HomeGauge size={34} onPress={stickyRingPressed} />
+        <StickyDate />
+        <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={openProfile} style={styles.miniAvatar}>
+          <Avatar style={styles.miniAvatarText} size={15} />
         </Press>
       </Animated.View>
     </View>
@@ -364,24 +334,53 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
           <Animated.View pointerEvents="box-none" style={{ height: H, overflow: 'hidden' }}>{warm && <DuePage edge={dueEdge} />}</Animated.View>
         </Animated.View>
         <VerticalRail vpos={vpos} onGo={goV} />
-        <ReviewCard items={queue} index={card} now={now} tz={tz} onIndex={setCard} onDecide={decide} onClose={() => setCard(null)}
-          origin={i => ({ x: slotX(i + 1), y: headerTop() + REVIEW.circleY })} />
+        <ReviewCard items={queue} index={card} now={now} tz={tz} onIndex={setCard} onDecide={decide} onClose={closeCard} origin={cardOrigin} />
       </View>
     </GestureDetector>
   );
 });
 
 /** The Parabolic wordmark, set in type alone (Paper: "Round 6d / Home · wordmark"). */
-function Wordmark() {
+const Wordmark = memo(function Wordmark() {
   return (
     <View style={styles.brand}>
       <Text style={styles.brandText} accessibilityRole="header">Parabolic</Text>
     </View>
   );
-}
+});
+
+/** The readiness ring. It is the only thing on Home that reads the ranking. */
+const HomeGauge = memo(function HomeGauge({ size, onPress, actions, onAction }: {
+  size?: number; onPress(): void; actions?: { name: string; label: string }[]; onAction?(name: string): void;
+}) {
+  const value = useRanking().capacity.value;
+  return <CapacityGauge value={value} size={size} onPress={onPress} actions={actions} onAction={onAction} />;
+});
+
+/** The date in the header: one tap goes back to today. It reads the selected day itself, so picking a day renders this and little else. */
+const HeaderDate = memo(function HeaderDate() {
+  const w = useStore(useShallow(st => { const x = toWall(st.selectedDay, st.settings.timeZone); return { day: x.day, month: x.month }; }));
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`} onPress={goToday} style={styles.date}>
+      <Text style={[home.type.date, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'] }]}>{w.day}</Text>
+      <Text style={[home.type.month, { color: paper.color.textSecondary }]}>{MONTH_NAMES[w.month - 1]}</Text>
+    </Press>
+  );
+});
+
+/** The date in the compact bar that replaces the header once the greeting scrolls away. */
+const StickyDate = memo(function StickyDate() {
+  const w = useStore(useShallow(st => { const x = toWall(st.selectedDay, st.settings.timeZone); return { day: x.day, month: x.month }; }));
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`} style={styles.stickyDate} onPress={goToday}>
+      <Text style={styles.stickyDay}>{w.day}</Text>
+      <Text style={styles.stickyMonth}>{MONTH_NAMES[w.month - 1]}</Text>
+    </Press>
+  );
+});
 
 /** Three dots at the right edge: Home, Today, Due. The current one stretches; tapping one goes there. */
-function VerticalRail({ vpos, onGo }: { vpos: SharedValue<number>; onGo(n: number): void }) {
+const VerticalRail = memo(function VerticalRail({ vpos, onGo }: { vpos: SharedValue<number>; onGo(n: number): void }) {
   const names = ['Home', 'Today', 'Due'];
   const dot = (i: number) => useAnimatedStyle(() => ({ // eslint-disable-line react-hooks/rules-of-hooks
     height: interpolate(Math.abs(vpos.get() - i), [0, 1], [16, 5], Extrapolation.CLAMP),
@@ -399,7 +398,7 @@ function VerticalRail({ vpos, onGo }: { vpos: SharedValue<number>; onGo(n: numbe
       ))}
     </View>
   );
-}
+});
 
 function useEdge(): Edge {
   const top = useSharedValue(1);
@@ -424,10 +423,6 @@ const styles = StyleSheet.create({
     width: home.layout.avatar, height: home.layout.avatar, borderRadius: home.layout.avatar / 2, backgroundColor: paper.color.avatar,
     alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline,
   },
-  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 11, minHeight: 44 },
-  cityButton: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginLeft: 19, marginTop: 14, minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
-  cityButtonText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
   sticky: {
     position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: home.layout.sideInset, paddingBottom: 12,
     backgroundColor: paper.color.bgFade, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.hairline,
@@ -441,36 +436,8 @@ const styles = StyleSheet.create({
   greeting: { paddingHorizontal: home.layout.sideInset, marginTop: 14 },
 });
 
-/** The weather row: the forecast when there is one, a prompt to pick a city when there is not. Never placeholder numbers. */
-function WeatherRow({ place, forecast, status, night, rainy }: { place: Place | null; forecast: Forecast | null; status: string; night: boolean; rainy: boolean }) {
-  const open = () => { haptic.tap(); router.push('/weather-city'); };
-  if (!place) {
-    return (
-      <Press accessibilityRole="button" accessibilityLabel="Add your city for the forecast" onPress={open} style={styles.cityButton}>
-        <Icon n="pin" s={18} c={paper.color.icon} />
-        <Text style={styles.cityButtonText}>Add your city for the forecast</Text>
-      </Press>
-    );
-  }
-  const cond = forecast ? conditionOf(forecast.current.code) : null;
-  const size = home.layout.weatherIcon;
-  return (
-    <Press accessibilityRole="button" accessibilityLabel={forecast ? `${Math.round(forecast.current.tempC)} degrees in ${place.name}${rainy ? ', rain today' : ''}. Change city.` : `${place.name}, forecast ${status === 'error' ? 'unavailable' : 'loading'}. Change city.`}
-      onPress={open} to={0.97} style={styles.weather}>
-      {cond === 'rain' ? <RainGlyph size={size} /> : cond === 'cloud' ? <CloudGlyph size={size} /> : night ? <MoonGlyph size={size} /> : <SunGlyph size={size} />}
-      {forecast
-        ? <Text style={[home.type.temperature, { color: paper.color.textPrimary }]}>{Math.round(forecast.current.tempC)}°</Text>
-        : <Text style={[home.type.location, { color: paper.color.textTertiary }]}>{status === 'error' ? 'Forecast unavailable' : 'Loading forecast'}</Text>}
-      <View style={styles.place}>
-        <LocationGlyph />
-        <Text style={[home.type.location, { color: paper.color.textTertiary }]}>{place.name}</Text>
-      </View>
-    </Press>
-  );
-}
-
 /** The person's initial, or a plain person glyph until they add a name in Profile. */
-function Avatar({ name, style, size }: { name: string; style: StyleProp<TextStyle>; size: number }) {
-  const letter = nameInitial(name);
+const Avatar = memo(function Avatar({ style, size }: { style: StyleProp<TextStyle>; size: number }) {
+  const letter = useStore(st => nameInitial(st.name));
   return letter ? <Text style={style}>{letter}</Text> : <Icon n="person" s={size} c={paper.color.textSecondary} />;
-}
+});

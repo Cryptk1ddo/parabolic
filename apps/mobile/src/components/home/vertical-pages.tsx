@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedScrollHandler, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +51,7 @@ function Sentence({ parts }: { parts: Part[] }) {
 }
 
 /** Swipe up from Home: the rest of today, written the way Home writes its greeting. */
-export function TodayPage({ edge }: { edge: Edge }) {
+export const TodayPage = memo(function TodayPage({ edge }: { edge: Edge }) {
   const insets = useSafeAreaInsets();
   const { now, tz, tasks, events, sessions } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions })));
   const forecast = useWeather(s => s.forecast);
@@ -92,7 +92,7 @@ export function TodayPage({ edge }: { edge: Edge }) {
       </Animated.ScrollView>
     </View>
   );
-}
+});
 
 function AgendaRowView({ row, tz }: { row: AgendaRow; tz: string }) {
   if (row.kind === 'gap') return <Text style={styles.gapText}>Then {formatDuration(row.minutes)} free</Text>;
@@ -112,7 +112,7 @@ function AgendaRowView({ row, tz }: { row: AgendaRow; tz: string }) {
 }
 
 /** Below Today, two swipes up from Home: what is due, soonest first, and what is waiting on something else. Tapping a row opens it. */
-export function DuePage({ edge }: { edge: Edge }) {
+export const DuePage = memo(function DuePage({ edge }: { edge: Edge }) {
   const insets = useSafeAreaInsets();
   const { now, tz, tasks } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks })));
   const handoffs = useHandoffs(s => s.handoffs);
@@ -159,7 +159,7 @@ export function DuePage({ edge }: { edge: Edge }) {
       </Animated.ScrollView>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden' },

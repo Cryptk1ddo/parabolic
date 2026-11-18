@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -25,7 +25,7 @@ function dayWord(t: Instant, now: Instant, tz: string) {
  * in the row and shrinks back into it. Nothing changes until Approve; the reason is always on the card. The edges step
  * through the queue; there is no timer.
  */
-export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, onClose }: {
+export const ReviewCard = memo(function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, onClose }: {
   items: ReviewItem[]; index: number | null;
   /** Window centre of item i's circle, where the card grows from and returns to. */
   origin(i: number): { x: number; y: number };
@@ -183,7 +183,7 @@ export function ReviewCard({ items, index, origin, now, tz, onIndex, onDecide, o
       </GestureDetector>
     </Modal>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scrim: { backgroundColor: paper.color.bg },

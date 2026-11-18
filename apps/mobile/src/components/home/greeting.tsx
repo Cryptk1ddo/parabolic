@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { paper } from '@/design/paper-tokens';
@@ -42,19 +42,19 @@ export function summarize(day: Instant, now: Instant, timeZone: string, events: 
   };
 }
 
-function salutation(now: Instant, tz: string) {
+export function salutation(now: Instant, tz: string) {
   const m = minuteOfDay(now, tz);
   return m < 12 * 60 ? 'Good morning.' : m < 18 * 60 ? 'Good afternoon.' : 'Good evening.';
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-export function Greeting({ day, now, timeZone, summary, onEvents, onTasks }: {
-  day: Instant; now: Instant; timeZone: string; summary: DaySummary; onEvents(): void; onTasks(): void;
+export const Greeting = memo(function Greeting({ day, hello, timeZone, summary, onEvents, onTasks }: {
+  day: Instant; /** The salutation for today ('Good morning.'); only today's greeting uses it. */ hello: string; timeZone: string; summary: DaySummary; onEvents(): void; onTasks(): void;
 }) {
   const w = toWall(day, timeZone);
   const s = summary;
-  const opener = s.relation === 'today' ? salutation(now, timeZone)
+  const opener = s.relation === 'today' ? hello
     : s.relation === 'tomorrow' ? 'Tomorrow.'
       : s.relation === 'yesterday' ? 'Yesterday.'
         : `${WEEKDAY_LONG[w.weekday]}, ${w.day} ${MONTH_NAMES[w.month - 1]}.`;
@@ -90,7 +90,7 @@ export function Greeting({ day, now, timeZone, summary, onEvents, onTasks }: {
       </Line>
     </View>
   );
-}
+});
 
 const Line = ({ children }: { children: ReactNode }) => <View style={styles.line}>{children}</View>;
 const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textOnSky }]}>{children}</Text>;

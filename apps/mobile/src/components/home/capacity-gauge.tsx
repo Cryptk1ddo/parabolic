@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -28,7 +28,7 @@ const SWEEP_MS = 700;
  * value lands. Touch scales it, and a tap sends one ring outward before it opens Insights. Nothing loops;
  * Reduce Motion shows it finished.
  */
-export function CapacityGauge({ value, onPress, size = home.layout.gauge, actions, onAction }: {
+export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size = home.layout.gauge, actions, onAction }: {
   value: number; onPress?: () => void; size?: number;
   /** Extra screen-reader actions, such as "Review suggestions" while the stack sits behind the ring. */
   actions?: { name: string; label: string }[]; onAction?(name: string): void;
@@ -106,7 +106,7 @@ export function CapacityGauge({ value, onPress, size = home.layout.gauge, action
       </View>
     </Press>
   );
-}
+});
 
 const styles = StyleSheet.create({
   ping: { position: 'absolute', borderWidth: 1.5 },
