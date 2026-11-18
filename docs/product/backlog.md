@@ -10,7 +10,7 @@ Each item is sized for one agent PR. Estimates are focused hours including revie
 | --- | --- | --- |
 | PAR-144 planner speed | Committed; not checked on the Pixel | `fec1439` |
 | PAR-145 golden vectors | Committed | `6441f1a` |
-| PAR-152, PAR-153 plan quality and guarded prototype (test side) | Committed; the deadline rule waits on a decision | `36dec7c` |
+| PAR-152, PAR-153 plan quality and guarded prototype (test side) | Committed. The deadline rule was decided on 2026-11-17 and built in `6d40445` | `36dec7c` |
 | PAR-142 benchmark harness | Committed | `2ead2e8` |
 | PAR-131 to PAR-135 `packages/agent` | Committed; ADRs 0007 to 0009 need the founder's read | `d939d02` |
 | PAR-136, PAR-137 storage and store actions | Committed; export and delete need review | `5952f78` |
@@ -35,12 +35,15 @@ Measured before and after in `docs/perf/baseline-2026-11-17.md` and `docs/perf/a
 | First frame builds Home only | Done; needs the phone | `3d7ba6d` |
 | A quick second day swipe is accepted | Done; needs the phone | `6760600` |
 | Fewer scroll commands per pinch frame; `landing()` spring helper | Done | `c450ca7` |
+| Render counter per screen, and a memo counted once (the first-pass numbers for "Complete a task" were 216, correctly 207) | Done | `e512f68` |
+| Home split into sections that each read their own slice of the store: a day change 130 → 56 re-renders, a clock tick 209 → 124, complete a task 207 → 132 (Node, not the phone). The first frame mounts 8 more wrapper components in the same time | Done; needs the phone | `b466cfe` |
+| Bench times the real deadline check: 0.15 / 4.6 / 24.6 ms (demo / heavy / extreme); Rust candidate 4 closed | Done | `a73fe91` |
 | Pinch smoothness | Not fixed: needs the Reanimated flag or a pinch by transform, both phone work | |
 | "Opacity drifting on Home scroll" | Not changed: the cause is not identified | |
 | Inline requires | Tried, not committed: cannot be verified without launching the app | |
 | Bundle size | Unchanged (4.1 MB minified, 2,200 modules) | |
 
-Headline numbers: first frame 392 components to 122; a day change 305 re-renders to 130 and 39 gestures rebuilt to 11; Home to Timeline 221 to 70.
+Headline numbers: first frame 392 components to 122 (130 after the Home split, same render time); a day change 305 re-renders to 56 and 39 gestures rebuilt to 10; Home to Timeline 221 to 70.
 
 **Phase 2, waiting on Daniel**
 1. Check the six "needs the phone" rows on the Pixel, in a release build. The table in `docs/perf/after-2026-11-17.md` says what to try for each.
@@ -49,6 +52,7 @@ Headline numbers: first frame 392 components to 122; a day change 305 re-renders
 4. Try inline requires (one file) and compare cold start in Settings → Timings.
 5. Pinch: accept text and corners stretching while the fingers move, or keep today's layout animation?
 6. Review `react-test-renderer` 19.3.0 as a development-only dependency.
+7. Check Home on the Pixel after the split (`b466cfe`): picking a day, swiping the calendar, the compact bar and the date in it, the weather line, the activity list and the review row while time passes.
 
 ### Founder decisions, 2026-11-17 (00:16 Rome)
 
@@ -76,7 +80,7 @@ Items 10, 11, 12 and 13 in the list below are answered by this table.
 5. **Device checks** for every item above marked "not checked on the Pixel", PAR-156 included.
 
 **To approve or review (AGENTS.md)**
-6. ADRs 0007, 0008, 0009 (wording), ADR 0010 (proposed), the rule 4 sentence in `AGENTS.md`, `packages/shared/src/types.ts`, the privacy-baseline row, export and delete covering three more tables, the assistant consent flow and its wording.
+6. ADRs 0007, 0008, 0009 (wording), ADR 0010 (accepted in principle) and ADR 0011 (new), the rule 4 and rule 7 sentences in `AGENTS.md`, `packages/shared/src/types.ts`, the privacy-baseline row, export and delete covering three more tables, the assistant consent flow and its wording.
 7. `app.json`: the Expo CLI added four option-less config plugins (`expo-image`, `expo-sharing`, `expo-status-bar`, `expo-web-browser`).
 8. **PAR-140, spend.** Not started: it only means something after a provider that charges is connected.
 9. **PAR-141, eval.** Costs about $2 in API calls. Not run; needs a yes.
@@ -992,7 +996,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 - First reading (fixtures, 8 days): demo world 0 of 16 deadlines missed; demo with short sleep 1 missed, floor 0; heavy world 62 of 97 missed, floor 12; heavy with short sleep 76, floor 45; extreme 442 of 472, floor 304. On short-sleep days all demanding work the planner places starts below the threshold (420 of 420 minutes in the demo world). One scenario leaves 930 budget minutes unused over 8 days: a 180-minute task never fits a 120-minute daily budget, so it is never planned.
 - Limits: the heavy and extreme worlds repeat the demo's tasks and are overloaded on purpose, so their gap is an upper limit on what PAR-153 could win, not a forecast for a real list. The demo world shows almost no gap.
 
-**PAR-153 · Constraint-based planner prototype, in TypeScript (L).** In progress: a prototype is built on the test side, not in the engine and not in the app · P3.
+**PAR-153 · Constraint-based planner prototype, in TypeScript (L).** The test-side prototype stays as the measure. The deadline rule, decided and built, is below (`6d40445`) · P3.
 - Value: plans that meet deadlines the greedy planner misses.
 - Depends on: PAR-152 showing a real gap.
 - Change: a second planner behind the `planDays` contract, same inputs and outputs, fixed events never moved (rule 3), every placement explained (rule 5).
@@ -1002,6 +1006,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 - Reading (fixtures, 8 days, deadlines missed, day planner → guarded, floor): demo 0 → 0 (0); demo with short sleep 1 → 0 (0); heavy 62 → 18 (12); heavy with short sleep 76 → 50 (45); extreme 442 → 320 (304); extreme with short sleep 453 → 397 (388). `npm run scenarios` prints the full table.
 - What it costs: in the overloaded worlds demanding work is crowded out (heavy world: 1,625 planned demanding minutes fall to 815) and changes of project rise (10 to 38), because the rule that decides which deadlines to give up drops the longest task first and takes no account of importance. In the demo world the plan is the same, or better by one deadline.
 - Time, Node on the M1, median: demo 0.22 ms (day planner 0.15), heavy 6.4 ms (2.3), extreme 77 ms (12). Not measured on the Pixel.
+- Time of what was built, `findDeadlineConflict` (2026-11-18, `npm run bench`, with one `planDays` inside; the app passes the plan it has): demo 0.15 ms, heavy 4.6 ms (72 tasks late), extreme 24.6 ms (525 late). Not measured on the Pixel.
 - Still open for the prototype: openings too short for the tight task are counted as room; the deadlines beyond the planned days are ignored. `planGuarded` stays on the test side and is not what was built below.
 - **The deadline rule, decided 2026-11-17 and implemented:** ask, never drop.
   - **Engine** (`packages/scheduler/src/deadlines.ts`, pure): `findDeadlineConflict(input, days, opts, accepted)` reads the plan exactly as `planDays` makes it and returns the tasks that would be late, a suggestion, the tasks that then fit, and one sentence of reason (rule 5). It changes nothing. The suggestion is importance-weighted: it holds a task back only when that costs less importance than the lateness it removes, least important first (ties: the longer task, then the id), and it never gives up a more important task to save a less important one. A task that is late whatever is done is named too, and nothing is moved for it.
