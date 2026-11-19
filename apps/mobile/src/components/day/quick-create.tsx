@@ -79,8 +79,8 @@ function useDraftPan(edge: DraftEdge, zoomSV: SharedValue<number>, ctl: DraftDra
  * bottom-right corners. Drag the block to move it, a handle to change its start or end. Times show in the hour
  * column beside it, in quarter-hour steps, with a tick at each step.
  */
-export function DraftBlock({ draft, dayMin, zoomSV, ctl, tz, onChange, onDragStart, onOpen, compact = false, toY }: {
-  draft: QuickDraft; dayMin: number; zoomSV: SharedValue<number>; ctl: DraftDragCtl; tz: string;
+export function DraftBlock({ draft, dayMin, zoomSV, laidZoomSV, ctl, tz, onChange, onDragStart, onOpen, compact = false, toY }: {
+  draft: QuickDraft; dayMin: number; zoomSV: SharedValue<number>; laidZoomSV?: SharedValue<number>; ctl: DraftDragCtl; tz: string;
   onChange(d: QuickDraft): void; onDragStart(): void; onOpen(): void;
   /** Inside a 3-day or week column: fills the column, with its times inside it instead of in the hour column. */
   compact?: boolean;
@@ -106,12 +106,13 @@ export function DraftBlock({ draft, dayMin, zoomSV, ctl, tz, onChange, onDragSta
 
   const startMin = toY ? toY(shown.startMin) : shown.startMin;
   const endMin = toY ? toY(shown.endMin) : shown.endMin;
+  const layoutZoom = laidZoomSV ?? zoomSV;
   const span = useAnimatedStyle(() => {
-    const k = PER_MIN * zoomSV.get();
+    const k = PER_MIN * layoutZoom.get();
     return { top: startMin * k, height: Math.max(HANDLE * 2, (endMin - startMin) * k) };
   });
-  const startLabel = useAnimatedStyle(() => ({ transform: [{ translateY: startMin * PER_MIN * zoomSV.get() - 10 }] }));
-  const endLabel = useAnimatedStyle(() => ({ transform: [{ translateY: endMin * PER_MIN * zoomSV.get() - 10 }] }));
+  const startLabel = useAnimatedStyle(() => ({ transform: [{ translateY: startMin * PER_MIN * layoutZoom.get() - 10 }] }));
+  const endLabel = useAnimatedStyle(() => ({ transform: [{ translateY: endMin * PER_MIN * layoutZoom.get() - 10 }] }));
   const from = formatHM(draftStart(shown), tz);
   const to = formatHM(draftEnd(shown), tz);
   const nudge = (edge: DraftEdge, min: number) => { haptic.tick(); const next = adjustDraft(draft, edge, min, dayMin); if (next !== draft) onChange(next); };
