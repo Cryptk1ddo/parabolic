@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { energyColor, energyGradientStops, relativeEnergy } from '../src/components/day/energy-tint';
+import { energyAt, energyColor, energyGradientStops, relativeEnergy } from '../src/components/day/energy-tint';
 
 describe('energy tint', () => {
   it('maps the low, mid and peak of the day to steel, cobalt and ice', () => {
@@ -33,5 +33,14 @@ describe('energy tint', () => {
     expect(stops.some(s => s.offset === 0.25 && s.color === energyColor(0))).toBe(true);
     expect(stops.some(s => s.offset === 0.75 && s.color === energyColor(1))).toBe(true);
     expect(stops[stops.length - 1]).toEqual({ offset: 1, color: energyColor(1) });
+  });
+
+  it('interpolates the curve at a time between samples', () => {
+    const points = [{ t: 0, value: 40 }, { t: 10, value: 60 }];
+    expect(energyAt(points, 0)).toBe(40);
+    expect(energyAt(points, 5)).toBe(50);
+    expect(energyAt(points, 10)).toBe(60);
+    expect(energyAt(points, 20)).toBe(60);
+    expect(energyAt([], 0)).toBe(0);
   });
 });

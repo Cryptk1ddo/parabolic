@@ -40,3 +40,20 @@ export function energyGradientStops(pts: { rel: number; y: number }[], height: n
   if (stops[stops.length - 1]!.offset < 1) stops.push({ offset: 1, color: stops[stops.length - 1]!.color });
   return stops;
 }
+
+/** Capacity 0…100 at instant t, linearly interpolated on the day's samples. */
+export function energyAt(points: { t: number; value: number }[], t: number): number {
+  if (!points.length) return 0;
+  if (t <= points[0]!.t) return points[0]!.value;
+  const last = points[points.length - 1]!;
+  if (t >= last.t) return last.value;
+  for (let i = 1; i < points.length; i++) {
+    const b = points[i]!;
+    if (t <= b.t) {
+      const a = points[i - 1]!;
+      const u = (t - a.t) / Math.max(1, b.t - a.t);
+      return a.value + (b.value - a.value) * u;
+    }
+  }
+  return last.value;
+}

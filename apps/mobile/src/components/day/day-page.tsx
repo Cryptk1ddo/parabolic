@@ -32,7 +32,9 @@ import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { blockRadius } from './block-radius';
+import { energyAt } from './energy-tint';
 import { EnergyGutter } from './energy-gutter';
+import { kindFromMode, liveBounds, proposedStartMs, type TaskDragKind } from './task-drag';
 import { HEADER_HEIGHT, TimelineHeader, type HeaderTitle } from './timeline-header';
 import { MonthView, type DayData } from './timeline-views';
 import { QuarterPanel, quarterSummary, useQuarter } from './quarter-view';
@@ -246,9 +248,9 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
   // Long-press a flexible block and drag it to propose a new time. Releasing opens the move sheet with
   // that time previewed; nothing changes until the user approves there.
   // Reads the input when the block is dropped, so the callback (and every Block that holds it) never changes.
-  const dropTask = useCallback((item: Item, deltaMin: number) => {
+  const dropTask = useCallback((item: Item, deltaMin: number, kind: TaskDragKind = 'move') => {
     if (!item.taskId || deltaMin === 0) return;
-    const start = item.start + deltaMin * MINUTE;
+    const start = proposedStartMs(item.start, item.end, kind, deltaMin);
     if (!slotAt(item.taskId, start, currentEngineInput())) {
       haptic.warn();
       useStore.getState().showToast('It does not fit there without touching a fixed event or leaving your workday.');
@@ -457,7 +459,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pin
   /** Space kept clear at each side (the camera, the 3-button bar), and one-line day names: the landscape week. */
   inset: { left: number; right: number }; inline: boolean;
   top: number; bottom: number; scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
-  ctl: DragCtl; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl; enabled: boolean;
+  ctl: DragCtl; onDrop(item: Item, deltaMin: number, kind?: TaskDragKind): void; draft: QuickDraft | null; qc: QuickCtl; enabled: boolean;
   onCommit(first: Instant): void; onPreview(first: Instant): void; heading: SharedValue<Instant>; handle: Ref<StripHandle>; onOpenDay(d: Instant): void;
 }) {
   const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
@@ -570,12 +572,14 @@ const ColumnHead = memo(function ColumnHead({ day: d0, narrow, inline, onOpenDay
 
 /** One day of the 3-day or week grid: its blocks by the wall clock, now, and the draft when it is on this day. */
 const DayColumn = memo(function DayColumn({ day: d0, trackW, ppm, zoomSV, ctl, pinch, onDrop, draft, qc }: {
-  day: Instant; trackW: number; ppm: number; zoomSV: SharedValue<number>; ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
+  day: Instant; trackW: number; ppm: number; zoomSV: SharedValue<number>; ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number, kind?: TaskDragKind): void; draft: QuickDraft | null; qc: QuickCtl;
 }) {
   const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
   const items = useColumnItems(d0);
   const lanes = useMemo(() => layoutLanes(items, 26 / ppm), [items, ppm]);
   const dayMin = (addDays(d0, 1, tz) - d0) / MINUTE;
+  const curve = useEnergyCurve(d0);
+  const [live, setLive] = useState<DragLive | null>(null);
   const wm = useCallback((t: Instant) => wallMinute(t, d0, tz), [d0, tz]);
   const toY = useCallback((m: number) => wm(d0 + m * MINUTE), [wm, d0]);
   const isToday = startOfDay(now, tz) === d0;
@@ -598,10 +602,11 @@ const DayColumn = memo(function DayColumn({ day: d0, trackW, ppm, zoomSV, ctl, p
         {items.map(it => {
           const m = wm(it.start);
           const dur = Math.max(0, wm(it.end) - m);
-          return <Block key={it.id} item={it} m={m} dur={dur} zoomSV={zoomSV} height={dur * ppm} ppm={ppm} trackW={trackW} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} compact />;
+          return <Block key={it.id} item={it} m={m} dur={dur} zoomSV={zoomSV} height={dur * ppm} ppm={ppm} trackW={trackW} dayMin={dayMin} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} onPreview={setLive} compact />;
         })}
       </View>
       {isToday && <ColumnNow m={wm(now)} zoomSV={zoomSV} />}
+      {live && <DragPill live={live} d0={d0} tz={tz} points={curve.points} zoomSV={zoomSV} compact />}
       {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} compact toY={toY} />}
     </View>
   );
@@ -623,7 +628,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
   scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
   /** The zoom under the fingers, and the zoom React last laid out. The current page follows the first, its neighbours the second. */
   liveZoomSV: SharedValue<number>; laidZoomSV: SharedValue<number>;
-  ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
+  ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number, kind?: TaskDragKind): void; draft: QuickDraft | null; qc: QuickCtl;
 }) {
   const zoomSV = useDerivedValue(() => (currentDay.get() === selected ? liveZoomSV.get() : laidZoomSV.get()));
   const { now, tz, tasks, events, dayLabels, sessions } = useStore(useShallow(s => ({
@@ -700,6 +705,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
     haptic.tap();
     qc.place(d0, minute, dayMin);
   };
+  const [live, setLive] = useState<DragLive | null>(null);
 
   return (
     <Animated.ScrollView ref={scroller} animatedProps={scrollProps} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}
@@ -739,8 +745,9 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
           {open && top && <OpenWindow m={mOf(open.from)} dur={open.minutes} minutes={open.minutes} zoomSV={zoomSV} title={top.task.title} estimate={top.task.estimateMin} reason={top.reason}
             onStart={at => { haptic.firm(); openFocus(top.task.id, at); }} />}
           <View pointerEvents="box-none" style={styles.lanes}>
-            {items.map(it => <Block key={it.id} item={it} m={mOf(it.start)} dur={(it.end - it.start) / MINUTE} zoomSV={zoomSV} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} trackW={trackW} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} />)}
+            {items.map(it => <Block key={it.id} item={it} m={mOf(it.start)} dur={(it.end - it.start) / MINUTE} zoomSV={zoomSV} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} trackW={trackW} dayMin={dayMin} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} onPreview={setLive} />)}
           </View>
+          {live && <DragPill live={live} d0={d0} tz={tz} points={curve.points} zoomSV={zoomSV} />}
           {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} m={mOf(m.t)} zoomSV={zoomSV} tz={tz} />)}</Animated.View>}
           {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} />}
         {isToday && <NowLine m={mOf(now)} zoomSV={zoomSV} label={clock24(now, tz)} />}
@@ -773,7 +780,23 @@ const HourRow = memo(function HourRow({ t, m, zoomSV, first }: { t: Instant; m: 
   );
 });
 
-const SNAP_MIN = 15;
+type DragLive = { startMin: number; endMin: number; kind: TaskDragKind };
+
+function DragPill({ live, d0, tz, points, zoomSV, compact = false }: {
+  live: DragLive; d0: Instant; tz: string; points: { t: number; value: number }[]; zoomSV: SharedValue<number>; compact?: boolean;
+}) {
+  const edge = live.kind === 'end' ? live.endMin : live.startMin;
+  const at = useSpan(zoomSV, edge, null, -14);
+  const instant = d0 + edge * MINUTE;
+  const pct = Math.round(energyAt(points, instant));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.dragPill, compact && styles.dragPillCompact, at]}>
+      <Text style={styles.dragPillTime}>{clock24(instant, tz)}</Text>
+      <Text style={styles.dragPillEnergy}>{pct}%</Text>
+    </Animated.View>
+  );
+}
+
 const AUTO_SCROLL_MAX = 14; // px per 16 ms at the very edge
 
 /** What a dragged block needs from the scrolling grid: its offset, the auto-scroll speed, and where the edges are. */
@@ -787,7 +810,11 @@ type BlockProps = {
   item: Item; m: number; dur: number; zoomSV: SharedValue<number>; height: number; ppm: number;
   /** Width of the day lane track, before it is split across overlapping items. */
   trackW: number;
-  lane?: { lane: number; lanes: number }; ctl: DragCtl; pinch: PinchGesture; onDrop: (item: Item, deltaMin: number) => void;
+  /** Length of this calendar day in minutes; clamps a drag so it never crosses midnight. */
+  dayMin: number;
+  lane?: { lane: number; lanes: number }; ctl: DragCtl; pinch: PinchGesture; onDrop: (item: Item, deltaMin: number, kind?: TaskDragKind) => void;
+  /** Live time pill and energy % follow the snapped slot while a flexible task is held. */
+  onPreview: (live: DragLive | null) => void;
   /** In a 3-day or week column: just the title, small, with tight padding. */
   compact?: boolean;
 };
@@ -797,35 +824,40 @@ type BlockProps = {
  * keeps those blocks (each with its own gestures and animated styles) from re-rendering.
  */
 function sameBlock(a: BlockProps, b: BlockProps): boolean {
-  if (a.m !== b.m || a.dur !== b.dur || a.height !== b.height || a.ppm !== b.ppm || a.trackW !== b.trackW || a.zoomSV !== b.zoomSV
-    || a.ctl !== b.ctl || a.pinch !== b.pinch || a.onDrop !== b.onDrop || a.compact !== b.compact) return false;
+  if (a.m !== b.m || a.dur !== b.dur || a.height !== b.height || a.ppm !== b.ppm || a.trackW !== b.trackW || a.dayMin !== b.dayMin || a.zoomSV !== b.zoomSV
+    || a.ctl !== b.ctl || a.pinch !== b.pinch || a.onDrop !== b.onDrop || a.onPreview !== b.onPreview || a.compact !== b.compact) return false;
   if ((a.lane?.lane ?? 0) !== (b.lane?.lane ?? 0) || (a.lane?.lanes ?? 1) !== (b.lane?.lanes ?? 1)) return false;
   if (a.item === b.item) return true;
   const ka = Object.keys(a.item) as (keyof Item)[];
   return ka.length === Object.keys(b.item).length && ka.every(k => a.item[k] === b.item[k]);
 }
 
-const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, lane, ctl, pinch, onDrop, compact = false }: BlockProps) {
+const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, dayMin, lane, ctl, pinch, onDrop, onPreview, compact = false }: BlockProps) {
   const movable = !!item.taskId && !item.fixed && !item.past;
   const trans = useSharedValue(0); // finger travel since the pick-up
   const startScroll = useSharedValue(0);
   const active = useSharedValue(0);
   const lift = useSharedValue(0);
-  const snapPx = SNAP_MIN * ppm;
-  const pan = usePanGesture(useMemo(() => ({
+  const mode = useSharedValue(0); // 0 move, 1 start, 2 end
+  const clearPreview = useCallback(() => onPreview(null), [onPreview]);
+  const panOpts = (kind: TaskDragKind) => ({
     enabled: movable,
-    activateAfterLongPress: 350,
+    ...(kind === 'move'
+      ? { activateAfterLongPress: 350 }
+      : { activeOffsetY: [-6, 6] as [number, number], failOffsetX: [-24, 24] as [number, number] }),
     maxPointers: 1, // a second finger is a pinch, not a drag
     simultaneousWith: pinch, // two fingers on a task zoom the day
     onActivate: () => {
       'worklet';
+      mode.set(kind === 'start' ? 1 : kind === 'end' ? 2 : 0);
       startScroll.set(ctl.scrollSV.get());
+      trans.set(0);
       active.set(1);
       lift.set(withSpring(1, spring.snappy));
       scheduleOnRN(haptic.firm);
       scheduleOnRN(ctl.setDragging, true);
     },
-    onUpdate: e => {
+    onUpdate: (e: { translationY: number; absoluteY: number }) => {
       'worklet';
       trans.set(e.translationY);
       const y = e.absoluteY;
@@ -834,48 +866,92 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, l
     },
     onDeactivate: () => {
       'worklet';
-      const total = trans.get() + ctl.scrollSV.get() - startScroll.get();
-      const minutes = Math.round(total / snapPx) * SNAP_MIN;
+      const k = PER_MIN * zoomSV.get();
+      const raw = (trans.get() + ctl.scrollSV.get() - startScroll.get()) / k;
+      const b = liveBounds(m, dur, dayMin, kind, raw);
       ctl.autoSV.set(0);
       scheduleOnRN(ctl.setDragging, false);
-      // Hand the snapped offset to the spring so the block eases back to its own slot.
+      scheduleOnRN(clearPreview);
+      // Hand the snapped start offset to the spring so the block eases back to its own slot.
       active.set(0);
       startScroll.set(ctl.scrollSV.get());
-      trans.set(minutes * ppm);
+      trans.set((b.startMin - m) * k);
       trans.set(withSpring(0, spring.settle));
       lift.set(withSpring(0, spring.settle));
-      scheduleOnRN(onDrop, item, minutes);
+      scheduleOnRN(onDrop, item, b.delta, kind);
     },
-  }), [movable, pinch, ctl, startScroll, active, lift, trans, snapPx, ppm, onDrop, item]));
-  // Snaps to 15 min while held; the scroll offset is included so the block stays under the finger as the grid auto-scrolls.
-  const offset = useDerivedValue(() => {
-    const raw = trans.get() + (active.get() ? ctl.scrollSV.get() - startScroll.get() : 0);
-    return active.get() ? Math.round(raw / snapPx) * snapPx : raw;
   });
-  useAnimatedReaction(() => (active.get() ? offset.get() : null), (now, prev) => {
-    if (now != null && prev != null && now !== prev) scheduleOnRN(haptic.tick);
+  // panOpts is recreated each render on purpose; the list below is everything it closes over.
+  const movePan = usePanGesture(useMemo(() => panOpts('move'), [movable, pinch, ctl, startScroll, active, lift, trans, mode, zoomSV, m, dur, dayMin, onDrop, clearPreview, item])); // eslint-disable-line react-hooks/exhaustive-deps
+  const startPan = usePanGesture(useMemo(() => panOpts('start'), [movable, pinch, ctl, startScroll, active, lift, trans, mode, zoomSV, m, dur, dayMin, onDrop, clearPreview, item])); // eslint-disable-line react-hooks/exhaustive-deps
+  const endPan = usePanGesture(useMemo(() => panOpts('end'), [movable, pinch, ctl, startScroll, active, lift, trans, mode, zoomSV, m, dur, dayMin, onDrop, clearPreview, item])); // eslint-disable-line react-hooks/exhaustive-deps
+  // Snapped bounds while held, including scroll so the block stays under the finger as the grid auto-scrolls.
+  useAnimatedReaction(() => {
+    if (!active.get()) return null;
+    const k = PER_MIN * zoomSV.get();
+    const raw = (trans.get() + ctl.scrollSV.get() - startScroll.get()) / k;
+    const b = liveBounds(m, dur, dayMin, kindFromMode(mode.get()), raw);
+    return `${b.startMin}:${b.endMin}:${mode.get()}`;
+  }, (now, prev) => {
+    if (now == null) return;
+    const [s, e, md] = now.split(':');
+    scheduleOnRN(onPreview, { startMin: Number(s), endMin: Number(e), kind: kindFromMode(Number(md)) });
+    if (prev != null && now !== prev) scheduleOnRN(haptic.tick);
   });
-  const drag = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.get() }, { scale: 1 + 0.03 * lift.get() }],
-    opacity: 1 - 0.15 * lift.get(),
-    zIndex: lift.get() > 0 ? 5 : 0,
-  }));
   const { lane: col, lanes: cols } = lane ?? { lane: 0, lanes: 1 };
   const narrow = cols > 1 || compact;
   const short = height < L.shortBlock;
   const h = Math.max(22, height - 2);
   const inset = compact ? 1 : narrow ? 4 : 0;
   const blockW = Math.max(1, trackW / cols - inset);
-  // Same live height as useSpan (min 22, dh -2). No layout read: width is the known lane width.
-  const radiusAt = useAnimatedStyle(() => {
-    const liveH = Math.max(22, dur * PER_MIN * zoomSV.get() - 2);
-    return { borderRadius: blockRadius(blockW, liveH) };
+  // Live top, height and radius on the UI thread: a pinch and a drag both follow without a React render.
+  const span = useAnimatedStyle(() => {
+    const k = PER_MIN * zoomSV.get();
+    const lifted = lift.get() > 0;
+    if (active.get()) {
+      const raw = (trans.get() + ctl.scrollSV.get() - startScroll.get()) / k;
+      const b = liveBounds(m, dur, dayMin, kindFromMode(mode.get()), raw);
+      const liveH = Math.max(22, (b.endMin - b.startMin) * k - 2);
+      return {
+        top: b.startMin * k + 1,
+        height: liveH,
+        borderRadius: blockRadius(blockW, liveH),
+        transform: [{ scale: 1 + 0.03 * lift.get() }],
+        opacity: 1 - 0.15 * lift.get(),
+        zIndex: 5,
+        overflow: 'hidden' as const,
+      };
+    }
+    const liveH = Math.max(22, dur * k - 2);
+    return {
+      top: m * k + 1,
+      height: liveH,
+      borderRadius: blockRadius(blockW, liveH),
+      transform: [{ translateY: trans.get() }, { scale: 1 + 0.03 * lift.get() }],
+      opacity: 1 - 0.15 * lift.get(),
+      zIndex: lifted ? 5 : 0,
+      overflow: 'hidden' as const,
+    };
   });
-  // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones. Read from the live
-  // height, so the title and icon stay inside the block while a pinch resizes it.
+  const radiusAt = useAnimatedStyle(() => {
+    const k = PER_MIN * zoomSV.get();
+    if (active.get()) {
+      const raw = (trans.get() + ctl.scrollSV.get() - startScroll.get()) / k;
+      const b = liveBounds(m, dur, dayMin, kindFromMode(mode.get()), raw);
+      return { borderRadius: blockRadius(blockW, Math.max(22, (b.endMin - b.startMin) * k - 2)) };
+    }
+    return { borderRadius: blockRadius(blockW, Math.max(22, dur * k - 2)) };
+  });
   // Content sits centred in ordinary blocks and near the top of long ones, read from the live height so a pinch keeps it inside.
   const textAt = useAnimatedStyle(() => {
-    const tall = Math.max(22, dur * PER_MIN * zoomSV.get() - 2) > 80;
+    const k = PER_MIN * zoomSV.get();
+    let liveH = Math.max(22, dur * k - 2);
+    if (active.get()) {
+      const raw = (trans.get() + ctl.scrollSV.get() - startScroll.get()) / k;
+      const b = liveBounds(m, dur, dayMin, kindFromMode(mode.get()), raw);
+      liveH = Math.max(22, (b.endMin - b.startMin) * k - 2);
+    }
+    const tall = liveH > 80;
     return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const };
   });
   const tz = useStore(s => s.settings.timeZone);
@@ -917,9 +993,21 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, l
   );
   // The fill is the block's own background, so it follows the live height of a pinch without redrawing anything.
   const style = [styles.block, { left: 0, right: inset, top: 0, bottom: 0, backgroundImage: FILL[item.look] }, done && styles.done];
-  const span = useSpan(zoomSV, m, dur, 1, 22, -2);
-  // Radius lives on the animated frame (and the 1px edge) so it tracks pinch on the UI thread. Press is not animated.
-  const frame = [styles.frame, { left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const, overflow: 'hidden' as const }, span, drag, radiusAt];
+  const frame = [styles.frame, { left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, span];
+  const handles = movable ? (
+    <>
+      <GestureDetector gesture={startPan}>
+        <View style={styles.handleStart} accessibilityLabel="Resize start" accessibilityRole="adjustable">
+          <View style={styles.handleBar} />
+        </View>
+      </GestureDetector>
+      <GestureDetector gesture={endPan}>
+        <View style={styles.handleEnd} accessibilityLabel="Resize end" accessibilityRole="adjustable">
+          <View style={styles.handleBar} />
+        </View>
+      </GestureDetector>
+    </>
+  ) : null;
   if (!item.taskId && item.eventId) {
     const eventId = item.eventId;
     return (
@@ -937,13 +1025,14 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, l
   }
   if (!item.taskId) return <Animated.View style={frame}><View style={style} accessibilityLabel={label}>{body}</View></Animated.View>;
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={movePan}>
       <Animated.View style={frame}>
-        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. Open task.${movable ? ' Press and hold, then drag to propose a new time.' : ''}`}
+        <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${label}. Open task.${movable ? ' Press and hold, then drag to propose a new time. Drag the edges to propose a new start or end.' : ''}`}
           onPress={() => { haptic.tap(); router.push(`/task/${item.taskId}`); }}
           style={style}>
           {body}
         </Press>
+        {handles}
       </Animated.View>
     </GestureDetector>
   );
@@ -1103,6 +1192,17 @@ const styles = StyleSheet.create({
   rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.surfaceBadge },
   rainChipText: { color: paper.color.accentCobalt, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   frame: { position: 'absolute' },
+  dragPill: {
+    position: 'absolute', left: L.rail, zIndex: 8, height: 22, paddingHorizontal: 8, borderRadius: 999,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: paper.color.bg, borderWidth: 1, borderColor: paper.color.accentCobalt,
+  },
+  dragPillCompact: { left: 2, height: 18, paddingHorizontal: 5, gap: 3 },
+  dragPillTime: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  dragPillEnergy: { color: paper.color.accentCobalt, fontSize: 11, lineHeight: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  handleStart: { position: 'absolute', left: 0, right: 0, top: 0, height: 14, zIndex: 3, alignItems: 'center', justifyContent: 'flex-start' },
+  handleEnd: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 14, zIndex: 3, alignItems: 'center', justifyContent: 'flex-end' },
+  handleBar: { width: 28, height: 3, borderRadius: 2, backgroundColor: paper.color.textPrimary + '73', marginVertical: 3 },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },
   blockCompact: { paddingLeft: 4, paddingRight: 3 },
   titleXs: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
