@@ -38,7 +38,7 @@ export const day = {
     perMinute: 56 / 60, // 56 pt per hour (09 y172 → 18 y676)
     blockLeft: 74,
     blockRight: 16,
-    blockRadius: 14,
+    blockRadius: 14, // open window and similar chrome; event blocks use live blockRadius() instead
     shortBlock: 34, // pt; shorter blocks use one compact line, with the start time on the right
     hourLabelLeft: 0,
     hourLabelWidth: 50, // right-aligned, ending 8 pt before the rail

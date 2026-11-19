@@ -31,6 +31,7 @@ import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
+import { blockRadius } from './block-radius';
 import { EnergyGutter } from './energy-gutter';
 import { HEADER_HEIGHT, TimelineHeader, type HeaderTitle } from './timeline-header';
 import { MonthView, type DayData } from './timeline-views';
@@ -344,12 +345,12 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
   const bottom = insets.bottom + 120;
   const strip = useRef<StripHandle>(null);
   const renderPage = useCallback((d: Instant) => (view === 'day'
-    ? <DayTimeline day={d} currentDay={currentDay} zoom={zoom} pinchingSV={pinchingSV} showEnergy={showEnergy} top={headerSpace} bottom={bottom} scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} liveZoomSV={zoomSV} laidZoomSV={laidZoomSV} ctl={dragCtl} pinch={pinch} onDrop={dropTask}
+    ? <DayTimeline day={d} currentDay={currentDay} trackW={winW - L.blockLeft - L.blockRight} zoom={zoom} pinchingSV={pinchingSV} showEnergy={showEnergy} top={headerSpace} bottom={bottom} scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} focusKey={focusKey} liveZoomSV={zoomSV} laidZoomSV={laidZoomSV} ctl={dragCtl} pinch={pinch} onDrop={dropTask}
         draft={draft && draft.day === startOfDay(d, tz) ? draft : null} qc={qc} />
     : view === 'quarter'
       ? <QuarterPanel anchor={d} top={headerSpace} bottom={bottom} onOpenDay={openDay} onOpenWeek={openWeek} onOpenTask={openTask} />
       : <RangePanel view={view} anchor={d} top={headerSpace} bottom={bottom} onSelect={selectDay} onOpenDay={openDay} />),
-  [view, zoom, pinchingSV, showEnergy, headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, laidZoomSV, currentDay, dragCtl, pinch, dropTask, selectDay, openDay, openWeek, openTask, draft, tz, qc]);
+  [view, zoom, pinchingSV, showEnergy, headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, zoomSV, laidZoomSV, currentDay, dragCtl, pinch, dropTask, selectDay, openDay, openWeek, openTask, draft, tz, qc, winW]);
 
   return (
     <View style={styles.screen}>
@@ -497,7 +498,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, pin
             <View style={[styles.multiStrip, strip]}>
               {slots.map(c => (
                 <StripColumn key={c.day} slot={c.slot} pos={pos} colW={colW} onScreen={c.onScreen}>
-                  <DayColumn day={c.day} ppm={ppm} zoomSV={zoomSV} ctl={ctl} pinch={pinch} onDrop={onDrop} draft={draft && draft.day === c.day ? draft : null} qc={qc} />
+                  <DayColumn day={c.day} trackW={Math.max(1, colW - 2)} ppm={ppm} zoomSV={zoomSV} ctl={ctl} pinch={pinch} onDrop={onDrop} draft={draft && draft.day === c.day ? draft : null} qc={qc} />
                 </StripColumn>
               ))}
             </View>
@@ -568,8 +569,8 @@ const ColumnHead = memo(function ColumnHead({ day: d0, narrow, inline, onOpenDay
 });
 
 /** One day of the 3-day or week grid: its blocks by the wall clock, now, and the draft when it is on this day. */
-const DayColumn = memo(function DayColumn({ day: d0, ppm, zoomSV, ctl, pinch, onDrop, draft, qc }: {
-  day: Instant; ppm: number; zoomSV: SharedValue<number>; ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
+const DayColumn = memo(function DayColumn({ day: d0, trackW, ppm, zoomSV, ctl, pinch, onDrop, draft, qc }: {
+  day: Instant; trackW: number; ppm: number; zoomSV: SharedValue<number>; ctl: DragCtl; pinch: PinchGesture; onDrop(item: Item, deltaMin: number): void; draft: QuickDraft | null; qc: QuickCtl;
 }) {
   const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
   const items = useColumnItems(d0);
@@ -597,7 +598,7 @@ const DayColumn = memo(function DayColumn({ day: d0, ppm, zoomSV, ctl, pinch, on
         {items.map(it => {
           const m = wm(it.start);
           const dur = Math.max(0, wm(it.end) - m);
-          return <Block key={it.id} item={it} m={m} dur={dur} zoomSV={zoomSV} height={dur * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} compact />;
+          return <Block key={it.id} item={it} m={m} dur={dur} zoomSV={zoomSV} height={dur * ppm} ppm={ppm} trackW={trackW} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} compact />;
         })}
       </View>
       {isToday && <ColumnNow m={wm(now)} zoomSV={zoomSV} />}
@@ -616,9 +617,9 @@ function ColumnNow({ m, zoomSV }: { m: number; zoomSV: SharedValue<number> }) {
 }
 
 /** One day of the Day view: the hour grid beside the energy curve. Neighbours follow the current page's scroll. */
-const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, zoom, pinchingSV, showEnergy, top: headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, liveZoomSV, laidZoomSV, ctl, pinch, onDrop, draft, qc }: {
+const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, trackW, zoom, pinchingSV, showEnergy, top: headerSpace, bottom, scrollSV, jumpSV, jump, focusKey, liveZoomSV, laidZoomSV, ctl, pinch, onDrop, draft, qc }: {
   /** `currentDay` names the page on screen. It is read on the UI thread, so paging re-renders no page that stays. */
-  day: Instant; currentDay: SharedValue<Instant>; zoom: number; pinchingSV: SharedValue<number>; showEnergy: boolean; top: number; bottom: number;
+  day: Instant; currentDay: SharedValue<Instant>; trackW: number; zoom: number; pinchingSV: SharedValue<number>; showEnergy: boolean; top: number; bottom: number;
   scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; focusKey: number;
   /** The zoom under the fingers, and the zoom React last laid out. The current page follows the first, its neighbours the second. */
   liveZoomSV: SharedValue<number>; laidZoomSV: SharedValue<number>;
@@ -738,7 +739,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, zoom,
           {open && top && <OpenWindow m={mOf(open.from)} dur={open.minutes} minutes={open.minutes} zoomSV={zoomSV} title={top.task.title} estimate={top.task.estimateMin} reason={top.reason}
             onStart={at => { haptic.firm(); openFocus(top.task.id, at); }} />}
           <View pointerEvents="box-none" style={styles.lanes}>
-            {items.map(it => <Block key={it.id} item={it} m={mOf(it.start)} dur={(it.end - it.start) / MINUTE} zoomSV={zoomSV} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} />)}
+            {items.map(it => <Block key={it.id} item={it} m={mOf(it.start)} dur={(it.end - it.start) / MINUTE} zoomSV={zoomSV} height={((it.end - it.start) / MINUTE) * ppm} ppm={ppm} trackW={trackW} lane={lanes.get(it.id)} ctl={ctl} pinch={pinch} onDrop={onDrop} />)}
           </View>
           {showEnergy && <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>{curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} m={mOf(m.t)} zoomSV={zoomSV} tz={tz} />)}</Animated.View>}
           {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} />}
@@ -783,7 +784,10 @@ interface DragCtl { scrollSV: SharedValue<number>; autoSV: SharedValue<number>; 
  * A gesture inside a frozen object can no longer be wired to others, and Gesture Handler throws.
  */
 type BlockProps = {
-  item: Item; m: number; dur: number; zoomSV: SharedValue<number>; height: number; ppm: number; lane?: { lane: number; lanes: number }; ctl: DragCtl; pinch: PinchGesture; onDrop: (item: Item, deltaMin: number) => void;
+  item: Item; m: number; dur: number; zoomSV: SharedValue<number>; height: number; ppm: number;
+  /** Width of the day lane track, before it is split across overlapping items. */
+  trackW: number;
+  lane?: { lane: number; lanes: number }; ctl: DragCtl; pinch: PinchGesture; onDrop: (item: Item, deltaMin: number) => void;
   /** In a 3-day or week column: just the title, small, with tight padding. */
   compact?: boolean;
 };
@@ -793,7 +797,7 @@ type BlockProps = {
  * keeps those blocks (each with its own gestures and animated styles) from re-rendering.
  */
 function sameBlock(a: BlockProps, b: BlockProps): boolean {
-  if (a.m !== b.m || a.dur !== b.dur || a.height !== b.height || a.ppm !== b.ppm || a.zoomSV !== b.zoomSV
+  if (a.m !== b.m || a.dur !== b.dur || a.height !== b.height || a.ppm !== b.ppm || a.trackW !== b.trackW || a.zoomSV !== b.zoomSV
     || a.ctl !== b.ctl || a.pinch !== b.pinch || a.onDrop !== b.onDrop || a.compact !== b.compact) return false;
   if ((a.lane?.lane ?? 0) !== (b.lane?.lane ?? 0) || (a.lane?.lanes ?? 1) !== (b.lane?.lanes ?? 1)) return false;
   if (a.item === b.item) return true;
@@ -801,7 +805,7 @@ function sameBlock(a: BlockProps, b: BlockProps): boolean {
   return ka.length === Object.keys(b.item).length && ka.every(k => a.item[k] === b.item[k]);
 }
 
-const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl, pinch, onDrop, compact = false }: BlockProps) {
+const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, trackW, lane, ctl, pinch, onDrop, compact = false }: BlockProps) {
   const movable = !!item.taskId && !item.fixed && !item.past;
   const trans = useSharedValue(0); // finger travel since the pick-up
   const startScroll = useSharedValue(0);
@@ -860,6 +864,13 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl
   const narrow = cols > 1 || compact;
   const short = height < L.shortBlock;
   const h = Math.max(22, height - 2);
+  const inset = compact ? 1 : narrow ? 4 : 0;
+  const blockW = Math.max(1, trackW / cols - inset);
+  // Same live height as useSpan (min 22, dh -2). No layout read: width is the known lane width.
+  const radiusAt = useAnimatedStyle(() => {
+    const liveH = Math.max(22, dur * PER_MIN * zoomSV.get() - 2);
+    return { borderRadius: blockRadius(blockW, liveH) };
+  });
   // As in the mockup: titles sit centred in ordinary blocks and near the top of long ones. Read from the live
   // height, so the title and icon stay inside the block while a pinch resizes it.
   // Content sits centred in ordinary blocks and near the top of long ones, read from the live height so a pinch keeps it inside.
@@ -900,14 +911,15 @@ const Block = memo(function Block({ item, m, dur, zoomSV, height, ppm, lane, ctl
   );
   const body = (
     <>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.blockEdge, compact && styles.radiusSm, short && styles.blockShort]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.blockEdge, radiusAt]} />
       <Animated.View pointerEvents="none" style={[styles.blockText, (short || narrow) && styles.blockTextShort, narrow && styles.blockNarrow, compact && styles.blockCompact, textAt]}>{content}</Animated.View>
     </>
   );
   // The fill is the block's own background, so it follows the live height of a pinch without redrawing anything.
-  const style = [styles.block, { left: 0, right: compact ? 1 : narrow ? 4 : 0, top: 0, bottom: 0, backgroundImage: FILL[item.look] }, compact && styles.radiusSm, short && styles.blockShort, done && styles.done];
+  const style = [styles.block, { left: 0, right: inset, top: 0, bottom: 0, backgroundImage: FILL[item.look] }, done && styles.done];
   const span = useSpan(zoomSV, m, dur, 1, 22, -2);
-  const frame = [styles.frame, { left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const }, span, drag];
+  // Radius lives on the animated frame (and the 1px edge) so it tracks pinch on the UI thread. Press is not animated.
+  const frame = [styles.frame, { left: `${(col / cols) * 100}%` as const, width: `${100 / cols}%` as const, overflow: 'hidden' as const }, span, drag, radiusAt];
   if (!item.taskId && item.eventId) {
     const eventId = item.eventId;
     return (
@@ -1093,14 +1105,12 @@ const styles = StyleSheet.create({
   frame: { position: 'absolute' },
   blockNarrow: { paddingLeft: 10, paddingRight: 6 },
   blockCompact: { paddingLeft: 4, paddingRight: 3 },
-  radiusSm: { borderRadius: 8 },
   titleXs: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 13, fontWeight: '700' },
 
   markerAt: { position: 'absolute', left: 0, top: 0, width: 22, height: 22, zIndex: 2 },
   marker: { width: 22, height: 22, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, overflow: 'hidden', borderRadius: L.blockRadius },
-  blockShort: { borderRadius: 999 }, // a short block is a pill, as in Paper
-  blockEdge: { borderRadius: L.blockRadius, borderWidth: 1, borderColor: day.color.blockBorder },
+  block: { position: 'absolute', left: L.blockLeft, right: L.blockRight, overflow: 'hidden' },
+  blockEdge: { borderWidth: 1, borderColor: day.color.blockBorder },
   blockText: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, paddingHorizontal: 14, flexDirection: 'row', gap: 10 },
   blockTextShort: { paddingHorizontal: 12, gap: 8 },
   done: { opacity: 0.75 },
