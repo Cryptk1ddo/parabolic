@@ -4,6 +4,7 @@ import Animated, {
   FadeIn, FadeOut, useAnimatedKeyboard, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue,
 } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { BottomSheet } from '@swmansion/react-native-bottom-sheet';
 import { scheduleOnRN } from 'react-native-worklets';
 import { formatHM } from '@parabolic/shared';
 import { Press } from '@/components/press';
@@ -180,63 +181,85 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
     paddingBottom: row ? (kb.height.get() > 0 ? 0 : bottomInset) : kb.height.get() > 0 ? 12 : bottomInset + 12,
   }));
   const title = draft.title.trim();
+  const peek = (
+    <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${title || 'New event'}, ${when}. Show the event.`} onPress={() => { haptic.tap(); onPeek(); }} style={styles.peekRow}>
+      <Text numberOfLines={1} style={[styles.peekText, !title && styles.untitled]}>{title || '(No title)'}</Text>
+    </Press>
+  );
+  const expanded = row ? (
+    <View style={[styles.row, { paddingLeft: row.left + 4, paddingRight: row.right + 4 }]}>
+      <Press accessibilityRole="button" accessibilityLabel="Close" onPress={() => { haptic.tap(); onClose(); }} style={styles.close}>
+        <Icon n="x" s={20} c={paper.color.icon} />
+      </Press>
+      <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
+        style={[styles.input, styles.inputRow]} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
+      <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRowInline}>
+        {error ? <Text numberOfLines={1} style={[styles.when, styles.whenError]}>Overlaps a planned task</Text> : <FlowText value={when} style={styles.when} />}
+      </Press>
+      <View style={[styles.chip, styles.chipOn]} accessible accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel="Event, selected">
+        <Text style={[styles.chipText, styles.chipTextOn]}>Event</Text>
+      </View>
+      <Press accessibilityRole="button" accessibilityLabel="Make it a task instead" onPress={() => { haptic.tap(); onTask(); }} style={styles.chip}>
+        <Text style={styles.chipText}>Task</Text>
+      </Press>
+      <Press accessibilityRole="button" accessibilityLabel={`Save ${title || 'new event'}`} onPress={onSave} style={styles.save}>
+        <Text style={styles.saveText}>Save</Text>
+      </Press>
+    </View>
+  ) : (
+    <>
+      <View style={styles.bar}>
+        <Press accessibilityRole="button" accessibilityLabel="Close" hitSlop={4} onPress={() => { haptic.tap(); onClose(); }} style={styles.close}>
+          <Icon n="x" s={22} c={paper.color.icon} />
+        </Press>
+        <Press accessibilityRole="button" accessibilityLabel={`Save ${title || 'new event'}`} onPress={onSave} style={styles.save}>
+          <Text style={styles.saveText}>Save</Text>
+        </Press>
+      </View>
+      <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
+        style={styles.input} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
+      <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRow}>
+        <FlowText value={when} style={styles.when} />
+      </Press>
+      {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+      <View style={styles.chips}>
+        <View style={[styles.chip, styles.chipOn]} accessible accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel="Event, selected">
+          <Text style={[styles.chipText, styles.chipTextOn]}>Event</Text>
+        </View>
+        <Press accessibilityRole="button" accessibilityLabel="Make it a task instead" onPress={() => { haptic.tap(); onTask(); }} style={styles.chip}>
+          <Text style={styles.chipText}>Task</Text>
+        </Press>
+      </View>
+    </>
+  );
 
+  // Landscape stays a keyboard-riding row. Portrait peek/expand uses the native sheet.
+  if (row) {
+    return (
+      <GestureDetector gesture={swipe}>
+        <Animated.View exiting={FadeOut.duration(120)} style={[styles.sheet, styles.sheetRow, ride]}>
+          {collapsed ? peek : expanded}
+        </Animated.View>
+      </GestureDetector>
+    );
+  }
+
+  const peekH = 12 + 4 + 48 + (bottomInset > 0 ? bottomInset : 12);
   return (
-    <GestureDetector gesture={swipe}>
-      <Animated.View exiting={FadeOut.duration(120)} style={[styles.sheet, row && styles.sheetRow, ride]}>
-        {!row && <View style={styles.grabber} />}
-        {collapsed ? (
-          <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${title || 'New event'}, ${when}. Show the event.`} onPress={() => { haptic.tap(); onPeek(); }} style={styles.peekRow}>
-            <Text numberOfLines={1} style={[styles.peekText, !title && styles.untitled]}>{title || '(No title)'}</Text>
-          </Press>
-        ) : row ? (
-          <View style={[styles.row, { paddingLeft: row.left + 4, paddingRight: row.right + 4 }]}>
-            <Press accessibilityRole="button" accessibilityLabel="Close" onPress={() => { haptic.tap(); onClose(); }} style={styles.close}>
-              <Icon n="x" s={20} c={paper.color.icon} />
-            </Press>
-            <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
-              style={[styles.input, styles.inputRow]} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
-            <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRowInline}>
-              {error ? <Text numberOfLines={1} style={[styles.when, styles.whenError]}>Overlaps a planned task</Text> : <FlowText value={when} style={styles.when} />}
-            </Press>
-            <View style={[styles.chip, styles.chipOn]} accessible accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel="Event, selected">
-              <Text style={[styles.chipText, styles.chipTextOn]}>Event</Text>
-            </View>
-            <Press accessibilityRole="button" accessibilityLabel="Make it a task instead" onPress={() => { haptic.tap(); onTask(); }} style={styles.chip}>
-              <Text style={styles.chipText}>Task</Text>
-            </Press>
-            <Press accessibilityRole="button" accessibilityLabel={`Save ${title || 'new event'}`} onPress={onSave} style={styles.save}>
-              <Text style={styles.saveText}>Save</Text>
-            </Press>
-          </View>
-        ) : (
-          <>
-            <View style={styles.bar}>
-              <Press accessibilityRole="button" accessibilityLabel="Close" hitSlop={4} onPress={() => { haptic.tap(); onClose(); }} style={styles.close}>
-                <Icon n="x" s={22} c={paper.color.icon} />
-              </Press>
-              <Press accessibilityRole="button" accessibilityLabel={`Save ${title || 'new event'}`} onPress={onSave} style={styles.save}>
-                <Text style={styles.saveText}>Save</Text>
-              </Press>
-            </View>
-            <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
-              style={styles.input} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
-            <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRow}>
-              <FlowText value={when} style={styles.when} />
-            </Press>
-            {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-            <View style={styles.chips}>
-              <View style={[styles.chip, styles.chipOn]} accessible accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel="Event, selected">
-                <Text style={[styles.chipText, styles.chipTextOn]}>Event</Text>
-              </View>
-              <Press accessibilityRole="button" accessibilityLabel="Make it a task instead" onPress={() => { haptic.tap(); onTask(); }} style={styles.chip}>
-                <Text style={styles.chipText}>Task</Text>
-              </Press>
-            </View>
-          </>
-        )}
-      </Animated.View>
-    </GestureDetector>
+    <BottomSheet
+      style={[StyleSheet.absoluteFill, styles.sheetHost]}
+      detents={[peekH, 'content']}
+      index={collapsed ? 0 : 1}
+      onIndexChange={i => { if (i === 0) onCollapse(); else onPeek(); }}
+      animateContentHeight={false}
+      surfaceStyle={styles.sheetSurface}
+      surface={<View style={[StyleSheet.absoluteFill, { backgroundColor: paper.color.sheet, borderTopWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline }]} />}
+    >
+      <View style={styles.sheetBody}>
+        <View style={styles.grabber} />
+        {collapsed ? peek : expanded}
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -288,6 +311,9 @@ const styles = StyleSheet.create({
     position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: paper.color.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
     borderTopWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline, paddingHorizontal: paper.space.lg, zIndex: 20,
   },
+  sheetHost: { zIndex: 20 },
+  sheetSurface: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderCurve: 'continuous' },
+  sheetBody: { paddingHorizontal: paper.space.lg, paddingBottom: 12 },
   grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: paper.color.grabber, marginTop: 8, marginBottom: 4 },
   sheetRow: { paddingHorizontal: 0, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },

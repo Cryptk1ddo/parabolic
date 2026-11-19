@@ -240,10 +240,10 @@ export function BackButton({ label = 'Back', onPress }: { label?: string; onPres
 }
 
 /** Round solid close control for sheets. Same size and fill as BackButton; the glyph says it dismisses. */
-export function CloseButton({ label = 'Close' }: { label?: string }) {
+export function CloseButton({ label = 'Close', onPress }: { label?: string; onPress?: () => void }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
-      onPress={() => { haptic.tap(); if (router.canGoBack()) router.back(); else router.replace('/'); }} style={styles.back}>
+      onPress={() => { haptic.tap(); if (onPress) onPress(); else if (router.canGoBack()) router.back(); else router.replace('/'); }} style={styles.back}>
       <Icon n="x" s={18} c={paper.color.icon} />
     </Press>
   );
