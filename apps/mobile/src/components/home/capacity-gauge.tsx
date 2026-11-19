@@ -1,9 +1,9 @@
 import { memo, useEffect, useId, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 import { Press } from '@/components/press';
+import { FlowNumber } from '@/components/flow-number';
 import { home } from '@/design/home-tokens';
 import { haptic, spring } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
@@ -24,9 +24,9 @@ const SWEEP_MS = 700;
 
 /**
  * The readiness ring: one continuous arc with a bright head where the value ends (Paper: "Round 4 / Readiness ring and FAB").
- * It sweeps in from empty and counts up when Home appears, springs to a new value, and pulses its halo once when the
- * value lands. Touch scales it, and a tap sends one ring outward before it opens Insights. Nothing loops;
- * Reduce Motion shows it finished.
+ * It sweeps in from empty when Home appears, springs to a new value, and pulses its halo once when the
+ * value lands. The figure rolls once to the final score (it does not tick with the arc). Touch scales it, and a tap
+ * sends one ring outward before it opens Insights. Nothing loops; Reduce Motion shows it finished.
  */
 export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size = home.layout.gauge, actions, onAction }: {
   value: number; onPress?: () => void; size?: number;
@@ -43,6 +43,7 @@ export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size 
   const p = useSharedValue(0); // 0..1 of the circle that is drawn
   const pulse = useSharedValue(0);
   const ping = useSharedValue(0);
+  // Start at 0 so the first paint can roll to the score; later changes also set the target once, not per arc tick.
   const [shown, setShown] = useState(0);
   const first = useRef(true);
 
@@ -57,8 +58,10 @@ export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size 
       pulse.set(withTiming(1, { duration: 450, reduceMotion: ReduceMotion.System }));
     }
   }, [v, p, pulse]);
-  // The number follows the arc, whole numbers only, so React updates at most once per point.
-  useAnimatedReaction(() => Math.round(p.get() * 100), (cur, prev) => { if (cur !== prev) scheduleOnRN(setShown, cur); });
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(Math.round(v)));
+    return () => cancelAnimationFrame(id);
+  }, [v]);
 
   const arc = useAnimatedProps(() => ({ strokeDashoffset: circ * (1 - p.get()) }));
   const head = useAnimatedProps(() => {
@@ -102,7 +105,7 @@ export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size 
         <AnimatedCircle r={stroke * 0.55} fill={paper.color.textPrimary} animatedProps={head} />
       </Svg>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-        <Text style={[home.type.gauge, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33, lineHeight: size * 0.4, textAlign: 'center', includeFontPadding: false }]}>{shown}</Text>
+        <FlowNumber value={shown} style={[home.type.gauge, { color: paper.color.textPrimary, fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: size * 0.33, lineHeight: size * 0.4, textAlign: 'center', includeFontPadding: false }]} />
       </View>
     </Press>
   );
