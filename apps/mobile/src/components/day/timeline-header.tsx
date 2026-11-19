@@ -4,13 +4,20 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
 import { Press } from '@/components/press';
-import { FlowText } from '@/components/flow-number';
+import { FlowNumber, FlowText } from '@/components/flow-number';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
 
+/** Height of the title row: tall enough for the 48 pt day figure and the month beside it. */
+const TITLE_ROW = 52;
 /** Space the header takes below the status bar, so content can start under it. */
-export const HEADER_HEIGHT = 8 + 44 + 12 + 34 + 12;
+export const HEADER_HEIGHT = 8 + TITLE_ROW + 12 + 34 + 12;
+
+/** A lone calendar day ("19"), as opposed to a range ("20–22") or a month ("Oct"). */
+function dayFigure(value: string): number | null {
+  return /^[0-9]{1,2}$/.test(value) ? Number(value) : null;
+}
 
 /**
  * Timeline header: title, avatar, then a row of chips: the view dropdown,
@@ -72,10 +79,13 @@ function TitleFlow({ titles, heading, titleDay }: { titles: HeaderTitle[]; headi
   useAnimatedReaction(() => heading.get(), (h, prev) => { if (h !== prev) scheduleOnRN(setHead, h); });
   const cur = titles.find(t => t.days.includes(head)) ?? titles.find(t => t.days.includes(titleDay)) ?? titles[0];
   if (!cur) return null;
+  const day = dayFigure(cur.big);
   return (
     <View style={styles.title} importantForAccessibility="no">
-      <FlowText value={cur.big} style={styles.big} />
-      <FlowText value={cur.small} style={styles.small} />
+      {day != null
+        ? <FlowNumber value={day} style={styles.big} containerStyle={styles.bigBox} />
+        : <FlowText value={cur.big} style={styles.big} containerStyle={styles.bigBox} />}
+      <FlowText value={cur.small} style={styles.small} containerStyle={styles.smallBox} />
     </View>
   );
 }
@@ -91,11 +101,13 @@ function Chevron({ open }: { open: boolean }) {
 const styles = StyleSheet.create({
   // Opaque: the grid scrolls under it, and nothing may show through.
   wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 12, zIndex: 5, backgroundColor: paper.color.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44 },
-  // As tall as the big figure's line, so the stacked titles sit where a single one did.
-  titles: { flex: 1, height: 52 },
-  title: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  big: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.92 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, height: TITLE_ROW },
+  // In normal flow, not absolutely stacked: a 52 pt figure used to overflow the 44 pt row onto the month and chips.
+  titles: { flex: 1, height: TITLE_ROW, justifyContent: 'flex-end', overflow: 'visible' },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, overflow: 'visible' },
+  bigBox: { flexShrink: 0 },
+  smallBox: { flexShrink: 0, flexWrap: 'nowrap' },
+  big: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.92, fontVariant: ['tabular-nums'] },
   small: { color: paper.color.textSecondary, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4 },
   avatar: { width: 42, height: 42, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '700' },

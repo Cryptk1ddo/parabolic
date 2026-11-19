@@ -20,8 +20,8 @@ export function LandscapeBar({ top, left, right, big, small, viewLabel, menuOpen
   return (
     <View style={[styles.bar, { top, left, right }]}>
       <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
-        <FlowText value={big} style={styles.big} />
-        <FlowText value={small.slice(0, 3)} style={styles.small} />
+        <FlowText value={big} style={styles.big} containerStyle={styles.bigBox} />
+        <FlowText value={small.slice(0, 3)} style={styles.small} containerStyle={styles.smallBox} />
       </View>
       <View style={styles.chips}>
         <Press accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={8}
@@ -43,7 +43,9 @@ export function LandscapeBar({ top, left, right, big, small, viewLabel, menuOpen
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', height: 40, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginLeft: 4 },
+  title: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginLeft: 4, flexShrink: 1 },
+  bigBox: { flexShrink: 1 },
+  smallBox: { flexShrink: 0, flexWrap: 'nowrap' },
   big: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.66 },
   small: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   chips: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10 },
