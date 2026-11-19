@@ -20,16 +20,16 @@ function dayFigure(value: string): number | null {
 }
 
 /**
- * Timeline header: title, avatar, then a row of chips: the view dropdown,
+ * Timeline header: title, the side-panel button, then a row of chips: the view dropdown,
  * what is open, the energy toggle (day view only) and the previous / next arrows.
  */
-export function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onProfile }: {
+export function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onSidePanel }: {
   /** `big` and `small` are the title in words, for the screen reader. What is drawn comes from `titles`. */
   top: number; big: string; small: string;
   /** Every title a swipe can reach from here, each with the days it stands for; `heading` picks one on the UI thread, `titleDay` when it names none. */
   titles: HeaderTitle[]; heading: SharedValue<Instant>; titleDay: Instant;
   viewLabel: string; menuOpen: boolean; summary: string;
-  energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onProfile(): void;
+  energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onSidePanel(): void;
 }) {
   return (
     <View style={[styles.wrap, { paddingTop: top + 8 }]}>
@@ -37,9 +37,9 @@ export function TimelineHeader({ top, big, small, titles, heading, titleDay, vie
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
           <TitleFlow titles={titles} heading={heading} titleDay={titleDay} />
         </View>
-        <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); onProfile(); }}
-          style={[styles.avatar]}>
-          <Text style={styles.avatarText}>D</Text>
+        <Press accessibilityRole="button" accessibilityLabel="Open menu" onPress={() => { haptic.tap(); onSidePanel(); }}
+          style={styles.menuBtn}>
+          <Icon n="menu" s={22} c={paper.color.icon} />
         </Press>
       </View>
 
@@ -109,8 +109,7 @@ const styles = StyleSheet.create({
   smallBox: { flexShrink: 0, flexWrap: 'nowrap' },
   big: { color: paper.color.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800', letterSpacing: -1.92, fontVariant: ['tabular-nums'] },
   small: { color: paper.color.textSecondary, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4 },
-  avatar: { width: 42, height: 42, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '700' },
+  menuBtn: { width: 42, height: 42, borderRadius: 999, backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 34 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: paper.color.surfaceChip },
   chipOpen: { backgroundColor: paper.color.surfaceSelected },

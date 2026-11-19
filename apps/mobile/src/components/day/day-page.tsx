@@ -42,6 +42,7 @@ import { QuarterPanel, quarterSummary, useQuarter } from './quarter-view';
 import { StripColumn, useColumnStrip, type StripHandle } from './column-strip';
 import { ViewMenu } from './view-menu';
 import { LANDSCAPE_BAR, LandscapeBar } from './week-landscape';
+import { DaySidePanel } from './day-side-panel';
 import { DateCarousel, type DateCarouselHandle } from './date-carousel';
 import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
 import { eventFromDraft, draftConflicts } from '@/state/event-editor';
@@ -112,6 +113,7 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
     showEnergy: s.showEnergy, setShowEnergy: s.setShowEnergy,
   })));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const ranking = useRanking();
   // The header shows the day the carousel is heading for as soon as it is known; `selected` follows once the page lands.
   const [preview, setPreview] = useState<{ day: Instant; from: Instant } | null>(null);
@@ -384,13 +386,13 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
           <LandscapeBar top={8} left={sideInset.left + 8} right={sideInset.right + 16} big={titleParts.big} small={titleParts.small}
             viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={overLabel}
             onMenu={() => setMenuOpen(o => !o)} onPrev={() => strip.current?.go(-1)} onNext={() => strip.current?.go(1)}
-            onProfile={() => router.push('/you')} />
+            onSidePanel={() => setPanelOpen(true)} />
         )
       ) : (
         <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} titles={titles} heading={headingDay} titleDay={titleDay} viewLabel={viewLabel}
           menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
           onMenu={() => setMenuOpen(o => !o)} onPrev={() => (multi ? strip : carousel).current?.go(-1)} onNext={() => (multi ? strip : carousel).current?.go(1)}
-          onProfile={() => router.push('/you')} />
+          onSidePanel={() => setPanelOpen(true)} />
       )}
       {menuOpen && <ViewMenu top={landscape ? 52 : insets.top + HEADER_HEIGHT - 12} value={landscape ? dataView : view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
       {draft && plannable && (
@@ -399,6 +401,15 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
           onCollapse={qc.dragStart} onPeek={qc.open} />
       )}
       {confirmDiscard && <DiscardDialog onKeep={() => setConfirmDiscard(false)} onDiscard={closeDraft} />}
+      <DaySidePanel
+        open={panelOpen} selected={selected} now={now} tz={tz} view={view} energy={showEnergy}
+        onClose={() => setPanelOpen(false)}
+        onSelectDay={d => selectDay(d)}
+        onSelectView={v => { setView(v); setPanelOpen(false); }}
+        onEnergy={on => setShowEnergy(on)}
+        onYou={() => { setPanelOpen(false); router.push('/you'); }}
+        onCalendars={() => { setPanelOpen(false); router.push('/calendars'); }}
+      />
     </View>
   );
 });

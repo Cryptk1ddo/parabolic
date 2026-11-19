@@ -13,9 +13,9 @@ export const LANDSCAPE_BAR = 48;
  * the range, the view and load chips, the arrows and you, in one 40 pt row so the hours get the height.
  * The status bar is hidden in landscape, so it sits near the top edge; `left`/`right` keep it clear of the camera.
  */
-export function LandscapeBar({ top, left, right, big, small, viewLabel, menuOpen, summary, overLabel, onMenu, onPrev, onNext, onProfile }: {
+export function LandscapeBar({ top, left, right, big, small, viewLabel, menuOpen, summary, overLabel, onMenu, onPrev, onNext, onSidePanel }: {
   top: number; left: number; right: number; big: string; small: string; viewLabel: string; menuOpen: boolean;
-  summary: string; overLabel: string | null; onMenu(): void; onPrev(): void; onNext(): void; onProfile(): void;
+  summary: string; overLabel: string | null; onMenu(): void; onPrev(): void; onNext(): void; onSidePanel(): void;
 }) {
   return (
     <View style={[styles.bar, { top, left, right }]}>
@@ -34,8 +34,8 @@ export function LandscapeBar({ top, left, right, big, small, viewLabel, menuOpen
       </View>
       <Press accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={6} onPress={() => { haptic.tick(); onPrev(); }} style={styles.round}><Icon n="left" s={14} c={paper.color.icon} /></Press>
       <Press accessibilityRole="button" accessibilityLabel="Next week" hitSlop={6} onPress={() => { haptic.tick(); onNext(); }} style={styles.round}><Icon n="right" s={14} c={paper.color.icon} /></Press>
-      <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={() => { haptic.tap(); onProfile(); }} style={[styles.round, styles.avatar]}>
-        <Text style={styles.avatarText}>D</Text>
+      <Press accessibilityRole="button" accessibilityLabel="Open menu" hitSlop={6} onPress={() => { haptic.tap(); onSidePanel(); }} style={styles.round}>
+        <Icon n="menu" s={18} c={paper.color.icon} />
       </Press>
     </View>
   );
@@ -56,6 +56,4 @@ const styles = StyleSheet.create({
   chipText: { color: paper.color.textSecondary, fontSize: 13, fontWeight: '700' },
   chipOverText: { color: paper.color.accentYellow },
   round: { width: 32, height: 32, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  avatar: { backgroundColor: paper.color.surfaceGlassStrong, borderWidth: 1, borderColor: paper.color.surfaceChip, marginLeft: 4 },
-  avatarText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '800' },
 });
