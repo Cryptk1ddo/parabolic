@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
 import Animated, {
   FadeIn, FadeOut, useAnimatedKeyboard, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue,
 } from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { formatHM } from '@parabolic/shared';
 import { Press } from '@/components/press';
 import { FlowText } from '@/components/flow-number';
+import { ascendingSheetDetents } from '@/components/sheet-detents';
 import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -233,6 +234,14 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
     </>
   );
 
+  // Peek includes the home-indicator inset; the collapsed body often does not, so a
+  // trailing `content` detent can resolve shorter than the peek and crash the native host.
+  const peekH = 12 + 4 + 48 + (bottomInset > 0 ? bottomInset : 12);
+  const { height: sheetHeight } = useWindowDimensions();
+  const [contentH, setContentH] = useState(0);
+  const detents = ascendingSheetDetents(collapsed ? [peekH] : [peekH, 'content'], { contentHeight: contentH, sheetHeight });
+  const sheetIndex = collapsed ? 0 : Math.min(1, Math.max(0, detents.length - 1));
+
   // Landscape stays a keyboard-riding row. Portrait peek/expand uses the native sheet.
   if (row) {
     return (
@@ -244,18 +253,17 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
     );
   }
 
-  const peekH = 12 + 4 + 48 + (bottomInset > 0 ? bottomInset : 12);
   return (
     <BottomSheet
       style={[StyleSheet.absoluteFill, styles.sheetHost]}
-      detents={[peekH, 'content']}
-      index={collapsed ? 0 : 1}
+      detents={detents.length > 0 ? detents : [peekH]}
+      index={sheetIndex}
       onIndexChange={i => { if (i === 0) onCollapse(); else onPeek(); }}
       animateContentHeight={false}
       surfaceStyle={styles.sheetSurface}
       surface={<View style={[StyleSheet.absoluteFill, { backgroundColor: paper.color.sheet, borderTopWidth: StyleSheet.hairlineWidth, borderColor: paper.color.hairline }]} />}
     >
-      <View style={styles.sheetBody}>
+      <View style={styles.sheetBody} onLayout={e => setContentH(e.nativeEvent.layout.height)}>
         <View style={styles.grabber} />
         {collapsed ? peek : expanded}
       </View>

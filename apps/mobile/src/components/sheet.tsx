@@ -1,11 +1,11 @@
 import { useId, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { ModalBottomSheet } from '@swmansion/react-native-bottom-sheet';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Button, CloseButton, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
-import { sheetOpenDetents } from '@/components/sheet-detents';
+import { ascendingSheetDetents, sheetOpenDetents } from '@/components/sheet-detents';
 
 /** The glow at the top of a sheet: cobalt, or amber when the sheet is waiting on a decision. */
 const TONE = { cobalt: paper.color.accentCobalt, amber: paper.color.accentYellow } as const;
@@ -28,12 +28,14 @@ export function Sheet({ title, tone = 'cobalt', footer, footerExtra, footerNote,
 }) {
   const id = useId().replace(/:/g, '');
   const open = sheetOpenDetents(usePathname());
+  const { height: sheetHeight } = useWindowDimensions();
+  const detents = ascendingSheetDetents([0, open[0], open[1]], { sheetHeight });
   const [index, setIndex] = useState(1);
   const close = () => setIndex(0);
   return (
     <ModalBottomSheet
-      detents={[0, open[0], open[1]]}
-      index={index}
+      detents={detents}
+      index={Math.min(index, Math.max(0, detents.length - 1))}
       onIndexChange={i => setIndex(i)}
       onSettle={i => { if (i === 0) { if (router.canGoBack()) router.back(); else router.replace('/'); } }}
       onCloseRequest={close}
