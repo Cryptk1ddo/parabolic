@@ -381,16 +381,16 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
       )}
       {landscape ? (
         !barHidden && (
-          <LandscapeBar top={8} left={sideInset.left + 8} right={sideInset.right + 16} readiness={ranking.capacity.value} big={titleParts.big} small={titleParts.small}
+          <LandscapeBar top={8} left={sideInset.left + 8} right={sideInset.right + 16} big={titleParts.big} small={titleParts.small}
             viewLabel={viewLabel} menuOpen={menuOpen} summary={summary} overLabel={overLabel}
             onMenu={() => setMenuOpen(o => !o)} onPrev={() => strip.current?.go(-1)} onNext={() => strip.current?.go(1)}
-            onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+            onProfile={() => router.push('/you')} />
         )
       ) : (
-        <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} titles={titles} heading={headingDay} titleDay={titleDay} readiness={ranking.capacity.value} viewLabel={viewLabel}
+        <TimelineHeader top={insets.top} big={titleParts.big} small={titleParts.small} titles={titles} heading={headingDay} titleDay={titleDay} viewLabel={viewLabel}
           menuOpen={menuOpen} summary={summary} energy={view === 'day' ? showEnergy : null} onEnergy={() => setShowEnergy(!showEnergy)}
           onMenu={() => setMenuOpen(o => !o)} onPrev={() => (multi ? strip : carousel).current?.go(-1)} onNext={() => (multi ? strip : carousel).current?.go(1)}
-          onReadiness={() => router.push('/insights')} onProfile={() => router.push('/you')} />
+          onProfile={() => router.push('/you')} />
       )}
       {menuOpen && <ViewMenu top={landscape ? 52 : insets.top + HEADER_HEIGHT - 12} value={landscape ? dataView : view} hints={hints} onClose={() => setMenuOpen(false)} onSelect={v => { setView(v); setMenuOpen(false); }} />}
       {draft && plannable && (

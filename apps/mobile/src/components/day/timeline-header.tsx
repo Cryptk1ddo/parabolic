@@ -4,7 +4,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
 import { Press } from '@/components/press';
-import { FlowNumber, FlowText } from '@/components/flow-number';
+import { FlowText } from '@/components/flow-number';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
@@ -13,24 +13,20 @@ import { haptic, spring } from '@/design/motion';
 export const HEADER_HEIGHT = 8 + 44 + 12 + 34 + 12;
 
 /**
- * Timeline header: readiness badge, title, avatar, then a row of chips: the view dropdown,
+ * Timeline header: title, avatar, then a row of chips: the view dropdown,
  * what is open, the energy toggle (day view only) and the previous / next arrows.
  */
-export function TimelineHeader({ top, big, small, titles, heading, titleDay, readiness, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onReadiness, onProfile }: {
+export function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onProfile }: {
   /** `big` and `small` are the title in words, for the screen reader. What is drawn comes from `titles`. */
   top: number; big: string; small: string;
   /** Every title a swipe can reach from here, each with the days it stands for; `heading` picks one on the UI thread, `titleDay` when it names none. */
   titles: HeaderTitle[]; heading: SharedValue<Instant>; titleDay: Instant;
-  readiness: number; viewLabel: string; menuOpen: boolean; summary: string;
-  energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onReadiness(): void; onProfile(): void;
+  viewLabel: string; menuOpen: boolean; summary: string;
+  energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onProfile(): void;
 }) {
   return (
     <View style={[styles.wrap, { paddingTop: top + 8 }]}>
       <View style={styles.row}>
-        <Press accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={4}
-          onPress={() => { haptic.tap(); onReadiness(); }} style={[styles.badge]}>
-          <FlowNumber value={Math.round(readiness)} style={styles.badgeText} />
-        </Press>
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
           <TitleFlow titles={titles} heading={heading} titleDay={titleDay} />
         </View>
@@ -96,8 +92,6 @@ const styles = StyleSheet.create({
   // Opaque: the grid scrolls under it, and nothing may show through.
   wrap: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, paddingBottom: 12, gap: 12, zIndex: 5, backgroundColor: paper.color.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44 },
-  badge: { width: 36, height: 36, borderRadius: 999, backgroundColor: paper.color.surfaceBadge, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   // As tall as the big figure's line, so the stacked titles sit where a single one did.
   titles: { flex: 1, height: 52 },
   title: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
