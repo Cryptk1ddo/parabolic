@@ -17,9 +17,13 @@ export function pinchScrollY(anchorMin: number, perMinute: number, zoom: number,
   return Math.max(0, anchorMin * perMinute * zoom + gridTop - focalY);
 }
 
-export function clampZoom(zoom: number, min = ZOOM_MIN, max = ZOOM_MAX): number {
+export function clampZoom(zoom: number, min?: number, max?: number): number {
   'worklet';
-  return Math.max(min, Math.min(max, zoom));
+  // Literals, not the module consts: default arguments of ZOOM_MIN/ZOOM_MAX are
+  // not captured on the UI runtime ("Property 'ZOOM_MIN' doesn't exist").
+  const lo = min ?? 0.6;
+  const hi = max ?? 3.2;
+  return Math.max(lo, Math.min(hi, zoom));
 }
 
 /** scaleY of a grid laid out at `laid`, so it visually matches `live` mid-pinch. */

@@ -47,13 +47,17 @@ import { DateCarousel, type DateCarouselHandle } from './date-carousel';
 import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
 import { eventFromDraft, draftConflicts } from '@/state/event-editor';
 import { draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
-import { FOCUS_GAP, SHEET_LANDSCAPE, SHEET_PORTRAIT_EXPANDED, consumeQuickCreate, createFocusCamera, fabTapMinute, subscribeQuickCreate } from '@/state/create-focus';
-import { ZOOM_MAX, ZOOM_MIN, clampZoom, pinchAnchorMin, pinchScaleY, pinchScrollY } from '@/state/pinch-zoom';
+import { SHEET_LANDSCAPE, SHEET_PORTRAIT_EXPANDED, consumeQuickCreate, createFocusCamera, fabTapMinute, subscribeQuickCreate } from '@/state/create-focus';
+import { ZOOM_MAX, clampZoom, pinchAnchorMin, pinchScaleY, pinchScrollY } from '@/state/pinch-zoom';
 
 const L = day.layout;
 
 /** Points per minute at zoom 1, as a plain number so worklets can capture it. */
 const PER_MIN = L.perMinute;
+/** Same-file literals: imported ZOOM_MIN / FOCUS_GAP are invisible on the UI runtime. */
+const ZOOM_LO = 0.6;
+const ZOOM_HI = 3.2;
+const FOCUS_GAP_PT = 16;
 /** The wake-up glow is a pill at the gutter's left, clear of the energy fill's edge. */
 const SUN_W = 22;
 
@@ -339,9 +343,9 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
       keyboardHeight: kb.height.get(),
       sheetHeight: sheetHsv.get(),
       dayMin: dayMinSV.get(),
-      zoomMin: ZOOM_MIN,
-      zoomMax: ZOOM_MAX,
-      gap: FOCUS_GAP,
+      zoomMin: ZOOM_LO,
+      zoomMax: ZOOM_HI,
+      gap: FOCUS_GAP_PT,
     });
     zoomSV.set(cam.zoom);
     jumpSV.set({ y: Math.max(0, cam.scroll), n: jumpSV.get().n + 1 });
