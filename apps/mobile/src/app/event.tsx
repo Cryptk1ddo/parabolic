@@ -7,6 +7,7 @@ import { DateStrip, TimeColumns, dateText } from '@/components/event/pickers';
 import { DayStrip } from '@/components/event/day-strip';
 import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
+import { FlowText } from '@/components/flow-number';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { atTimeOfDay, draftConflicts, draftOf, eventFromDraft, freeBefore, moveStart, newDraft, onDay, stripBlocks, withEnd, type EventDraft } from '@/state/event-editor';
@@ -94,7 +95,7 @@ export default function EventEditor() {
           <View style={styles.rule} />
           <View style={styles.row}>
             <Text style={styles.label}>Length</Text>
-            <Text style={styles.value}>{formatDuration(Math.round((draft.end - draft.start) / MINUTE))}</Text>
+            <FlowText value={formatDuration(Math.round((draft.end - draft.start) / MINUTE))} style={styles.value} />
           </View>
           <View style={styles.rule} />
           <View style={styles.row}>
@@ -130,10 +131,10 @@ function When({ label, date, time, open, dateKey, timeKey, toggle }: { label: st
       <Text style={styles.label}>{label}</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} date ${date}`} accessibilityState={{ expanded: open === dateKey }} onPress={() => toggle(dateKey)} style={styles.pill}>
-          <Text style={[styles.pillText, open === dateKey && { color: paper.color.accentCobalt, fontWeight: '800' }]}>{date}</Text>
+          <FlowText value={date} style={[styles.pillText, open === dateKey && { color: paper.color.accentCobalt, fontWeight: '800' }]} />
         </Press>
         <Press to={0.95} accessibilityRole="button" accessibilityLabel={`${label} time ${time}`} accessibilityState={{ expanded: open === timeKey }} onPress={() => toggle(timeKey)} style={styles.pill}>
-          <Text style={[styles.pillText, open === timeKey && { color: paper.color.accentCobalt, fontWeight: '800' }]}>{time}</Text>
+          <FlowText value={time} style={[styles.pillText, open === timeKey && { color: paper.color.accentCobalt, fontWeight: '800' }]} />
         </Press>
       </View>
     </View>

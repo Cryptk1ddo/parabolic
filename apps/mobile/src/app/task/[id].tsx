@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
+import { FlowText } from '@/components/flow-number';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { openFocus, tapPoint } from '@/components/focus/open';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -73,8 +74,8 @@ export default function TaskSheet() {
                 style={[styles.slot, on && { borderColor: paper.color.eventOutline, backgroundColor: paper.color.surfaceChip }]}>
                 <Icon n="calendar" s={16} />
                 <View style={{ flex: 1 }}>
-                  <T v="body" style={{ fontWeight: '400' }}>{dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} {formatHM(s.start, tz)}–{formatHM(rec.proposedEnd!, tz)}</T>
-                  <T v="caption" c={paper.color.textSecondary}>{formatDuration(s.freeMin)} free · capacity {rec.inputs.capacity} then</T>
+                  <FlowText value={`${dayDiff(input.now, s.start, tz) ? 'Tomorrow' : 'Today'} ${formatHM(s.start, tz)}–${formatHM(rec.proposedEnd!, tz)}`} style={{ color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '400' }} />
+                  <FlowText value={`${formatDuration(s.freeMin)} free · capacity ${rec.inputs.capacity} then`} style={{ color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 }} />
                 </View>
                 <Icon n={on ? 'check' : 'right'} s={16} c={on ? paper.color.textPrimary : paper.color.textTertiary} />
               </Press>

@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from 're
 import { useLocalSearchParams } from 'expo-router';
 import { MONTH_NAMES, WEEKDAY_SHORT, addDays, formatHM, toWall, type Instant } from '@parabolic/shared';
 import { Sheet } from '@/components/sheet';
+import { FlowText } from '@/components/flow-number';
 import { Press } from '@/components/press';
 import { Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
@@ -61,7 +62,7 @@ export default function CalendarEventSheet() {
       <View style={styles.when} accessible accessibilityLabel={whenText(event.start, event.end, !!event.allDay, tz)}>
         <Icon n="clock" s={18} c={paper.color.icon} />
         <View style={styles.grow}>
-          <T v="body">{whenText(event.start, event.end, !!event.allDay, tz)}</T>
+          <FlowText value={whenText(event.start, event.end, !!event.allDay, tz)} style={{ color: paper.color.textPrimary, fontSize: 15, lineHeight: 21 }} />
           {d?.repeats && <T v="caption" c={paper.color.textSecondary}>{d.repeats}</T>}
           {d?.timeZone && <T v="caption" c={paper.color.textSecondary}>Set in {d.timeZone.replace(/_/g, ' ')}</T>}
         </View>

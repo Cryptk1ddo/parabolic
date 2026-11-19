@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
+import { FlowNumber, FlowText } from '@/components/flow-number';
 import { haptic } from '@/design/motion';
 
 /** Height of the landscape top bar; the day names and hours start under it. */
@@ -20,11 +21,11 @@ export function LandscapeBar({ top, left, right, readiness, big, small, viewLabe
     <View style={[styles.bar, { top, left, right }]}>
       <Press accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={6}
         onPress={() => { haptic.tap(); onReadiness(); }} style={styles.badge}>
-        <Text style={styles.badgeText}>{Math.round(readiness)}</Text>
+        <FlowNumber value={Math.round(readiness)} style={styles.badgeText} />
       </Press>
       <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
-        <Text style={styles.big}>{big}</Text>
-        <Text style={styles.small}>{small.slice(0, 3)}</Text>
+        <FlowText value={big} style={styles.big} />
+        <FlowText value={small.slice(0, 3)} style={styles.small} />
       </View>
       <View style={styles.chips}>
         <Press accessibilityRole="button" accessibilityLabel={`View: ${viewLabel}`} accessibilityState={{ expanded: menuOpen }} hitSlop={8}

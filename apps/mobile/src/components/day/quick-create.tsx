@@ -7,6 +7,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { formatHM } from '@parabolic/shared';
 import { Press } from '@/components/press';
+import { FlowText } from '@/components/flow-number';
 import { Icon } from '@/design/primitives';
 import { day } from '@/design/day-tokens';
 import { paper } from '@/design/paper-tokens';
@@ -196,7 +197,7 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
             <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
               style={[styles.input, styles.inputRow]} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
             <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRowInline}>
-              <Text numberOfLines={1} style={[styles.when, error ? styles.whenError : null]}>{error ? 'Overlaps a planned task' : when}</Text>
+              {error ? <Text numberOfLines={1} style={[styles.when, styles.whenError]}>Overlaps a planned task</Text> : <FlowText value={when} style={styles.when} />}
             </Press>
             <View style={[styles.chip, styles.chipOn]} accessible accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel="Event, selected">
               <Text style={[styles.chipText, styles.chipTextOn]}>Event</Text>
@@ -221,7 +222,7 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
             <TextInput ref={input} value={draft.title} onChangeText={onTitle} autoFocus placeholder="Add title" placeholderTextColor={paper.color.textTertiary}
               style={styles.input} accessibilityLabel="Title" returnKeyType="done" onSubmitEditing={onSave} disableFullscreenUI />
             <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${when}. Change the time and more.`} onPress={() => { haptic.tap(); onMore(); }} style={styles.whenRow}>
-              <Text style={styles.when}>{when}</Text>
+              <FlowText value={when} style={styles.when} />
             </Press>
             {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
             <View style={styles.chips}>

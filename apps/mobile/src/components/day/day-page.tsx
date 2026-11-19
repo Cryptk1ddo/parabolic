@@ -32,6 +32,7 @@ import { useWeather } from '@/state/weather';
 import { rainOnDay, rainWindows } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { blockRadius } from './block-radius';
+import { FlowClock, FlowNumber } from '@/components/flow-number';
 import { energyAt } from './energy-tint';
 import { EnergyGutter } from './energy-gutter';
 import { kindFromMode, liveBounds, proposedStartMs, type TaskDragKind } from './task-drag';
@@ -789,10 +790,11 @@ function DragPill({ live, d0, tz, points, zoomSV, compact = false }: {
   const at = useSpan(zoomSV, edge, null, -14);
   const instant = d0 + edge * MINUTE;
   const pct = Math.round(energyAt(points, instant));
+  const w = toWall(instant, tz);
   return (
     <Animated.View pointerEvents="none" style={[styles.dragPill, compact && styles.dragPillCompact, at]}>
-      <Text style={styles.dragPillTime}>{clock24(instant, tz)}</Text>
-      <Text style={styles.dragPillEnergy}>{pct}%</Text>
+      <FlowClock hours={w.hour} minutes={w.minute} style={styles.dragPillTime} />
+      <FlowNumber value={pct} suffix="%" style={styles.dragPillEnergy} />
     </Animated.View>
   );
 }

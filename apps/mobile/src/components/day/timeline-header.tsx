@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
-import { useEffect, useMemo } from 'react';
 import { Press } from '@/components/press';
+import { FlowNumber, FlowText } from '@/components/flow-number';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
@@ -22,16 +24,15 @@ export function TimelineHeader({ top, big, small, titles, heading, titleDay, rea
   readiness: number; viewLabel: string; menuOpen: boolean; summary: string;
   energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onReadiness(): void; onProfile(): void;
 }) {
-  const allDays = useMemo(() => titles.flatMap(t => t.days), [titles]);
   return (
     <View style={[styles.wrap, { paddingTop: top + 8 }]}>
       <View style={styles.row}>
         <Press accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(readiness)} of 100. Open insights.`} hitSlop={4}
           onPress={() => { haptic.tap(); onReadiness(); }} style={[styles.badge]}>
-          <Text style={styles.badgeText}>{Math.round(readiness)}</Text>
+          <FlowNumber value={Math.round(readiness)} style={styles.badgeText} />
         </Press>
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${big} ${small}`}>
-          {titles.map(t => <Title key={t.key} title={t} all={allDays} heading={heading} titleDay={titleDay} />)}
+          <TitleFlow titles={titles} heading={heading} titleDay={titleDay} />
         </View>
         <Press accessibilityRole="button" accessibilityLabel="You" onPress={() => { haptic.tap(); onProfile(); }}
           style={[styles.avatar]}>
@@ -66,22 +67,20 @@ export function TimelineHeader({ top, big, small, titles, heading, titleDay, rea
 export interface HeaderTitle { key: string; big: string; small: string; days: Instant[] }
 
 /**
- * One reachable title. It shows when the carousel is heading for one of its days. That is decided on the UI
- * thread, so the date changes on the frame the swipe is released (or passes halfway), however busy React is.
- * When the carousel names a day no title stands for (a day picked elsewhere, for one frame), the current day's shows.
+ * The visible title, in one place so its digits can roll (the explore demo's NumberFlow) when the day changes.
+ * `heading` still updates on the UI thread at the swipe release; we copy it to React on the next frame so the
+ * roll can start. Stacked opacity titles could change on that same UI-thread frame, but they could not roll.
  */
-function Title({ title, all, heading, titleDay }: { title: HeaderTitle; all: Instant[]; heading: SharedValue<Instant>; titleDay: Instant }) {
-  const mine = title.days;
-  const fallback = mine.includes(titleDay);
-  const shown = useAnimatedStyle(() => {
-    const h = heading.get();
-    return { opacity: mine.includes(h) || (fallback && !all.includes(h)) ? 1 : 0 };
-  });
+function TitleFlow({ titles, heading, titleDay }: { titles: HeaderTitle[]; heading: SharedValue<Instant>; titleDay: Instant }) {
+  const [head, setHead] = useState(titleDay);
+  useAnimatedReaction(() => heading.get(), (h, prev) => { if (h !== prev) scheduleOnRN(setHead, h); });
+  const cur = titles.find(t => t.days.includes(head)) ?? titles.find(t => t.days.includes(titleDay)) ?? titles[0];
+  if (!cur) return null;
   return (
-    <Animated.View style={[styles.title, shown]} importantForAccessibility="no">
-      <Text style={styles.big}>{title.big}</Text>
-      <Text style={styles.small}>{title.small}</Text>
-    </Animated.View>
+    <View style={styles.title} importantForAccessibility="no">
+      <FlowText value={cur.big} style={styles.big} />
+      <FlowText value={cur.small} style={styles.small} />
+    </View>
   );
 }
 
