@@ -26,8 +26,12 @@ export const spring = {
 /**
  * A spring that stops at its target instead of passing it: for things that leave the screen or close, where an
  * overshoot would show what lies beyond. One helper, so "no overshoot" is spelled the same everywhere.
+ * A worklet: gesture callbacks on the UI thread call it synchronously (Home's review pull, the phase sheet).
  */
-export const landing = <T extends WithSpringConfig>(s: T) => ({ ...s, overshootClamping: true }) satisfies WithSpringConfig;
+export const landing = <T extends WithSpringConfig>(s: T) => {
+  'worklet';
+  return { ...s, overshootClamping: true } satisfies WithSpringConfig;
+};
 
 /**
  * A page or strip sliding to its slot (the Timeline's days). Like `settle` without overshoot: past the slot nothing
