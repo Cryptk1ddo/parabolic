@@ -2,14 +2,13 @@ import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'reac
 import { NumberFlow, TimeFlow } from 'number-flow-react-native';
 import { toWall, type Instant } from '@parabolic/shared';
 import { flowParts } from './flow-parts';
+import { FLOW_SPIN_TIMING } from './flow-timing';
 
 /**
  * The RN reimplementation of the web NumberFlow used in the explore demo (`number-flow-react-native`).
  * A little quicker than the library's 900 ms default, so a 15-minute snap and a day change feel immediate.
  * Reduce Motion is honoured inside the library (`respectMotionPreference`).
  */
-const SPIN = { duration: 480, easing: (t: number) => 1 - (1 - t) ** 3 };
-
 const INT = { useGrouping: false, maximumFractionDigits: 0 } as const;
 
 function typeStyle(style?: StyleProp<TextStyle>): TextStyle {
@@ -29,8 +28,8 @@ export function FlowNumber({ value, style, prefix, suffix, digits, containerStyl
       style={typeStyle(style)}
       containerStyle={containerStyle}
       respectMotionPreference
-      spinTiming={SPIN}
-      transformTiming={SPIN}
+      spinTiming={FLOW_SPIN_TIMING}
+      transformTiming={FLOW_SPIN_TIMING}
     />
   );
 }
@@ -48,8 +47,8 @@ export function FlowClock({ hours, minutes, style, containerStyle }: {
       style={typeStyle(style)}
       containerStyle={containerStyle}
       respectMotionPreference
-      spinTiming={SPIN}
-      transformTiming={SPIN}
+      spinTiming={FLOW_SPIN_TIMING}
+      transformTiming={FLOW_SPIN_TIMING}
     />
   );
 }
