@@ -23,6 +23,7 @@ import { mainBlurTarget } from '@/design/blur-target';
 import { useRanking } from '@/state/engine';
 import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
+import { requestQuickCreate } from '@/state/create-focus';
 
 /**
  * The three main screens side by side: Holding co. (your AI-led organisation), Home (the brief) and Day (timeline + energy).
@@ -157,8 +158,8 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
       key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
       onPress: at => (top ? openFocus(top.task.id, at) : router.push('/feed')),
     },
-    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => router.push('/event') },
-    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => router.push('/capture') },
+    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('event'); } },
+    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('task'); } },
   ], [top]);
   const onDictated = useCallback((title: string) => router.push({ pathname: '/capture', params: { title } }), []);
   return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onDictated={onDictated} />;

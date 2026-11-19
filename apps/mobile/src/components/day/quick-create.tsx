@@ -152,11 +152,13 @@ export function DraftBlock({ draft, dayMin, zoomSV, ctl, tz, onChange, onDragSta
  * The peek sheet under a draft: a title field, when it is, and Save. Swipe it up (or tap the time) for every
  * option, down to fold it to one line while you look at the day. It rides on top of the keyboard.
  */
-export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, row, onTitle, onSave, onClose, onMore, onTask, onCollapse, onPeek }: {
+export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, row, onTitle, onSave, onClose, onMore, onTask, onCollapse, onPeek, onSheetHeight }: {
   draft: QuickDraft; when: string; collapsed: boolean; error: string; bottomInset: number;
   /** Landscape: everything on one 56 pt row on top of the keyboard, clear of the camera side (Paper: "… landscape v2 · adding"). */
   row?: { left: number; right: number };
   onTitle(t: string): void; onSave(): void; onClose(): void; onMore(): void; onTask(): void; onCollapse(): void; onPeek(): void;
+  /** The composer height, so the grid can sit the draft just above it. */
+  onSheetHeight?(h: number): void;
 }) {
   const kb = useAnimatedKeyboard();
   const enter = useSharedValue(1);
@@ -242,11 +244,14 @@ export function QuickCreateSheet({ draft, when, collapsed, error, bottomInset, r
   const detents = ascendingSheetDetents(collapsed ? [peekH] : [peekH, 'content'], { contentHeight: contentH, sheetHeight });
   const sheetIndex = collapsed ? 0 : Math.min(1, Math.max(0, detents.length - 1));
 
-  // Landscape stays a keyboard-riding row. Portrait peek/expand uses the native sheet.
-  if (row) {
+  // Landscape, and the portrait expanded composer, ride the keyboard so the sheet sits flush on top of it.
+  // Portrait peek stays a native sheet at the bottom of the screen (the keyboard is dismissed).
+  if (row || !collapsed) {
     return (
       <GestureDetector gesture={swipe}>
-        <Animated.View exiting={FadeOut.duration(120)} style={[styles.sheet, styles.sheetRow, ride]}>
+        <Animated.View exiting={FadeOut.duration(120)} style={[styles.sheet, row ? styles.sheetRow : null, ride]}
+          onLayout={e => onSheetHeight?.(e.nativeEvent.layout.height)}>
+          {!row && <View style={styles.grabber} />}
           {collapsed ? peek : expanded}
         </Animated.View>
       </GestureDetector>

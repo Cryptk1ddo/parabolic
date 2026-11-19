@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 import Animated, {
-  FadeIn, FadeOut, scrollTo, useAnimatedProps, useAnimatedReaction, useFrameCallback, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue,
+  FadeIn, FadeOut, scrollTo, useAnimatedKeyboard, useAnimatedProps, useAnimatedReaction, useFrameCallback, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue,
 } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, usePinchGesture, type PinchGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -47,6 +47,7 @@ import { DateCarousel, type DateCarouselHandle } from './date-carousel';
 import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
 import { eventFromDraft, draftConflicts } from '@/state/event-editor';
 import { draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
+import { FOCUS_GAP, SHEET_LANDSCAPE, SHEET_PORTRAIT_EXPANDED, consumeQuickCreate, createFocusCamera, fabTapMinute, subscribeQuickCreate } from '@/state/create-focus';
 
 const L = day.layout;
 
@@ -276,15 +277,88 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
     open: () => setCollapsed(false),
   }), []);
   const drafting = draft != null;
-  // In landscape the keyboard and the sheet leave a strip of the grid: hide the top bar and bring a newly placed
-  // draft to the top of what is left. A draft that is dragged stays where the finger left it.
+  // In landscape the keyboard and the sheet leave a strip of the grid: hide the top bar so the day stays visible.
   const typing = landscape && drafting && !collapsed;
   if (typing !== barHidden) setBarHidden(typing);
+
+  // Create-focus: follow the keyboard on the UI thread so the stack is keyboard, sheet flush on it, draft just above.
+  // Zoom and scroll from before the draft are restored when it closes. A draft that is being dragged is left alone.
+  const kb = useAnimatedKeyboard();
+  const focusingSV = useSharedValue(0);
+  const startMinSV = useSharedValue(0);
+  const endMinSV = useSharedValue(0);
+  const sheetHsv = useSharedValue(landscape ? SHEET_LANDSCAPE : SHEET_PORTRAIT_EXPANDED);
+  const gridTopSV = useSharedValue(gridTop);
+  const winHsv = useSharedValue(winH);
+  const dayMinSV = useSharedValue(24 * 60);
+  const savedZoomSV = useSharedValue(1);
+  const savedScrollSV = useSharedValue(0);
+  const savedRef = useRef<{ zoom: number; scroll: number } | null>(null);
   useEffect(() => {
-    if (!landscape || !draft || !placed.current) return;
-    placed.current = false;
-    jump(wallMinute(draftStart(draft), draft.day, tz) * PER_MIN * zoom - 16);
-  }, [landscape, draft, tz, zoom, jump]);
+    const d0 = startOfDay(selected, tz);
+    dayMinSV.set((addDays(d0, 1, tz) - d0) / MINUTE);
+  }, [selected, tz, dayMinSV]);
+  useEffect(() => { gridTopSV.set(gridTop); }, [gridTop, gridTopSV]);
+  useEffect(() => { winHsv.set(winH); }, [winH, winHsv]);
+  useEffect(() => {
+    sheetHsv.set(landscape ? SHEET_LANDSCAPE : SHEET_PORTRAIT_EXPANDED);
+  }, [landscape, sheetHsv]);
+  useEffect(() => {
+    focusingSV.set(drafting && !collapsed && !confirmDiscard ? 1 : 0);
+    if (draft) {
+      startMinSV.set(draft.startMin);
+      endMinSV.set(draft.endMin);
+    }
+  }, [draft, drafting, collapsed, confirmDiscard, focusingSV, startMinSV, endMinSV]);
+  useEffect(() => {
+    if (drafting && !savedRef.current) {
+      savedRef.current = { zoom: zoomSV.get(), scroll: scrollSV.get() };
+      savedZoomSV.set(savedRef.current.zoom);
+      savedScrollSV.set(savedRef.current.scroll);
+    }
+    if (!drafting && savedRef.current) {
+      const { zoom: z, scroll: y } = savedRef.current;
+      savedRef.current = null;
+      zoomSV.set(z);
+      laidZoomSV.set(z);
+      setZoom(z);
+      jump(y);
+    }
+  }, [drafting, zoomSV, scrollSV, savedZoomSV, savedScrollSV, laidZoomSV, jump]);
+  useAnimatedReaction(() => {
+    if (!focusingSV.get() || pinchingSV.get()) return -1;
+    return kb.height.get() + startMinSV.get() * 0.001 + endMinSV.get() * 0.000001 + sheetHsv.get() + gridTopSV.get();
+  }, key => {
+    if (key < 0) return;
+    const cam = createFocusCamera({
+      startMin: startMinSV.get(),
+      endMin: endMinSV.get(),
+      currentZoom: savedZoomSV.get(),
+      perMinute: PER_MIN,
+      gridTop: gridTopSV.get(),
+      windowHeight: winHsv.get(),
+      keyboardHeight: kb.height.get(),
+      sheetHeight: sheetHsv.get(),
+      dayMin: dayMinSV.get(),
+      zoomMin: ZOOM_MIN,
+      zoomMax: ZOOM_MAX,
+      gap: FOCUS_GAP,
+    });
+    zoomSV.set(cam.zoom);
+    jumpSV.set({ y: Math.max(0, cam.scroll), n: jumpSV.get().n + 1 });
+  });
+
+  // FAB (and any other) create request: jump to a plannable day view and place a draft at the next free half hour.
+  useEffect(() => subscribeQuickCreate(() => {
+    if (!plannable) setView('day');
+    const d0 = startOfDay(useStore.getState().selectedDay, tz);
+    const nowAt = useStore.getState().now;
+    const dayMin = (addDays(d0, 1, tz) - d0) / MINUTE;
+    const today = startOfDay(nowAt, tz) === d0;
+    const nowMin = today ? (nowAt - d0) / MINUTE : 0;
+    qc.place(d0, fabTapMinute(nowMin, dayMin, today), dayMin);
+    consumeQuickCreate();
+  }), [plannable, setView, tz, qc]);
   // Month and Quarter have no hours to put a draft on.
   if (draft && !plannable) setDraft(null);
   useEffect(() => { onQuickCreate?.(drafting); }, [drafting, onQuickCreate]);
@@ -398,7 +472,7 @@ export const DayPage = memo(function DayPage({ active, onQuickCreate }: { active
       {draft && plannable && (
         <QuickCreateSheet draft={draft} when={draftWhen(draft, now, tz)} collapsed={collapsed} error={draftError} bottomInset={insets.bottom} row={landscape ? sideInset : undefined}
           onTitle={t => setDraft(d => (d ? { ...d, title: t } : d))} onSave={saveDraft} onClose={askClose} onMore={moreOptions} onTask={asTask}
-          onCollapse={qc.dragStart} onPeek={qc.open} />
+          onCollapse={qc.dragStart} onPeek={qc.open} onSheetHeight={h => sheetHsv.set(h)} />
       )}
       {confirmDiscard && <DiscardDialog onKeep={() => setConfirmDiscard(false)} onDiscard={closeDraft} />}
       <DaySidePanel
