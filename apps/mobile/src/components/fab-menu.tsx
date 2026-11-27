@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue,
@@ -67,7 +67,7 @@ type Talk = 'idle' | 'starting' | 'abandoned' | 'live';
  * to cancel. Keeping still on the button starts talking (`onDictated`): letting go opens Capture with the words,
  * sliding left cancels. Every action stays reachable by tapping, so the hold is never the only way in.
  */
-export function FabMenu({ actions, blurTarget, inset, onDictated }: {
+export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDictated }: {
   actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
   /** Distance from the right and bottom edges; the portrait default is 25 and 50. Landscape sits closer to the corner. */
   inset?: { right: number; bottom: number };
@@ -443,7 +443,7 @@ export function FabMenu({ actions, blurTarget, inset, onDictated }: {
       )}
     </View>
   );
-}
+});
 
 /** Light rising from the bottom edge while talking. */
 function EdgeGlow({ id, w, from, to }: { id: string; w: number; from: string; to: string }) {

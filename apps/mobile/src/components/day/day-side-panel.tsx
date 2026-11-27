@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -8,6 +8,7 @@ import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
+import { useStore } from '@/state/store';
 import { VIEW_OPTIONS, type TimelineView } from '@/state/timeline';
 
 const PANEL_W = 320;
@@ -20,12 +21,11 @@ const DOW_H = 24;
  * expands to a month, with view shortcuts, the energy layer, and links to You and Calendars.
  * Caffeine logging is not included.
  */
-export function DaySidePanel({
-  open, selected, now, tz, view, energy, onClose, onSelectDay, onSelectView, onEnergy, onYou, onCalendars,
+export const DaySidePanel = memo(function DaySidePanel({
+  open, selected, tz, view, energy, onClose, onSelectDay, onSelectView, onEnergy, onYou, onCalendars,
 }: {
   open: boolean;
   selected: Instant;
-  now: Instant;
   tz: string;
   view: TimelineView;
   energy: boolean;
@@ -81,7 +81,7 @@ export function DaySidePanel({
           </Press>
         </View>
         <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
-          <MiniCalendar key={selected} selected={selected} now={now} tz={tz} onSelectDay={onSelectDay} />
+          <MiniCalendar key={selected} selected={selected} tz={tz} onSelectDay={onSelectDay} />
           <View style={styles.sec}>
             <Text style={styles.secTitle}>View</Text>
             <View style={styles.seg} accessibilityRole="radiogroup" accessibilityLabel="Calendar view">
@@ -121,15 +121,15 @@ export function DaySidePanel({
       </Animated.View>
     </View>
   );
-}
+});
 
-function MiniCalendar({ selected, now, tz, onSelectDay }: {
-  selected: Instant; now: Instant; tz: string; onSelectDay(day: Instant): void;
+function MiniCalendar({ selected, tz, onSelectDay }: {
+  selected: Instant; tz: string; onSelectDay(day: Instant): void;
 }) {
   const [monthAt, setMonthAt] = useState(selected);
   const [expanded, setExpanded] = useState(false);
   const grid = useMemo(() => monthGrid(monthAt, tz), [monthAt, tz]);
-  const today = startOfDay(now, tz);
+  const today = useStore(s => startOfDay(s.now, tz));
   const sel = startOfDay(selected, tz);
   const open = useSharedValue(expanded ? 1 : 0);
   useEffect(() => { open.set(withSpring(expanded ? 1 : 0, spring.settle)); }, [expanded, open]);

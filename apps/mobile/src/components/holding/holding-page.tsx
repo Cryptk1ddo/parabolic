@@ -3,19 +3,17 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useShallow } from 'zustand/react/shallow';
 import { WEEKDAY_SHORT, formatHM, toWall } from '@parabolic/shared';
 import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { agentStatus, board, boardLines, currentMission, shipped, teamAgents, teamRows, type Decision, type Mark, type Org, type TeamRow } from '@/state/holding';
-import { useDecide, useOrg } from './hooks';
+import { agentStatus, board, boardLines, currentMission, teamAgents, teamRows, type Decision, type Mark, type Org, type TeamRow } from '@/state/holding';
+import { useDecide, useOrg, useShippedThisWeek } from './hooks';
 import { MarkGlyph, StatusDot } from './marks';
 import { useStore } from '@/state/store';
 
 const C = paper.color;
-const WEEK = 7 * 24 * 3_600_000;
 
 /**
  * The AI-led holding company: the page left of Home (PAR-104; Paper: "Holding co. (Delegate) / 1 Live").
@@ -24,7 +22,7 @@ const WEEK = 7 * 24 * 3_600_000;
  */
 export const HoldingPage = memo(function HoldingPage() {
   const insets = useSafeAreaInsets();
-  const { now, tz } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone })));
+  const tz = useStore(s => s.settings.timeZone);
   const org = useOrg();
 
   return (
@@ -41,17 +39,16 @@ export const HoldingPage = memo(function HoldingPage() {
             <Icon n="org" s={22} c={C.icon} />
           </Press>
         </View>
-        {org ? <Body org={org} now={now} tz={tz} /> : null}
+        {org ? <Body org={org} tz={tz} /> : null}
       </ScrollView>
     </View>
   );
 });
 
-function Body({ org, now, tz }: { org: Org; now: number; tz: string }) {
+const Body = memo(function Body({ org, tz }: { org: Org; tz: string }) {
   const b = board(org);
   const lines = boardLines(b);
   const rows = useMemo(() => teamRows(org), [org]);
-  const done = useMemo(() => shipped(org, now - WEEK), [org, now]);
   const report = org.lastReport ? `Last report from ${org.lastReport.label} ${formatHM(org.lastReport.at, tz)}` : 'No report from Atlas yet';
 
   if (b.empty) {
@@ -87,26 +84,7 @@ function Body({ org, now, tz }: { org: Org; now: number; tz: string }) {
         {rows.map((r, i) => <TeamLine key={r.team.id} org={org} row={r} last={i === rows.length - 1} />)}
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">Shipped this week</Text>
-          <Press accessibilityRole="button" accessibilityLabel="See everything shipped" hitSlop={8} onPress={() => { haptic.tap(); router.push('/holding/shipped'); }}>
-            <Text style={styles.link}>See all</Text>
-          </Press>
-        </View>
-        {done.length ? done.map(m => {
-          const agent = org.agents.find(a => a.id === m.agentId);
-          return (
-            <View key={m.id} style={styles.shipped} accessible accessibilityLabel={`${m.title}. ${agent?.name ?? ''} ${m.output ?? ''}`}>
-              <Text style={styles.shippedDay}>{WEEKDAY_SHORT[toWall(m.doneAt ?? now, tz).weekday]}</Text>
-              <View style={styles.grow}>
-                <Text style={styles.rowTitle}>{m.title}</Text>
-                <Text style={styles.rowSub}>{[agent?.name, m.output].filter(Boolean).join(' · ')}</Text>
-              </View>
-            </View>
-          );
-        }) : <Text style={[styles.rowSub, styles.shippedEmpty]}>Nothing finished in the last seven days.</Text>}
-      </View>
+      <ShippedSection org={org} tz={tz} />
 
       <View style={styles.privacy}>
         <Icon n="lock" s={15} c={C.textTertiary} />
@@ -114,10 +92,37 @@ function Body({ org, now, tz }: { org: Org; now: number; tz: string }) {
       </View>
     </>
   );
-}
+});
+
+const ShippedSection = memo(function ShippedSection({ org, tz }: { org: Org; tz: string }) {
+  const done = useShippedThisWeek(org);
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">Shipped this week</Text>
+        <Press accessibilityRole="button" accessibilityLabel="See everything shipped" hitSlop={8} onPress={() => { haptic.tap(); router.push('/holding/shipped'); }}>
+          <Text style={styles.link}>See all</Text>
+        </Press>
+      </View>
+      {done.length ? done.map(m => {
+        const agent = org.agents.find(a => a.id === m.agentId);
+        const at = m.doneAt ?? 0;
+        return (
+          <View key={m.id} style={styles.shipped} accessible accessibilityLabel={`${m.title}. ${agent?.name ?? ''} ${m.output ?? ''}`}>
+            <Text style={styles.shippedDay}>{WEEKDAY_SHORT[toWall(at, tz).weekday]}</Text>
+            <View style={styles.grow}>
+              <Text style={styles.rowTitle}>{m.title}</Text>
+              <Text style={styles.rowSub}>{[agent?.name, m.output].filter(Boolean).join(' · ')}</Text>
+            </View>
+          </View>
+        );
+      }) : <Text style={[styles.rowSub, styles.shippedEmpty]}>Nothing finished in the last seven days.</Text>}
+    </View>
+  );
+});
 
 /** The first decision waiting for you. "Look closer" opens the full decision: what it touches, costs, and the way back. */
-function DecisionCard({ org, d }: { org: Org; d: Decision }) {
+const DecisionCard = memo(function DecisionCard({ org, d }: { org: Org; d: Decision }) {
   const decideIt = useDecide();
   const mission = org.missions.find(m => m.id === d.missionId);
   const agent = org.agents.find(a => a.id === mission?.agentId);
@@ -146,7 +151,7 @@ function DecisionCard({ org, d }: { org: Org; d: Decision }) {
       </View>
     </View>
   );
-}
+});
 
 const MARK_WORDS: Record<Mark, string> = { running: 'running', needs: 'needs you', queued: 'queued', blocked: 'blocked' };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -19,16 +19,20 @@ function dayFigure(value: string): number | null {
   return /^[0-9]{1,2}$/.test(value) ? Number(value) : null;
 }
 
+export const SummaryChip = memo(function SummaryChip({ text }: { text: string }) {
+  return <View style={styles.chip} accessible accessibilityLabel={text}><Text style={styles.chipText}>{text}</Text></View>;
+});
+
 /**
  * Timeline header: title, the side-panel button, then a row of chips: the view dropdown,
  * what is open, the energy toggle (day view only) and the previous / next arrows.
  */
-export function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onSidePanel }: {
+export const TimelineHeader = memo(function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onSidePanel }: {
   /** `big` and `small` are the title in words, for the screen reader. What is drawn comes from `titles`. */
   top: number; big: string; small: string;
   /** Every title a swipe can reach from here, each with the days it stands for; `heading` picks one on the UI thread, `titleDay` when it names none. */
   titles: HeaderTitle[]; heading: SharedValue<Instant>; titleDay: Instant;
-  viewLabel: string; menuOpen: boolean; summary: string;
+  viewLabel: string; menuOpen: boolean; summary: ReactNode;
   energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onSidePanel(): void;
 }) {
   return (
@@ -49,7 +53,7 @@ export function TimelineHeader({ top, big, small, titles, heading, titleDay, vie
           <Text style={styles.chipStrong}>{viewLabel}</Text>
           <Chevron open={menuOpen} />
         </Press>
-        <View style={styles.chip} accessible accessibilityLabel={summary}><Text style={styles.chipText}>{summary}</Text></View>
+        {typeof summary === 'string' ? <SummaryChip text={summary} /> : summary}
         {energy != null && (
           <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
             onPress={() => { haptic.tick(); onEnergy(); }} style={[styles.chip, energy && styles.chipOn]}>
@@ -65,7 +69,7 @@ export function TimelineHeader({ top, big, small, titles, heading, titleDay, vie
       </View>
     </View>
   );
-}
+});
 
 export interface HeaderTitle { key: string; big: string; small: string; days: Instant[] }
 

@@ -20,7 +20,7 @@ import { haptic, landing, spring } from '@/design/motion';
 import { pageStyle } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
 import { mainBlurTarget } from '@/design/blur-target';
-import { useRanking } from '@/state/engine';
+import { useTopTask } from '@/state/engine';
 import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { requestQuickCreate } from '@/state/create-focus';
@@ -61,6 +61,21 @@ export function MainPager() {
     if (n !== at.current.page) haptic.tick();
     setPage(n);
   }, [pos, vpos]);
+
+  // Notify DayPage imperatively when the user enters the Timeline so DayPage's three pages never re-render on page switch.
+  const timelineFocusListeners = useRef(new Set<() => void>());
+  const subscribeTimelineFocus = useCallback((fn: () => void) => {
+    timelineFocusListeners.current.add(fn);
+    return () => { timelineFocusListeners.current.delete(fn); };
+  }, []);
+  const wasTimeline = useRef(page === PAGE.timeline);
+  useEffect(() => {
+    const onTimeline = page === PAGE.timeline;
+    if (onTimeline && !wasTimeline.current) {
+      for (const fn of timelineFocusListeners.current) fn();
+    }
+    wasTimeline.current = onTimeline;
+  }, [page]);
 
   // Landscape is allowed only on the Timeline, and only while nothing is pushed over it. It shows the week.
   useOrientationPolicy(path === '/' && page === PAGE.timeline);
@@ -126,7 +141,7 @@ export function MainPager() {
           <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
             <Animated.View style={[{ width: W }, holdingPage]}>{beside && <HoldingPage />}</Animated.View>
             <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage active={page === PAGE.timeline} onQuickCreate={setQuickCreating} />}</Animated.View>
+            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} onQuickCreate={setQuickCreating} />}</Animated.View>
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>
@@ -145,18 +160,18 @@ export function MainPager() {
 }
 
 /**
- * The quick-actions button with what it offers. It reads the ranking itself (for "Start focus"), so a change of
- * plan renders this button and not the pager around the three pages.
+ * The quick-actions button with what it offers. It reads only the top task's id and title, so a clock tick or
+ * unrelated plan change renders neither this button nor the pager around the three pages.
  */
 const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typeof mainBlurTarget; inset?: { right: number; bottom: number } }) {
-  const top = useRanking().ranked[0];
+  const top = useTopTask();
   // Top to bottom; the most-used action sits nearest the thumb.
   const actions = useMemo<FabAction[]>(() => [
     { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') },
     { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
     {
-      key: 'focus', title: 'Start focus', subtitle: top ? top.task.title : 'Nothing ranked right now', icon: 'play',
-      onPress: at => (top ? openFocus(top.task.id, at) : router.push('/feed')),
+      key: 'focus', title: 'Start focus', subtitle: top ? top.title : 'Nothing ranked right now', icon: 'play',
+      onPress: at => (top ? openFocus(top.id, at) : router.push('/feed')),
     },
     { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('event'); } },
     { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('task'); } },

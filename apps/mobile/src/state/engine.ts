@@ -4,36 +4,47 @@
  */
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { shallow } from 'zustand/vanilla/shallow';
 import {
   createCapacityModel, dailyBudget, energyCurve, findDeadlineConflict, lowCapacityAdjustments, planDays, rankNow, recommendNow,
-  type DeadlineConflict, type EngineInput, type Ranking,
+  type CapacityModel, type DeadlineConflict, type EnergyCurve, type EnergyPoint, type EngineInput, type PlanBlock, type Ranking,
 } from '@parabolic/scheduler';
-import { dayDiff, type Id, type Instant } from '@parabolic/shared';
+import { dateKey, dayDiff, type Id, type Instant } from '@parabolic/shared';
 import { timed } from './marks';
 import { useStore } from './store';
 import { reviewSuggestions } from './review';
 
-type InputSlices = Pick<ReturnType<typeof useStore.getState>, 'now' | 'settings' | 'tasks' | 'events' | 'samples' | 'reports' | 'lastProjectId' | 'projects'>;
-let shared: { from: InputSlices; input: EngineInput } | null = null;
+type CapacitySlices = Pick<ReturnType<typeof useStore.getState>, 'samples' | 'reports' | 'events' | 'settings' | 'now'>;
+type InputSlices = CapacitySlices & Pick<ReturnType<typeof useStore.getState>, 'tasks' | 'projects' | 'lastProjectId'>;
+let capacityCache: (CapacitySlices & { model: CapacityModel }) | undefined;
 
-/**
- * One engine input for every component while the state it reads is unchanged, so the capacity
- * model is built once and plans can be cached against it (see `cachedPlans`).
- */
+function capacityFor({ samples, reports, events, settings, now }: CapacitySlices): CapacityModel {
+  const hit = capacityCache;
+  if (hit && hit.samples === samples && hit.reports === reports && hit.events === events
+    && hit.settings === settings && hit.now === now) return hit.model;
+
+  const model = timed('engine.model', () => createCapacityModel({ samples, reports, events, settings, asOf: now }));
+  capacityCache = { samples, reports, events, settings, now, model };
+  return model;
+}
+
+let shared: { projects: InputSlices['projects']; input: EngineInput } | undefined;
+
 function inputFor(s: InputSlices): EngineInput {
-  const f = shared?.from;
-  if (shared && f && f.now === s.now && f.settings === s.settings && f.tasks === s.tasks && f.events === s.events
-    && f.samples === s.samples && f.reports === s.reports && f.lastProjectId === s.lastProjectId && f.projects === s.projects) return shared.input;
+  const capacity = capacityFor(s);
+  if (shared && shared.input.capacity === capacity && shared.input.tasks === s.tasks
+    && shared.input.lastProjectId === s.lastProjectId && shared.projects === s.projects) return shared.input;
+  const projects = s.projects;
   const input: EngineInput = {
     now: s.now,
     settings: s.settings,
     tasks: s.tasks,
     events: s.events,
     lastProjectId: s.lastProjectId,
-    capacity: timed('engine.model', () => createCapacityModel({ samples: s.samples, reports: s.reports, events: s.events, settings: s.settings, asOf: s.now })),
-    projectName: id => s.projects.find(p => p.id === id)?.name,
+    capacity,
+    projectName: id => projects.find(p => p.id === id)?.name,
   };
-  shared = { from: s, input };
+  shared = { projects, input };
   return input;
 }
 
@@ -43,11 +54,7 @@ export function currentEngineInput(): EngineInput {
 }
 
 export function useEngineInput(): EngineInput {
-  const s = useStore(useShallow(st => ({
-    now: st.now, settings: st.settings, tasks: st.tasks, events: st.events, samples: st.samples,
-    reports: st.reports, lastProjectId: st.lastProjectId, projects: st.projects,
-  })));
-  return useMemo(() => inputFor(s), [s]);
+  return useStore(inputFor);
 }
 
 /** The planning horizon every view reads from. */
@@ -76,7 +83,6 @@ const cachedPlans = perInput(input => timed('engine.plan', () => planDays(input,
 const cachedRank = perInput(input => timed('engine.rank', () => rankNow(input)));
 const cachedRecommendNow = perInput(input => timed('engine.recommend', () => recommendNow(input)));
 const cachedAdjustments = perInput(input => timed('engine.adjustments', () => lowCapacityAdjustments(input)));
-const curveCache = new WeakMap<EngineInput, Map<Instant, ReturnType<typeof energyCurve>>>();
 
 const rankedCache = new WeakMap<Ranking, { skipped: Id[]; out: Ranking }>();
 /** Ranking with this session's skipped tasks moved to the back. */
@@ -95,6 +101,13 @@ export function useRanking(): Ranking {
   const input = useEngineInput();
   const skipped = useStore(st => st.skipped);
   return useMemo(() => withSkippedLast(cachedRank(input), skipped), [input, skipped]);
+}
+
+export function useTopTask(): { id: Id; title: string } | null {
+  return useStore(useShallow(s => {
+    const task = withSkippedLast(cachedRank(inputFor(s)), s.skipped).ranked[0]?.task;
+    return task ? { id: task.id, title: task.title } : null;
+  }));
 }
 
 export function usePlan(days = 2) {
@@ -116,16 +129,68 @@ export function useReviewSuggestions() {
   return useMemo(() => reviewSuggestions(pending, cachedRecommendNow(input), decided, input.now, input.settings.timeZone), [pending, input, decided]);
 }
 
+// Each mounted selector keeps its snapshot even when the shared cache evicts its day.
+// The generation identifies the source without retaining old inputs and their health samples.
+function stableByDay<State extends CapacitySlices, Source, T>(
+  sourceFor: (s: State) => Source,
+  compute: (source: Source, day: Instant, tz: string) => T,
+  equal: (a: T, b: T) => boolean,
+) {
+  type Snapshot = { generation: number; value: T };
+  const recent = new Map<string, Snapshot>();
+  let lastSource: Source;
+  let generation = 0;
+  return (day: Instant) => {
+    let snapshot: Snapshot | undefined;
+    return (s: State): T => {
+      const source = sourceFor(s);
+      if (lastSource !== source) {
+        lastSource = source;
+        generation++;
+      }
+      if (snapshot?.generation === generation) return snapshot.value;
+      const tz = s.settings.timeZone;
+      const key = dateKey(day, tz);
+      const hit = recent.get(key);
+      const next = hit?.generation === generation ? hit.value : compute(source, day, tz);
+      const previous = snapshot ?? hit;
+      const value = previous && (previous.value === next || equal(previous.value, next)) ? previous.value : next;
+      snapshot = { generation, value };
+      recent.delete(key);
+      recent.set(key, snapshot);
+      if (recent.size > 32) {
+        const oldest = recent.keys().next();
+        if (!oldest.done) recent.delete(oldest.value);
+      }
+      return value;
+    };
+  };
+}
+
+function samePoint(a: EnergyPoint | null, b: EnergyPoint | null): boolean {
+  return a === b || (a != null && b != null && a.t === b.t && a.value === b.value);
+}
+
+function sameCurve(a: EnergyCurve, b: EnergyCurve): boolean {
+  return a.wakeAt === b.wakeAt && samePoint(a.peak, b.peak) && samePoint(a.low, b.low)
+    && a.points.length === b.points.length && a.points.every((p, i) => samePoint(p, b.points[i] ?? null))
+    && a.markers.length === b.markers.length && a.markers.every((m, i) => shallow(m, b.markers[i]));
+}
+
+const stableEnergyCurve = stableByDay(
+  capacityFor,
+  (model, day, tz) => timed('engine.curve', () => energyCurve(model, day, tz)),
+  sameCurve,
+);
+
 /** The capacity model sampled across one local day, with rise/dip markers. */
 export function useEnergyCurve(day: Instant) {
-  const input = useEngineInput();
-  return useMemo(() => {
-    let byDay = curveCache.get(input);
-    if (!byDay) { byDay = new Map(); curveCache.set(input, byDay); }
-    let curve = byDay.get(day);
-    if (!curve) { const c = input.capacity; curve = timed('engine.curve', () => energyCurve(c, day, input.settings.timeZone)); byDay.set(day, curve); }
-    return curve;
-  }, [input, day]);
+  return useStore(useMemo(() => stableEnergyCurve(day), [day]));
+}
+
+/** The cached energy curve for one local day, read imperatively outside React renders. */
+export function currentEnergyCurve(day: Instant): EnergyCurve {
+  return stableEnergyCurve(day)(useStore.getState());
 }
 
 const conflictCache = new WeakMap<EngineInput, { accepted: Id[]; out: DeadlineConflict | null }>();
@@ -174,16 +239,23 @@ export function usePlans() {
 }
 
 export function useDayBudget() {
-  const input = useEngineInput();
-  return useMemo(() => dailyBudget(input.capacity.at(input.now).readiness), [input]);
+  return useStore(s => dailyBudget(capacityFor(s).at(s.now).readiness));
 }
 
-/** Planned blocks for any day from today up to a week ahead; past days return fixed events only. */
+export function useHasRecovery(): boolean {
+  return useStore(s => capacityFor(s).at(s.now).recovery != null);
+}
+
+const stableDayPlan = stableByDay(
+  inputFor,
+  (input, day, tz): PlanBlock[] | null => {
+    const d = dayDiff(input.now, day, tz);
+    return d >= 0 && d < HORIZON ? cachedPlans(input)[d] ?? [] : null;
+  },
+  (a, b) => a === b || (a != null && b != null && a.length === b.length && a.every((block, i) => shallow(block, b[i]))),
+);
+
+/** Planned blocks for a local day, or null outside the horizon. */
 export function useDayPlan(day: Instant) {
-  const input = useEngineInput();
-  return useMemo(() => {
-    const d = dayDiff(input.now, day, input.settings.timeZone);
-    if (d < 0 || d >= HORIZON) return null;
-    return cachedPlans(input)[d] ?? [];
-  }, [input, day]);
+  return useStore(useMemo(() => stableDayPlan(day), [day]));
 }
