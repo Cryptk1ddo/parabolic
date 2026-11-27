@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { demoWorld } from '@parabolic/fixtures';
 import { createCapacityModel, rankNow, type EngineInput } from '@parabolic/scheduler';
-import { HOUR, type Recommendation } from '@parabolic/shared';
+import { HOUR } from '@parabolic/shared';
 import { pendingTitle, rowNote, whyLines } from '../src/state/next-actions';
+import type { TaskRecommendation } from '../src/state/recommendations';
 
 const REF = Date.UTC(2026, 9, 20, 7, 0); // 09:00 in Rome
 const w = demoWorld(REF, {});
@@ -57,7 +58,7 @@ describe('rowNote and pendingTitle', () => {
 
   it('words a waiting approval with the new time', () => {
     const task = w.tasks[0]!;
-    const rec = { id: 'r', taskId: task.id, kind: 'defer_to_tomorrow', proposedStart: ctx.now + 24 * HOUR } as Recommendation;
+    const rec = { id: 'r', taskId: task.id, kind: 'defer_to_tomorrow', proposedStart: ctx.now + 24 * HOUR } as TaskRecommendation;
     expect(pendingTitle(rec, w.tasks, ctx.now, ctx.tz)).toMatch(new RegExp(`^Move ${task.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} to tomorrow \\d\\d:\\d\\d$`));
   });
 });

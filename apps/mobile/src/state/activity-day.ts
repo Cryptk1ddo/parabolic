@@ -8,6 +8,7 @@ import {
 } from '@parabolic/shared';
 import type { FactorKey, PlanBlock, RankedTask, Window } from '@parabolic/scheduler';
 import type { WhyLine } from './next-actions';
+import { isTaskRecommendation, type TaskRecommendation } from './recommendations';
 
 /* ---------- Day strip ---------- */
 
@@ -50,6 +51,7 @@ export function dayStrip(a: {
   const byId = new Map(a.tasks.map(t => [t.id, t]));
   const moving = new Set<string>();
   for (const r of a.pending) {
+    if (!isTaskRecommendation(r)) continue;
     const t = byId.get(r.taskId);
     if (!t || r.proposedStart == null || !today(r.proposedStart)) continue;
     moving.add(t.id);
@@ -137,7 +139,7 @@ export function reasonWeights(lines: WhyLine[]): number[] {
 export type GapRow =
   | { kind: 'task'; id: string; item: RankedTask; rank: number; at?: Instant; label: string; note?: string }
   | { kind: 'event'; id: string; event: FixedEvent; at: Instant; label: string }
-  | { kind: 'approval'; id: string; rec: Recommendation; at: Instant; label: string };
+  | { kind: 'approval'; id: string; rec: TaskRecommendation; at: Instant; label: string };
 
 /** When the plan puts a task, searching today first. */
 export function plannedStart(taskId: string, plans: PlanBlock[][]): Instant | undefined {
@@ -177,6 +179,7 @@ export function gapRows(a: {
 
   const byId = new Map(a.tasks.map(t => [t.id, t]));
   for (const r of a.pending) {
+    if (!isTaskRecommendation(r)) continue;
     const t = byId.get(r.taskId);
     const at = t?.scheduledAt != null && t.scheduledAt > now ? t.scheduledAt : r.proposedStart;
     if (at == null) continue;

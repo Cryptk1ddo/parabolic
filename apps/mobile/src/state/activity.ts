@@ -4,6 +4,7 @@
  */
 import { dayDiff, formatHM, type FixedEvent, type FocusSession, type Instant, type Recommendation, type SubjectiveReport, type Task } from '@parabolic/shared';
 import { todaysCheckIn } from './check-in';
+import { isTaskRecommendation } from './recommendations';
 
 export interface ActivityItem {
   id: string;
@@ -47,10 +48,12 @@ export function buildActivity(a: {
   for (const g of a.goals ?? []) out.push({ id: `g:${g.id}`, kind: 'goal', title: g.title, detail: g.detail, goalId: g.id, at: now });
 
   for (const r of pending) {
+    if (!isTaskRecommendation(r)) continue;
     const t = byId.get(r.taskId);
     if (t) out.push({ id: `p:${r.id}`, kind: 'suggest', title: t.title, detail: 'could move to tomorrow. Needs your approval', at: now });
   }
   for (const r of recs) {
+    if (!isTaskRecommendation(r)) continue;
     const t = byId.get(r.taskId);
     if (t && r.decision === 'approved' && today(r.decidedAt) && r.proposedStart != null) {
       out.push({ id: `m:${r.id}`, kind: 'moved', title: t.title, detail: `moved to ${formatHM(r.proposedStart, tz)}`, at: r.decidedAt! });

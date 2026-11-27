@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Recommendation, Task } from '@parabolic/shared';
 import { reviewQueue, reviewSuggestions, shortLabel } from '../src/state/review';
+import { calibrationRecords } from './calibration-fixtures';
 
 const tz = 'Europe/Rome';
 // Tue 20 Oct 2026, 10:00 in Rome.
@@ -57,6 +58,17 @@ describe('shortLabel', () => {
 describe('reviewSuggestions', () => {
   const later = rec('d1', 'defer_to_tomorrow', 'b', at(21, 10));
   const start = rec('s1', 'start_now', 'a', now);
+
+  it('keeps task rows and a matching start suggestion when calibration is present', () => {
+    const calibration = calibrationRecords('a', now);
+    const move = rec('m1', 'move', 'c', at(20, 13));
+    const pending = [...calibration.filter(r => !r.decision), move, later];
+    const decided = calibration.filter(r => r.decision);
+    const suggestions = reviewSuggestions(pending, start, decided, now, tz);
+    expect(suggestions).toEqual([move, later, start]);
+    const tasks = [task('a', 'Report'), task('b', 'Tickets'), task('c', 'Gym')];
+    expect(reviewQueue([...calibration, move, later, start], tasks, now, tz).map(i => i.tone)).toEqual(['move', 'later', 'start']);
+  });
 
   it('puts "start now" after the adjustments waiting for approval', () => {
     expect(reviewSuggestions([later], start, [], now, tz).map(r => r.id)).toEqual(['d1', 's1']);

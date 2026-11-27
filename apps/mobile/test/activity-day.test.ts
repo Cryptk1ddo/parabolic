@@ -3,6 +3,7 @@ import { MINUTE, fromWall, type FixedEvent, type Recommendation, type Task } fro
 import type { PlanBlock, RankedTask, Window } from '@parabolic/scheduler';
 import { dayStrip, dayTitle, factorChips, gapRows, heroWindow, reasonWeights } from '../src/state/activity-day';
 import type { WhyLine } from '../src/state/next-actions';
+import { calibrationRecords } from './calibration-fixtures';
 
 const TZ = 'Europe/Rome';
 const NOW = fromWall(2026, 10, 20, 8, 40, TZ);
@@ -93,6 +94,16 @@ describe('factor chips and weights', () => {
 });
 
 describe('gapRows', () => {
+  it('keeps the planned block and shows only task approvals when calibration is present', () => {
+    const tasks = [task('a', { scheduledAt: at(10) }), task('b', { scheduledAt: at(11) })];
+    const plan = [block('a', at(10), 30), block('b', at(11), 30)];
+    const pending = [...calibrationRecords('a', NOW), rec('move', 'b', at(12))];
+    const strip = dayStrip({ ...strip0, tasks, plan, pending });
+    expect(strip.segments.map(s => s.id)).toEqual(['f:move', 't:move', 'p:task:a']);
+    const rows = gapRows({ ...strip0, tasks, plans: [plan], shown: [], pending });
+    expect(rows.map(r => r.id)).toEqual(['a:move']);
+  });
+
   it('puts the shortlist in plan order with fixed events between and approvals where they change the day', () => {
     const notes = task('notes');
     const report = task('report', { estimateMin: 90 });

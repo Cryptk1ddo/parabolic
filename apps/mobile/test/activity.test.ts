@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
 import { ACTIVITY_LIMIT, buildActivity } from '../src/state/activity';
+import { calibrationRecords } from './calibration-fixtures';
 
 const TZ = 'Europe/Rome';
 const NOW = fromWall(2026, 10, 20, 15, 0, TZ);
@@ -39,6 +40,17 @@ describe('buildActivity', () => {
     expect(items).toHaveLength(ACTIVITY_LIMIT);
     expect(items[0]!.kind).toBe('suggest');
     expect(items[0]!.detail).toContain('approval');
+  });
+
+  it('keeps the activity slots for task suggestions and moves when calibration is present', () => {
+    const calibration = calibrationRecords('a', NOW);
+    const tasks = [task('a', { status: 'done', completedAt: NOW - 2 * MINUTE })];
+    const pending = [...calibration.filter(r => !r.decision), { id: 'later', taskId: 'a', kind: 'defer_to_tomorrow' } as Recommendation];
+    const recs = [
+      ...calibration.filter(r => r.decision),
+      { id: 'move', taskId: 'a', kind: 'move', decision: 'approved', proposedStart: NOW, decidedAt: NOW - MINUTE } as Recommendation,
+    ];
+    expect(buildActivity({ ...base, tasks, pending, recs }).map(i => i.id)).toEqual(['p:later', 'm:move', 'd:a']);
   });
 
   it('lists tasks added by hand today', () => {

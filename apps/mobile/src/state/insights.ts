@@ -3,6 +3,7 @@ import { addDays, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, to
 import { MIN_BASELINE_DAYS, type PlanBlock } from '@parabolic/scheduler';
 import { NEXT_IN_QUEUE } from './next-actions';
 import { KIND_NAME } from './profile';
+import { isTaskRecommendation, type TaskRecommendation } from './recommendations';
 
 export interface DayStats {
   completed: number;
@@ -20,7 +21,7 @@ export function dayStats(a: { day: Instant; tz: string; tasks: Task[]; sessions:
   const on = (t: Instant | undefined) => t != null && dayDiff(day, t, tz) === 0;
   const done = tasks.filter(t => t.status === 'done' && on(t.completedAt));
   const ss = sessions.filter(s => on(s.startedAt) && s.id !== 'seed-session');
-  const decided = recs.filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && on(r.decidedAt));
+  const decided = recs.filter(isTaskRecommendation).filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && on(r.decidedAt));
   return {
     completed: done.length,
     highValue: done.filter(t => t.importance >= 70).length,
@@ -164,7 +165,7 @@ export function doneOn(a: { day: Instant; tz: string; tasks: Task[]; sessions: F
 
 export interface SuggestionItem { id: string; title: string; reason: string; accepted: boolean }
 
-function suggestionTitle(r: Recommendation, tasks: Task[], tz: string): string {
+function suggestionTitle(r: TaskRecommendation, tasks: Task[], tz: string): string {
   const name = tasks.find(t => t.id === r.taskId)?.title ?? 'A task';
   return r.kind === 'start_now' ? `Start ${name}`
     : r.kind === 'defer_to_tomorrow' ? `Move ${name} to tomorrow`
@@ -173,6 +174,7 @@ function suggestionTitle(r: Recommendation, tasks: Task[], tz: string): string {
 
 const decidedOn = (a: { day: Instant; tz: string; recs: Recommendation[] }) =>
   a.recs
+    .filter(isTaskRecommendation)
     .filter(r => (r.decision === 'approved' || r.decision === 'dismissed') && r.decidedAt != null && dayDiff(a.day, r.decidedAt, a.tz) === 0)
     .sort((x, y) => x.decidedAt! - y.decidedAt!);
 

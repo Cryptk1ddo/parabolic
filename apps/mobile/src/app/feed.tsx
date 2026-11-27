@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
-import { formatDuration, formatHM, type Recommendation } from '@parabolic/shared';
+import { formatDuration, formatHM } from '@parabolic/shared';
 import { LOW_CAPACITY_THRESHOLD, freeIntervals, minutesOf, type Ranking } from '@parabolic/scheduler';
 
 import { openFocus } from '@/components/focus/open';
@@ -22,6 +22,7 @@ import {
 } from '@/state/activity-day';
 import { useEngineInput, usePendingAdjustments, usePlans, useRanking } from '@/state/engine';
 import { VISIBLE_AFTER, pendingTitle, rowNote, whyLines } from '@/state/next-actions';
+import type { TaskRecommendation } from '@/state/recommendations';
 import { useStore } from '@/state/store';
 
 const layout = LinearTransition.springify().damping(26).stiffness(260).reduceMotion(ReduceMotion.System);
@@ -71,7 +72,7 @@ export default function ActivityScreen() {
   const win = heroWindow(ranking.window, top?.task.estimateMin ?? 0, tz);
   const waitingCount = ranking.blocked.length + ranking.deferred.length;
 
-  const approve = (rec: Recommendation) => {
+  const approve = (rec: TaskRecommendation) => {
     const title = pendingTitle(rec, tasks, now, tz);
     try {
       decide(rec, 'approved');
@@ -212,7 +213,7 @@ function EarlierRow({ item, time }: { item: ActivityItem; time: string }) {
 
 function Gap({ row, first, note, ctx, onApprove, onDismiss }: {
   row: GapRow; first: boolean; note: string; ctx: { now: number; tz: string; tasks: ReturnType<typeof useStore.getState>['tasks'] };
-  onApprove: (r: Recommendation) => void; onDismiss: (r: Recommendation) => void;
+  onApprove: (r: TaskRecommendation) => void; onDismiss: (r: TaskRecommendation) => void;
 }) {
   if (row.kind === 'event') {
     const min = Math.round((row.event.end - row.event.start) / 60_000);

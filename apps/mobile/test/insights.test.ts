@@ -3,6 +3,7 @@ import type { FixedEvent } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
 import { against, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
+import { calibrationRecords } from './calibration-fixtures';
 
 const TZ = 'Europe/Rome';
 const DAY = fromWall(2026, 10, 20, 12, 0, TZ);
@@ -14,6 +15,19 @@ const ses = (id: string, active: number, planned: number, at = DAY): FocusSessio
 const rec = (id: string, decision: Recommendation['decision'], at = DAY): Recommendation => ({ id, taskId: 'a', decision, decidedAt: at } as Recommendation);
 
 describe('dayStats', () => {
+  it('never counts or shows calibration proposals as task suggestions', () => {
+    const recs: Recommendation[] = [
+      { ...rec('move', 'approved'), kind: 'move', proposedStart: DAY + MINUTE },
+      { ...rec('start', 'dismissed'), kind: 'start_now' },
+      { ...rec('later', 'approved'), kind: 'defer_to_tomorrow' },
+      ...calibrationRecords('a', DAY),
+    ];
+    const args = { day: DAY, tz: TZ, tasks: [task('a')], sessions: [], recs };
+    expect(dayStats(args)).toMatchObject({ accepted: 2, decided: 3 });
+    expect(suggestionsOn(args).map(r => r.id)).toEqual(['move', 'start', 'later']);
+    expect(movedItems(args).map(r => r.id)).toEqual(['move', 'start', 'later']);
+  });
+
   it('counts completed and high-value tasks on that day only', () => {
     const tasks = [task('a', { status: 'done', completedAt: DAY, importance: 80 }), task('b', { status: 'done', completedAt: DAY }), task('c', { status: 'done', completedAt: DAY - 30 * 60 * MINUTE })];
     expect(dayStats({ day: DAY, tz: TZ, tasks, sessions: [], recs: [] })).toMatchObject({ completed: 2, highValue: 1 });

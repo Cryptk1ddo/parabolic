@@ -1,6 +1,7 @@
 /** What the Next actions screen says about a ranked task. Pure: every line comes from the engine's own factors and nothing else. */
-import { formatDeadline, formatDuration, formatHM, HOUR, type Instant, type Recommendation, type Task } from '@parabolic/shared';
+import { formatDeadline, formatDuration, formatHM, HOUR, type Instant, type Task } from '@parabolic/shared';
 import { type CapacityEstimate, type FactorKey, type RankedTask, type Window } from '@parabolic/scheduler';
+import type { TaskRecommendation } from './recommendations';
 
 /** `points` is how much the factor added to the score, for the bars under "Why first". */
 export interface WhyLine { key: FactorKey; title: string; detail: string; points: number }
@@ -72,7 +73,7 @@ export function rowNote(item: RankedTask, c: WhyContext): string {
 }
 
 /** The title of an approval waiting for the person: "Move Gym to tomorrow 19:00". */
-export function pendingTitle(rec: Recommendation, tasks: Task[], now: Instant, tz: string): string {
+export function pendingTitle(rec: TaskRecommendation, tasks: Task[], now: Instant, tz: string): string {
   const name = tasks.find(t => t.id === rec.taskId)?.title ?? 'A task';
   if (rec.proposedStart == null) return `Move ${name}`;
   const tomorrow = rec.kind === 'defer_to_tomorrow';
