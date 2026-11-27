@@ -1,0 +1,73 @@
+# Pixel Verification Session Checklist (Phase A)
+
+One consolidated physical-device session on the Pixel to clear all open phone-only gates on `perf/motion` before starting Phase B (`PAR-154`, Goals) or Phase C (`PAR-150`, `PAR-014`).
+
+Agents cannot run on the physical Pixel; every item below requires human verification in a release/preview build.
+
+---
+
+## 1. Build & Launch (PAR-143 cold start + native deps)
+
+- [ ] **Review native dependencies added earlier on `perf/motion`** (`apps/mobile/package.json`):
+  - `number-flow-react-native` (`^1.1.0`)
+  - `@swmansion/react-native-bottom-sheet` (`^0.5.1`)
+  - Confirm both are intentional, pin exact versions if desired, and verify Android release bundling succeeds.
+- [ ] **Install EAS `preview` (release JS / Hermes) build** on the Pixel.
+- [ ] **Cold start twice:** observe launch smoothness, first frame (Home only, then Timeline + Holding co. two frames later), and swipe straight to Timeline immediately after launch.
+
+---
+
+## 2. Engine & Startup Timings — PAR-143 (Rust Gate G1)
+
+Open **Settings → Timings** after normal use (Home, Timeline, switching days, completing a task) and record p50 / p95:
+
+| Mark | Recorded p50 | Recorded p95 | Gate / Notes |
+| --- | --- | --- | --- |
+| `start.first_screen` | | | Baseline for optional `inlineRequires` |
+| `engine.model` | | | Should be 0 on task completion |
+| `engine.rank` | | | |
+| `engine.plan` | | | **Rust Gate G1:** if > 8 ms p95 on real tasks, open `PAR-146..148`; otherwise keep TS scheduler |
+| `engine.curve` | | | Should be 0 on task completion & 5-min ticks |
+| `engine.deadlines` | | | |
+
+---
+
+## 3. Hermes End-to-End Smoke — PAR-139
+
+- [ ] Point Assistant / Delegate at your self-hosted Hermes HTTPS endpoint.
+- [ ] Run one full live conversation turn (streaming response, tool call / proposal card).
+- [ ] Confirm **approval-only** invariant: nothing in the plan mutates until you tap Approve, and fixed events stay immovable.
+- [ ] Confirm **privacy** invariant: no Health Connect / energy data appears in outbound payloads.
+- [ ] Record pass/fail in `docs/product/backlog.md` (unblocks `PAR-154` server toggle + second consent).
+
+---
+
+## 4. Motion, Gestures & Perf Passes 1–3 Check
+
+### Core gestures & navigation
+- [ ] **Home ⇄ Timeline ⇄ Holding co.:** horizontal pager smooth; FAB "Start focus" subtitle shows current top task; Holding co. "Shipped this week" renders cleanly.
+- [ ] **Home → Timeline focus jump:** entering Timeline scrolls today to `now` (and off-today to waking).
+- [ ] **Day swipes:** swipe 3 days forward rapidly in a row; header date updates immediately on release (`TitleFlow` NumberFlow roll); swiping to a neighbour preserves the scrolled hour; scrolling a non-today day immediately after swiping does not jump back to morning.
+- [ ] **View switches (Day → 3-day → Week → Month → Quarter → Day):** header title roll and chevron spring stay smooth (no blink/remount); landscape rotation shows `LandscapeBar` cleanly and hides it while typing a quick-create draft.
+- [ ] **Pinch-to-zoom on Timeline:** pinch on today and on a swiped neighbour; neighbours stay at the same hour; verify whether Fabric layout during pinch is acceptable or needs follow-up.
+- [ ] **Long-press & drag a flexible task:** live time + energy % pill follows the snapped slot; releasing opens the move preview sheet without mutating early; fixed events remain immovable.
+- [ ] **Quick-create sheet & keyboard focus:** tap an empty slot on Day and Week; bottom sheet + keyboard + draft camera align cleanly; discarding a titled draft prompts confirmation; saving checks task conflicts.
+
+### Pass 3 & UI polish checks
+- [ ] **Energy curve toggle:** toggling Energy off/on plays fade-out / fade-in transitions on the gutter and markers; `ENERGY · SIMULATED` badge appears only when no recovery baseline exists.
+- [ ] **Complete the top task:** Home brief, Activity list, Timeline open-window suggestion (including its `reason` text!), and FAB "Start focus" all advance to the next ranked task cleanly.
+- [ ] **Side panel & MiniCalendar:** opens smoothly, highlights today, switches views, and navigates to You / Calendars.
+- [ ] **Home scroll opacity check (open item from Pass 1):** scroll Home up and down slowly and note whether any opacity drift is the compact header fade (`40–90 pt`) or diagonal pager dimming.
+- [ ] **Bottom sheets & NumberFlow:** inspect all sheets converted to `@swmansion/react-native-bottom-sheet` and `NumberFlow` digits for clipping, dark-theme contrast, and TalkBack labels.
+
+---
+
+## 5. Founder Decisions to Unblock Phases B–D
+
+Record decisions after the Pixel session:
+
+1. **Branch hygiene:** Consolidate `perf/motion` (~192 commits ahead of `feat/par-131-137-agent-slice`, no local `main`) into a clean base branch before starting new feature work.
+2. **Rust Gate G1 (from Section 2):** Keep TypeScript scheduler or trigger `PAR-146..148`?
+3. **Optional Android flags (`docs/perf/after-2026-11-17.md`):** Test `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` (needs `Press` tap-test across all screens/sheets) and/or Metro `inlineRequires`?
+4. **Goals backlog (#14–#15):** Decide edit/drop semantics and whether tasks can be attached manually to goals.
+5. **PAR-150 data gate:** Keep calibration UI deferred until `PAR-151` register verification + real-usage threshold (20 focus sessions + 10 check-ins) are met.
