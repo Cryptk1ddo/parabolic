@@ -13,7 +13,7 @@ import type { FixedEvent } from '@parabolic/shared';
 import type { AppStore } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
@@ -58,8 +58,17 @@ export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
     repos.milestones.list(), repos.planProposals.list(), repos.agentEvents.list(),
   ]);
   const out: Partial<Kept> = { tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents };
-  // An empty value (saved as null) is left out, so the store keeps its own default for it.
-  for (const k of META_KEYS) if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];
+  // An empty value (saved as null) is left out so the store keeps its own default, except a valid saved spend limit (null or > 0).
+  for (const k of META_KEYS) {
+    if (k === 'assistantMonthlyLimitUsd') {
+      const v = meta[k];
+      if (v === null || (typeof v === 'number' && Number.isFinite(v) && v > 0)) {
+        out.assistantMonthlyLimitUsd = v;
+      }
+      continue;
+    }
+    if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];
+  }
   return out;
 }
 

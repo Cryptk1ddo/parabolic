@@ -10,6 +10,7 @@ import { authorize } from './policy';
 import type { CancelSignal, ModelProvider, ModelRequest, ModelResult } from './ports';
 import { briefFields, buildPrompt, buildRepair, withoutEngine, type Prompt } from './prompt';
 import { costUsd, type Route, type RouterConfig } from './router';
+import { isOverMonthlyLimit } from './spend';
 
 export interface RunDeps {
   runId: Id;
@@ -20,6 +21,13 @@ export interface RunDeps {
   pricePerMTok: RouterConfig['pricePerMTok'];
   /** Consent for this provider is recorded. */
   consented: boolean;
+  /**
+   * Optional monthly spend limit (PAR-140), checked once at run start before any provider call (a started run is
+   * atomic up to `MAX_CALLS`). Blocks unless `allowOverLimit` is true.
+   */
+  monthlyLimitUsd?: number | null;
+  spentUsd?: number;
+  allowOverLimit?: boolean;
   /**
    * `mayReceiveDerived` said yes for this provider. Anything else, a missing value included, and the run removes
    * engine results from the brief before the first call: a second check behind the one in `outbound`.
@@ -37,13 +45,16 @@ type EventBody = AgentEvent extends infer E ? (E extends AgentEvent ? Omit<E, 'i
 export type RunOutcome =
   | { status: 'proposed'; proposal: PlanProposal }
   | { status: 'failed'; kind: RunFailure }
-  | { status: 'blocked'; reason: 'needs_consent' };
+  | { status: 'blocked'; reason: 'needs_consent' | 'over_limit' };
 
 /** Most provider calls one run may make: the first, and one repair. */
 export const MAX_CALLS = 2;
 
 export async function runPlan(d: RunDeps): Promise<RunOutcome> {
   if (authorize('model.send_brief', d.consented) !== 'allow') return { status: 'blocked', reason: 'needs_consent' };
+  if (d.allowOverLimit !== true && isOverMonthlyLimit(d.spentUsd ?? 0, d.monthlyLimitUsd ?? null)) {
+    return { status: 'blocked', reason: 'over_limit' };
+  }
 
   const brief = d.derivedAllowed === true ? d.brief : withoutEngine(d.brief);
   const emit = (e: EventBody) => d.emit({ id: d.nextId(), at: d.now(), runId: d.runId, ...e });

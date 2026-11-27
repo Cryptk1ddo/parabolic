@@ -3,6 +3,7 @@
  * to the encrypted database, so actions stay synchronous and persistence lives in one place.
  */
 import { create } from 'zustand';
+import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
@@ -152,6 +153,8 @@ interface Actions {
   /** Records consent to send goal text to the connected assistant (PAR-139). Revoking keeps the record, with its date. */
   grantAssistantConsent(consent: Consent): void;
   revokeAssistantConsent(at: Instant): void;
+  /** Monthly estimated spend cap in USD (PAR-140); null turns the limit off. */
+  setAssistantMonthlyLimit(limitUsd: number | null): void;
   /** Replaces the health readings with a fresh read. Ignored in demo mode or without consent. */
   setHealthSamples(samples: HealthSample[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
@@ -186,6 +189,8 @@ export type AppStore = Data & Actions & AgentActions & {
   healthConsent: Consent | null;
   /** Consent to send goal text to the one connected assistant; its address and key are in secure storage, not here. */
   assistantConsent: Consent | null;
+  /** Monthly estimated spend limit in USD for the connected assistant (PAR-140); null means no limit. */
+  assistantMonthlyLimitUsd: number | null;
   onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
@@ -254,6 +259,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   calendarIds: null,
   healthConsent: null,
   assistantConsent: null,
+  assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD,
   name: '',
   onboarded: false,
   timelineView: 'day',
@@ -530,7 +536,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });
@@ -546,6 +552,11 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
   revokeAssistantConsent(at) {
     set(s => ({ assistantConsent: s.assistantConsent && s.assistantConsent.revokedAt == null ? { ...s.assistantConsent, revokedAt: at } : s.assistantConsent }));
+  },
+  setAssistantMonthlyLimit(limitUsd) {
+    if (limitUsd === null) { set({ assistantMonthlyLimitUsd: null }); return; }
+    if (!Number.isFinite(limitUsd) || limitUsd <= 0) return;
+    set({ assistantMonthlyLimitUsd: Math.round(limitUsd * 100) / 100 });
   },
   disconnectHealth(at) {
     set(s => ({

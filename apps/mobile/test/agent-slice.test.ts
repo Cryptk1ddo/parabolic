@@ -284,6 +284,43 @@ describe('refusal paths', () => {
     expect(done.verification).toBeUndefined();
     expect(st().agentEvents).toEqual([]);
   });
+
+  it('tracks monthly spend from replies, stops at the monthly limit, and lets an explicit override or new month proceed (PAR-140)', async () => {
+    const goalId = addGoal();
+    st().setAssistantMonthlyLimit(0.01);
+    const first = scriptedProvider([reply(draft)]);
+    expect((await st().requestPlan(goalId, deps(first))).status).toBe('proposed');
+    expect(first.calls).toHaveLength(1);
+
+    // One reply at 900 input + 300 output on { input: 3, output: 15 } costs $0.0072 (< $0.01). A second pushes over $0.01.
+    const second = scriptedProvider([reply(draft)]);
+    expect((await st().requestPlan(goalId, deps(second))).status).toBe('proposed');
+    expect(second.calls).toHaveLength(1);
+
+    // Now spent ($0.0144) >= limit ($0.01): blocked before any provider call.
+    const blocked = scriptedProvider([reply(draft)]);
+    expect(await st().requestPlan(goalId, deps(blocked))).toEqual({ status: 'blocked', reason: 'over_limit' });
+    expect(blocked.calls).toHaveLength(0);
+
+    // Explicit one-run approval ("Ask anyway") goes through without changing the limit.
+    const override = scriptedProvider([reply(draft)]);
+    expect((await st().requestPlan(goalId, deps(override, { allowOverLimit: true }))).status).toBe('proposed');
+    expect(override.calls).toHaveLength(1);
+    expect(st().assistantMonthlyLimitUsd).toBe(0.01);
+
+    // Invalid limits are ignored; turning the limit off or raising it unblocks requests.
+    st().setAssistantMonthlyLimit(0);
+    st().setAssistantMonthlyLimit(-5);
+    st().setAssistantMonthlyLimit(Number.NaN);
+    expect(st().assistantMonthlyLimitUsd).toBe(0.01);
+    st().setAssistantMonthlyLimit(null);
+    const unblocked = scriptedProvider([reply(draft)]);
+    expect((await st().requestPlan(goalId, deps(unblocked))).status).toBe('proposed');
+    expect(unblocked.calls).toHaveLength(1);
+
+    // Restore default so later tests start cleanly.
+    st().setAssistantMonthlyLimit(5);
+  });
 });
 
 describe('the agent state file', () => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useShallow } from 'zustand/react/shallow';
+import { formatUsd, isOverMonthlyLimit, monthlySpend } from '@parabolic/agent';
 import { formatDuration, type Task } from '@parabolic/shared';
 import { Press } from '@/components/press';
 import { Screen } from '@/components/screen';
@@ -21,8 +22,8 @@ import { useStore } from '@/state/store';
  */
 export default function GoalScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { milestones, tasks, planProposals, agentEvents, projects, now, settings } = useStore(useShallow(s => ({
-    milestones: s.milestones, tasks: s.tasks, planProposals: s.planProposals, agentEvents: s.agentEvents, projects: s.projects, now: s.now, settings: s.settings,
+  const { milestones, tasks, planProposals, agentEvents, projects, now, settings, monthlyLimitUsd } = useStore(useShallow(s => ({
+    milestones: s.milestones, tasks: s.tasks, planProposals: s.planProposals, agentEvents: s.agentEvents, projects: s.projects, now: s.now, settings: s.settings, monthlyLimitUsd: s.assistantMonthlyLimitUsd,
   })));
   const achieve = useStore(s => s.achieveMilestone);
   const toast = useStore(s => s.showToast);
@@ -37,6 +38,7 @@ export default function GoalScreen() {
   const run = useMemo(() => goalRun(id, agentEvents, now, waitLimitMs(connection)), [id, agentEvents, now, connection]);
   const brief = useMemo(() => (milestone ? planBrief({ projects, now, settings }, milestone, { projectName: shareObjective, notes: false }) : null),
     [milestone, projects, now, settings, shareObjective]);
+  const spend = useMemo(() => monthlySpend(agentEvents, now, tz), [agentEvents, now, tz]);
 
   if (!milestone || !summary || !brief) return <Screen title="This goal no longer exists."><View /></Screen>;
   const project = projects.find(p => p.id === milestone.projectId);
@@ -44,14 +46,15 @@ export default function GoalScreen() {
   const waiting = run.state === 'waiting';
   const failure = run.state === 'failed' ? failureLine(run.kind) : '';
   const pending = summary.pending;
+  const overLimit = Boolean(connection && !connection.ignoreLimit && isOverMonthlyLimit(spend.usd, monthlyLimitUsd));
 
-  const ask = () => {
+  const ask = (allowOverLimit = false) => {
     if (!connection) return;
-    void startPlan(milestone.id, connection, { projectName: shareObjective }).then(outcome => {
+    void startPlan(milestone.id, connection, { projectName: shareObjective }, undefined, { allowOverLimit }).then(outcome => {
       if (outcome.status === 'proposed') {
         haptic.success();
         if (mounted.current) router.push({ pathname: '/plan/[id]', params: { id: outcome.proposal.id } });
-      } else if (outcome.status === 'failed' && outcome.kind !== 'cancelled') haptic.warn();
+      } else if ((outcome.status === 'failed' && outcome.kind !== 'cancelled') || outcome.status === 'blocked') haptic.warn();
     });
   };
   const confirmMet = () => {
@@ -139,8 +142,23 @@ export default function GoalScreen() {
             <Text style={styles.neverText}>Never sent: health data, check-ins, your calendar or your schedule. Parabolic fits the tasks into your days on this phone.</Text>
           </View>
           {failure ? <Text style={styles.failure} accessibilityLiveRegion="polite">{failure}</Text> : null}
-          <Button label={`Ask ${connection.name} for a plan`} icon="send" onPress={ask} />
-          <Text style={styles.note}>{connection.where} Nothing changes until you approve the plan.</Text>
+          {overLimit && monthlyLimitUsd !== null ? (
+            <Card style={styles.block}>
+              <Text style={[styles.eyebrow, { color: paper.color.accentYellow }]}>Monthly limit reached</Text>
+              <Text style={styles.blockTitle}>Spent {formatUsd(spend.usd)} of {formatUsd(monthlyLimitUsd)} this month</Text>
+              <Text style={styles.body}>Nothing was sent. Ask anyway for this goal, or change your monthly limit in Assistant.</Text>
+              <Button label={`Ask ${connection.name} anyway`} icon="send" onPress={() => ask(true)} />
+              <Button kind="secondary" label="Change limit" onPress={() => router.push('/assistant')} />
+            </Card>
+          ) : (
+            <>
+              <Button label={`Ask ${connection.name} for a plan`} icon="send" onPress={() => ask(false)} />
+              <Text style={styles.note}>
+                {connection.where} Nothing changes until you approve the plan.
+                {!connection.ignoreLimit && monthlyLimitUsd !== null && spend.usd > 0 ? ` This month: ${formatUsd(spend.usd)} of ${formatUsd(monthlyLimitUsd)}.` : ''}
+              </Text>
+            </>
+          )}
         </View>
       )}
 

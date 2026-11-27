@@ -7,7 +7,7 @@
  * Nothing changes the plan without approval: `decidePlanProposal` is the only place agent-proposed tasks are added.
  */
 import {
-  decidePlan, editDraft, mayReceiveDerived, outbound, runPlan,
+  decidePlan, editDraft, mayReceiveDerived, monthlySpend, outbound, runPlan,
   type CancelSignal, type DerivedGate, type DraftEdit, type EngineSummary, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome, type ServerOwnership,
 } from '@parabolic/agent';
 import type { AgentEvent, Id, Instant, Milestone, Project, Task } from '@parabolic/shared';
@@ -26,6 +26,10 @@ export interface PlanRequestDeps {
   shares: { projectName: boolean; notes: boolean };
   notesText?: string;
   signal: CancelSignal;
+  /** Optional override for the monthly spend cap (PAR-140); defaults to the store's `assistantMonthlyLimitUsd`. */
+  monthlyLimitUsd?: number | null;
+  /** Explicit approval from the person to send this one request even when the monthly limit is reached. */
+  allowOverLimit?: boolean;
   /**
    * Engine results the caller would like to include (decision D2, ADR 0011). They are sent only to a server the
    * person owns and has approved for it: `ownership` and `derivedConsented` decide, and both default to no.
@@ -107,9 +111,12 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
       if (!milestone || milestone.status !== 'open') return { status: 'failed', kind: 'bad_request' };
       const gate: DerivedGate = { ownership: deps.ownership, consented: deps.consented, derivedConsented: deps.derivedConsented === true };
       const brief = planBrief(s, milestone, deps.shares, deps.notesText, deps.engine ? { summary: deps.engine, gate } : undefined);
+      const spentUsd = monthlySpend(s.agentEvents, s.now, s.settings.timeZone).usd;
+      const monthlyLimitUsd = deps.monthlyLimitUsd !== undefined ? deps.monthlyLimitUsd : s.assistantMonthlyLimitUsd;
       const outcome = await runPlan({
         runId: newId('run', s.now), milestoneId, brief, provider: deps.provider, route: deps.route, pricePerMTok: deps.pricePerMTok,
-        consented: deps.consented, derivedAllowed: mayReceiveDerived(gate), now: () => get().now, nextId: () => newId('evt', get().now), emit: log, signal: deps.signal,
+        consented: deps.consented, monthlyLimitUsd, spentUsd, allowOverLimit: deps.allowOverLimit,
+        derivedAllowed: mayReceiveDerived(gate), now: () => get().now, nextId: () => newId('evt', get().now), emit: log, signal: deps.signal,
       });
       if (outcome.status === 'proposed') {
         const p = outcome.proposal;

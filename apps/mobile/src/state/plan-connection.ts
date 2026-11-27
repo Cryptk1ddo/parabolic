@@ -7,7 +7,10 @@
  * goal screen says so. Demo data is never sent to a real assistant.
  */
 import { useMemo } from 'react';
-import type { CancelSignal, EngineSummary, ModelProvider, ModelResult, PlanDraft, Route, RouterConfig, RunOutcome, ServerOwnership } from '@parabolic/agent';
+import {
+  DEFAULT_PRICE_PER_MTOK,
+  type CancelSignal, type EngineSummary, type ModelProvider, type ModelResult, type PlanDraft, type Route, type RouterConfig, type RunOutcome, type ServerOwnership,
+} from '@parabolic/agent';
 import type { Consent, Id } from '@parabolic/shared';
 import { openAiCompatible, type FetchLike } from '../assistant/openai-compatible';
 import { assistantConsent, consentCovers, derivedConsentCovers, hostOf, useAssistant, type SavedAssistant, type Vault } from './assistant';
@@ -19,6 +22,8 @@ export interface PlanConnection {
   pricePerMTok: RouterConfig['pricePerMTok'];
   /** Consent for this provider is recorded. The demo assistant needs none: nothing leaves the phone. */
   consented: boolean;
+  /** True for the local canned demo assistant, which costs nothing and ignores the monthly spend limit. */
+  ignoreLimit?: boolean;
   /** Whether the person said this machine is their own, and whether they gave the separate consent for engine results (ADR 0011). */
   ownership: ServerOwnership;
   derivedConsented: boolean;
@@ -70,6 +75,7 @@ const DEMO: PlanConnection = {
   route: { provider: 'scripted', model: 'demo', effort: 'low', maxOutputTokens: 2000, timeoutMs: 30_000 },
   pricePerMTok: {},
   consented: true,
+  ignoreLimit: true,
   // The demo assistant runs on the phone, but it is not a server the person approved: it gets the goal and nothing else.
   ownership: 'remote',
   derivedConsented: false,
@@ -90,7 +96,7 @@ export function planConnection(
   return {
     provider: openAiCompatible({ baseUrl: saved.baseUrl, key: saved.key, label: saved.name, timeoutMs: ASSISTANT_TIMEOUT_MS, fetch: fetcher }),
     route: { provider: 'openai_compatible', model: saved.model, effort: 'medium', maxOutputTokens: 4000, timeoutMs: ASSISTANT_TIMEOUT_MS },
-    pricePerMTok: {},
+    pricePerMTok: DEFAULT_PRICE_PER_MTOK,
     consented: consentCovers(consent, saved.baseUrl),
     ownership: saved.ownership === 'user_owned' ? 'user_owned' : 'remote',
     derivedConsented: derivedConsentCovers(derivedConsent, saved.baseUrl),
@@ -112,12 +118,19 @@ export const waitLimitMs = (c: PlanConnection | null) => (c ? c.route.timeoutMs 
 const running = new Map<Id, { stop: AbortController; done: Promise<RunOutcome> }>();
 
 /** Starts a plan request for a goal, or returns the one already in flight. It keeps running if the person leaves the screen. */
-export function startPlan(milestoneId: Id, c: PlanConnection, shares: { projectName: boolean }, engine?: EngineSummary): Promise<RunOutcome> {
+export function startPlan(
+  milestoneId: Id, c: PlanConnection, shares: { projectName: boolean }, engine?: EngineSummary, options?: { allowOverLimit?: boolean },
+): Promise<RunOutcome> {
   const existing = running.get(milestoneId);
   if (existing) return existing.done;
   const stop = new AbortController();
   const done = useStore.getState()
-    .requestPlan(milestoneId, { provider: c.provider, route: c.route, pricePerMTok: c.pricePerMTok, consented: c.consented, shares: { projectName: shares.projectName, notes: false }, signal: stop.signal, engine, ownership: c.ownership, derivedConsented: c.derivedConsented })
+    .requestPlan(milestoneId, {
+      provider: c.provider, route: c.route, pricePerMTok: c.pricePerMTok, consented: c.consented,
+      shares: { projectName: shares.projectName, notes: false }, signal: stop.signal, engine, ownership: c.ownership, derivedConsented: c.derivedConsented,
+      ...(c.ignoreLimit ? { monthlyLimitUsd: null } : {}),
+      ...(options?.allowOverLimit ? { allowOverLimit: true } : {}),
+    })
     .finally(() => { running.delete(milestoneId); });
   running.set(milestoneId, { stop, done });
   return done;

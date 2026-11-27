@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINUTE, type FixedEvent } from '@parabolic/shared';
 import type { SqlDriver } from '@parabolic/database';
-import { createRepositories } from '@parabolic/database';
+import { createRepositories, migrate } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
 import { attachPersistence, changesBetween, load, type Persistence } from '../src/state/persistence';
 import { useStore } from '../src/state/store';
@@ -228,5 +228,43 @@ describe('goals, plan proposals and the agent log', () => {
     expect(await repos.milestones.list()).toEqual([]);
     expect(await repos.planProposals.list()).toEqual([]);
     expect(await repos.agentEvents.list()).toEqual([]);
+  });
+
+  it('keeps both a custom monthly spend limit and an explicit Off (null) across relaunches', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    useStore.getState().setAssistantMonthlyLimit(20);
+    await p.flush();
+
+    relaunch();
+    useStore.getState().setAssistantMonthlyLimit(5);
+    await attach(nodeDriver(file));
+    expect(useStore.getState().assistantMonthlyLimitUsd).toBe(20);
+
+    // Turning the limit off (null) must persist rather than falling back to the $5 default.
+    useStore.getState().setAssistantMonthlyLimit(null);
+    await attached[attached.length - 1]!.flush();
+
+    relaunch();
+    useStore.getState().setAssistantMonthlyLimit(5);
+    await attach(nodeDriver(file));
+    expect(useStore.getState().assistantMonthlyLimitUsd).toBeNull();
+
+    // Wiping resets the limit to the default.
+    await attached[attached.length - 1]!.wipe();
+    expect(useStore.getState().assistantMonthlyLimitUsd).toBe(5);
+  });
+
+  it('ignores corrupted assistantMonthlyLimitUsd values in meta on load', async () => {
+    for (const bad of [0, -5, 'bad']) {
+      const db = nodeDriver();
+      await migrate(db);
+      const repos = createRepositories(db);
+      await repos.meta.set('assistantMonthlyLimitUsd', bad);
+      expect((await load(db))?.assistantMonthlyLimitUsd).toBeUndefined();
+      await attach(db);
+      expect(useStore.getState().assistantMonthlyLimitUsd).toBe(5);
+      relaunch();
+    }
   });
 });

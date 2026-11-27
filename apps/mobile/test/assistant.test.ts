@@ -401,4 +401,30 @@ describe('connecting, consent and disconnecting', () => {
     st().wipe();
     expect(st().assistantConsent).toBeNull();
   });
+
+  it('prices real replies using the default table, blocks at the monthly limit, and lets demo or explicit overrides through (PAR-140)', async () => {
+    await connectAssistant(saved, fakeVault());
+    st().setAssistantMonthlyLimit(0.01);
+    const f = fakeFetch([
+      { status: 200, body: { ...completion(JSON.stringify(DEMO_DRAFT)), model: 'anthropic/claude-sonnet-4-5-20250929', usage: { prompt_tokens: 2000, completion_tokens: 1000 } } },
+      { status: 200, body: { ...completion(JSON.stringify(DEMO_DRAFT)), model: 'anthropic/claude-sonnet-4-5-20250929', usage: { prompt_tokens: 2000, completion_tokens: 1000 } } },
+    ]);
+    const connection = planConnection(false, saved, st().assistantConsent, f.fetch)!;
+    expect(await startPlan(addGoal(), connection, { projectName: false })).toMatchObject({ status: 'proposed' });
+    const reply = st().agentEvents.find(e => e.type === 'run.reply');
+    expect(reply?.type === 'run.reply' ? reply.costUsd : 0).toBeCloseTo(0.021, 10);
+
+    // Spent ($0.021) >= limit ($0.01): next real request is blocked before calling fetch.
+    expect(await startPlan(addGoal(), connection, { projectName: false })).toEqual({ status: 'blocked', reason: 'over_limit' });
+    expect(f.calls).toHaveLength(1);
+
+    // Explicit one-run override proceeds.
+    expect(await startPlan(addGoal(), connection, { projectName: false }, undefined, { allowOverLimit: true })).toMatchObject({ status: 'proposed' });
+    expect(f.calls).toHaveLength(2);
+
+    // Demo connection ignores the spend limit.
+    const demoConn = planConnection(true, saved, st().assistantConsent, f.fetch)!;
+    expect(demoConn.ignoreLimit).toBe(true);
+    st().setAssistantMonthlyLimit(5);
+  });
 });

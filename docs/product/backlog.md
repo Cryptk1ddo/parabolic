@@ -843,6 +843,14 @@ The agent-layer design, step 4: "The person can remove tasks or edit titles and 
 - **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
 - Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
+## PAR-140: Spend tracking and monthly limit
+The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
+- **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.
+- **Store & persistence:** `assistantMonthlyLimitUsd` (default `$5`, persisted in `meta`, preserving explicit `null` for Off across relaunches and resetting on wipe) and `setAssistantMonthlyLimit`. Real connections in `planConnection` use `DEFAULT_PRICE_PER_MTOK`; the demo assistant sets `ignoreLimit: true`.
+- **Screens:** Assistant (`You → Assistant`) shows this month’s estimated spend, replies, tokens, unpriced-reply notice, and a `$1 / $5 / $20 / Off` limit selector. Goal (`/goal/[id]`) stops when the monthly limit is reached and asks the person either to send this one request anyway (`allowOverLimit: true`) or open Assistant to change the limit.
+- **Tested:** `packages/agent/test/spend.test.ts` (price matching, local-month & DST boundaries, limit blocking, override, formatting), `agent-slice.test.ts`, `assistant.test.ts`, and `persistence.test.ts` (custom limit and explicit Off across relaunch + wipe).
+- Not yet checked on the physical Android device.
+
 
 ## Architecture evolution: a Rust core where measurements call for one
 
@@ -1026,7 +1034,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 Implemented or in progress: the model port, the `openai_compatible` adapter, consent per address, validated drafts, `PlanProposal` and `decidePlan`, the append-only run log, routing and policy (PAR-131 to PAR-139, committed on `feat/par-131-137-agent-slice` on 2026-11-17), and editing a plan before approving it (PAR-156).
 
 - **PAR-139, first real request to Hermes.** In progress · P0 · human. No request has ever left a phone. Acceptance: a plan comes back from Daniel's Hermes over HTTPS on the Pixel; the time it takes is recorded.
-- **PAR-140, spend.** Planned · P1. **PAR-141, eval.** Planned · P1; costs about $2 and needs approval.
+- **PAR-140, spend.** Implemented 2026-11-27, not yet checked on the Pixel · P1. **PAR-141, eval.** Planned · P1; costs about $2 and needs approval.
 - **Hand-off contract (ADR 0006).** Proposed; the ADR is a draft.
 - **Memory and retrieval on the phone.** Proposed · P3. Today Hermes keeps its own memory of what it is sent, outside the app's export and delete.
 - **A model on the phone.** Proposed · P3. To be evaluated on its own, apart from the Rust work. It is the only way to reason over health-derived numbers without changing rule 7.
