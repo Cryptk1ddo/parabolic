@@ -3,6 +3,7 @@ import { HOUR, MINUTE, addDays, fromWall } from '@parabolic/shared';
 import { parseForecast, parsePlaces } from '../src/weather/open-meteo';
 import { columnRainSpan, conditionOf, hasRainOnDay, rainClipStart, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
 import { createWeatherStore } from '../src/state/weather';
+import { wallMinute } from '../src/state/timeline';
 import type { Forecast, HourForecast, Place, WeatherProvider } from '../src/weather/types';
 
 const TZ = 'Europe/Rome';
@@ -113,10 +114,24 @@ describe('rain', () => {
     const fall0 = fromWall(2026, 10, 25, 0, 0, TZ);
     const fall1 = addDays(fall0, 1, TZ);
     expect(columnRainSpan({ start: fromWall(2026, 10, 25, 1, 0, TZ), end: fromWall(2026, 10, 25, 4, 0, TZ) }, fall0, fall1, TZ)).toEqual({ startMin: 60, durMin: 180 });
-    // First repeated hour (02:00 CEST → 02:00 CET) still keeps a 60-minute visible height on the 24-hour column.
+    // First repeated hour (02:00 CEST → 02:00 CET) has no wall-clock length, exactly as a block over it would.
     const foldStart = fromWall(2026, 10, 25, 1, 0, TZ) + HOUR;
     const foldEnd = foldStart + HOUR;
-    expect(columnRainSpan({ start: foldStart, end: foldEnd }, fall0, fall1, TZ)).toEqual({ startMin: 120, durMin: 60 });
+    expect(columnRainSpan({ start: foldStart, end: foldEnd }, fall0, fall1, TZ)).toEqual({ startMin: 120, durMin: 0 });
+  });
+
+  it('places column rain bands where the column places blocks over the same instants, DST days included', () => {
+    const days = [fromWall(2026, 11, 20, 0, 0, TZ), fromWall(2026, 3, 29, 0, 0, TZ), fromWall(2026, 10, 25, 0, 0, TZ)];
+    for (const d0 of days) {
+      const d1 = addDays(d0, 1, TZ);
+      for (let a = d0 - HOUR; a < d1 + HOUR; a += 30 * MINUTE) {
+        for (const len of [30 * MINUTE, HOUR, 3 * HOUR]) {
+          const m = wallMinute(a, d0, TZ);
+          const blockDur = Math.max(0, wallMinute(a + len, d0, TZ) - m);
+          expect(columnRainSpan({ start: a, end: a + len }, d0, d1, TZ)).toEqual({ startMin: m, durMin: blockDur });
+        }
+      }
+    }
   });
 
   it('maps weather codes to the three pictures', () => {

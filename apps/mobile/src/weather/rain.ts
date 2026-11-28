@@ -1,4 +1,4 @@
-import { HOUR, MINUTE, addDays, formatHM, minuteOfDay, startOfDay, type Instant } from '@parabolic/shared';
+import { HOUR, addDays, formatHM, minuteOfDay, startOfDay, type Instant } from '@parabolic/shared';
 import type { HourForecast } from './types';
 
 export type Condition = 'clear' | 'cloud' | 'rain';
@@ -53,13 +53,15 @@ export function hasRainOnDay(windows: RainWindow[], d0: Instant, d1: Instant): b
 
 /**
  * Wall-clock start and duration (minutes from midnight) of a rain window on a 24-hour multi-day column.
- * Aligns with the shared hour rail on DST days, keeping a positive height if a window ends inside a fall-back fold.
+ * Uses the same wall-minute arithmetic as the column's blocks (`wallMinute` in state/timeline), so a band and a
+ * block over the same instants line up on DST days too. A window that ends inside a fall-back fold at or before
+ * its own wall start gets 0, like a block would; the caller skips it.
  */
 export function columnRainSpan(w: RainWindow, d0: Instant, d1: Instant, tz: string): { startMin: number; durMin: number } {
   const toMin = (t: Instant) => (t <= d0 ? 0 : t >= d1 ? 24 * 60 : minuteOfDay(t, tz));
   const startMin = toMin(w.start);
   const endMin = toMin(w.end);
-  const durMin = endMin > startMin ? endMin - startMin : Math.min(24 * 60 - startMin, Math.max(0, (w.end - w.start) / MINUTE));
+  const durMin = Math.max(0, endMin - startMin);
   return { startMin, durMin };
 }
 
