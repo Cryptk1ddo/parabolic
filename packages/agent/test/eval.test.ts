@@ -36,19 +36,35 @@ const csv = goal('csv-export');
 const score = (draft: PlanDraft, entry = csv) => scoreDraftQuality(draft, entry, makeBrief(entry), FIRST_REPLY);
 
 describe('offline evaluation goals', () => {
-  it('runs 20 unique, valid and leak-free reference drafts through the normal agent path', async () => {
-    expect(EVAL_GOALS).toHaveLength(20);
-    expect(new Set(EVAL_GOALS.map(entry => entry.id)).size).toBe(20);
-    expect(new Set(EVAL_GOALS.map(entry => entry.milestone.id)).size).toBe(20);
-    expect(new Set(EVAL_GOALS.map(entry => entry.milestone.title)).size).toBe(20);
+  it('runs 25 unique, valid and leak-free reference drafts through the normal agent path', async () => {
+    expect(EVAL_GOALS).toHaveLength(25);
+    expect(new Set(EVAL_GOALS.map(entry => entry.id)).size).toBe(EVAL_GOALS.length);
+    expect(new Set(EVAL_GOALS.map(entry => entry.milestone.id)).size).toBe(EVAL_GOALS.length);
+    expect(new Set(EVAL_GOALS.map(entry => entry.milestone.title)).size).toBe(EVAL_GOALS.length);
     expect(new Set(EVAL_GOALS.map(entry => entry.category)).size).toBe(9);
     expect(EVAL_GOALS.some(entry => entry.milestone.deadline === undefined)).toBe(true);
+    const largeDrafts = EVAL_GOALS.filter(entry => entry.referenceDraft.tasks.length >= 8);
+    expect(largeDrafts.map(entry => entry.referenceDraft.tasks.length).sort((a, b) => a - b)).toEqual([8, 8, 9, 10, 12]);
+    expect(new Set(largeDrafts.map(entry => entry.category)).size).toBe(5);
 
     const provider = scriptedProvider(EVAL_GOALS.map(entry => reply(entry.referenceDraft)));
     const report = await evaluateSuite(EVAL_GOALS, { ...DEPS, provider });
-    expect(report).toMatchObject({ total: 20, passed: 20, validFirstTryCount: 20, firstTryRate: 1 });
+    expect(report).toMatchObject({ total: 25, passed: 25, validFirstTryCount: 25, firstTryRate: 1, meanScore: 100 });
+    expect(report.byCategory).toMatchObject({
+      Engineering: { total: 4, passed: 4 },
+      'Launch prep': { total: 3, passed: 3 },
+      Learning: { total: 3, passed: 3 },
+      Research: { total: 3, passed: 3 },
+      Writing: { total: 4, passed: 4 },
+    });
+    const markdown = formatEvalReport(report);
+    expect(markdown).toContain('| Cases | 25 |');
+    expect(markdown).toContain('| Launch prep | 3 | 3 | 100.00% | 100.00 | 0.001800 |');
+    for (const entry of largeDrafts) {
+      expect(markdown).toContain(`| ${entry.id} | ${entry.category} | proposed | 100.00 |`);
+    }
     expect(report.results.map(result => result.caseId)).toEqual(EVAL_GOALS.map(entry => entry.id));
-    expect(provider.calls).toHaveLength(20);
+    expect(provider.calls).toHaveLength(EVAL_GOALS.length);
 
     EVAL_GOALS.forEach((entry, index) => {
       expect(isValidTimeZone(entry.timeZone)).toBe(true);
@@ -67,6 +83,15 @@ describe('offline evaluation goals', () => {
         expect(JSON.stringify(entry.referenceDraft).toLowerCase()).not.toContain(term.toLowerCase());
       }
     });
+  });
+
+  it('uses the Tokyo workshop clock across the local date boundary', async () => {
+    const entry = goal('map-workshop');
+    expect(entry.timeZone).toBe('Asia/Tokyo');
+    expect(entry.now).toBe(Date.UTC(2026, 4, 7, 15, 30));
+    const provider = scriptedProvider([reply(entry.referenceDraft)]);
+    await evaluateCase(entry, { ...DEPS, provider });
+    expect(JSON.parse(provider.calls[0]?.req.user ?? '')).toMatchObject({ today: '2026-05-08', deadline: '2026-05-16' });
   });
 
   it.each([
@@ -179,6 +204,29 @@ describe('draft rubric', () => {
     const draft = { ...csv.referenceDraft, tasks };
     expect(score(draft).dependencyQuality).toMatchObject({ score: 0.65, notes: [expect.stringMatching(/rigid linear chain/)] });
     expect(score(draft, { ...csv, sequential: true }).dependencyQuality.score).toBe(1);
+  });
+
+  it('penalizes forcing a branching twelve-task exhibit plan into a rigid chain', async () => {
+    const entry = goal('photo-exhibit');
+    const { referenceDraft } = entry;
+    expect(referenceDraft.tasks).toHaveLength(12);
+    expect(referenceDraft.tasks.find(task => task.key === 'layout')?.dependsOn).toEqual(['gallery', 'rights']);
+    const tasks = referenceDraft.tasks.map((task, index, all) => {
+      const previous = all[index - 1];
+      return { ...task, dependsOn: previous === undefined ? [] : [previous.key] };
+    });
+    const provider = scriptedProvider([reply(referenceDraft), reply({ ...referenceDraft, tasks })]);
+    const branch = await evaluateCase(entry, { ...DEPS, provider });
+    const chain = await evaluateCase(entry, { ...DEPS, provider });
+    expect(branch.rubric.dependencyQuality.score).toBe(1);
+    expect(chain).toMatchObject({
+      status: 'proposed', calls: 1,
+      rubric: {
+        ...branch.rubric,
+        dependencyQuality: { score: 0.65, notes: [expect.stringMatching(/rigid linear chain/)] },
+        overall: 94.75,
+      },
+    });
   });
 
   it('accepts supplied URL and date tokens, and flags invented URLs, dates and forbidden terms across draft fields', () => {
