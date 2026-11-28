@@ -1051,7 +1051,7 @@ const ActiveColumnRainBands = memo(function ActiveColumnRainBands({ rawWindows, 
     ...w,
     ...columnRainSpan(w, d0, d1, tz),
     label: `Rain ${clock24(w.start, tz)} to ${clock24(w.end, tz)}`,
-  })), [rawWindows, d0, d1, clipFrom, tz]);
+  })).filter(r => r.durMin > 0), [rawWindows, d0, d1, clipFrom, tz]);
   return (
     <>
       {bands.map(r => <RainBand key={r.end} m={r.startMin} dur={r.durMin} zoomSV={zoomSV} label={r.label} compact />)}
