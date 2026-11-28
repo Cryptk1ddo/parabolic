@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR, fromWall } from '@parabolic/shared';
+import { HOUR, MINUTE, addDays, fromWall } from '@parabolic/shared';
 import { parseForecast, parsePlaces } from '../src/weather/open-meteo';
-import { conditionOf, rainClipStart, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
+import { columnRainSpan, conditionOf, hasRainOnDay, rainClipStart, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
 import { createWeatherStore } from '../src/state/weather';
 import type { Forecast, HourForecast, Place, WeatherProvider } from '../src/weather/types';
 
@@ -84,6 +84,39 @@ describe('rain', () => {
       const from = rainClipStart(w, d0, at(h), true);
       expect(rainOnDay(w, d0, d1, from)).toEqual(rainOnDay(w, d0, d1, at(h)));
     }
+  });
+
+  it('reports whether any rain window overlaps a local day', () => {
+    const d0 = at(0);
+    const d1 = at(24);
+    expect(hasRainOnDay([], d0, d1)).toBe(false);
+    expect(hasRainOnDay([{ start: at(-2), end: d0 }, { start: d1, end: at(26) }], d0, d1)).toBe(false);
+    expect(hasRainOnDay([{ start: at(-1), end: at(1) }], d0, d1)).toBe(true);
+    expect(hasRainOnDay([{ start: at(17), end: at(20) }], d0, d1)).toBe(true);
+    expect(hasRainOnDay([{ start: at(23), end: at(26) }], d0, d1)).toBe(true);
+  });
+
+  it('positions multi-day column rain bands by wall-clock minutes, including DST transitions', () => {
+    // Regular 24-hour day, including a band reaching local midnight.
+    expect(columnRainSpan({ start: at(17), end: at(20) }, at(0), at(24), TZ)).toEqual({ startMin: 17 * 60, durMin: 180 });
+    expect(columnRainSpan({ start: at(23), end: at(24) }, at(0), at(24), TZ)).toEqual({ startMin: 23 * 60, durMin: 60 });
+    expect(columnRainSpan({ start: at(17) + 25 * MINUTE, end: at(19) }, at(0), at(24), TZ)).toEqual({ startMin: 17 * 60 + 25, durMin: 95 });
+
+    // Spring-forward DST day in Europe/Rome (2026-03-29: 02:00 jumps to 03:00).
+    const spring0 = fromWall(2026, 3, 29, 0, 0, TZ);
+    const spring1 = addDays(spring0, 1, TZ);
+    const springStart = fromWall(2026, 3, 29, 1, 0, TZ);
+    const springEnd = fromWall(2026, 3, 29, 4, 0, TZ);
+    expect(columnRainSpan({ start: springStart, end: springEnd }, spring0, spring1, TZ)).toEqual({ startMin: 60, durMin: 180 });
+
+    // Fall-back DST day in Europe/Rome (2026-10-25: 02:00–03:00 repeats).
+    const fall0 = fromWall(2026, 10, 25, 0, 0, TZ);
+    const fall1 = addDays(fall0, 1, TZ);
+    expect(columnRainSpan({ start: fromWall(2026, 10, 25, 1, 0, TZ), end: fromWall(2026, 10, 25, 4, 0, TZ) }, fall0, fall1, TZ)).toEqual({ startMin: 60, durMin: 180 });
+    // First repeated hour (02:00 CEST → 02:00 CET) still keeps a 60-minute visible height on the 24-hour column.
+    const foldStart = fromWall(2026, 10, 25, 1, 0, TZ) + HOUR;
+    const foldEnd = foldStart + HOUR;
+    expect(columnRainSpan({ start: foldStart, end: foldEnd }, fall0, fall1, TZ)).toEqual({ startMin: 120, durMin: 60 });
   });
 
   it('maps weather codes to the three pictures', () => {

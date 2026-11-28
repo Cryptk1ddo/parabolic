@@ -29,7 +29,8 @@ import {
 } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
-import { rainClipStart, rainOnDay, rainWindows } from '@/weather/rain';
+import { columnRainSpan, hasRainOnDay, rainClipStart, rainOnDay, rainWindows, type RainWindow } from '@/weather/rain';
+import type { HourForecast } from '@/weather/types';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { blockRadius } from './block-radius';
 import { FlowClock, FlowNumber } from '@/components/flow-number';
@@ -797,6 +798,7 @@ const DayColumn = memo(function DayColumn({ day: d0, trackW, ppm, zoomSV, laidZo
       {isToday && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.colTodayWash]} />}
       <View pointerEvents="none" style={styles.colSep} />
       <Press accessible={false} style={StyleSheet.absoluteFill} onPressIn={() => { pressedAt.current = ctl.scrollSV.get(); }} onPress={e => addAt(e.nativeEvent.locationY)} />
+      <ColumnRainBands d0={d0} d1={d1} isToday={isToday} tz={tz} zoomSV={laidZoomSV} />
       <View pointerEvents="box-none" style={styles.colLanes}>
         {items.map(it => {
           const m = wm(it.start);
@@ -1020,6 +1022,39 @@ const ActiveRainBands = memo(function ActiveRainBands({ rawWindows, d0, d1, isTo
   return (
     <>
       {bands.map(r => <RainBand key={r.start} m={mOf(r.start)} dur={(r.end - r.start) / MINUTE} zoomSV={zoomSV} label={r.label} chipTop={r.chipAt != null ? yOf(r.chipAt) - yOf(r.start) : null} />)}
+    </>
+  );
+});
+
+const rainWindowsCache = new WeakMap<HourForecast[], RainWindow[]>();
+function cachedRainWindows(hours: HourForecast[]): RainWindow[] {
+  let w = rainWindowsCache.get(hours);
+  if (!w) { w = rainWindows(hours); rainWindowsCache.set(hours, w); }
+  return w;
+}
+
+/** Rain bands isolated from DayColumn so forecast and clock updates never re-render the multi-day grid. */
+const ColumnRainBands = memo(function ColumnRainBands({ d0, d1, isToday, tz, zoomSV }: {
+  d0: Instant; d1: Instant; isToday: boolean; tz: string; zoomSV: SharedValue<number>;
+}) {
+  const forecast = useWeather(s => (s.forecast && hasRainOnDay(cachedRainWindows(s.forecast.hours), d0, d1) ? s.forecast : null));
+  const rawWindows = useMemo(() => (forecast ? rainOnDay(cachedRainWindows(forecast.hours), d0, d1, d0) : []), [forecast, d0, d1]);
+  if (rawWindows.length === 0) return null;
+  return <ActiveColumnRainBands rawWindows={rawWindows} d0={d0} d1={d1} isToday={isToday} tz={tz} zoomSV={zoomSV} />;
+});
+
+const ActiveColumnRainBands = memo(function ActiveColumnRainBands({ rawWindows, d0, d1, isToday, tz, zoomSV }: {
+  rawWindows: RainWindow[]; d0: Instant; d1: Instant; isToday: boolean; tz: string; zoomSV: SharedValue<number>;
+}) {
+  const clipFrom = useStore(s => rainClipStart(rawWindows, d0, s.now, isToday));
+  const bands = useMemo(() => rainOnDay(rawWindows, d0, d1, clipFrom).map(w => ({
+    ...w,
+    ...columnRainSpan(w, d0, d1, tz),
+    label: `Rain ${clock24(w.start, tz)} to ${clock24(w.end, tz)}`,
+  })), [rawWindows, d0, d1, clipFrom, tz]);
+  return (
+    <>
+      {bands.map(r => <RainBand key={r.end} m={r.startMin} dur={r.durMin} zoomSV={zoomSV} label={r.label} compact />)}
     </>
   );
 });
@@ -1493,13 +1528,19 @@ const Buffer = memo(function Buffer({ m, dur, zoomSV }: { m: number; dur: number
   );
 });
 
-/** Expected rain: a soft band over the hours, a line in the gutter, and a label where it fits between blocks. It never takes a touch. */
-const RainBand = memo(function RainBand({ m, dur, zoomSV, label, chipTop }: { m: number; dur: number; zoomSV: SharedValue<number>; label: string; chipTop: number | null }) {
+/**
+ * Expected rain: a soft band over the hours. In the Day view it also draws a line in the gutter and a label
+ * where it fits between blocks; in narrow columns (`compact`) only the band renders and its accessibility label
+ * carries the text. It never takes a touch.
+ */
+const RainBand = memo(function RainBand({ m, dur, zoomSV, label, chipTop = null, compact = false }: {
+  m: number; dur: number; zoomSV: SharedValue<number>; label: string; chipTop?: number | null; compact?: boolean;
+}) {
   const span = useSpan(zoomSV, m, dur);
   return (
-    <Animated.View pointerEvents="none" style={[styles.rain, span]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
-      <View style={styles.rainLine} />
-      {chipTop != null && (
+    <Animated.View pointerEvents="none" style={[styles.rain, compact && styles.rainCompact, span]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
+      {!compact && <View style={styles.rainLine} />}
+      {!compact && chipTop != null && (
         <View style={[styles.rainChip, { top: chipTop }]}>
           <Icon n="umbrella" s={15} />
           <Text style={styles.rainChipText} numberOfLines={1}>{label} · take an umbrella</Text>
@@ -1627,6 +1668,7 @@ const styles = StyleSheet.create({
   sunIcon: { marginBottom: 7 },
   lanes: { position: 'absolute', left: L.blockLeft, right: L.blockRight, top: 0, bottom: 0 },
   rain: { position: 'absolute', left: L.blockLeft - 8, right: L.blockRight - 4, borderRadius: 16, backgroundColor: paper.color.accentCobalt + '1F' },
+  rainCompact: { left: 1, right: 1, borderRadius: 8 },
   rainLine: { position: 'absolute', left: -(L.blockLeft - 8) + 2, top: 0, bottom: 0, width: 3, borderRadius: 2, backgroundColor: paper.color.accentCobalt },
   rainChip: { position: 'absolute', left: 8, right: 8, height: 30, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, backgroundColor: paper.color.surfaceBadge },
   rainChipText: { color: paper.color.accentCobalt, fontSize: 13, fontWeight: '700', flexShrink: 1 },

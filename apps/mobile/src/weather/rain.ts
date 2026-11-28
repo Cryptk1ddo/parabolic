@@ -1,4 +1,4 @@
-import { HOUR, addDays, formatHM, startOfDay, type Instant } from '@parabolic/shared';
+import { HOUR, MINUTE, addDays, formatHM, minuteOfDay, startOfDay, type Instant } from '@parabolic/shared';
 import type { HourForecast } from './types';
 
 export type Condition = 'clear' | 'cloud' | 'rain';
@@ -44,6 +44,23 @@ export function umbrellaText(r: { start: Instant; end: Instant; raining: boolean
 export function rainOnDay(windows: RainWindow[], d0: Instant, d1: Instant, from: Instant = d0): RainWindow[] {
   const lo = Math.max(d0, from);
   return windows.filter(w => w.end > lo && w.start < d1).map(w => ({ start: Math.max(w.start, lo), end: Math.min(w.end, d1) }));
+}
+
+/** Whether any rain window falls on [d0, d1). */
+export function hasRainOnDay(windows: RainWindow[], d0: Instant, d1: Instant): boolean {
+  return windows.some(w => w.end > d0 && w.start < d1);
+}
+
+/**
+ * Wall-clock start and duration (minutes from midnight) of a rain window on a 24-hour multi-day column.
+ * Aligns with the shared hour rail on DST days, keeping a positive height if a window ends inside a fall-back fold.
+ */
+export function columnRainSpan(w: RainWindow, d0: Instant, d1: Instant, tz: string): { startMin: number; durMin: number } {
+  const toMin = (t: Instant) => (t <= d0 ? 0 : t >= d1 ? 24 * 60 : minuteOfDay(t, tz));
+  const startMin = toMin(w.start);
+  const endMin = toMin(w.end);
+  const durMin = endMin > startMin ? endMin - startMin : Math.min(24 * 60 - startMin, Math.max(0, (w.end - w.start) / MINUTE));
+  return { startMin, durMin };
 }
 
 /**
