@@ -11,3 +11,5 @@ export * from './spend';
 export * from './policy';
 export * from './events';
 export * from './run';
+export * from './eval-cases';
+export * from './eval';

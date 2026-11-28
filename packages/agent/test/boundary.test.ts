@@ -9,7 +9,7 @@ const importsOf = (src: string) => [...src.matchAll(/(?:from|import)\s+'([^']+)'
 
 describe('agent package boundary', () => {
   it('has the files this test expects', () => {
-    for (const f of ['draft', 'outbound', 'prompt', 'plan', 'preview', 'ports', 'scripted', 'router', 'spend', 'policy', 'events', 'run', 'index']) expect(files).toContain(`${f}.ts`);
+    for (const f of ['draft', 'edit', 'outbound', 'prompt', 'plan', 'preview', 'ports', 'scripted', 'router', 'spend', 'policy', 'events', 'run', 'eval-cases', 'eval', 'index']) expect(files).toContain(`${f}.ts`);
   });
 
   it('imports only shared or relative modules, except preview and plan which may also import the scheduler', () => {

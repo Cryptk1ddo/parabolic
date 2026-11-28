@@ -5,6 +5,7 @@
 import { roundTo5, type EstimateBias } from '@parabolic/scheduler';
 import type { Instant, Milestone, PlanProposal, Task } from '@parabolic/shared';
 
+export { NEUTRAL_BIAS } from '@parabolic/scheduler';
 export type { PlanProposal };
 
 const taskId = (p: PlanProposal, key: string) => `${p.id}~${key}`;

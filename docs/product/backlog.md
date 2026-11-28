@@ -851,6 +851,12 @@ The agent-layer design, Phase 4: usage to cost, local-month total from `agentEve
 - **Tested:** `packages/agent/test/spend.test.ts` (price matching, local-month & DST boundaries, limit blocking, override, formatting), `agent-slice.test.ts`, `assistant.test.ts`, and `persistence.test.ts` (custom limit and explicit Off across relaunch + wipe).
 - Not yet checked on the physical Android device.
 
+## PAR-141: Offline agent plan evaluation suite and deterministic rubric
+The agent-layer design, evaluation harness: 20 diverse non-health benchmark goals, a pure deterministic 5-dimension rubric, suite runner, and Markdown report formatter. Offline suite implemented 2026-11-28; live paid model comparison (~$2) remains pending founder approval.
+- **Corpus (`packages/agent/src/eval-cases.ts`):** `EVAL_GOALS` (20 unique non-health goals across 9 categories, including both 2026 DST boundaries — `Europe/Berlin` spring-forward and `Europe/Rome` fall-back — with per-case boundary `now` instants, share-flag combinations, forbidden-term canaries, and 100-scoring reference drafts).
+- **Rubric & runner (`packages/agent/src/eval.ts`, `index.ts`, `plan.ts`):** pure, zero-I/O `scoreDraftQuality` (20% first-try validity, 25% checkability with lexical topic grounding, 20% estimate quality, 15% dependency graph quality penalizing transitive edges, all-empty dependencies, and rigid chains, 20% grounding & forbidden-term hygiene), `evaluateCase` (blocks forbidden briefs before any provider call; supports optional `signal`, `monthlyLimitUsd`, and local `previewPlan`), `evaluateSuite` (deterministic per-category + overall metrics), and `formatEvalReport` (Markdown summary, per-category table, and per-case table).
+- **Tested:** `packages/agent/test/eval.test.ts` (25 tests) and `packages/agent/test/boundary.test.ts` (5 tests): all 20 reference drafts score 100 via `scriptedProvider`, negative tests for vague criteria, off-topic filler text, empty/redundant/chain dependencies, invented URLs/dates, forbidden-term blocking, repair billing, empty/blocked Markdown reports, and both Berlin spring-forward and Rome fall-back schedule previews.
+- **Pending:** paid live-model comparison run (~$2) requires explicit founder approval; corpus currently exercises 3–5 task drafts (larger 8–12 task goals can be added before comparing production models).
 
 ## Architecture evolution: a Rust core where measurements call for one
 
@@ -1034,7 +1040,7 @@ Implemented already: greedy day planner over free intervals, placement conflicts
 Implemented or in progress: the model port, the `openai_compatible` adapter, consent per address, validated drafts, `PlanProposal` and `decidePlan`, the append-only run log, routing and policy (PAR-131 to PAR-139, committed on `feat/par-131-137-agent-slice` on 2026-11-17), and editing a plan before approving it (PAR-156).
 
 - **PAR-139, first real request to Hermes.** In progress · P0 · human. No request has ever left a phone. Acceptance: a plan comes back from Daniel's Hermes over HTTPS on the Pixel; the time it takes is recorded.
-- **PAR-140, spend.** Implemented 2026-11-27, not yet checked on the Pixel · P1. **PAR-141, eval.** Planned · P1; costs about $2 and needs approval.
+- **PAR-140, spend.** Implemented 2026-11-27, not yet checked on the Pixel · P1. **PAR-141, eval.** Offline suite & deterministic rubric implemented 2026-11-28 (`packages/agent/src/eval.ts`, `eval-cases.ts`); live paid run (~$2) still pending approval · P1.
 - **Hand-off contract (ADR 0006).** Proposed; the ADR is a draft.
 - **Memory and retrieval on the phone.** Proposed · P3. Today Hermes keeps its own memory of what it is sent, outside the app's export and delete.
 - **A model on the phone.** Proposed · P3. To be evaluated on its own, apart from the Rust work. It is the only way to reason over health-derived numbers without changing rule 7.
