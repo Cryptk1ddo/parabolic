@@ -7,15 +7,19 @@ import { useShallow } from 'zustand/react/shallow';
 import { shallow } from 'zustand/vanilla/shallow';
 import {
   createCapacityModel, dailyBudget, energyCurve, findDeadlineConflict, lowCapacityAdjustments, planDays, rankNow, recommendNow,
-  type CapacityModel, type DeadlineConflict, type EnergyCurve, type EnergyPoint, type EngineInput, type PlanBlock, type Ranking,
+  type CapacityEstimate, type CapacityModel, type DeadlineConflict, type EnergyCurve, type EnergyPoint, type EngineInput, type PlanBlock, type Ranking,
 } from '@parabolic/scheduler';
-import { dateKey, dayDiff, type Id, type Instant } from '@parabolic/shared';
+import { addDays, dateKey, dayDiff, startOfDay, type Id, type Instant } from '@parabolic/shared';
 import { timed } from './marks';
 import { useStore } from './store';
-import { reviewSuggestions } from './review';
+import { reviewQueue, reviewSuggestions, type ReviewItem } from './review';
+import { sameJson } from './stable';
+import { buildDayItems, type DayItem } from './timeline';
 
 type CapacitySlices = Pick<ReturnType<typeof useStore.getState>, 'samples' | 'reports' | 'events' | 'settings' | 'now'>;
 type InputSlices = CapacitySlices & Pick<ReturnType<typeof useStore.getState>, 'tasks' | 'projects' | 'lastProjectId'>;
+type DayItemSlices = InputSlices & Pick<ReturnType<typeof useStore.getState>, 'sessions'>;
+type ReviewQueueSlices = InputSlices & Pick<ReturnType<typeof useStore.getState>, 'recommendations'>;
 let capacityCache: (CapacitySlices & { model: CapacityModel }) | undefined;
 
 function capacityFor({ samples, reports, events, settings, now }: CapacitySlices): CapacityModel {
@@ -110,6 +114,13 @@ export function useTopTask(): { id: Id; title: string } | null {
   }));
 }
 
+export function useTopRanked(): { id: Id; title: string; estimateMin: number; reason: string } | null {
+  return useStore(useShallow(s => {
+    const top = withSkippedLast(cachedRank(inputFor(s)), s.skipped).ranked[0];
+    return top ? { id: top.task.id, title: top.task.title, estimateMin: top.task.estimateMin, reason: top.reason } : null;
+  }));
+}
+
 export function usePlan(days = 2) {
   const input = useEngineInput();
   return useMemo(() => timed('engine.plan_unbudgeted', () => planDays(input, days)), [input, days]);
@@ -127,6 +138,25 @@ export function useReviewSuggestions() {
   const pending = usePendingAdjustments();
   const decided = useStore(st => st.recommendations);
   return useMemo(() => reviewSuggestions(pending, cachedRecommendNow(input), decided, input.now, input.settings.timeZone), [pending, input, decided]);
+}
+
+let reviewQueueCache: { input: EngineInput; recommendations: ReviewQueueSlices['recommendations']; out: ReviewItem[] } | undefined;
+function reviewQueueFor(s: ReviewQueueSlices): ReviewItem[] {
+  const input = inputFor(s);
+  if (reviewQueueCache && reviewQueueCache.input === input && reviewQueueCache.recommendations === s.recommendations) {
+    return reviewQueueCache.out;
+  }
+  const pending = cachedAdjustments(input).filter(r => !s.recommendations.some(d => d.id === r.id));
+  const suggestions = reviewSuggestions(pending, cachedRecommendNow(input), s.recommendations, input.now, input.settings.timeZone);
+  const next = reviewQueue(suggestions, input.tasks, input.now, input.settings.timeZone);
+  const out = reviewQueueCache && sameJson(reviewQueueCache.out, next) ? reviewQueueCache.out : next;
+  reviewQueueCache = { input, recommendations: s.recommendations, out };
+  return out;
+}
+
+/** The Home review queue, reference-stable while its items do not change. */
+export function useReviewQueue(): ReviewItem[] {
+  return useStore(reviewQueueFor);
 }
 
 // Each mounted selector keeps its snapshot even when the shared cache evicts its day.
@@ -238,6 +268,14 @@ export function usePlans() {
   return useMemo(() => cachedPlans(input), [input]);
 }
 
+export function capacityAtNow(s: CapacitySlices): CapacityEstimate {
+  return capacityFor(s).at(s.now);
+}
+
+export function useCapacityValue(): number {
+  return useStore(s => capacityFor(s).at(s.now).value);
+}
+
 export function useDayBudget() {
   return useStore(s => dailyBudget(capacityFor(s).at(s.now).readiness));
 }
@@ -246,16 +284,62 @@ export function useHasRecovery(): boolean {
   return useStore(s => capacityFor(s).at(s.now).recovery != null);
 }
 
-const stableDayPlan = stableByDay(
-  inputFor,
-  (input, day, tz): PlanBlock[] | null => {
-    const d = dayDiff(input.now, day, tz);
-    return d >= 0 && d < HORIZON ? cachedPlans(input)[d] ?? [] : null;
-  },
-  (a, b) => a === b || (a != null && b != null && a.length === b.length && a.every((block, i) => shallow(block, b[i]))),
-);
+function sameBlocks(a: PlanBlock[] | null, b: PlanBlock[] | null): boolean {
+  return a === b || (a != null && b != null && a.length === b.length && a.every((block, i) => shallow(block, b[i])));
+}
+
+function planForDay(input: EngineInput, day: Instant, tz: string): PlanBlock[] | null {
+  const d = dayDiff(input.now, day, tz);
+  return d >= 0 && d < HORIZON ? cachedPlans(input)[d] ?? [] : null;
+}
+
+const stableDayPlan = stableByDay(inputFor, planForDay, sameBlocks);
 
 /** Planned blocks for a local day, or null outside the horizon. */
 export function useDayPlan(day: Instant) {
   return useStore(useMemo(() => stableDayPlan(day), [day]));
+}
+
+const stableDayBuffers = stableByDay(
+  inputFor,
+  (input, day, tz): PlanBlock[] => (planForDay(input, day, tz) ?? []).filter(b => b.type === 'break'),
+  sameBlocks,
+);
+
+/** Planned break blocks for a local day, reference-stable while unchanged. */
+export function useDayBuffers(day: Instant): PlanBlock[] {
+  return useStore(useMemo(() => stableDayBuffers(day), [day]));
+}
+
+let dayItemSourceCache: { input: EngineInput; sessions: DayItemSlices['sessions']; out: { input: EngineInput; sessions: DayItemSlices['sessions'] } } | undefined;
+function dayItemSourceFor(s: DayItemSlices) {
+  const input = inputFor(s);
+  if (dayItemSourceCache && dayItemSourceCache.input === input && dayItemSourceCache.sessions === s.sessions) return dayItemSourceCache.out;
+  const out = { input, sessions: s.sessions };
+  dayItemSourceCache = { input, sessions: s.sessions, out };
+  return out;
+}
+
+const stableDayItems = stableByDay(
+  dayItemSourceFor,
+  ({ input, sessions }, day, tz): DayItem[] => {
+    const d0 = startOfDay(day, tz);
+    const d1 = addDays(d0, 1, tz);
+    const dayNow = input.now < d0 ? d0 - 1 : input.now >= d1 ? Number.MAX_SAFE_INTEGER : input.now;
+    return buildDayItems({
+      plan: planForDay(input, day, tz),
+      tasks: input.tasks,
+      events: input.events,
+      sessions,
+      now: dayNow,
+      d0,
+      d1,
+    });
+  },
+  (a, b) => a === b || (a.length === b.length && a.every((item, i) => shallow(item, b[i]))),
+);
+
+/** Rendered timeline items for one local day, reference-stable while that day's items are unchanged. */
+export function useDayItems(day: Instant): DayItem[] {
+  return useStore(useMemo(() => stableDayItems(day), [day]));
 }

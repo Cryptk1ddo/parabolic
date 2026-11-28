@@ -4,7 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { demoWorld } from '@parabolic/fixtures';
 import { HOUR, MINUTE, addDays } from '@parabolic/shared';
 import { useOrg, useShippedThisWeek } from '../src/components/holding/hooks';
-import { currentEngineInput, useDayBudget, useDayPlan, useEnergyCurve, useHasRecovery, useTopTask } from '../src/state/engine';
+import {
+  capacityAtNow, currentEngineInput, useCapacityValue, useDayBudget, useDayBuffers, useDayItems, useDayPlan, useEnergyCurve, useHasRecovery, useReviewQueue, useTopRanked, useTopTask,
+} from '../src/state/engine';
 import { demoSource, type Mission } from '../src/state/holding';
 import { useHolding } from '../src/state/holding-store';
 import { clearMarks, markSummaries, setMarksOn } from '../src/state/marks';
@@ -189,4 +191,60 @@ it('keeps shipped missions through the inclusive cutoff and publishes edits with
   expect(list.value[0]).toBe(edited);
   act(() => { useStore.setState({ now: world.now + 5 * MINUTE + 1 }); });
   expect(list.value).toEqual([]);
+});
+
+it('keeps useCapacityValue, yesterday useDayItems, and unaffected useDayBuffers stable across task completion', () => {
+  const yesterday = addDays(today, -1, tz);
+  const cap = observe(useCapacityValue);
+  const yItems = observe(() => useDayItems(yesterday));
+  const tItems = observe(() => useDayItems(today));
+  const yBuffers = observe(() => useDayBuffers(yesterday));
+  const topRanked = observe(useTopRanked);
+  const review = observe(useReviewQueue);
+
+  expect(cap.value).toBe(capacityAtNow(useStore.getState()).value);
+  const yItemsBefore = yItems.value;
+  const yBuffersBefore = yBuffers.value;
+  const topBefore = topRanked.value;
+  expect(topBefore).not.toBeNull();
+
+  // Completing the top task should not re-render capacity or yesterday's timeline items/buffers.
+  act(() => { useStore.getState().complete(topBefore!.id); });
+  expect(cap.renders).toBe(1);
+  expect(yItems.value).toBe(yItemsBefore);
+  expect(yItems.renders).toBe(1);
+  expect(yBuffers.value).toBe(yBuffersBefore);
+  expect(yBuffers.renders).toBe(1);
+  // Today's items and topRanked reflect the completion.
+  expect(topRanked.value?.id).not.toBe(topBefore!.id);
+  expect(tItems.renders).toBeGreaterThanOrEqual(2);
+
+  // Unrelated project edits keep useReviewQueue and useDayItems references intact.
+  const reviewBefore = review.value;
+  const tItemsAfterComplete = tItems.value;
+  const reviewRenders = review.renders;
+  const tItemsRenders = tItems.renders;
+  act(() => { useStore.setState({ projects: [...world.projects] }); });
+  expect(review.value).toBe(reviewBefore);
+  expect(review.renders).toBe(reviewRenders);
+  expect(tItems.value).toBe(tItemsAfterComplete);
+  expect(tItems.renders).toBe(tItemsRenders);
+
+  // Positive updates: deciding a review item updates useReviewQueue, and logging a session updates useDayItems.
+  expect(reviewBefore.length).toBeGreaterThan(0);
+  const firstCard = reviewBefore[0]!;
+  act(() => { useStore.getState().decideRecommendation(firstCard.rec, 'dismissed'); });
+  expect(review.value).not.toBe(reviewBefore);
+  expect(review.value.some(c => c.rec.id === firstCard.rec.id)).toBe(false);
+  const loggedStart = today + 9 * 60 * MINUTE;
+  act(() => {
+    useStore.setState(s => ({
+      sessions: [
+        ...s.sessions,
+        { id: 'sess-positive-test', taskId: topBefore!.id, startedAt: loggedStart, endedAt: loggedStart + 25 * MINUTE, plannedMin: 25, activeMin: 25, interruptions: 0, outcome: 'done' },
+      ],
+    }));
+  });
+  expect(tItems.value).not.toBe(tItemsAfterComplete);
+  expect(tItems.value.some(it => it.id === 'se:sess-positive-test')).toBe(true);
 });

@@ -45,3 +45,15 @@ export function rainOnDay(windows: RainWindow[], d0: Instant, d1: Instant, from:
   const lo = Math.max(d0, from);
   return windows.filter(w => w.end > lo && w.start < d1).map(w => ({ start: Math.max(w.start, lo), end: Math.min(w.end, d1) }));
 }
+
+/**
+ * Earliest instant needed to clip `windows` identically to `rainOnDay(windows, d0, d1, isToday ? now : d0)`,
+ * while staying constant across clock ticks outside active rain so Timeline rain bands do not re-render.
+ */
+export function rainClipStart(windows: RainWindow[], d0: Instant, now: Instant, isToday: boolean): Instant {
+  if (!isToday) return d0;
+  if (windows.some(w => now > w.start && now < w.end)) return now;
+  let finishedEnd = d0;
+  for (const w of windows) if (w.end <= now && w.end > finishedEnd) finishedEnd = w.end;
+  return finishedEnd;
+}

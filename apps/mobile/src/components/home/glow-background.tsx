@@ -1,14 +1,25 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useShallow } from 'zustand/react/shallow';
 import { DRIFT_AT_REST, driftPose } from '@/design/drift';
 import { paper } from '@/design/paper-tokens';
-import { useRanking } from '@/state/engine';
-import { dimSky, isLowCapacityDay, skyAt } from '@/state/sky';
+import { capacityAtNow } from '@/state/engine';
+import { dimSky, isLowCapacityDay, skyAt, type Sky } from '@/state/sky';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
+import type { Place } from '@/weather/types';
+
+let lastSky: { now: number; tz: string; place: Place | null; low: boolean; sky: Sky } | null = null;
+function skyFor(now: number, tz: string, place: Place | null, low: boolean): Sky {
+  if (lastSky && lastSky.now === now && lastSky.tz === tz && lastSky.place === place && lastSky.low === low) return lastSky.sky;
+  const raw = skyAt(now, tz, place);
+  const sky = low ? dimSky(raw) : raw;
+  lastSky = { now, tz, place, low, sky };
+  return sky;
+}
 
 /**
  * The drift is slow (at most about 15 pt a second), so its pose is worked out 30 times a second, not on every frame.
@@ -37,15 +48,8 @@ export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex =
     if (width && height) setSize({ w: width, h: height });
   };
   const { w, h } = size;
-  const now = useStore(s => s.now);
-  const tz = useStore(s => s.settings.timeZone);
   const place = useWeather(s => s.place);
-  const { capacity } = useRanking();
-  const low = isLowCapacityDay(capacity);
-  const [bloom, bloomMid, band, bandLow] = useMemo(() => {
-    const sky = skyAt(now, tz, place);
-    return low ? dimSky(sky) : sky;
-  }, [now, tz, place, low]);
+  const [bloom, bloomMid, band, bandLow] = useStore(useShallow(s => skyFor(s.now, s.settings.timeZone, place, isLowCapacityDay(capacityAtNow(s)))));
 
   const reduce = useReducedMotion();
   // Frame time is shared by every aura, so moving between screens never makes the glow jump.

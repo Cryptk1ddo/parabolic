@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -22,17 +22,15 @@ const DOW_H = 24;
  * Caffeine logging is not included.
  */
 export const DaySidePanel = memo(function DaySidePanel({
-  open, selected, tz, view, energy, onClose, onSelectDay, onSelectView, onEnergy, onYou, onCalendars,
+  open, selected, tz, view, onClose, onSelectDay, onSelectView, onYou, onCalendars,
 }: {
   open: boolean;
   selected: Instant;
   tz: string;
   view: TimelineView;
-  energy: boolean;
   onClose(): void;
   onSelectDay(day: Instant): void;
   onSelectView(view: TimelineView): void;
-  onEnergy(on: boolean): void;
   onYou(): void;
   onCalendars(): void;
 }) {
@@ -98,11 +96,7 @@ export const DaySidePanel = memo(function DaySidePanel({
           </View>
           <View style={styles.sec}>
             <Text style={styles.secTitle}>Layers</Text>
-            <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve"
-              onPress={() => { haptic.tick(); onEnergy(!energy); }} style={styles.layer}>
-              <Text style={styles.layerLabel}>Energy curve</Text>
-              <View style={[styles.sw, energy && styles.swOn]}><View style={[styles.knob, energy && styles.knobOn]} /></View>
-            </Press>
+            <EnergyLayerRow />
           </View>
           <View style={styles.sec}>
             <Text style={styles.secTitle}>Account</Text>
@@ -120,6 +114,22 @@ export const DaySidePanel = memo(function DaySidePanel({
         </ScrollView>
       </Animated.View>
     </View>
+  );
+});
+
+const EnergyLayerRow = memo(function EnergyLayerRow() {
+  const energy = useStore(s => s.showEnergy);
+  const onToggle = useCallback(() => {
+    haptic.tick();
+    const s = useStore.getState();
+    s.setShowEnergy(!s.showEnergy);
+  }, []);
+  return (
+    <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve"
+      onPress={onToggle} style={styles.layer}>
+      <Text style={styles.layerLabel}>Energy curve</Text>
+      <View style={[styles.sw, energy && styles.swOn]}><View style={[styles.knob, energy && styles.knobOn]} /></View>
+    </Press>
   );
 });
 

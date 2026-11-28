@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR, fromWall } from '@parabolic/shared';
 import { parseForecast, parsePlaces } from '../src/weather/open-meteo';
-import { conditionOf, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
+import { conditionOf, rainClipStart, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
 import { createWeatherStore } from '../src/state/weather';
 import type { Forecast, HourForecast, Place, WeatherProvider } from '../src/weather/types';
 
@@ -56,6 +56,34 @@ describe('rain', () => {
     const w = [{ start: at(-2), end: at(1) }, { start: at(17), end: at(20) }, { start: at(23), end: at(27) }];
     expect(rainOnDay(w, at(0), at(24))).toEqual([{ start: at(0), end: at(1) }, { start: at(17), end: at(20) }, { start: at(23), end: at(24) }]);
     expect(rainOnDay(w, at(0), at(24), at(18))).toEqual([{ start: at(18), end: at(20) }, { start: at(23), end: at(24) }]);
+  });
+
+  it('keeps rainClipStart stable outside active rain and equivalent to rainOnDay at every boundary', () => {
+    const d0 = at(0);
+    const d1 = at(24);
+    const w = [{ start: at(9), end: at(11) }, { start: at(17), end: at(20) }];
+    // Off-today always stays at d0.
+    expect(rainClipStart(w, d0, at(18), false)).toBe(d0);
+    // Before and exactly at first window start stays at d0.
+    expect(rainClipStart(w, d0, at(7), true)).toBe(d0);
+    expect(rainClipStart(w, d0, at(9), true)).toBe(d0);
+    // Inside a window tracks now.
+    expect(rainClipStart(w, d0, at(10), true)).toBe(at(10));
+    // Exactly at window end and between windows stays clamped to the finished window's end.
+    expect(rainClipStart(w, d0, at(11), true)).toBe(at(11));
+    expect(rainClipStart(w, d0, at(14), true)).toBe(at(11));
+    expect(rainClipStart(w, d0, at(17), true)).toBe(at(11));
+    // Inside second window tracks now; after both windows stays clamped to the last finished end.
+    expect(rainClipStart(w, d0, at(18.5), true)).toBe(at(18.5));
+    expect(rainClipStart(w, d0, at(20), true)).toBe(at(20));
+    expect(rainClipStart(w, d0, at(22), true)).toBe(at(20));
+    // Empty list always returns d0.
+    expect(rainClipStart([], d0, at(12), true)).toBe(d0);
+    // Equivalence check across every boundary hour.
+    for (const h of [0, 7, 9, 10, 11, 14, 17, 18.5, 20, 22]) {
+      const from = rainClipStart(w, d0, at(h), true);
+      expect(rainOnDay(w, d0, d1, from)).toEqual(rainOnDay(w, d0, d1, at(h)));
+    }
   });
 
   it('maps weather codes to the three pictures', () => {

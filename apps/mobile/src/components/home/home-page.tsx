@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler';
@@ -21,10 +21,9 @@ import { Press } from '@/components/press';
 import { Icon } from '@/design/primitives';
 import { detent, haptic, landing, spring } from '@/design/motion';
 import { DETENT_STEPS, frictionStep, give, tensionOf } from '@/state/detent';
-import { sameJson, useStable } from '@/state/stable';
-import { useRanking, useReviewSuggestions } from '@/state/engine';
+import { useCapacityValue, useReviewQueue } from '@/state/engine';
 import { pendingTitle } from '@/state/next-actions';
-import { reviewQueue, type ReviewItem } from '@/state/review';
+import type { ReviewItem } from '@/state/review';
 import { nameInitial, useStore } from '@/state/store';
 
 /** Wordmark row above the header: 36 pt of text and 12 pt of air (Paper: "Round 6d / Home · wordmark"). */
@@ -53,11 +52,6 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   onVPage(n: number): void; onPage(n: number): void;
 }) {
   const insets = useSafeAreaInsets();
-  // The shell reads only what the review row needs. Every other section reads its own slice (home-sections.tsx).
-  const { now, tz, tasks } = useStore(useShallow(st => ({ now: st.now, tz: st.settings.timeZone, tasks: st.tasks })));
-  const suggestions = useReviewSuggestions();
-  const built = useMemo(() => reviewQueue(suggestions, tasks, now, tz), [suggestions, tasks, now, tz]);
-  const queue = useStable(built, sameJson);
   // Once the greeting scrolls away a compact bar takes the header's place: gauge, date, avatar.
   const scrollY = useSharedValue(0);
   // The vertical pager: Home, then Today and Due below. A drag is the pager's only at an edge of the page's own scroll.
@@ -65,6 +59,8 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   const win = useWindowDimensions();
   const [measured, setMeasured] = useState(0);
   const H = measured || win.height;
+  const hSV = useSharedValue(H);
+  useLayoutEffect(() => { hSV.set(H); }, [H, hSV]);
   const homeEdge = useEdge();
   const todayEdge = useEdge();
   const dueEdge = useEdge();
@@ -87,10 +83,9 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   const catching = useSharedValue(0); // 1 while Home springs to catch up with the finger after the break
   const reduce = useReducedMotion();
   // With nothing to review the pull still opens the row (the ring and "Nothing to review"); it just cannot arm.
-  const hasQueue = useSharedValue(queue.length > 0 ? 1 : 0);
+  const hasQueue = useSharedValue(0);
   const [rowOpen, setRowOpen] = useState(false);
   const [card, setCard] = useState<number | null>(null);
-  useEffect(() => { hasQueue.set(queue.length > 0 ? 1 : 0); }, [queue.length, hasQueue]);
   useAnimatedReaction(() => pull.get() > REVIEW.row * 0.9, (cur, prev) => { if (cur !== prev) scheduleOnRN(setRowOpen, cur); });
   // A tick when the row will open on release, a firmer one when the first suggestion is armed.
   useAnimatedReaction(() => pull.get(), (cur, prev) => {
@@ -108,7 +103,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
     if (cur && !prev && mode.get() !== 2 && pull.get() > 0) pull.set(withSpring(0, spring.settle));
   });
   const openRow = useCallback(() => { haptic.tick(); pull.set(withSpring(REVIEW.row, spring.settle)); }, [pull]);
-  const vpan = usePanGesture({
+  const vpan = usePanGesture(useMemo(() => ({
     manualActivation: true,
     onTouchesDown: e => {
       'worklet';
@@ -178,7 +173,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
         return;
       }
       const s = startV.get();
-      vpos.set(Math.max(Math.max(0, s - 1), Math.min(Math.min(2, s + 1), s - e.translationY / H)));
+      vpos.set(Math.max(Math.max(0, s - 1), Math.min(Math.min(2, s + 1), s - e.translationY / hSV.get())));
     },
     onDeactivate: e => {
       'worklet';
@@ -213,30 +208,13 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
       vpos.set(withSpring(n, spring.settle));
       scheduleOnRN(onVPage, n);
     },
-  });
-  const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * H }] }));
+  }), [sx, sy, lock, vpos, homeEdge, todayEdge, dueEdge, pull, pullStart, mode, held, tension, catching, startV, hasQueue, hSV, onVPage]));
+  const track = useAnimatedStyle(() => ({ transform: [{ translateY: -vpos.get() * hSV.get() }] }));
   // One sky sits behind all three pages. The pages themselves slide at full opacity: fading both halves of a drag
   // dimmed the whole screen mid-swipe.
-  // The ring leaves the header for the first slot of the row; the date slides into the space it left.
   // Against the detent the ring and the dots behind it stretch down towards the finger (up to 12% taller, 6%
   // narrower); the spring wobbles them back into circles when the pull snaps free or lets go.
   const strain = useDerivedValue<number>(() => (reduce ? 0 : withSpring(tension.get(), spring.morph)));
-  const ringStyle = useAnimatedStyle(() => {
-    const p = Math.min(1, pull.get() / REVIEW.row);
-    const e = armOf(pull.get());
-    const s = strain.get();
-    return {
-      opacity: 1 - 0.7 * e,
-      transform: [
-        { translateX: (slotX(0) - REVIEW.ring.x) * p },
-        { translateY: (REVIEW.circleY - REVIEW.ring.y) * p + 3 * s },
-        { scale: (1 + (REVIEW.circle / home.layout.gauge - 1) * p) * (1 - 0.14 * e) },
-        { scaleX: 1 - 0.06 * s }, { scaleY: 1 + 0.12 * s },
-      ],
-    };
-  });
-  const dateStart = home.layout.gaugeLeft + (queue.length ? REVIEW.stackWidth : home.layout.gauge) + home.layout.gaugeToDate;
-  const dateStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -(dateStart - home.layout.sideInset) * Math.min(1, pull.get() / REVIEW.row) }] }));
   const belowStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.get() }] }));
   const [stuck, setStuck] = useState(false);
   useAnimatedReaction(() => scrollY.get() > 70, (now, prev) => { if (now !== prev) scheduleOnRN(setStuck, now); });
@@ -289,22 +267,15 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
       <Animated.ScrollView {...homeScroll} overScrollMode="never" showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 170 }}>
         <Wordmark />
         {/* Tall enough to hold the open row, so its circles take touches on Android too; the content below tucks back up under it. */}
-        <View style={styles.zone}>
-          <ReviewLayer items={queue} pull={pull} strain={strain} open={rowOpen} onOpen={setCard} />
-          <View style={styles.header}>
-            <View style={{ width: queue.length ? REVIEW.stackWidth : home.layout.gauge }}>
-              <Animated.View style={[styles.ringBox, ringStyle]}>
-                <HomeGauge onPress={ringPressed} actions={queue.length ? REVIEW_ACTIONS : undefined} onAction={reviewAction} />
-              </Animated.View>
-            </View>
-            <Animated.View style={[styles.dateBox, dateStyle]}>
-              <HeaderDate />
-            </Animated.View>
-            <Press accessibilityRole="button" accessibilityLabel="You" onPress={openProfile} style={styles.avatar}>
-              <Avatar style={[home.type.avatar, { color: paper.color.textPrimary }]} size={20} />
-            </Press>
-          </View>
-        </View>
+        <HomeHeaderZone
+          pull={pull}
+          strain={strain}
+          hasQueue={hasQueue}
+          open={rowOpen}
+          onOpen={setCard}
+          onRingPress={ringPressed}
+          onReviewAction={reviewAction}
+        />
 
         <Animated.View style={[{ marginTop: home.layout.headerToCard - ZONE_EXTRA }, belowStyle]}>
         <HomeCalendar collapse={collapse} lock={lock} />
@@ -334,9 +305,78 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
           <Animated.View pointerEvents="box-none" style={{ height: H, overflow: 'hidden' }}>{warm && <DuePage edge={dueEdge} />}</Animated.View>
         </Animated.View>
         <VerticalRail vpos={vpos} onGo={goV} />
-        <ReviewCard items={queue} index={card} now={now} tz={tz} onIndex={setCard} onDecide={decide} onClose={closeCard} origin={cardOrigin} />
+        {card != null && (
+          <HomeReviewCardHost index={card} onIndex={setCard} onDecide={decide} onClose={closeCard} origin={cardOrigin} />
+        )}
       </View>
     </GestureDetector>
+  );
+});
+
+const DATE_START_WITH_QUEUE = home.layout.gaugeLeft + REVIEW.stackWidth + home.layout.gaugeToDate;
+const DATE_START_NO_QUEUE = home.layout.gaugeLeft + home.layout.gauge + home.layout.gaugeToDate;
+
+/** Header zone isolated from HomePage so review queue updates never re-render the vertical pager or sections below. */
+const HomeHeaderZone = memo(function HomeHeaderZone({ pull, strain, hasQueue, open, onOpen, onRingPress, onReviewAction }: {
+  pull: SharedValue<number>; strain: SharedValue<number>; hasQueue: SharedValue<number>;
+  open: boolean; onOpen(i: number): void; onRingPress(): void; onReviewAction(a: string): void;
+}) {
+  const queue = useReviewQueue();
+  const hasItems = queue.length > 0;
+  useLayoutEffect(() => { hasQueue.set(hasItems ? 1 : 0); }, [hasItems, hasQueue]);
+  // The ring leaves the header for the first slot of the row; the date slides into the space it left.
+  const ringStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, pull.get() / REVIEW.row);
+    const e = armOf(pull.get());
+    const s = strain.get();
+    return {
+      opacity: 1 - 0.7 * e,
+      transform: [
+        { translateX: (slotX(0) - REVIEW.ring.x) * p },
+        { translateY: (REVIEW.circleY - REVIEW.ring.y) * p + 3 * s },
+        { scale: (1 + (REVIEW.circle / home.layout.gauge - 1) * p) * (1 - 0.14 * e) },
+        { scaleX: 1 - 0.06 * s }, { scaleY: 1 + 0.12 * s },
+      ],
+    };
+  });
+  const dateStyle = useAnimatedStyle(() => {
+    const start = hasQueue.get() === 1 ? DATE_START_WITH_QUEUE : DATE_START_NO_QUEUE;
+    return { transform: [{ translateX: -(start - home.layout.sideInset) * Math.min(1, pull.get() / REVIEW.row) }] };
+  });
+  return (
+    <View style={styles.zone}>
+      <ReviewLayer items={queue} pull={pull} strain={strain} open={open} onOpen={onOpen} />
+      <View style={styles.header}>
+        <View style={{ width: hasItems ? REVIEW.stackWidth : home.layout.gauge }}>
+          <Animated.View style={[styles.ringBox, ringStyle]}>
+            <HomeGauge onPress={onRingPress} actions={hasItems ? REVIEW_ACTIONS : undefined} onAction={onReviewAction} />
+          </Animated.View>
+        </View>
+        <Animated.View style={[styles.dateBox, dateStyle]}>
+          <HeaderDate />
+        </Animated.View>
+        <AvatarButton />
+      </View>
+    </View>
+  );
+});
+
+/** Mounted only while a review card is open, keeping ReviewCard's Modal and pan gesture off the hot path at rest. */
+const HomeReviewCardHost = memo(function HomeReviewCardHost({ index, onIndex, onDecide, onClose, origin }: {
+  index: number; onIndex(i: number): void;
+  onDecide(item: ReviewItem, decision: 'approved' | 'dismissed', at?: Point): boolean;
+  onClose(): void; origin(i: number): { x: number; y: number };
+}) {
+  const queue = useReviewQueue();
+  const { now, tz } = useStore(useShallow(st => ({ now: st.now, tz: st.settings.timeZone })));
+  return <ReviewCard items={queue} index={index} now={now} tz={tz} onIndex={onIndex} onDecide={onDecide} onClose={onClose} origin={origin} />;
+});
+
+const AvatarButton = memo(function AvatarButton() {
+  return (
+    <Press accessibilityRole="button" accessibilityLabel="You" onPress={openProfile} style={styles.avatar}>
+      <Avatar style={[home.type.avatar, { color: paper.color.textPrimary }]} size={20} />
+    </Press>
   );
 });
 
@@ -349,11 +389,11 @@ const Wordmark = memo(function Wordmark() {
   );
 });
 
-/** The readiness ring. It is the only thing on Home that reads the ranking. */
+/** The readiness ring. Reads only the capacity score so task completions do not re-render it. */
 const HomeGauge = memo(function HomeGauge({ size, onPress, actions, onAction }: {
   size?: number; onPress(): void; actions?: { name: string; label: string }[]; onAction?(name: string): void;
 }) {
-  const value = useRanking().capacity.value;
+  const value = useCapacityValue();
   return <CapacityGauge value={value} size={size} onPress={onPress} actions={actions} onAction={onAction} />;
 });
 

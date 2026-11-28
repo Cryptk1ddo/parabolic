@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -8,6 +8,7 @@ import { FlowNumber, FlowText } from '@/components/flow-number';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
+import { useStore } from '@/state/store';
 
 /** Height of the title row: tall enough for the 48 pt day figure and the month beside it. */
 const TITLE_ROW = 52;
@@ -23,17 +24,34 @@ export const SummaryChip = memo(function SummaryChip({ text }: { text: string })
   return <View style={styles.chip} accessible accessibilityLabel={text}><Text style={styles.chipText}>{text}</Text></View>;
 });
 
+/** Energy curve toggle isolated so flipping it re-renders only this chip and not the header or title. */
+const EnergyToggleChip = memo(function EnergyToggleChip() {
+  const energy = useStore(s => s.showEnergy);
+  const onToggle = useCallback(() => {
+    haptic.tick();
+    const s = useStore.getState();
+    s.setShowEnergy(!s.showEnergy);
+  }, []);
+  return (
+    <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
+      onPress={onToggle} style={[styles.chip, energy && styles.chipOn]}>
+      <Icon n="pulse" s={14} c={energy ? paper.color.textPrimary : paper.color.textSecondary} />
+      <Text style={[styles.chipText, energy && { color: paper.color.accentCobalt }]}>Energy</Text>
+    </Press>
+  );
+});
+
 /**
  * Timeline header: title, the side-panel button, then a row of chips: the view dropdown,
  * what is open, the energy toggle (day view only) and the previous / next arrows.
  */
-export const TimelineHeader = memo(function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, energy, onEnergy, onMenu, onPrev, onNext, onSidePanel }: {
+export const TimelineHeader = memo(function TimelineHeader({ top, big, small, titles, heading, titleDay, viewLabel, menuOpen, summary, showEnergyToggle, onMenu, onPrev, onNext, onSidePanel }: {
   /** `big` and `small` are the title in words, for the screen reader. What is drawn comes from `titles`. */
   top: number; big: string; small: string;
   /** Every title a swipe can reach from here, each with the days it stands for; `heading` picks one on the UI thread, `titleDay` when it names none. */
   titles: HeaderTitle[]; heading: SharedValue<Instant>; titleDay: Instant;
   viewLabel: string; menuOpen: boolean; summary: ReactNode;
-  energy: boolean | null; onEnergy(): void; onMenu(): void; onPrev(): void; onNext(): void; onSidePanel(): void;
+  showEnergyToggle: boolean; onMenu(): void; onPrev(): void; onNext(): void; onSidePanel(): void;
 }) {
   return (
     <View style={[styles.wrap, { paddingTop: top + 8 }]}>
@@ -54,13 +72,7 @@ export const TimelineHeader = memo(function TimelineHeader({ top, big, small, ti
           <Chevron open={menuOpen} />
         </Press>
         {typeof summary === 'string' ? <SummaryChip text={summary} /> : summary}
-        {energy != null && (
-          <Press accessibilityRole="switch" accessibilityState={{ checked: energy }} accessibilityLabel="Energy curve" hitSlop={6}
-            onPress={() => { haptic.tick(); onEnergy(); }} style={[styles.chip, energy && styles.chipOn]}>
-            <Icon n="pulse" s={14} c={energy ? paper.color.textPrimary : paper.color.textSecondary} />
-            <Text style={[styles.chipText, energy && { color: paper.color.accentCobalt }]}>Energy</Text>
-          </Press>
-        )}
+        {showEnergyToggle && <EnergyToggleChip />}
         <View style={{ flex: 1 }} />
         <Press accessibilityRole="button" accessibilityLabel="Previous" hitSlop={5} onPress={() => { haptic.tick(); onPrev(); }}
           style={[styles.arrow]}><Icon n="left" s={14} c={paper.color.icon} /></Press>
