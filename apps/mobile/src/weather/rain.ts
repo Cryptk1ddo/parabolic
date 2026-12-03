@@ -26,6 +26,16 @@ export function rainWindows(hours: HourForecast[], opts: { minMm?: number; minPr
   return out;
 }
 
+const rainWindowsCache = new WeakMap<HourForecast[], RainWindow[]>();
+
+export function cachedRainWindows(hours: HourForecast[]): RainWindow[] {
+  const cached = rainWindowsCache.get(hours);
+  if (cached) return cached;
+  const windows = rainWindows(hours);
+  rainWindowsCache.set(hours, windows);
+  return windows;
+}
+
 /** The first rain still to come (or under way) before the local day ends. */
 export function rainToday(windows: RainWindow[], now: Instant, tz: string): { start: Instant; end: Instant; raining: boolean } | null {
   const dayEnd = addDays(startOfDay(now, tz), 1, tz);
@@ -44,6 +54,16 @@ export function umbrellaText(r: { start: Instant; end: Instant; raining: boolean
 export function rainOnDay(windows: RainWindow[], d0: Instant, d1: Instant, from: Instant = d0): RainWindow[] {
   const lo = Math.max(d0, from);
   return windows.filter(w => w.end > lo && w.start < d1).map(w => ({ start: Math.max(w.start, lo), end: Math.min(w.end, d1) }));
+}
+
+/** The earliest start and latest end of any rain remaining in the given day. */
+export function rainSpanOnDay(windows: RainWindow[], d0: Instant, d1: Instant, from: Instant = d0): RainWindow | null {
+  const clipped = rainOnDay(windows, d0, d1, from);
+  if (clipped.length === 0) return null;
+  return {
+    start: Math.min(...clipped.map(w => w.start)),
+    end: Math.max(...clipped.map(w => w.end)),
+  };
 }
 
 /** Whether any rain window falls on [d0, d1). */

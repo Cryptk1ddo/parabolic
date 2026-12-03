@@ -1,12 +1,15 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  WEEKDAY_LETTERS_MON, monthGrid, startOfDay, toWall, type Instant,
+  WEEKDAY_LETTERS_MON, addDays, formatHM as clock24, monthGrid, startOfDay, toWall, type Instant,
 } from '@parabolic/shared';
 import { paper } from '@/design/paper-tokens';
 import { Press } from '@/components/press';
+import { Icon } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import type { DayItem } from '@/state/timeline';
+import { useWeather } from '@/state/weather';
+import { cachedRainWindows, rainClipStart, rainSpanOnDay } from '@/weather/rain';
 
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
@@ -17,9 +20,23 @@ const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : paper.co
 export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top, bottom, onSelect, onOpenDay }: {
   selected: Instant; byDay: Map<Instant, DayData>; tz: string; now: Instant; top: number; bottom: number; onSelect(d: Instant): void; onOpenDay(d: Instant): void;
 }) {
-  const grid = monthGrid(selected, tz);
+  const grid = useMemo(() => monthGrid(selected, tz), [selected, tz]);
   const sel = startOfDay(selected, tz);
   const today = startOfDay(now, tz);
+  const hours = useWeather(s => s.forecast?.hours);
+  const rainWindows = hours ? cachedRainWindows(hours) : null;
+  const todayClip = rainWindows ? rainClipStart(rainWindows, today, now, true) : today;
+  const rainByDay = useMemo(() => {
+    const times = new Map<Instant, string>();
+    if (!rainWindows?.length) return times;
+    for (const cell of grid.weeks.flat()) {
+      const start = cell.day;
+      const span = rainSpanOnDay(rainWindows, start, addDays(start, 1, tz), start === today ? todayClip : start);
+      if (span) times.set(start, `${clock24(span.start, tz)} to ${clock24(span.end, tz)}`);
+    }
+    return times;
+  }, [grid, rainWindows, today, todayClip, tz]);
+  const selectedRain = rainByDay.get(sel);
   const picked = byDay.get(sel);
   const w = toWall(sel, tz);
   return (
@@ -33,11 +50,13 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
               const isToday = c.day === today;
               const isSel = c.day === sel;
               const dots = (d?.items ?? []).slice(0, 3);
+              const rain = rainByDay.get(c.day);
               return (
                 <Press key={c.day} accessibilityRole="button" accessibilityState={{ selected: isSel }}
-                  accessibilityLabel={`${c.date}${isToday ? ', today' : ''}, ${d?.items.length ?? 0} items${d && d.ratio > 1 ? ', over capacity' : ''}`}
+                  accessibilityLabel={`${c.date}${isToday ? ', today' : ''}, ${d?.items.length ?? 0} items${d && d.ratio > 1 ? ', over capacity' : ''}${rain ? `, rain from ${rain}` : ''}`}
                   onPress={() => { haptic.tick(); onSelect(c.day); }}
                   style={[styles.cell, isSel && styles.cellSel, d && d.ratio > 1 && styles.cellOver]}>
+                  {rain && <View pointerEvents="none" style={styles.cellRain} />}
                   <View style={[styles.cellNum, isToday && { backgroundColor: paper.color.accentCobalt }]}>
                     <Text style={[styles.cellText, !c.inMonth && { color: paper.color.dotInactive }, isToday && { color: paper.color.bg, fontWeight: '700' }]}>{c.date}</Text>
                   </View>
@@ -53,9 +72,15 @@ export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top
           <Text style={styles.cardTitle}>{SHORT[w.weekday]} {w.day}{sel === today ? ' · today' : ''}</Text>
           <Text style={styles.hint}>{picked ? `${picked.items.length} item${picked.items.length === 1 ? '' : 's'}` : ''}</Text>
         </View>
+        {selectedRain && (
+          <View style={styles.agendaRow} accessible accessibilityLabel={`Rain ${selectedRain}. Take an umbrella.`}>
+            <View style={styles.marker}><Icon n="umbrella" s={14} c={paper.color.accentCobalt} /></View>
+            <Text style={[styles.agendaTitle, styles.agendaRain]}>Rain {selectedRain} · take an umbrella</Text>
+          </View>
+        )}
         {(picked?.items ?? []).slice(0, 4).map(i => (
           <View key={i.id} style={styles.agendaRow}>
-            <View style={[styles.dot, { backgroundColor: dotColor(i) }]} />
+            <View style={styles.marker}><View style={[styles.dot, { backgroundColor: dotColor(i) }]} /></View>
             <Text numberOfLines={1} style={styles.agendaTitle}>{i.title}</Text>
             <Text style={styles.hint}>{String(toWall(i.start, tz).hour).padStart(2, '0')}:{String(toWall(i.start, tz).minute).padStart(2, '0')}</Text>
           </View>
@@ -85,6 +110,10 @@ const styles = StyleSheet.create({
   cellText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
+  // The same soft cobalt wash as the Day and Week rain bands, so the cue never reads as a load bar.
+  cellRain: { ...StyleSheet.absoluteFill, borderRadius: 16, backgroundColor: paper.color.accentCobalt + '1F' },
+  marker: { width: 16, alignItems: 'center', justifyContent: 'center' },
   agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 },
   agendaTitle: { flex: 1, color: paper.color.textPrimary, fontSize: 15, fontWeight: '400' },
+  agendaRain: { color: paper.color.textSecondary },
 });

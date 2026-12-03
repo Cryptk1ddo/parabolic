@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR, MINUTE, addDays, fromWall } from '@parabolic/shared';
 import { parseForecast, parsePlaces } from '../src/weather/open-meteo';
-import { columnRainSpan, conditionOf, hasRainOnDay, rainClipStart, rainOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
+import { columnRainSpan, conditionOf, hasRainOnDay, rainClipStart, rainOnDay, rainSpanOnDay, rainToday, rainWindows, umbrellaText } from '../src/weather/rain';
 import { createWeatherStore } from '../src/state/weather';
 import { wallMinute } from '../src/state/timeline';
 import type { Forecast, HourForecast, Place, WeatherProvider } from '../src/weather/types';
@@ -31,6 +31,42 @@ describe('open-meteo parsing', () => {
     expect(f.current).toEqual({ tempC: 9.4, code: 61 });
     expect(f.hours).toEqual([{ at: 1_000_000, tempC: 9, precipMm: 0, probability: 10, code: 3 }, { at: 4_600_000, tempC: 10, precipMm: 1.2, probability: 90, code: 61 }]);
     expect(() => parseForecast({ current: {} }, place, 5)).toThrow();
+  });
+});
+
+describe('daily rain span', () => {
+  it('returns no span when the day has no rain', () => {
+    expect(rainSpanOnDay([], at(0), at(24))).toBeNull();
+    expect(rainSpanOnDay([{ start: at(24), end: at(25) }], at(0), at(24))).toBeNull();
+  });
+
+  it('spans the earliest start and latest end across separate rain windows', () => {
+    const windows = [{ start: at(17), end: at(20) }, { start: at(8), end: at(10) }];
+    expect(rainSpanOnDay(windows, at(0), at(24))).toEqual({ start: at(8), end: at(20) });
+  });
+
+  it('clips rain to both boundaries of the day', () => {
+    expect(rainSpanOnDay([{ start: at(-1), end: at(25) }], at(0), at(24))).toEqual({ start: at(0), end: at(24) });
+  });
+
+  it('clips ongoing rain and omits rain that has already ended', () => {
+    const windows = [{ start: at(8), end: at(12) }];
+    expect(rainSpanOnDay(windows, at(0), at(24), at(10))).toEqual({ start: at(10), end: at(12) });
+    expect(rainSpanOnDay(windows, at(0), at(24), at(12))).toBeNull();
+  });
+
+  it('clips a rain window across midnight to each local day', () => {
+    const windows = [{ start: at(23), end: at(26) }];
+    expect(rainSpanOnDay(windows, at(0), at(24))).toEqual({ start: at(23), end: at(24) });
+    expect(rainSpanOnDay(windows, at(24), at(48))).toEqual({ start: at(24), end: at(26) });
+  });
+
+  it('clips rain at local midnight after a 25-hour day in Europe/Rome', () => {
+    const start = fromWall(2026, 10, 25, 0, 0, TZ);
+    const end = addDays(start, 1, TZ);
+    const rainStart = fromWall(2026, 10, 25, 23, 30, TZ);
+    expect(end - start).toBe(25 * HOUR);
+    expect(rainSpanOnDay([{ start: rainStart, end: end + HOUR }], start, end)).toEqual({ start: rainStart, end });
   });
 });
 

@@ -29,8 +29,7 @@ import {
 } from '@/state/timeline';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
-import { columnRainSpan, hasRainOnDay, rainClipStart, rainOnDay, rainWindows, type RainWindow } from '@/weather/rain';
-import type { HourForecast } from '@/weather/types';
+import { cachedRainWindows, columnRainSpan, hasRainOnDay, rainClipStart, rainOnDay, rainWindows, type RainWindow } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { blockRadius } from './block-radius';
 import { FlowClock, FlowNumber } from '@/components/flow-number';
@@ -1025,13 +1024,6 @@ const ActiveRainBands = memo(function ActiveRainBands({ rawWindows, d0, d1, isTo
     </>
   );
 });
-
-const rainWindowsCache = new WeakMap<HourForecast[], RainWindow[]>();
-function cachedRainWindows(hours: HourForecast[]): RainWindow[] {
-  let w = rainWindowsCache.get(hours);
-  if (!w) { w = rainWindows(hours); rainWindowsCache.set(hours, w); }
-  return w;
-}
 
 /** Rain bands isolated from DayColumn so forecast and clock updates never re-render the multi-day grid. */
 const ColumnRainBands = memo(function ColumnRainBands({ d0, d1, isToday, tz, zoomSV }: {
