@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { MONTH_NAMES, startOfDay, toWall } from '@parabolic/shared';
 import { CapacityGauge } from './capacity-gauge';
 import { GlowBackground } from './glow-background';
-import { HomeActivity, HomeCalendar, HomeGreeting, HomeWeather } from './home-sections';
+import { HomeActivity, HomeCalendar, HomeGreeting, HomeNotSaved, HomeWeather } from './home-sections';
 import { PAGE } from '../pages';
 import { DuePage, TodayPage, useEdgeScroll, type Edge } from './vertical-pages';
 import { REVIEW, ReviewLayer, armOf, rubber, slotX, unrubber } from './review-row';
@@ -305,6 +305,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
           <Animated.View pointerEvents="box-none" style={{ height: H, overflow: 'hidden' }}>{warm && <DuePage edge={dueEdge} />}</Animated.View>
         </Animated.View>
         <VerticalRail vpos={vpos} onGo={goV} />
+        <HomeNotSaved />
         {card != null && (
           <HomeReviewCardHost index={card} onIndex={setCard} onDecide={decide} onClose={closeCard} origin={cardOrigin} />
         )}

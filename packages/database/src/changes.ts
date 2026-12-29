@@ -32,6 +32,17 @@ export function isEmpty(c: Changes): boolean {
   return Object.keys(c.meta).length === 0 && Object.values(c.docs).every(d => !d || (!d.upserts.length && !d.removes.length));
 }
 
+/**
+ * A row that could not be read is not the app's to lose: before a write goes over it (an imported record with the
+ * same id, a setting saved again), its text is copied into `meta`. Delete everything removes the copies too.
+ */
+async function keepUnreadable(tx: SqlDriver, table: DocTable | 'meta', idColumn: string, column: string, id: string): Promise<void> {
+  await tx.run(
+    `INSERT OR IGNORE INTO meta (key, value) SELECT ?, json_quote(CAST(${column} AS TEXT)) FROM ${table} WHERE ${idColumn} = ? AND NOT json_valid(${column})`,
+    [`unreadable:${table}:${id}`, id],
+  );
+}
+
 /** Writes every change in one transaction: all of it lands, or none of it does. */
 export async function applyChanges(db: SqlDriver, c: Changes): Promise<void> {
   if (isEmpty(c)) return;
@@ -42,9 +53,15 @@ export async function applyChanges(db: SqlDriver, c: Changes): Promise<void> {
       if (!d) continue;
       const repo = docRepository<{ id: Id }>(tx, table);
       for (const id of d.removes) await repo.remove(id);
-      for (const item of d.upserts) await repo.upsert(item);
+      for (const item of d.upserts) {
+        await keepUnreadable(tx, table, 'id', 'data', item.id);
+        await repo.upsert(item);
+      }
     }
-    for (const [key, value] of Object.entries(c.meta)) await repos.meta.set(key, value);
+    for (const [key, value] of Object.entries(c.meta)) {
+      await keepUnreadable(tx, 'meta', 'key', 'value', key);
+      await repos.meta.set(key, value);
+    }
   });
 }
 

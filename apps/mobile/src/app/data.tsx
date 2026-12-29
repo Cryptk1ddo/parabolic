@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { MONTH_NAMES, formatHM, toWall } from '@parabolic/shared';
 import { Button, Card, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { Group, IconMark, Pill, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { DELETE_WORD, buildExport, deleteConfirmed, exportFileName } from '@/state/export';
+import { DELETE_WORD, buildExport, deleteConfirmed, exportFileName, exportIncomplete } from '@/state/export';
+import { TOO_LARGE, parseImport, type ImportResult } from '@/state/import';
 import { useStore } from '@/state/store';
+import { useWeather } from '@/state/weather';
 import { shareExport } from '@/storage/export-file';
+import { pickImportText } from '@/storage/import-file';
 import { deleteAllData } from '@/storage/use-storage';
 
-/** Export everything Parabolic keeps, or delete all of it. Both start here, and only here. */
+type Backup = Extract<ImportResult, { ok: true }>;
+
+/** Export everything Parabolic keeps, import it back, or delete all of it. All three start here, and only here. */
 export default function DataScreen() {
   const demo = useStore(s => s.demo);
   const storage = useStore(s => s.storage);
@@ -23,7 +29,14 @@ export default function DataScreen() {
   const decisions = useStore(s => s.recommendations.filter(r => r.decision != null).length);
   const estimateDays = useStore(s => s.estimateDays.length);
   const blocks = useStore(s => s.events.filter(e => e.source === 'parabolic').length);
+  const goals = useStore(s => s.milestones.length);
+  const unreadable = useStore(s => s.unreadable);
+  const tz = useStore(s => s.settings.timeZone);
+  const memory = storage === 'memory';
+  const incomplete = exportIncomplete({ storage, unreadable });
   const [typed, setTyped] = useState('');
+  const [backup, setBackup] = useState<Backup | null>(null);
+  const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const armed = deleteConfirmed(typed);
 
@@ -32,13 +45,46 @@ export default function DataScreen() {
     const tz = s.settings.timeZone;
     try {
       setBusy(true);
-      const r = await shareExport(exportFileName(s.now, tz), buildExport(s, s.now, tz));
+      // In memory mode the city is only in the forecast store.
+      const data = buildExport({ ...s, weatherPlace: s.weatherPlace ?? useWeather.getState().place }, s.now, tz);
+      const r = await shareExport(exportFileName(s.now, tz), data);
       if (r === 'unavailable') toast('Sharing isn’t available on this device.');
     } catch {
       toast('Couldn’t create the export. Try again.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const pickBackup = async () => {
+    setProblem('');
+    setBackup(null);
+    try {
+      setBusy(true);
+      const text = await pickImportText();
+      if (text == null) return;
+      const r = parseImport(text);
+      if (r.ok) setBackup(r);
+      else setProblem(r.problem);
+    } catch (e) {
+      setProblem(e instanceof Error && e.message === TOO_LARGE ? TOO_LARGE : 'Couldn’t read that file. Nothing was changed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const replaceData = () => {
+    if (!backup) return;
+    setBackup(null);
+    useStore.getState().restoreBackup(backup.data);
+    haptic.success();
+  };
+
+  const exported = () => {
+    if (!backup) return '';
+    const at = Date.parse(backup.exportedAt);
+    const w = toWall(at, tz);
+    return `${w.day} ${MONTH_NAMES[w.month - 1]} ${w.year} at ${formatHM(at, tz)}`;
   };
 
   const deleteAll = async () => {
@@ -56,7 +102,7 @@ export default function DataScreen() {
   };
 
   const kept: [string, number][] = [
-    ['Tasks', tasks], ['Objectives', projects], ['Focus sessions', sessions],
+    ['Tasks', tasks], ['Objectives', projects], ['Goals', goals], ['Focus sessions', sessions],
     ['Check-ins', checkIns], ['Decisions', decisions], ['Time blocks', blocks], ['Daily estimates', estimateDays],
   ];
 
@@ -69,8 +115,13 @@ export default function DataScreen() {
         </View>
         <Text style={styles.headline}>Everything Parabolic keeps is on this phone</Text>
         <Text style={profileText.lede}>
-          {storage === 'memory' ? 'The encrypted database couldn’t open, so this session runs from memory and nothing is saved.' : 'Saved in an encrypted database, never uploaded and left out of cloud backups.'}
+          {memory ? 'The encrypted database couldn’t open, so this session runs from memory and nothing is saved.' : 'Saved in an encrypted database, never uploaded and left out of cloud backups.'}
         </Text>
+        {unreadable > 0 && (
+          <Text style={styles.demo}>
+            {unreadable === 1 ? '1 saved record couldn’t be read. It is' : `${unreadable} saved records couldn’t be read. They are`} still on this phone, but not shown here or included in an export. Delete everything removes {unreadable === 1 ? 'it' : 'them'}.
+          </Text>
+        )}
         {demo && <Text style={styles.demo}>Demo data is on. Turn it off in Settings → Developer to export or delete your own data.</Text>}
       </Card>
 
@@ -90,21 +141,46 @@ export default function DataScreen() {
           <Icon n="download" s={20} />
           <Text style={[profileText.lede, { flex: 1 }]}>One JSON file with all of the above, plus your settings and what the planner has learned.</Text>
         </View>
-        <Text style={styles.small}>The file includes your check-ins. Parabolic sends it nowhere; you choose where it goes from the share sheet.</Text>
+        <Text style={styles.small}>The file isn’t encrypted and includes your health readings and check-ins. Parabolic sends it nowhere; you choose where it goes from the share sheet.</Text>
+        {incomplete && (
+          <Text style={styles.demo}>
+            {memory ? 'This export only holds what you added since opening the app. Your saved data isn’t in it.' : 'This export won’t be complete: the records that couldn’t be read are left out.'}
+          </Text>
+        )}
         <Button label="Export my data" icon="download" onPress={exportAll} disabled={demo || busy} />
+      </Group>
+
+      <Group title="Import a backup" flush={false}>
+        <Text style={profileText.lede}>Brings back an export file. It replaces what’s on this phone; your calendar, health connection and time zone stay as they are.</Text>
+        {(demo || memory) && <Text style={styles.small}>Import is off while nothing is being saved.</Text>}
+        {!backup && <Button kind="secondary" label="Import a backup" onPress={pickBackup} disabled={demo || memory || busy} />}
+        {problem ? <Text style={[styles.demo, { color: paper.color.danger }]} accessibilityLiveRegion="polite">{problem}</Text> : null}
+        {backup && !demo && !memory && (
+          <View style={styles.confirm} accessibilityLiveRegion="polite">
+            <Text style={styles.headline}>This replaces everything on this phone</Text>
+            <Text style={profileText.lede}>
+              Exported {exported()}. Tasks: {backup.data.tasks.length}. Objectives: {backup.data.projects.length}. Goals: {backup.data.milestones.length}. Focus sessions: {backup.data.sessions.length}. Check-ins: {backup.data.reports.length}.
+            </Text>
+            {backup.incomplete && <Text style={styles.demo}>This export is marked incomplete: some data was missing when it was made.</Text>}
+            <Button kind="secondary" icon="download" label="Export my current data first" onPress={exportAll} disabled={busy} />
+            <Button kind="danger" label="Replace my data" onPress={replaceData} disabled={busy} />
+            <Button kind="secondary" label="Cancel" onPress={() => setBackup(null)} />
+          </View>
+        )}
       </Group>
 
       <Group title="Delete everything" flush={false}>
         <View style={styles.lead}>
           <Icon n="trash" s={20} c={paper.color.danger} />
           <Text style={[profileText.lede, { flex: 1 }]}>
-            Removes everything Parabolic keeps on this phone{storage === 'memory' ? '' : ', including the encrypted database'}. Your calendar is not touched. <Text style={{ color: paper.color.danger, fontWeight: '700' }}>This can’t be undone.</Text>
+            Removes everything Parabolic keeps on this phone, including the encrypted database. Your calendar is not touched. <Text style={{ color: paper.color.danger, fontWeight: '700' }}>This can’t be undone.</Text>
           </Text>
         </View>
+        {memory && <Text style={styles.small}>Not available now: your saved data couldn’t be opened, so it can’t be deleted from here. Close Parabolic and open it again.</Text>}
         <TextInput value={typed} onChangeText={setTyped} placeholder={`Type “${DELETE_WORD}” to confirm`} placeholderTextColor={paper.color.textTertiary}
-          autoCapitalize="none" autoCorrect={false} accessibilityLabel={`Type ${DELETE_WORD} to confirm`} editable={!demo}
+          autoCapitalize="none" autoCorrect={false} accessibilityLabel={`Type ${DELETE_WORD} to confirm`} editable={!demo && !memory}
           style={[styles.input, armed && styles.inputArmed]} />
-        <Button kind="danger" icon="trash" label="Delete everything" onPress={deleteAll} disabled={demo || busy || !armed} style={armed ? styles.dangerArmed : undefined} />
+        <Button kind="danger" icon="trash" label="Delete everything" onPress={deleteAll} disabled={demo || memory || busy || !armed} style={armed ? styles.dangerArmed : undefined} />
       </Group>
       <View style={{ height: 8 }} />
     </Screen>
@@ -120,6 +196,7 @@ const styles = StyleSheet.create({
   cell: { width: '33.33%', gap: 2 },
   cellN: { color: paper.color.textPrimary, fontSize: 22, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cellLabel: { color: paper.color.textSecondary, fontSize: 13 },
+  confirm: { gap: 12 },
   lead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   small: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
   input: {

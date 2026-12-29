@@ -9,7 +9,7 @@ import type { DeviceCalendar } from './device-calendar';
 
 export async function readCalendar(device: Pick<DeviceCalendar, 'permission' | 'listCalendars' | 'read'>): Promise<void> {
   const s = useStore.getState();
-  if (s.demo || s.storage === 'loading') return;
+  if (s.demo || s.storage === 'loading' || s.storage === 'blocked') return;
   const startedAt = Date.now();
   let loadedAt: number | null = null;
   try {

@@ -7,6 +7,7 @@ import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import type { SqlDriver } from '@parabolic/database';
+import type { Openable } from '@/state/persistence';
 import { timedAsync } from '@/state/marks';
 
 const FILE = 'parabolic.db';
@@ -15,7 +16,7 @@ const KEY_NAME = 'parabolic.db.key';
 const FILE_NAME = 'parabolic.db.file';
 
 export class NotEncryptedError extends Error {
-  constructor() { super('This build has no SQLCipher, so nothing is saved.'); }
+  constructor() { super('This build has no SQLCipher, so nothing is saved.'); this.name = 'NotEncryptedError'; }
 }
 
 const SECURE = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
@@ -29,8 +30,9 @@ async function databaseKey(): Promise<{ key: string; created: boolean }> {
   return { key, created: true };
 }
 
-function driver(db: SQLiteDatabase): SqlDriver {
-  const self: SqlDriver = {
+function driver(db: SQLiteDatabase): Openable {
+  const self: Openable = {
+    close: () => db.closeAsync(),
     exec: sql => db.execAsync(sql),
     run: async (sql, params = []) => { await db.runAsync(sql, params); },
     all: <T,>(sql: string, params: (string | number | null)[] = []) => db.getAllAsync<T>(sql, params),
@@ -46,7 +48,7 @@ function driver(db: SQLiteDatabase): SqlDriver {
  * (a restored phone: Keystore keys are never restored). That file can never be read again, so a fresh file is started
  * under a new name and remembered; the old one is left untouched rather than deleted on a guess.
  */
-export async function openEncryptedDatabase(): Promise<SqlDriver> {
+export async function openEncryptedDatabase(): Promise<Openable> {
   const { key, created } = await databaseKey();
   const file = (await SecureStore.getItemAsync(FILE_NAME)) ?? FILE;
   try {
@@ -60,7 +62,7 @@ export async function openEncryptedDatabase(): Promise<SqlDriver> {
   }
 }
 
-async function open(file: string, key: string): Promise<SqlDriver> {
+async function open(file: string, key: string): Promise<Openable> {
   const db = await openDatabaseAsync(file);
   try {
     // The key must be the first statement on the connection. It is hex from our own generator, never input.

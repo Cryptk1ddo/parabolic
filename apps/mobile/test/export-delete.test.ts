@@ -15,7 +15,7 @@ describe('export', () => {
     const s = useStore.getState();
     const out = buildExport(s, s.now, TZ);
     expect(out.format).toBe(EXPORT_FORMAT);
-    expect(out.version).toBe(3);
+    expect(out.version).toBe(4);
     expect(out.tasks).toBe(s.tasks);
     expect(out.checkIns.at(-1)).toMatchObject({ energy: 70, notes: 'fine' });
     expect(out.projects).toBe(s.projects);
@@ -32,7 +32,7 @@ describe('export', () => {
     useStore.setState({ milestones: [goal], planProposals: [proposal], agentEvents: [event] });
     const s = useStore.getState();
     const out = buildExport(s, s.now, TZ);
-    expect(out.version).toBe(3);
+    expect(out.version).toBe(4);
     expect(out.goals).toEqual([goal]);
     expect(out.planProposals).toEqual([proposal]);
     expect(out.agentEvents).toEqual([event]);
@@ -48,6 +48,17 @@ describe('export', () => {
 
   it('names the file by the local date and time', () => {
     expect(exportFileName(fromWall(2026, 11, 2, 9, 30, TZ), TZ)).toBe('parabolic-export-2026-11-02-0930.json');
+  });
+});
+
+describe('export of what an import needs', () => {
+  it('adds the name, the tasks accepted as late and the weather city', () => {
+    useStore.getState().reset();
+    const place = { name: 'Bari', lat: 41.1, lon: 16.9 };
+    useStore.setState({ name: 'Ada', lateAccepted: ['a'], weatherPlace: place });
+    const s = useStore.getState();
+    expect(buildExport(s, s.now, TZ)).toMatchObject({ name: 'Ada', lateAccepted: ['a'], weatherPlace: place });
+    expect(buildExport(s, s.now, TZ)).not.toHaveProperty('incomplete');
   });
 });
 

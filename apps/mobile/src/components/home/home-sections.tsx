@@ -1,8 +1,12 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import type { SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { MINUTE, minuteOfDay, startOfDay } from '@parabolic/shared';
+import { Press } from '@/components/press';
+import { paper } from '@/design/paper-tokens';
 import { CalendarWidget } from './calendar-widget';
 import { ActivityStack, OpenActivity, ReviewToday } from './activity';
 import { Greeting, salutation, summarize } from './greeting';
@@ -111,4 +115,27 @@ export const HomeActivity = memo(function HomeActivity() {
       <OpenActivity />
     </>
   );
+});
+
+/** In memory mode, a line that stays put: nothing typed from here on is kept. It opens "Your data". */
+export const HomeNotSaved = memo(function HomeNotSaved() {
+  const memory = useStore(s => s.storage === 'memory');
+  const insets = useSafeAreaInsets();
+  if (!memory) return null;
+  return (
+    <View pointerEvents="box-none" style={[styles.notSaved, { bottom: insets.bottom + 92 }]}>
+      <Press accessibilityRole="button" accessibilityLabel="Nothing is being saved. Open Your data." onPress={() => router.push('/data')} style={styles.notSavedPill}>
+        <Text style={styles.notSavedText}>Nothing is being saved</Text>
+      </Press>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  notSaved: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  notSavedPill: {
+    minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 999,
+    backgroundColor: paper.color.menu, borderWidth: 1, borderColor: paper.color.accentYellow,
+  },
+  notSavedText: { color: paper.color.accentYellow, fontSize: 13, fontWeight: '700' },
 });

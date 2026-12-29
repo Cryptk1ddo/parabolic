@@ -18,6 +18,10 @@ This is an engineering baseline, not legal advice. A qualified EU privacy/regula
 - Health permissions requested per metric, with a purpose string, only from the health settings screen and never during onboarding's first minute.
 - The app works fully without health or calendar permission (no-device mode is a first-class path).
 - Export (JSON) and delete-everything available from Settings before the closed beta.
+- The export file is **not encrypted** and includes health readings and check-ins. It goes only where the person sends it from the share sheet, and the data screen says so before the export.
+- Import (PAR-165) replaces what is on the phone after a confirmation, with Undo. Health readings and consents in a file are ignored: consent is asked again on each phone, and readings come from its own health source.
+- A database that cannot be opened is never deleted or replaced. The app says so and writes nothing until the person retries or chooses to go on without saving.
+- A stored row that cannot be read stays in the encrypted database (copied aside if something is written over it) until the person deletes everything.
 - Consent records versioned (`Consent` entity); revoking deletes the related samples.
 
 ## Open

@@ -8,13 +8,15 @@
  * done in demo mode. Turning demo mode off reloads the person's own data.
  */
 import type { StoreApi } from 'zustand';
-import { applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, type Changes, type SqlDriver } from '@parabolic/database';
+import { DOC_TABLES, MIGRATIONS, applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, schemaVersion, type Changes, type SqlDriver } from '@parabolic/database';
 import type { FixedEvent } from '@parabolic/shared';
+import type { Place } from '../weather/types';
 import { readActiveFocus } from './active-focus';
-import type { AppStore } from './store';
+import { readPlace } from './import';
+import type { AppStore, StorageProblem } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus', 'weatherPlace'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
@@ -49,20 +51,35 @@ export function everything(s: Kept): Changes {
   return c;
 }
 
+/** What was saved, and how many stored rows could not be read. Those stay in the database. */
+export type Loaded = Partial<Kept> & { unreadable: number };
+
+/** A database has been written once it holds its settings row or any record, readable or not. */
+async function written(db: SqlDriver): Promise<boolean> {
+  const sql = ["SELECT 1 FROM meta WHERE key = 'settings'", ...DOC_TABLES.map(t => `SELECT 1 FROM ${t}`)].join(' UNION ALL ');
+  return (await db.all(`${sql} LIMIT 1`)).length > 0;
+}
+
 /** Reads what was saved, or null for a database that has never been written. */
-export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
+export async function load(db: SqlDriver): Promise<Loaded | null> {
   const repos = createRepositories(db);
   // The open session is only working state: text that is not even JSON is dropped rather than failing the load.
   // Read first, so an ordinary load writes nothing: it also runs to recover from a failed write.
   const broken = await db.all("SELECT key FROM meta WHERE key = 'activeFocus' AND NOT json_valid(value)");
   if (broken.length) await db.run("DELETE FROM meta WHERE key = 'activeFocus'");
+  if (!(await written(db))) return null;
   const meta = await repos.meta.all();
-  if (!('settings' in meta)) return null;
-  const [tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents] = await Promise.all([
-    repos.tasks.list(), repos.sessions.list(), repos.reports.list(), repos.recommendations.list(), repos.projects.list(), repos.events.list(), repos.estimateDays.list(),
-    repos.milestones.list(), repos.planProposals.list(), repos.agentEvents.list(),
+  const [bad] = await db.all<{ n: number }>('SELECT count(*) AS n FROM meta WHERE NOT json_valid(value)');
+  const read = await Promise.all([
+    repos.tasks.listReadable(), repos.sessions.listReadable(), repos.reports.listReadable(), repos.recommendations.listReadable(), repos.projects.listReadable(),
+    repos.events.listReadable(), repos.estimateDays.listReadable(), repos.milestones.listReadable(), repos.planProposals.listReadable(), repos.agentEvents.listReadable(),
   ]);
-  const out: Partial<Kept> = { tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents };
+  const [tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents] = read;
+  const out: Loaded = {
+    tasks: tasks.items, sessions: sessions.items, reports: reports.items, recommendations: recommendations.items, projects: projects.items, events: events.items,
+    estimateDays: estimateDays.items, milestones: milestones.items, planProposals: planProposals.items, agentEvents: agentEvents.items,
+    unreadable: read.reduce((n, r) => n + r.unreadable, bad?.n ?? 0),
+  };
   // An empty value (saved as null) is left out so the store keeps its own default, except a valid saved spend limit (null or > 0).
   for (const k of META_KEYS) {
     if (k === 'assistantMonthlyLimitUsd') {
@@ -72,12 +89,16 @@ export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
       }
       continue;
     }
-    // Null is set too, so reloading after a failed write does not keep a session that was never saved.
+    // Null is set too, so reloading after a failed write does not keep a session or a city that was never saved.
     if (k === 'activeFocus') {
       out.activeFocus = readActiveFocus(meta[k]);
       continue;
     }
-    if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];
+    if (k === 'weatherPlace') {
+      out.weatherPlace = readPlace(meta[k]);
+      continue;
+    }
+    if (meta[k] != null) (out as unknown as Record<string, unknown>)[k] = meta[k];
   }
   return out;
 }
@@ -142,4 +163,40 @@ export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver
     },
     stop: unsubscribe,
   };
+}
+
+/** A driver that may hold a connection to release before trying again. */
+export type Openable = SqlDriver & { close?(): void | Promise<void> };
+
+/**
+ * Opens the database and attaches persistence. A failure leaves the store `blocked`, never an empty app that looks
+ * normal: nothing is read or written until the person tries again or chooses to go on without saving.
+ */
+export async function openStorage(store: StoreApi<AppStore>, open: () => Promise<Openable>): Promise<{ p: Persistence; db: SqlDriver } | null> {
+  let db: Openable | undefined;
+  let problem: StorageProblem = 'open';
+  try {
+    db = await open();
+    if ((await schemaVersion(db)) > MIGRATIONS.length) problem = 'newer';
+    const p = await attachPersistence(store, db);
+    store.getState().setStorage('encrypted');
+    return { p, db };
+  } catch (e) {
+    if (e instanceof Error && e.name === 'NotEncryptedError') problem = 'unencrypted';
+    try { await db?.close?.(); } catch { /* A connection that will not close changes nothing here. */ }
+    store.getState().setBlocked(problem);
+    return null;
+  }
+}
+
+/** The forecast store holds the city the screens use; the app store holds the one that is saved. This keeps them one. */
+export function keepWeatherPlace(store: StoreApi<AppStore>, weather: StoreApi<{ place: Place | null; setPlace(p: Place | null): Promise<void> }>): () => void {
+  const toWeather = (place: Place | null) => { if (weather.getState().place !== place) void weather.getState().setPlace(place); };
+  const saved = store.getState().weatherPlace;
+  if (saved) toWeather(saved);
+  const a = weather.subscribe((next, prev) => {
+    if (next.place !== prev.place && store.getState().weatherPlace !== next.place) store.setState({ weatherPlace: next.place });
+  });
+  const b = store.subscribe((next, prev) => { if (next.weatherPlace !== prev.weatherPlace) toWeather(next.weatherPlace); });
+  return () => { a(); b(); };
 }

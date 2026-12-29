@@ -217,3 +217,57 @@ describe('goals, proposals and the agent log (PAR-136)', () => {
     expect(await repos.agentEvents.list()).toEqual([]);
   });
 });
+
+describe('an older database with rows in it', () => {
+  it.each([1, 2])('at schema %i migrates to the latest with every row intact', async version => {
+    const db = nodeDriver();
+    await migrate(db, MIGRATIONS.slice(0, version));
+    const repos = createRepositories(db);
+    const w = world();
+    for (const t of w.tasks) await repos.tasks.upsert(t);
+    for (const p of w.projects) await repos.projects.upsert(p);
+    if (version === 2) await repos.estimateDays.upsert({ id: '1970-01-01', date: '1970-01-01', day: 1, readiness: 60, estimateAt10: 62, plannedCount: 3 });
+    await repos.meta.set('name', 'Ada');
+    await migrate(db);
+    expect(await schemaVersion(db)).toBe(MIGRATIONS.length);
+    expect(await repos.tasks.list()).toEqual(w.tasks);
+    expect(await repos.projects.list()).toEqual(w.projects);
+    expect(await repos.estimateDays.list()).toHaveLength(version - 1);
+    expect(await repos.meta.get('name')).toBe('Ada');
+  });
+});
+
+describe('unreadable rows', () => {
+  it('are counted and left where they are', async () => {
+    const db = nodeDriver();
+    await migrate(db);
+    const t = world().tasks[0]!;
+    const repos = createRepositories(db);
+    await repos.tasks.upsert(t);
+    for (const [id, data] of [['a', '{torn'], ['b', 'null'], ['c', '[]'], ['d', '{"title":"no id"}']]) await db.run('INSERT INTO tasks (id, data) VALUES (?, ?)', [id!, data!]);
+    expect(await repos.tasks.listReadable()).toEqual({ items: [t], unreadable: 4 });
+    expect(await db.all('SELECT id FROM tasks')).toHaveLength(5);
+  });
+
+  it('in settings are skipped by all()', async () => {
+    const db = nodeDriver();
+    await migrate(db);
+    await db.run("INSERT INTO meta (key, value) VALUES ('a', '{torn'), ('b', '1')");
+    expect(await createRepositories(db).meta.all()).toEqual({ b: 1 });
+  });
+
+  it('are copied before a write goes over them', async () => {
+    const db = nodeDriver();
+    await migrate(db);
+    await db.run("INSERT INTO tasks (id, data) VALUES ('a', '{torn')");
+    await db.run("INSERT INTO meta (key, value) VALUES ('name', '{worn')");
+    const t = { ...world().tasks[0]!, id: 'a' };
+    await applyChanges(db, { docs: { tasks: { upserts: [t], removes: [] } }, meta: { name: 'Ada' } });
+    const meta = createRepositories(db).meta;
+    expect(await meta.get('unreadable:tasks:a')).toBe('{torn');
+    expect(await meta.get('unreadable:meta:name')).toBe('{worn');
+    expect(await meta.get('name')).toBe('Ada');
+    await clearAll(db);
+    expect(await meta.all()).toEqual({});
+  });
+});

@@ -4,17 +4,25 @@
  */
 import { formatHM, toWall, type HealthSample, type Instant } from '@parabolic/shared';
 import type { Kept } from './persistence';
+import type { Storage } from './store';
 
 export const EXPORT_FORMAT = 'parabolic-export';
-// 2: estimateDays (PAR-120). 3: goals, planProposals, agentEvents (PAR-136).
-export const EXPORT_VERSION = 3;
+// 2: estimateDays (PAR-120). 3: goals, planProposals, agentEvents (PAR-136). 4: name, lateAccepted, weatherPlace (PAR-165).
+export const EXPORT_VERSION = 4;
 
-export function buildExport(s: Kept & { samples: HealthSample[] }, at: Instant, tz: string) {
+/** True when the file cannot hold all the person's data: nothing loaded (memory mode), or records that did not read. */
+export const exportIncomplete = (s: { storage?: Storage; unreadable?: number }) => s.storage === 'memory' || (s.unreadable ?? 0) > 0;
+
+export function buildExport(s: Kept & { samples: HealthSample[]; storage?: Storage; unreadable?: number }, at: Instant, tz: string) {
   return {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     exportedAt: new Date(at).toISOString(),
     timeZone: tz,
+    ...(exportIncomplete(s) ? { incomplete: true } : {}),
+    name: s.name,
+    lateAccepted: s.lateAccepted,
+    weatherPlace: s.weatherPlace,
     settings: s.settings,
     estimateBias: s.bias,
     projects: s.projects,
