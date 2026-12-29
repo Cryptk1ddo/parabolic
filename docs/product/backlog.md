@@ -844,6 +844,13 @@ The agent-layer design, step 4: "The person can remove tasks or edit titles and 
 - **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
 - Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
+## PAR-160: Keep the evaluation suite out of the app bundle
+Round 5 speed task. The evaluation corpus and runner were exported from the package entry point, so the app parsed and evaluated 54 KB of test corpus on every launch. Implemented 2026-12-29.
+- **Change:** `packages/agent/src/index.ts` no longer re-exports `./eval-cases` or `./eval`. Nothing in the app imports them. `eval.ts` still imports the `EvalCase` type from `eval-cases.ts`. The two files stay in `src`, so the purity checks in `boundary.test.ts` still cover them.
+- **Tests:** `boundary.test.ts` has a new test that fails if the entry point or any other file in `src` imports the evaluation modules. `eval.test.ts` imports them by file path. The same tests run and pass.
+- **Known gaps:** the suite is no longer reachable as `@parabolic/agent`. Anything that wants it must import `packages/agent/src/eval*.ts` by path, and no script does so today. The start-up size target (`packages/agent` at start-up from 74 KB to 22 KB or less) is not measured in this entry; the bundle record is produced after integration.
+- Not yet checked on the physical Android device.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.

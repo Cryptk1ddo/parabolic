@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createCapacityModel, NEUTRAL_BIAS } from '@parabolic/scheduler';
 import { DEFAULT_SETTINGS, MINUTE, isValidTimeZone, offsetMinutes } from '@parabolic/shared';
 import {
-  EVAL_GOALS, evaluateCase, evaluateSuite, formatEvalReport, outbound, previewPlan, scoreDraftQuality, scriptedProvider,
-  toTasks, validateDraft, type EvalCase, type ModelResult, type PlanDraft, type Route,
+  outbound, previewPlan, scriptedProvider, toTasks, validateDraft, type ModelResult, type PlanDraft, type Route,
 } from '../src';
+import { EVAL_GOALS, type EvalCase } from '../src/eval-cases';
+import { evaluateCase, evaluateSuite, formatEvalReport, scoreDraftQuality } from '../src/eval';
 
 const NOW = Date.UTC(2026, 2, 23, 23, 30);
 const ROUTE: Route = { provider: 'scripted', model: 'offline', effort: 'low', maxOutputTokens: 2000, timeoutMs: 1000 };
