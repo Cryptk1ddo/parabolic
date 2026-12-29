@@ -1174,3 +1174,14 @@ Export existed without import, a database that failed to open showed an empty ap
 - **Links:** a task whose objective, goal or dependency is missing is imported as it is; the app already shows those.
 - **Tested:** `import.test.ts`, `persistence.test.ts`, `export-delete.test.ts`, `packages/database/test/database.test.ts`. The screens and the file picker have no automated test.
 - Not yet checked on the physical Android device. To check: export, delete everything, import the file from Downloads and from Drive; cancel the picker; pick a photo; Undo; "Nothing is being saved" and the toast's three lines fit.
+
+## PAR-168: A real first run, and objectives you can add (2026-12-29)
+Setup was switched off, so no phone counted as set up, and nothing but setup could make an objective.
+- **First launch:** an empty phone opens on setup; `SKIP_ONBOARDING` is gone. A phone with tasks or objectives counts as set up once its data has loaded (`markSetUp`), and so does an imported backup. Never while storage is loading, blocked or memory. Setup ends on Home, Back does not return to it, and Delete everything leads to it again. "Replay setup" no longer clears the flag.
+- **Setup copy:** no demo names, no feed, and no promise the app does not keep (sending is off unless turned on; health is asked for first).
+- **Objectives (`addProject`, `renameProject`):** add and rename on the Objectives screen, with Undo. Undo of an add is refused in words once a task or goal uses it. A new goal with no objective asks for one first. Ids stay unique for names with no Latin letters.
+- **First task:** an empty Home has one card with "Add your first task", and "Connect your calendar" while access is missing. A task written before any objective shows "No objective" and is attached in the task editor. "Project" is now called "Objective" in Capture and task editing.
+- **Also:** New goal keeps a stored importance when the shown choice is tapped. A toast from a refused Undo is no longer cleared by the same tap.
+- **Measured (Node, not the phone):** the startup run now answers as a set-up phone whose database opens. First screen 1,988 KB (previous commit, same run: 1,984), app code 379 (375), whole bundle 4,001 (3,996). **Above the 330 KB app code and 3,950 KB bundle targets.** Figures recorded before this used a run where the database did not open.
+- **Tested:** `onboarding.test.ts`, `first-launch.test.ts`, `store.test.ts`, `perf/first-run.test.ts` (every main screen on an empty store).
+- Not yet checked on the physical Android device. To check: a wiped phone shows setup with no flash of Home, and an existing one Home with no flash of setup; Skip halfway, then Back; add and rename an objective with the keyboard open; add a goal with no objective; Delete everything; the card does not cover "Nothing is being saved".

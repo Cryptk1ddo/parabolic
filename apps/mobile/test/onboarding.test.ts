@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Project } from '@parabolic/shared';
-import { areaId, buildOnboarding, MAX_AREAS } from '../src/state/onboarding';
+import { areaId, buildOnboarding, MAX_AREAS, needsSetup, newProjectId } from '../src/state/onboarding';
 import { useStore } from '../src/state/store';
 
 const NOW = 1_700_000_000_000;
@@ -45,6 +45,45 @@ describe('buildOnboarding', () => {
   });
 });
 
+describe('project ids', () => {
+  it('gives names with no usable letters their own ids', () => {
+    const r = buildOnboarding(NOW, [], ['Работа', 'Учёба'], 'Первая задача');
+    const ids = r.projects.map(p => p.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.every(id => id.length > 0 && id !== '__proto__')).toBe(true);
+    expect(r.task?.projectId).toBe(ids[0]);
+  });
+
+  it('never gives an id that is taken or unsafe as a key', () => {
+    expect(newProjectId('Writing', new Set(['area-writing', 'area-writing-2']))).toBe('area-writing-3');
+    expect(newProjectId('__proto__', new Set())).toBe('area-proto');
+    expect(newProjectId('!!!', new Set())).toBe('area');
+  });
+});
+
+describe('needsSetup', () => {
+  const fresh = { onboarded: false, tasks: [], projects: [], storage: 'encrypted' as const };
+
+  it('is true for an empty phone that is not set up', () => {
+    expect(needsSetup(fresh)).toBe(true);
+  });
+
+  it('is false once set up', () => {
+    expect(needsSetup({ ...fresh, onboarded: true })).toBe(false);
+  });
+
+  it('is false when there is a task or an objective', () => {
+    useStore.getState().reset();
+    const { tasks, projects } = useStore.getState();
+    expect(needsSetup({ ...fresh, tasks: tasks.slice(0, 1) })).toBe(false);
+    expect(needsSetup({ ...fresh, projects: projects.slice(0, 1) })).toBe(false);
+  });
+
+  it('is false while nothing is saved, and before the data has loaded', () => {
+    for (const storage of ['memory', 'blocked', 'loading'] as const) expect(needsSetup({ ...fresh, storage })).toBe(false);
+  });
+});
+
 describe('completeOnboarding', () => {
   beforeEach(() => { useStore.getState().reset(); useStore.setState({ onboarded: false }); });
 
@@ -77,9 +116,11 @@ describe('completeOnboarding', () => {
     expect(useStore.getState().onboarded).toBe(true);
   });
 
-  it('can be replayed', () => {
-    useStore.getState().completeOnboarding({ areas: [] });
-    useStore.getState().restartOnboarding();
-    expect(useStore.getState().onboarded).toBe(false);
+  it('adds nothing twice when setup is replayed', () => {
+    useStore.getState().completeOnboarding({ areas: ['Writing'] });
+    const before = useStore.getState().projects;
+    useStore.getState().completeOnboarding({ areas: ['writing'] });
+    expect(useStore.getState().projects).toEqual(before);
+    expect(useStore.getState().onboarded).toBe(true);
   });
 });

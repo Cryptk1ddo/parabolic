@@ -7,6 +7,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { MINUTE, minuteOfDay, startOfDay } from '@parabolic/shared';
 import { Press } from '@/components/press';
 import { paper } from '@/design/paper-tokens';
+import { Button, Card } from '@/design/primitives';
+import { deviceCalendar } from '@/calendar/device-calendar';
 import { CalendarWidget } from './calendar-widget';
 import { ActivityStack, OpenActivity, ReviewToday } from './activity';
 import { Greeting, salutation, summarize } from './greeting';
@@ -92,6 +94,25 @@ function useFocusRow(): { taskId: string; title: string; min: number } | null {
   return useMemo(() => (taskId ? { taskId, title, min } : null), [taskId, title, min]);
 }
 
+/** A new phone's one way in: a first task, and the calendar while it is not connected. It goes with the first task. */
+const FirstTask = memo(function FirstTask() {
+  const loadedAt = useStore(s => s.calendarLoadedAt);
+  const [allowed, setAllowed] = useState(true);
+  // Asks only whether access is there; the request itself is made on the Calendars screen, by a tap.
+  useEffect(() => {
+    let live = true;
+    void deviceCalendar.permission().catch(() => 'restricted').then(p => { if (live) setAllowed(p === 'granted'); });
+    return () => { live = false; };
+  }, [loadedAt]);
+  return (
+    <Card style={styles.first}>
+      <Text style={styles.firstText}>Nothing planned yet. Write one thing down and Parabolic suggests when to do it.</Text>
+      <Button label="Add your first task" onPress={() => router.push('/capture')} />
+      {!allowed && loadedAt == null && <Button kind="secondary" label="Connect your calendar" onPress={() => router.push('/calendars')} />}
+    </Card>
+  );
+});
+
 /** What happened today, and what needs an answer. */
 export const HomeActivity = memo(function HomeActivity() {
   const { now, tz, events, tasks, sessions, recs, reports, milestones, planProposals } = useStore(useShallow(s => ({
@@ -108,8 +129,10 @@ export const HomeActivity = memo(function HomeActivity() {
   const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed, focusing }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed, focusing]);
   const items = useStable(built, sameJson);
   const review = useStore(s => showReviewRow({ now: s.now, tz: s.settings.timeZone, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, sessions: s.sessions }));
+  const first = useStore(s => s.tasks.length === 0 && s.events.length === 0);
   return (
     <>
+      {first && <FirstTask />}
       <ActivityStack items={items} />
       {review && <ReviewToday />}
       <OpenActivity />
@@ -132,6 +155,8 @@ export const HomeNotSaved = memo(function HomeNotSaved() {
 });
 
 const styles = StyleSheet.create({
+  first: { gap: 12 },
+  firstText: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
   notSaved: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   notSavedPill: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 999,

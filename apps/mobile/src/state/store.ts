@@ -12,7 +12,7 @@ import { missedTasks } from './day-review';
 import { demoSource } from './demo';
 import { deviceTimeZone } from './device-time-zone';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
-import { buildOnboarding } from './onboarding';
+import { buildOnboarding, newProjectId } from './onboarding';
 import { withNextOccurrence } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
 import type { ImportData } from './import';
@@ -113,7 +113,12 @@ interface Actions {
   setMinWindow(min: number): void;
   /** Adds the chosen areas as projects and the first task, then marks onboarding done. */
   completeOnboarding(input: { areas: string[]; firstTask?: string }): void;
-  restartOnboarding(): void;
+  /** A phone that already holds tasks or objectives counts as set up (PAR-168). Only once its own data has loaded. */
+  markSetUp(): void;
+  /** A new objective. Returns what is wrong instead of saving, or null once saved (with Undo, while nothing uses it). */
+  addProject(name: string): string | null;
+  /** The id stays, so tasks and goals stay attached. Same answers as `addProject`. */
+  renameProject(id: Id, name: string): string | null;
   setTimelineView(view: TimelineView): void;
   setShowEnergy(on: boolean): void;
   /** The person has held a chart once, so the "hold to read" hint can go. */
@@ -228,6 +233,16 @@ function empty(): Data {
     projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], activeFocus: null, recommendations: [],
     bias: NEUTRAL_BIAS, skipped: [], lateAccepted: [], dismissedConflicts: [], toast: null, selectedDay: day0, dayLabels: [],
   };
+}
+
+const PROJECT_NAME_MAX = 40;
+const projectName = (raw: string) => raw.replace(/\s+/g, ' ').trim().slice(0, PROJECT_NAME_MAX);
+
+/** Why `name` cannot be an objective's name, or null. `self` is the one being renamed. */
+function nameProblem(name: string, projects: Project[], self?: Id): string | null {
+  if (!name) return 'Give the objective a name.';
+  const key = name.toLowerCase();
+  return projects.some(p => p.id !== self && p.name.trim().toLowerCase() === key) ? 'You already have an objective with that name.' : null;
 }
 
 /** The first letter for the avatar, or an empty string when there is no name (the avatar then shows a person glyph). */
@@ -440,6 +455,51 @@ export const useStore = create<AppStore>()((set, get) => ({
     });
   },
 
+  markSetUp() {
+    const s = get();
+    if (s.onboarded || s.demo || s.storage !== 'encrypted' || (!s.tasks.length && !s.projects.length)) return;
+    set({ onboarded: true });
+  },
+
+  addProject(raw) {
+    const s = get();
+    const name = projectName(raw);
+    const problem = nameProblem(name, s.projects);
+    if (problem) return problem;
+    // Ids that only a task or goal still refers to are taken too: a new objective never adopts them.
+    const id = newProjectId(name, new Set([...s.projects.map(p => p.id), ...s.tasks.map(t => t.projectId), ...s.milestones.map(m => m.projectId)]));
+    set({ projects: [...s.projects, { id, name, goal: '' }] });
+    get().showToast(`Added “${name}”`, () => {
+      const cur = get();
+      const now = cur.projects.find(p => p.id === id);
+      if (!now) return;
+      if (cur.tasks.some(t => t.projectId === id) || cur.milestones.some(m => m.projectId === id)) {
+        cur.showToast(`“${now.name}” has tasks or goals now, so it stays.`);
+        return;
+      }
+      set({ projects: cur.projects.filter(p => p.id !== id), ...(cur.lastProjectId === id ? { lastProjectId: s.lastProjectId } : {}) });
+    });
+    return null;
+  },
+
+  renameProject(id, raw) {
+    const s = get();
+    const project = s.projects.find(p => p.id === id);
+    if (!project) return 'This objective no longer exists.';
+    const name = projectName(raw);
+    const problem = nameProblem(name, s.projects, id);
+    if (problem) return problem;
+    if (name === project.name) return null;
+    const put = (to: string) => set(cur => ({ projects: cur.projects.map(p => (p.id === id ? { ...p, name: to } : p)) }));
+    put(name);
+    get().showToast(`Renamed to “${name}”`, () => {
+      const taken = nameProblem(project.name, get().projects, id);
+      if (taken) get().showToast(taken);
+      else put(project.name);
+    });
+    return null;
+  },
+
   setTimelineView(view) {
     set({ timelineView: view });
   },
@@ -461,10 +521,6 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
   setChartHoldSeen() {
     if (!get().chartHoldSeen) set({ chartHoldSeen: true });
-  },
-
-  restartOnboarding() {
-    set({ onboarded: false });
   },
 
   syncClock(at) {
@@ -581,6 +637,8 @@ export const useStore = create<AppStore>()((set, get) => ({
       events: [...cur.events.filter(e => e.source !== 'parabolic'), ...own],
       settings: { ...next.settings, timeZone: cur.settings.timeZone, adaptToHealth },
       activeFocus, skipped: [], dismissedConflicts: [],
+      // A phone with a backup on it is set up, however little the file holds.
+      onboarded: true,
     }));
     const { events, ...rest } = data;
     // The open session belonged to what is being replaced.

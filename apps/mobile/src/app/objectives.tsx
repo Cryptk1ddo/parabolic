@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Icon, Ring } from '@/design/primitives';
+import { Button, Card, Icon, Ring } from '@/design/primitives';
+import { ObjectiveName } from '@/components/objective-name';
 import { Screen } from '@/components/screen';
 import { Press } from '@/components/press';
 import { profileText } from '@/components/profile/parts';
@@ -22,6 +23,8 @@ export default function ObjectivesScreen() {
   const projects = useStore(s => s.projects);
   const milestones = useStore(s => s.milestones);
   const planProposals = useStore(s => s.planProposals);
+  const addProject = useStore(s => s.addProject);
+  const [adding, setAdding] = useState(false);
   const tz = input.settings.timeZone;
   const list = useMemo(() => projects.map(p => objectiveSummary({ project: p, tasks: input.tasks, now: input.now, tz })), [projects, input.tasks, input.now, tz]);
   const open = list.reduce((n, s) => n + s.open, 0);
@@ -39,9 +42,12 @@ export default function ObjectivesScreen() {
         <Card style={styles.empty}>
           <Icon n="target" s={28} />
           <Text style={styles.name}>No objectives yet</Text>
-          <Text style={profileText.lede}>Objectives come from the areas you picked during setup. Each task belongs to one, and ranking weighs how much it moves that objective.</Text>
+          <Text style={profileText.lede}>An objective is something you are working toward. Tasks and goals belong to one, and ranking weighs how much a task moves it.</Text>
         </Card>
       )}
+      {adding ? (
+        <Card><ObjectiveName action="Add objective" onSave={addProject} onDone={() => setAdding(false)} /></Card>
+      ) : <Button kind="secondary" icon="plus" label="Add an objective" onPress={() => setAdding(true)} />}
       {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks, planProposals }, input.now, tz)} dropped={droppedGoals(s.project.id, milestones)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
       {list.length > 0 && <Text style={styles.note}>Progress counts finished tasks, not time spent.</Text>}
     </Screen>
@@ -50,11 +56,14 @@ export default function ObjectivesScreen() {
 
 function Objective({ s, hue, goals, dropped }: { s: ObjectiveSummary; hue: string; goals: GoalSummary[]; dropped: Milestone[] }) {
   const [showDropped, setShowDropped] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const rename = useStore(st => st.renameProject);
   const pct = Math.round(s.progress * 100);
   const urgent = s.dueInDays != null && s.dueInDays <= 1;
   const next = s.next;
   return (
     <Card style={styles.card}>
+      {renaming && <ObjectiveName initial={s.project.name} action="Save name" onSave={name => rename(s.project.id, name)} onDone={() => setRenaming(false)} />}
       <View style={styles.head} accessible accessibilityLabel={`${s.project.name}. ${s.project.goal}. ${s.done} of ${s.total} tasks done, ${pct} percent.`}>
         <Ring value={pct} size={56} stroke={4} tone={hue} label={<Text style={styles.pct}>{pct}<Text style={styles.pctSign}>%</Text></Text>} />
         <View style={{ flex: 1, gap: 3 }}>
@@ -124,6 +133,12 @@ function Objective({ s, hue, goals, dropped }: { s: ObjectiveSummary; hue: strin
           <Icon n="plus" s={16} c={paper.color.accentCobalt} />
           <Text style={styles.addGoalText}>Add a goal</Text>
         </Press>
+        {!renaming && (
+          <Press to={0.97} accessibilityRole="button" accessibilityLabel={`Rename ${s.project.name}`}
+            onPress={() => { haptic.tap(); setRenaming(true); }} style={styles.addGoal}>
+            <Text style={[styles.addGoalText, { color: paper.color.textSecondary }]}>Rename objective</Text>
+          </Press>
+        )}
       </View>
     </Card>
   );

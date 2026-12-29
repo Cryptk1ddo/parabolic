@@ -2,11 +2,12 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { formatDeadline } from '@parabolic/shared';
+import { ObjectiveName } from '@/components/objective-name';
 import { Sheet } from '@/components/sheet';
 import { Chip, Segmented } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { GOAL_DONE_WHEN_MAX, GOAL_TITLE_MAX, IMPORTANCE, IMPORTANCE_OPTIONS, goalDeadlines, goalProblem, importanceKey, type ImportanceKey } from '@/state/goals';
+import { GOAL_DONE_WHEN_MAX, GOAL_TITLE_MAX, IMPORTANCE, IMPORTANCE_OPTIONS, goalDeadlines, goalProblem, importanceKey, pickImportance } from '@/state/goals';
 import { useStore } from '@/state/store';
 
 /**
@@ -21,6 +22,7 @@ export default function GoalNewSheet() {
   const tz = useStore(s => s.settings.timeZone);
   const addMilestone = useStore(s => s.addMilestone);
   const editMilestone = useStore(s => s.editMilestone);
+  const addProject = useStore(s => s.addProject);
   const goal = useStore(s => (id ? s.milestones.find(m => m.id === id) : undefined));
   const planWaits = useStore(s => s.planProposals.some(p => p.milestoneId === id && p.decision === undefined));
   const [title, setTitle] = useState(goal?.title ?? '');
@@ -28,15 +30,22 @@ export default function GoalNewSheet() {
   const [deadline, setDeadline] = useState<number | null>(goal?.deadline ?? null);
   const [project, setProject] = useState(projectId && projects.some(p => p.id === projectId) ? projectId : projects[0]?.id ?? '');
   /** Null until tapped: an edited goal then keeps its own number, which need not be one of the three. */
-  const [weight, setWeight] = useState<ImportanceKey | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const [error, setError] = useState('');
   const deadlines = useMemo(() => goalDeadlines(now, tz), [now, tz]);
 
   if (id && goal?.status !== 'open') return <Sheet title="This goal can’t be edited."><View /></Sheet>;
-  if (!id && !projects.length) return <Sheet title="Goals belong to an objective. Set one up first."><View /></Sheet>;
+  if (!id && !projects.length) return (
+    <Sheet title="Add an objective first">
+      <Text style={styles.hint}>Every goal belongs to one: something you are working toward, such as a project or a skill.</Text>
+      <ObjectiveName action="Add objective" onSave={addProject} />
+    </Sheet>
+  );
 
-  const importance = weight ? IMPORTANCE[weight] : goal?.importance ?? IMPORTANCE.a_lot;
-  const shownWeight: ImportanceKey = weight ?? importanceKey(importance);
+  const stored = goal?.importance ?? IMPORTANCE.a_lot;
+  const importance = picked ?? stored;
+  // An objective added from this sheet is the one chosen.
+  const chosen = projects.some(p => p.id === project) ? project : projects[0]?.id ?? '';
   const custom = deadline !== null && !deadlines.some(d => d.at === deadline);
   const save = () => {
     if (goal) {
@@ -46,9 +55,9 @@ export default function GoalNewSheet() {
       router.back();
       return;
     }
-    const problem = goalProblem({ title, doneWhen, projectId: project });
+    const problem = goalProblem({ title, doneWhen, projectId: chosen });
     if (problem) { setError(problem); haptic.warn(); return; }
-    const added = addMilestone({ title, doneWhen, projectId: project, deadline: deadline ?? undefined, importance });
+    const added = addMilestone({ title, doneWhen, projectId: chosen, deadline: deadline ?? undefined, importance });
     if (!added) return;
     haptic.success();
     router.back();
@@ -77,12 +86,12 @@ export default function GoalNewSheet() {
       {!goal && (
         <Field label="Objective">
           <View style={styles.wrap}>
-            {projects.map(p => <Chip key={p.id} label={p.name} on={project === p.id} onPress={() => { setProject(p.id); setError(''); }} />)}
+            {projects.map(p => <Chip key={p.id} label={p.name} on={chosen === p.id} onPress={() => { setProject(p.id); setError(''); }} />)}
           </View>
         </Field>
       )}
       <Field label="How much it matters">
-        <Segmented label="How much it matters" value={shownWeight} options={IMPORTANCE_OPTIONS} onChange={setWeight} />
+        <Segmented label="How much it matters" value={importanceKey(importance)} options={IMPORTANCE_OPTIONS} onChange={k => setPicked(pickImportance(stored, k))} />
       </Field>
     </Sheet>
   );

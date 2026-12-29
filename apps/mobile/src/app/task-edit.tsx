@@ -91,7 +91,7 @@ export default function TaskEditSheet() {
         <Segmented label="How much it matters" value={importanceKey(edit.importance)} options={IMPORTANCE_OPTIONS} onChange={k => change({ importance: pickImportance(edit.importance, k) })} />
       </Field>
       {projects.length > 0 && (
-        <Field label="Project">
+        <Field label="Objective">
           <View style={styles.wrap}>
             {projects.map(p => <Chip key={p.id} label={p.name} on={edit.projectId === p.id} onPress={() => { if (p.id !== edit.projectId) change({ projectId: p.id, milestoneId: null }); }} />)}
           </View>

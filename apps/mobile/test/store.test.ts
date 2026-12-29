@@ -184,3 +184,76 @@ describe('requeueMissed', () => {
     expect(useStore.getState().toast).toBeNull();
   });
 });
+
+describe('objectives', () => {
+  beforeEach(() => { useStore.getState().wipe(); });
+  const names = () => useStore.getState().projects.map(p => p.name);
+  const toast = () => useStore.getState().toast;
+
+  it('adds one under the trimmed name, and undo takes it away again', () => {
+    expect(useStore.getState().addProject('  Home   and life ')).toBeNull();
+    expect(names()).toEqual(['Home and life']);
+    toast()?.undo?.();
+    expect(names()).toEqual([]);
+  });
+
+  it('refuses an empty name and a repeated one in any letter case', () => {
+    useStore.getState().addProject('Writing');
+    expect(useStore.getState().addProject('   ')).toBe('Give the objective a name.');
+    expect(useStore.getState().addProject(' WRITING ')).toBe('You already have an objective with that name.');
+    expect(names()).toEqual(['Writing']);
+  });
+
+  it('gives two names with the same slug different ids', () => {
+    useStore.getState().addProject('Работа');
+    useStore.getState().addProject('Учёба');
+    const [a, b] = useStore.getState().projects;
+    expect(a?.id).toBeTruthy();
+    expect(a?.id).not.toBe(b?.id);
+  });
+
+  it('refuses to undo an add once a task uses the objective, in words', () => {
+    useStore.getState().addProject('Writing');
+    const undo = toast()?.undo;
+    const projectId = useStore.getState().projects[0]!.id;
+    useStore.getState().reset();
+    const task = { ...useStore.getState().tasks[0]!, projectId };
+    useStore.getState().wipe();
+    useStore.setState({ projects: [{ id: projectId, name: 'Writing', goal: '' }], tasks: [task] });
+    undo?.();
+    expect(names()).toEqual(['Writing']);
+    expect(toast()?.message).toBe('“Writing” has tasks or goals now, so it stays.');
+  });
+
+  it('refuses to undo an add once a goal uses the objective', () => {
+    useStore.getState().addProject('Writing');
+    const undo = toast()?.undo;
+    const projectId = useStore.getState().projects[0]!.id;
+    useStore.getState().addMilestone({ title: 'Finish the book', doneWhen: 'It is sent', projectId, importance: 65 });
+    undo?.();
+    expect(names()).toEqual(['Writing']);
+    expect(toast()?.message).toBe('“Writing” has tasks or goals now, so it stays.');
+  });
+
+  it('renames without changing the id, so what belongs to it stays, and undo gives the name back', () => {
+    useStore.getState().addProject('Writing');
+    const id = useStore.getState().projects[0]!.id;
+    useStore.getState().addMilestone({ title: 'Finish the book', doneWhen: 'It is sent', projectId: id, importance: 65 });
+    expect(useStore.getState().renameProject(id, ' The book ')).toBeNull();
+    expect(useStore.getState().projects[0]).toMatchObject({ id, name: 'The book' });
+    expect(useStore.getState().milestones[0]?.projectId).toBe(id);
+    toast()?.undo?.();
+    expect(useStore.getState().projects[0]).toMatchObject({ id, name: 'Writing' });
+  });
+
+  it('refuses a rename to an empty or taken name, and allows a change of letter case', () => {
+    useStore.getState().addProject('Writing');
+    useStore.getState().addProject('Money');
+    const id = useStore.getState().projects[0]!.id;
+    expect(useStore.getState().renameProject(id, ' ')).toBe('Give the objective a name.');
+    expect(useStore.getState().renameProject(id, 'money')).toBe('You already have an objective with that name.');
+    expect(useStore.getState().renameProject('nope', 'Other')).toBe('This objective no longer exists.');
+    expect(useStore.getState().renameProject(id, 'WRITING')).toBeNull();
+    expect(names()).toEqual(['WRITING', 'Money']);
+  });
+});

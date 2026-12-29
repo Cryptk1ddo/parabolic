@@ -172,7 +172,7 @@ export function searchResults(raw: string, scope: Scope, data: SearchData, perGr
     if (!r) continue;
     const done = t.status === 'done';
     // Open work first; a finished task is still findable, after the open ones that match as well.
-    out.tasks.push({ score: r.score, order: done ? 1 : 0, hit: { id: `t:${t.id}`, group: 'tasks', title: t.title, subtitle: `${name ?? 'Task'}${done ? ' · done' : ''}`, trailing: `${t.estimateMin} min`, match: r.match, target: { kind: 'route', href: `/task/${t.id}` } } });
+    out.tasks.push({ score: r.score, order: done ? 1 : 0, hit: { id: `t:${t.id}`, group: 'tasks', title: t.title, subtitle: `${name ?? 'No objective'}${done ? ' · done' : ''}`, trailing: `${t.estimateMin} min`, match: r.match, target: { kind: 'route', href: `/task/${t.id}` } } });
   }
 
   for (const m of data.milestones) {

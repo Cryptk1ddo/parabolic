@@ -60,7 +60,7 @@ export default function TaskSheet() {
     <Sheet tone="cobalt" contentStyle={styles.body}>
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: projectHue[task.projectId] ?? paper.color.textPrimary }]} />
-        <T v="eyebrow" c={projectHue[task.projectId] ?? paper.color.textPrimary}>{project?.name}</T>
+        <T v="eyebrow" c={projectHue[task.projectId] ?? paper.color.textPrimary}>{project?.name ?? 'No objective'}</T>
       </View>
       <T v="title">{task.title}</T>
       {task.description ? <T v="callout" c={paper.color.textSecondary}>{task.description}</T> : null}

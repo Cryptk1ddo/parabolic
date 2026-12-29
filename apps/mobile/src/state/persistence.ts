@@ -180,6 +180,8 @@ export async function openStorage(store: StoreApi<AppStore>, open: () => Promise
     if ((await schemaVersion(db)) > MIGRATIONS.length) problem = 'newer';
     const p = await attachPersistence(store, db);
     store.getState().setStorage('encrypted');
+    // After the load and after saving starts, so the flag is written like any other change.
+    store.getState().markSetUp();
     return { p, db };
   } catch (e) {
     if (e instanceof Error && e.name === 'NotEncryptedError') problem = 'unencrypted';

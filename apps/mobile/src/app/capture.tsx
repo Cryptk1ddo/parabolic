@@ -21,7 +21,7 @@ const EXAMPLES = [
   { text: 'Buy milk', note: 'No details is fine. Parabolic suggests a time.' },
 ];
 const LENGTHS = [10, 15, 25, 30, 45, 60, 90, 120, 180];
-/** Where a task goes before any project exists. Not a stored project; screens show it as "Task". */
+/** Where a task goes before any objective exists. Not a stored objective; screens show "No objective". */
 const INBOX = 'inbox';
 type DeadlineKey = 'none' | 'today' | 'tomorrow' | 'week';
 
@@ -124,7 +124,7 @@ export default function Capture() {
             <Text style={styles.readBack} accessibilityLiveRegion="polite">
               {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call, whenLabel: tapped == null ? parsed.whenLabel : null, repeat: parsed.repeat }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
             </Text>
-            <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, how much it matters, deadline and project'} accessibilityState={{ expanded: editing }}
+            <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, how much it matters, deadline and objective'} accessibilityState={{ expanded: editing }}
               onPress={() => { haptic.tick(); setEditing(e => !e); }} style={styles.editBtn}>
               <Text style={styles.edit}>{editing ? 'Done' : 'Edit'}</Text>
             </Press>
@@ -148,11 +148,13 @@ export default function Capture() {
                     ))}
                   </View>
                 </Field>
-                {projects.length > 0 && <Field label="Project">
-                  <View style={styles.wrap}>
-                    {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={chosenProject === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
-                  </View>
-                </Field>}
+                <Field label="Objective">
+                  {projects.length > 0 ? (
+                    <View style={styles.wrap}>
+                      {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={chosenProject === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
+                    </View>
+                  ) : <Text style={styles.sub}>No objective</Text>}
+                </Field>
               </View>
             )}
 

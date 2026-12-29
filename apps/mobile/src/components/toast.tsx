@@ -25,8 +25,9 @@ export function ToastHost() {
       style={[styles.toast, { bottom: insets.bottom + 92 }]}>
       <Text style={styles.msg} numberOfLines={3}>{toast.message}</Text>
       {toast.undo && (
+        // Undo clears first: one that refuses says why in a new toast.
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={styles.undo}
-          onPress={() => { toast.undo?.(); clear(); haptic.tap(); }}>
+          onPress={() => { const { undo } = toast; clear(); undo?.(); haptic.tap(); }}>
           <Icon n="undo" s={14} c={paper.color.accentCobalt} />
           <Text style={styles.undoLabel}>Undo</Text>
         </Pressable>

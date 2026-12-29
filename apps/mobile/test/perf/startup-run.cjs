@@ -7,6 +7,9 @@
  * after the app is started, by when the pages beside Home are built. A static count cannot give either: with
  * inline requires, what runs depends on which functions are called.
  *
+ * The launch is that of a phone already set up: the SQLite stand-in holds a settings row and `onboarded: true`,
+ * and every table is empty. An empty database would land on setup, and Home would not be measured.
+ *
  * Exits 1 when the app logs an error or Home does not render. It does not prove anything about a phone: the native
  * side here answers every call with nothing.
  */
@@ -90,6 +93,39 @@ const subscription = () => ({ remove() {} });
 /** The globals fixed below are the one thing this runner itself makes React Native complain about. */
 const ownDoing = message => /^Failed to set polyfill\. \w+ is not configurable/.test(message);
 const logged = (where, message) => { if (!ownDoing(message)) fail(where, message); };
+
+/**
+ * What the encrypted database of a set-up phone with no records answers, by the question asked. Writes are accepted
+ * and forgotten. Anything not named here finds nothing.
+ */
+function rowsFor(sql) {
+  if (sql.startsWith('PRAGMA cipher_version')) return [{ cipher_version: '4' }];
+  if (sql.startsWith('PRAGMA user_version')) return [{ user_version: 0 }];
+  if (sql.startsWith("SELECT 1 FROM meta WHERE key = 'settings'")) return [{ 1: 1 }];
+  if (sql.startsWith('SELECT key, value FROM meta')) return [{ key: 'onboarded', value: 'true' }];
+  if (sql.startsWith('SELECT count(*)')) return [{ n: 0 }];
+  return [];
+}
+
+/** expo-sqlite's native module, as far as opening, loading and saving use it. */
+function sqliteModule() {
+  return {
+    defaultDatabaseDirectory: '/data',
+    ensureDatabasePathExistsAsync: async () => {},
+    NativeDatabase: class {
+      async initAsync() {}
+      async execAsync() {}
+      async closeAsync() {}
+      async prepareAsync(statement, sql) { statement.rows = rowsFor(sql.trim()); }
+    },
+    NativeStatement: class {
+      async runAsync() { return { lastInsertRowId: 0, changes: 0, firstRowValues: this.rows[0] ? Object.values(this.rows[0]) : null }; }
+      async getColumnNamesAsync() { return Object.keys(this.rows[0] ?? {}); }
+      async getAllAsync() { return this.rows.slice(1).map(r => Object.values(r)); }
+      async finalizeAsync() {}
+    },
+  };
+}
 
 function createContext(onCommit) {
   const g = {
@@ -195,6 +231,9 @@ function createContext(onCommit) {
   const expoKnown = {
     ExpoLinking: { getLinkingURL: () => 'parabolic:///', addListener: subscription },
     ExponentConstants: { addListener: subscription, manifest: {}, executionEnvironment: 'bare' },
+    ExpoSQLite: sqliteModule(),
+    // The database key is already there, so none has to be made.
+    ExpoSecureStore: { getValueWithKeyAsync: async name => (name === 'parabolic.db.key' ? '00'.repeat(32) : null) },
   };
   const expoCache = new Map();
   g.expo = anything({

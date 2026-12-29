@@ -149,4 +149,5 @@ export const expoRouter = () => auto({
   router, useRouter: () => router, usePathname: () => '/', useSegments: () => [], useLocalSearchParams: () => PARAMS, useGlobalSearchParams: () => PARAMS,
   useFocusEffect() {}, useNavigation: () => U, Redirect: () => null, Link: host('Link'),
 });
-const PARAMS = {};
+/** The route parameters every screen reads. A test sets one and removes it again. */
+export const PARAMS: Record<string, string> = {};

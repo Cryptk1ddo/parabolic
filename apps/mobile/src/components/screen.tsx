@@ -14,7 +14,7 @@ export function Screen({ title, children, embedded = false, bare = false }: { ti
   return (
     <SafeAreaView style={[styles.screen, bare && styles.bare]} edges={['top']}>
       {!bare && <GlowBackground />}
-      <ScrollView contentContainerStyle={[styles.body, embedded && styles.embedded]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.body, embedded && styles.embedded]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {!embedded && <BackButton />}
         {title ? <T v="display" c={paper.color.textPrimary} style={styles.title} accessibilityRole="header">{title}</T> : null}
         {children}

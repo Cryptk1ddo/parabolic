@@ -32,7 +32,6 @@ export default function SettingsScreen() {
   const reset = useStore(s => s.reset);
   const demo = useStore(s => s.demo);
   const setDemo = useStore(s => s.setDemo);
-  const restart = useStore(s => s.restartOnboarding);
   const storage = useStore(s => s.storage);
   const toast = useStore(s => s.showToast);
 
@@ -63,8 +62,8 @@ export default function SettingsScreen() {
       </Group>
 
       <Group>
-        <NavRow icon="refresh" title="Replay setup" status="Pick your areas and first task again. Your data stays."
-          onPress={() => { restart(); router.replace('/onboarding'); }} />
+        <NavRow icon="refresh" title="Replay setup" status="Add objectives and a task the guided way. Your data stays."
+          onPress={() => router.replace('/onboarding')} />
         <NavRow icon="shield" title="Your data" href="/data" status="Export or delete everything" />
       </Group>
 

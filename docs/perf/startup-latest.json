@@ -1,13 +1,13 @@
 {
   "bundle": {
-    "kb": 3980,
-    "modules": 2136
+    "kb": 4001,
+    "modules": 2140
   },
   "firstScreen": {
-    "kb": 2031,
-    "modules": 1191,
-    "appKb": 356,
-    "appModules": 106,
+    "kb": 1988,
+    "modules": 1176,
+    "appKb": 379,
+    "appModules": 113,
     "packages": [
       {
         "name": "react-native",
@@ -16,8 +16,8 @@
       },
       {
         "name": "react-native-reanimated",
-        "kb": 405,
-        "modules": 175
+        "kb": 341,
+        "modules": 156
       },
       {
         "name": "expo-router",
@@ -26,8 +26,8 @@
       },
       {
         "name": "apps/mobile",
-        "kb": 272,
-        "modules": 66
+        "kb": 288,
+        "modules": 69
       },
       {
         "name": "react-native-svg",
@@ -66,8 +66,8 @@
       },
       {
         "name": "expo-sqlite",
-        "kb": 21,
-        "modules": 8
+        "kb": 23,
+        "modules": 10
       },
       {
         "name": "packages/agent",
@@ -115,14 +115,14 @@
         "modules": 8
       },
       {
+        "name": "packages/database",
+        "kb": 6,
+        "modules": 4
+      },
+      {
         "name": "react-native-safe-area-context",
         "kb": 6,
         "modules": 8
-      },
-      {
-        "name": "expo-crypto",
-        "kb": 5,
-        "modules": 6
       },
       {
         "name": "expo-screen-orientation",
@@ -153,6 +153,11 @@
         "name": "@swmansion/react-native-bottom-sheet",
         "kb": 2,
         "modules": 2
+      },
+      {
+        "name": "await-lock",
+        "kb": 2,
+        "modules": 1
       },
       {
         "name": "expo-secure-store",
@@ -247,10 +252,10 @@
     ]
   },
   "settled": {
-    "kb": 2236,
-    "modules": 1243,
-    "appKb": 505,
-    "appModules": 122,
+    "kb": 2257,
+    "modules": 1248,
+    "appKb": 528,
+    "appModules": 129,
     "packages": [
       {
         "name": "react-native",
@@ -258,14 +263,14 @@
         "modules": 256
       },
       {
+        "name": "apps/mobile",
+        "kb": 437,
+        "modules": 85
+      },
+      {
         "name": "react-native-reanimated",
         "kb": 431,
         "modules": 191
-      },
-      {
-        "name": "apps/mobile",
-        "kb": 420,
-        "modules": 82
       },
       {
         "name": "expo-router",
@@ -309,8 +314,8 @@
       },
       {
         "name": "expo-sqlite",
-        "kb": 21,
-        "modules": 8
+        "kb": 23,
+        "modules": 10
       },
       {
         "name": "packages/agent",
@@ -320,7 +325,7 @@
       {
         "name": "(other)",
         "kb": 17,
-        "modules": 36
+        "modules": 37
       },
       {
         "name": "expo",
@@ -363,14 +368,14 @@
         "modules": 8
       },
       {
+        "name": "packages/database",
+        "kb": 6,
+        "modules": 4
+      },
+      {
         "name": "react-native-safe-area-context",
         "kb": 6,
         "modules": 8
-      },
-      {
-        "name": "expo-crypto",
-        "kb": 5,
-        "modules": 6
       },
       {
         "name": "expo-screen-orientation",
@@ -401,6 +406,11 @@
         "name": "@swmansion/react-native-bottom-sheet",
         "kb": 2,
         "modules": 2
+      },
+      {
+        "name": "await-lock",
+        "kb": 2,
+        "modules": 1
       },
       {
         "name": "expo-secure-store",

@@ -33,9 +33,10 @@ export default function Onboarding() {
   };
   const next = () => setStep(s => Math.min(s + 1, LAST));
   const back = () => setStep(s => Math.max(s - 1, 0));
-  const leave = (to?: '/settings') => { router.replace('/'); if (to) router.push(to); else router.push('/feed'); };
+  // Home replaces everything, so Back from it never comes here again.
+  const leave = (to?: '/settings') => { if (router.canDismiss()) router.dismissAll(); router.replace('/'); if (to) router.push(to); };
 
-  // Android back steps through the flow; on the last screen it opens the feed.
+  // Android back steps through the flow; on the last screen it opens Home.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (step === 0) return false;
@@ -66,7 +67,7 @@ export default function Onboarding() {
           <Card style={{ paddingHorizontal: 0, paddingVertical: 8, gap: 0 }}>
             <Promise icon="info" title="Always explained" text="Every suggestion shows why it is here, and why now." />
             <Promise icon="check" title="You decide" text="Nothing moves in your plan without your approval, and you can undo it." />
-            <Promise icon="lock" title="Private by default" text="Tasks and health data stay on this phone. Nothing is uploaded." last />
+            <Promise icon="lock" title="Private by default" text="Health data stays on this phone. Nothing is sent unless you turn it on." last />
           </Card>
         </OnboardingFrame>
       )}
@@ -86,7 +87,7 @@ export default function Onboarding() {
             <Tag text="Read-only" />
             <Check text="Reads your events to find free time and keep fixed events fixed." />
             <Check text="Never creates, edits or deletes an event." />
-            <Check text="Stays on this phone. You can disconnect any time." />
+            <Check text="Stays on this phone. You can turn a calendar off any time." />
           </Card>
         </OnboardingFrame>
       )}
@@ -133,12 +134,12 @@ export default function Onboarding() {
             </View>
             <T v="callout" c={paper.color.textSecondary} style={styles.choiceText}>Tell Parabolic how you feel when you want to. It shapes today’s suggestions. Recommended to start.</T>
           </View>
-          <View style={styles.choice} accessible accessibilityLabel="Add a wearable later, from Profile, Health intelligence.">
+          <View style={styles.choice} accessible accessibilityLabel="Add a wearable later, from You, Health intelligence.">
             <View style={styles.between}>
               <T v="heading" c={paper.color.textSecondary} style={styles.choiceTitle}>Add a wearable later</T>
-              <Tag text="Profile → Health" neutral />
+              <Tag text="You → Health" neutral />
             </View>
-            <T v="callout" c={paper.color.textSecondary} style={styles.choiceText}>Apple Health or Health Connect. Asked one metric at a time, with a reason each time.</T>
+            <T v="callout" c={paper.color.textSecondary} style={styles.choiceText}>Through Health Connect, if you want it. You’re asked first, and can say no.</T>
           </View>
           <View style={styles.trust}>
             <Icon n="lock" s={18} c={paper.color.textTertiary} />
@@ -146,7 +147,7 @@ export default function Onboarding() {
           </View>
         </OnboardingFrame>
       )}
-      {step === LAST && <Ready onFeed={() => leave()} onSettings={() => leave('/settings')} />}
+      {step === LAST && <Ready onHome={() => leave()} onSettings={() => leave('/settings')} />}
     </Animated.View>
   );
 }
@@ -154,16 +155,16 @@ export default function Onboarding() {
 function Welcome({ onStart }: { onStart: () => void }) {
   return (
     <OnboardingFrame step={0} large title="Know what to do next." subtitle="One suggestion at a time, shaped by your calendar and how you feel. Always with the reason."
-      footer={<><Button label="Get started" onPress={onStart} /><Note>Takes about a minute. Everything stays on this phone.</Note></>}>
+      footer={<><Button label="Get started" onPress={onStart} /><Note>Takes about a minute. Your tasks are stored on this phone.</Note></>}>
       <View style={styles.stack}>
         <View style={[styles.ghost, { left: 28, right: 28, top: 0, opacity: 0.5 }]} />
         <View style={[styles.ghost, { left: 14, right: 14, top: 16, opacity: 0.8 }]} />
         <Card style={styles.previewCard}>
           <View style={styles.between}>
-            <T v="eyebrow" c={paper.color.accentCobalt}>Exoplan</T>
+            <T v="eyebrow" c={paper.color.accentCobalt}>Work project</T>
             <View style={styles.tagYellow}><T v="caption" c={paper.color.accentYellow} style={{ fontWeight: '700' }}>High priority</T></View>
           </View>
-          <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>Draft the mission brief</T>
+          <T v="title" c={paper.color.textPrimary} style={paper.type.titleSm}>Draft the project brief</T>
           <View style={styles.why}><T v="callout" c={paper.color.textPrimary}>Why now: you have a 65-minute opening and this fits your energy.</T></View>
         </Card>
       </View>
@@ -215,18 +216,14 @@ function Workday({ onBack, onSkip, onNext }: { onBack: () => void; onSkip: () =>
   );
 }
 
-function Ready({ onFeed, onSettings }: { onFeed: () => void; onSettings: () => void }) {
+function Ready({ onHome, onSettings }: { onHome: () => void; onSettings: () => void }) {
   const ranking = useRanking();
   const projects = useStore(s => s.projects);
   const top = ranking.ranked[0];
-  const count = Math.min(ranking.ranked.length, 5);
-  const win = ranking.window;
-  const sub = top
-    ? `${count} suggestion${count === 1 ? '' : 's'} ${win && !win.later ? `fit your next ${win.minutes}-minute opening` : 'are ready for you'}. Here is the first.`
-    : 'Nothing to suggest yet. Add a task from the feed.';
+  const sub = top ? 'Here is what Parabolic suggests first.' : 'Add your first task from Home whenever you like.';
   return (
-    <OnboardingFrame step={LAST} title="Your first feed is ready." subtitle={sub}
-      footer={<><Button label="See my feed" onPress={onFeed} /><TextLink label="Review my settings" onPress={onSettings} /></>}>
+    <OnboardingFrame step={LAST} title="You’re set up." subtitle={sub}
+      footer={<><Button label="Go to Home" onPress={onHome} /><TextLink label="Review my settings" onPress={onSettings} /></>}>
       {top && (
         <Card>
           <View style={styles.between}>
@@ -237,7 +234,6 @@ function Ready({ onFeed, onSettings }: { onFeed: () => void; onSettings: () => v
           <View style={styles.why}><T v="callout" c={paper.color.textPrimary}>Why now: {top.reason}</T></View>
         </Card>
       )}
-      <Note>You’ll see five suggestions, then a checkpoint, so the feed never turns into endless scrolling.</Note>
     </OnboardingFrame>
   );
 }
