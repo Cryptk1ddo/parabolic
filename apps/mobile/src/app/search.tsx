@@ -15,21 +15,21 @@ import { GROUP_LABEL, GROUP_ORDER, SCREENS, searchResults, type Group, type Hit,
 import { useShallow } from 'zustand/react/shallow';
 
 const SCOPES: { value: Scope; label: string }[] = [
-  { value: 'all', label: 'All' }, { value: 'tasks', label: 'Tasks' }, { value: 'events', label: 'Events' },
+  { value: 'all', label: 'All' }, { value: 'tasks', label: 'Tasks' }, { value: 'goals', label: 'Goals' }, { value: 'events', label: 'Events' },
   { value: 'settings', label: 'Settings' }, { value: 'screens', label: 'Screens' },
 ];
-const GROUP_ICON: Record<Group, string> = { tasks: 'check', events: 'calendar', screens: 'right', settings: 'sliders', actions: 'plus' };
+const GROUP_ICON: Record<Group, string> = { tasks: 'check', goals: 'flag', events: 'calendar', screens: 'right', settings: 'sliders', actions: 'plus' };
 
 export default function SearchScreen() {
   const [q, setQ] = useState('');
   const [scope, setScope] = useState<Scope>('all');
-  const { tasks, projects, events, now, settings, recents, addRecent, clearRecents, requestPage, selectDay, setView } = useStore(useShallow(s => ({
-    tasks: s.tasks, projects: s.projects, events: s.events, now: s.now, settings: s.settings, recents: s.recentSearches,
+  const { tasks, projects, milestones, events, now, settings, recents, addRecent, clearRecents, requestPage, selectDay, setView } = useStore(useShallow(s => ({
+    tasks: s.tasks, projects: s.projects, milestones: s.milestones, events: s.events, now: s.now, settings: s.settings, recents: s.recentSearches,
     addRecent: s.addRecentSearch, clearRecents: s.clearRecentSearches, requestPage: s.requestPage, selectDay: s.selectDay, setView: s.setTimelineView,
   })));
   // Typing stays immediate; the results follow a beat later when the phone is busy, instead of holding up each key.
   const dq = useDeferredValue(q);
-  const data = useMemo(() => ({ tasks, projects, events, now, tz: settings.timeZone, settings }), [tasks, projects, events, now, settings]);
+  const data = useMemo(() => ({ tasks, projects, milestones, events, now, tz: settings.timeZone, settings }), [tasks, projects, milestones, events, now, settings]);
   const { hits, total } = useMemo(() => searchResults(dq, scope, data), [dq, scope, data]);
   const typed = dq.trim().length > 0;
   const all = Object.values(total).reduce((a, b) => a + b, 0) - total.actions;
@@ -129,7 +129,7 @@ export default function SearchScreen() {
             <Text style={styles.emptySub}>
               {scope !== 'all' && all > 0
                 ? `Nothing in ${SCOPES.find(x => x.value === scope)!.label.toLowerCase()}, but ${all} elsewhere.`
-                : 'Nothing in your tasks, events, settings or screens. Check the spelling, or try fewer letters.'}
+                : 'Nothing in your tasks, goals, events, settings or screens. Check the spelling, or try fewer letters.'}
             </Text>
             {scope !== 'all' && all > 0 && (
               <Press accessibilityRole="button" accessibilityLabel="Search everything" onPress={() => setScope('all')} style={styles.emptyRow}>

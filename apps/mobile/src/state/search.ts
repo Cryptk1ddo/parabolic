@@ -3,12 +3,12 @@
  * Pure: the screen passes in what exists, this returns grouped, ranked hits with the matched span.
  */
 import { PAGE, type PageIndex } from '../components/pages';
-import { MONTH_NAMES, WEEKDAY_SHORT, dayDiff, formatHM, toWall, type FixedEvent, type Instant, type Project, type Task } from '@parabolic/shared';
+import { MONTH_NAMES, WEEKDAY_SHORT, dayDiff, formatHM, toWall, type FixedEvent, type Instant, type Milestone, type Project, type Task } from '@parabolic/shared';
 
-export type Scope = 'all' | 'tasks' | 'events' | 'settings' | 'screens';
-export type Group = 'tasks' | 'events' | 'screens' | 'settings' | 'actions';
-export const GROUP_ORDER: Group[] = ['tasks', 'events', 'screens', 'settings', 'actions'];
-export const GROUP_LABEL: Record<Group, string> = { tasks: 'Tasks', events: 'Calendar', screens: 'Screens', settings: 'Settings', actions: 'Actions' };
+export type Scope = 'all' | 'tasks' | 'goals' | 'events' | 'settings' | 'screens';
+export type Group = 'tasks' | 'goals' | 'events' | 'screens' | 'settings' | 'actions';
+export const GROUP_ORDER: Group[] = ['tasks', 'goals', 'events', 'screens', 'settings', 'actions'];
+export const GROUP_LABEL: Record<Group, string> = { tasks: 'Tasks', goals: 'Goals', events: 'Calendar', screens: 'Screens', settings: 'Settings', actions: 'Actions' };
 
 export type Target =
   | { kind: 'route'; href: string }
@@ -60,6 +60,8 @@ export const SETTINGS: SettingItem[] = [
   { title: 'Demo data', subtitle: 'Settings → Developer', keywords: 'typical rested short sleep no device', href: '/settings' },
   { title: 'Adapt to health signals', subtitle: 'Health intelligence', keywords: 'wearable sleep hrv', href: '/health' },
   { title: 'Replay setup', subtitle: 'Settings', keywords: 'onboarding intro welcome', href: '/settings' },
+  { title: 'Assistant', subtitle: 'Profile → Assistant', keywords: 'hermes agent', href: '/assistant' },
+  { title: 'Weather city', subtitle: 'Home → Weather', keywords: 'weather location forecast', href: '/weather-city' },
 ];
 
 /**
@@ -145,7 +147,7 @@ function dayLabel(t: Instant, now: Instant, tz: string): string {
 }
 
 type SearchData = {
-  tasks: Task[]; projects: Project[]; events: FixedEvent[]; now: Instant; tz: string;
+  tasks: Task[]; projects: Project[]; milestones: Milestone[]; events: FixedEvent[]; now: Instant; tz: string;
   settings: { workdayStart: number; workdayEnd: number; minWindowMin: number; timeZone: string };
 };
 
@@ -154,10 +156,10 @@ type SearchData = {
  * (a daily stand-up) collapse into the next one; a single scope lists more, every occurrence included.
  */
 export function searchResults(raw: string, scope: Scope, data: SearchData, perGroup = scope === 'all' ? 5 : 50): SearchResults {
-  const total: Record<Group, number> = { tasks: 0, events: 0, screens: 0, settings: 0, actions: 0 };
+  const total: Record<Group, number> = { tasks: 0, goals: 0, events: 0, screens: 0, settings: 0, actions: 0 };
   const q = parse(raw);
   if (!q.full) return { hits: [], total };
-  const out: Record<Group, Ranked[]> = { tasks: [], events: [], screens: [], settings: [], actions: [] };
+  const out: Record<Group, Ranked[]> = { tasks: [], goals: [], events: [], screens: [], settings: [], actions: [] };
   const project = new Map(data.projects.map(p => [p.id, p.name]));
 
   for (const t of data.tasks) {
@@ -168,6 +170,16 @@ export function searchResults(raw: string, scope: Scope, data: SearchData, perGr
     const done = t.status === 'done';
     // Open work first; a finished task is still findable, after the open ones that match as well.
     out.tasks.push({ score: r.score, order: done ? 1 : 0, hit: { id: `t:${t.id}`, group: 'tasks', title: t.title, subtitle: `${name ?? 'Task'}${done ? ' · done' : ''}`, trailing: `${t.estimateMin} min`, match: r.match, target: { kind: 'route', href: `/task/${t.id}` } } });
+  }
+
+  for (const m of data.milestones) {
+    if (m.status === 'dropped') continue;
+    const objective = project.get(m.projectId);
+    const r = rank(q, m.title, objective);
+    if (!r) continue;
+    const met = m.status === 'achieved';
+    // Open goals first: scores run 0 to 4, so a finished goal's score is pushed past every open match.
+    out.goals.push({ score: met ? r.score + 5 : r.score, order: 0, hit: { id: `m:${m.id}`, group: 'goals', title: m.title, subtitle: `${objective ?? 'Objective'}${met ? ' · met' : ''}`, match: r.match, target: { kind: 'route', href: `/goal/${m.id}` } } });
   }
 
   const matched: { score: number; e: FixedEvent; match: [number, number] | null }[] = [];

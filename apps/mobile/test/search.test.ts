@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINUTE, fromWall, type FixedEvent, type Project, type Task } from '@parabolic/shared';
+import { MINUTE, fromWall, type FixedEvent, type Milestone, type Project, type Task } from '@parabolic/shared';
 import { searchAll, searchResults } from '../src/state/search';
 
 const TZ = 'Europe/Rome';
@@ -9,10 +9,13 @@ const task = (id: string, title: string, extra: Partial<Task> = {}): Task => ({
   id, title, projectId: 'studio', importance: 50, urgency: 50, estimateMin: 20, baseEstimateMin: 20, demand: 'low', kind: 'admin',
   dependsOn: [], status: 'todo', steps: [], skipCount: 0, createdAt: NOW, updatedAt: NOW, ...extra,
 });
+const goal = (id: string, title: string, extra: Partial<Milestone> = {}): Milestone => ({
+  id, projectId: 'studio', title, doneWhen: 'Shipped', importance: 50, status: 'open', createdAt: NOW, ...extra,
+});
 const event = (id: string, title: string, h: number): FixedEvent => ({ id, title, start: fromWall(2026, 10, 22, h, 0, TZ), end: fromWall(2026, 10, 22, h + 1, 30, TZ), kind: 'meeting', source: 'device_calendar' });
 const data = {
   tasks: [task('1', 'Update timesheet'), task('2', 'Buy a gift', { status: 'archived' }), task('3', 'Order protein')],
-  projects, events: [event('e1', 'Timeboxing workshop', 10)], now: NOW, tz: TZ,
+  projects, milestones: [], events: [event('e1', 'Timeboxing workshop', 10)], now: NOW, tz: TZ,
   settings: { workdayStart: 510, workdayEnd: 1320, minWindowMin: 10, timeZone: TZ },
 };
 
@@ -103,5 +106,39 @@ describe('searchAll', () => {
   it('names the month for an event outside this month', () => {
     const e: FixedEvent = { id: 'x', title: 'Offsite', start: fromWall(2026, 12, 3, 9, 0, TZ), end: fromWall(2026, 12, 3, 17, 0, TZ), kind: 'meeting', source: 'device_calendar' };
     expect(searchAll('offsite', 'events', { ...data, events: [e] })[0]!.subtitle).toBe('Thu 3 Dec · 09:00 – 17:00');
+  });
+
+  it('finds a goal by its title and by its objective, and opens the goal', () => {
+    const d = { ...data, milestones: [goal('g1', 'Ship the portfolio')] };
+    const byTitle = searchAll('portfolio', 'goals', d);
+    expect(byTitle).toEqual([expect.objectContaining({ id: 'm:g1', group: 'goals', title: 'Ship the portfolio', subtitle: 'DFRNT Studio', target: { kind: 'route', href: '/goal/g1' } })]);
+    expect(byTitle[0]!.match).toEqual([9, 18]);
+    expect(searchAll('dfrnt', 'goals', d).map(h => h.id)).toEqual(['m:g1']);
+  });
+
+  it('lists open goals before achieved ones, marks achieved "· met", and never lists dropped goals', () => {
+    const d = { ...data, milestones: [
+      goal('met', 'Run a 10k', { status: 'achieved', achievedAt: NOW }),
+      goal('open', 'Run a half', {}),
+      goal('gone', 'Run a marathon', { status: 'dropped' }),
+    ] };
+    const hits = searchAll('run', 'goals', d);
+    expect(hits.map(h => h.id)).toEqual(['m:open', 'm:met']);
+    expect(hits[0]!.subtitle).toBe('DFRNT Studio');
+    expect(hits[1]!.subtitle).toBe('DFRNT Studio · met');
+    expect(searchResults('run', 'all', d).total.goals).toBe(2);
+  });
+
+  it('puts a finished goal after open ones even when the open one matches less well', () => {
+    const d = { ...data, milestones: [
+      goal('met', 'Portfolio', { status: 'achieved', achievedAt: NOW }),
+      goal('open', 'Build the portfolio site', {}),
+    ] };
+    expect(searchAll('portfolio', 'goals', d).map(h => h.id)).toEqual(['m:open', 'm:met']);
+  });
+
+  it('finds the assistant and the weather city in settings by name', () => {
+    expect(searchAll('hermes', 'settings', data)).toEqual([expect.objectContaining({ title: 'Assistant', target: { kind: 'route', href: '/assistant' } })]);
+    expect(searchAll('city', 'settings', data)).toEqual([expect.objectContaining({ title: 'Weather city', target: { kind: 'route', href: '/weather-city' } })]);
   });
 });
