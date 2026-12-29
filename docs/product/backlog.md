@@ -867,6 +867,15 @@ Development round 5, Task 2. A goal with a typo or a passed date can be correcte
 - **Known gaps:** drop and reopen have no log event of their own (a new `AgentEvent` type needs review), so reopening leaves no trace. A plan declined by a drop stays declined after reopening. Moving a goal to another objective is not possible.
 - Not yet checked on the physical Android device.
 
+## PAR-162: Search finds goals, the assistant and the weather city
+Search covered tasks, events, screens and settings, so a goal, the Assistant and the weather city could not be found by name. Implemented 2026-12-29.
+- **Search (`apps/mobile/src/state/search.ts`):** a `goals` group after Tasks, labelled "Goals", with the flag icon and a scope chip. A goal matches by its title or its objective's name and opens `/goal/{id}`. Open goals come first; a finished goal reads "{objective} · met". A dropped goal is never listed.
+- **Settings entries:** Assistant (`/assistant`) and Weather city (`/weather-city`) are in `SETTINGS`, so "hermes" and "city" find them. Both routes exist in `apps/mobile/src/app`.
+- **Screen (`apps/mobile/src/app/search.tsx`):** passes `milestones` in, and the empty-state copy names goals.
+- **Tested:** `apps/mobile/test/search.test.ts` has four new tests (17 in the file, all passing).
+- **Known gaps:** under All, a new Settings row that ranks in the top five pushes out the fifth Settings row (the per-group cap). A goal row shows only its title and objective, with no due date or status. The search placeholder still reads "tasks, events, settings".
+- Not yet checked on the physical Android device. To check: demo data, search "portfolio" or the objective's name, open the goal; search "hermes" and open Assistant; search "city" and open Weather city.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.
