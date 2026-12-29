@@ -18,7 +18,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 10.3
+      "ms": 10.7
     },
     {
       "scenario": "After the first frame: the pages beside Home",
@@ -36,7 +36,7 @@
       "holdingWho": "HoldingPage2×1, Glow×1, Press×1, Icon×1",
       "pager": 6,
       "pagerWho": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
-      "ms": 28.7
+      "ms": 26.8
     },
     {
       "scenario": "Timeline: next day (arrow; same work as a swipe landing)",
@@ -54,7 +54,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.7
+      "ms": 3.5
     },
     {
       "scenario": "Timeline: a swipe is released (the day it heads for is announced)",
@@ -90,7 +90,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 2.6
+      "ms": 2.7
     },
     {
       "scenario": "Home: pick tomorrow on the week card",
@@ -108,7 +108,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.1
+      "ms": 3
     },
     {
       "scenario": "Go from Home to the Timeline",
@@ -126,7 +126,7 @@
       "holdingWho": "",
       "pager": 6,
       "pagerWho": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
-      "ms": 0.2
+      "ms": 0.1
     },
     {
       "scenario": "Timeline: switch to the week view",
@@ -144,7 +144,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.4
+      "ms": 3.3
     },
     {
       "scenario": "A toast appears",
@@ -162,7 +162,7 @@
       "holdingWho": "",
       "pager": 1,
       "pagerWho": "ToastHost×1",
-      "ms": 0.1
+      "ms": 0
     },
     {
       "scenario": "Complete the top task",
@@ -180,7 +180,7 @@
       "holdingWho": "",
       "pager": 4,
       "pagerWho": "PagerFab2×1, FabMenu2×1, GestureDetector×1, ToastHost×1",
-      "ms": 2.5
+      "ms": 2.3
     },
     {
       "scenario": "Five minutes pass (clock tick)",
@@ -198,7 +198,7 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 1.4
+      "ms": 1.3
     },
     {
       "scenario": "Energy curve off",

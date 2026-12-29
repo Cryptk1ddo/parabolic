@@ -1,21 +1,21 @@
 {
   "bundle": {
-    "minifiedKb": 4148,
+    "minifiedKb": 4367,
     "hermesBytecodeKb": null,
-    "modules": 2200,
-    "appModules": 248
+    "modules": 2273,
+    "appModules": 268
   },
   "startup": {
-    "modules": 1613,
-    "kb": 2849,
-    "appModules": 142,
-    "appKb": 607,
-    "shareOfBundle": 70
+    "modules": 1685,
+    "kb": 3055,
+    "appModules": 161,
+    "appKb": 737,
+    "shareOfBundle": 71
   },
   "deferred": {
-    "modules": 587,
-    "kb": 1226,
-    "appModules": 106
+    "modules": 588,
+    "kb": 1238,
+    "appModules": 107
   },
   "largestAtStartup": [
     {
@@ -24,7 +24,7 @@
     },
     {
       "name": "apps/mobile",
-      "kb": 494
+      "kb": 564
     },
     {
       "name": "expo-router",
@@ -48,29 +48,29 @@
     },
     {
       "name": "(other)",
-      "kb": 97
+      "kb": 98
     },
     {
       "name": "@expo/ui",
-      "kb": 86
+      "kb": 87
+    },
+    {
+      "name": "packages/agent",
+      "kb": 74
+    },
+    {
+      "name": "number-flow-react-native",
+      "kb": 60
     },
     {
       "name": "packages/scheduler",
-      "kb": 54
-    },
-    {
-      "name": "react-native-screens",
-      "kb": 50
-    },
-    {
-      "name": "packages/fixtures",
-      "kb": 30
+      "kb": 57
     }
   ],
   "largestOverall": [
     {
       "name": "apps/mobile",
-      "kb": 1119
+      "kb": 1202
     },
     {
       "name": "react-native",
@@ -102,19 +102,19 @@
     },
     {
       "name": "@expo/ui",
-      "kb": 86
+      "kb": 87
+    },
+    {
+      "name": "packages/agent",
+      "kb": 74
     },
     {
       "name": "react-native-screens",
       "kb": 70
     },
     {
-      "name": "packages/scheduler",
-      "kb": 54
-    },
-    {
-      "name": "@react-native/virtualized-lists",
-      "kb": 51
+      "name": "number-flow-react-native",
+      "kb": 60
     }
   ]
 }
