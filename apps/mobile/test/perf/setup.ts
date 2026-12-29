@@ -26,8 +26,9 @@ globalThis.requestAnimationFrame = callback => {
 };
 globalThis.cancelAnimationFrame = id => { if (id != null) frames.delete(id); };
 
-export async function flushFrames() {
-  for (let frame = 0; frames.size > 0; frame++) {
+/** Runs queued frame callbacks until there are none, or only the first `limit` frames, to stop part way through start-up. */
+export async function flushFrames(limit = Infinity) {
+  for (let frame = 0; frames.size > 0 && frame < limit; frame++) {
     if (frame === 10) throw new Error('Frame callbacks did not settle');
     const ids = [...frames.keys()];
     const now = performance.now();

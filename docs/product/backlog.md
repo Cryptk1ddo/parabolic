@@ -853,12 +853,6 @@ Importance is the ranking's largest input and nothing could change it. Implement
 - **Known gaps:** the word is coarse, so 60 and 65 both read "A lot", and tapping the selected word changes 60 to 65. No screen test covers the controls or the new row buttons. No Paper board exists for them.
 - Not yet checked on the physical Android device. To check: set it in Capture and in the editor, read it on the task sheet, and from the deadline question open a task, change it and go back.
 
-## PAR-160: Keep the evaluation suite out of the app bundle
-Round 5 speed task. The evaluation corpus and runner were exported from the package entry point, so the app parsed and evaluated 54 KB of test corpus on every launch. Implemented 2026-12-29.
-- **Change:** `packages/agent/src/index.ts` no longer re-exports `./eval-cases` or `./eval`. Nothing in the app imports them. `eval.ts` still imports the `EvalCase` type from `eval-cases.ts`. The two files stay in `src`, so the purity checks in `boundary.test.ts` still cover them.
-- **Tests:** `boundary.test.ts` has a new test that fails if the entry point or any other file in `src` imports the evaluation modules. `eval.test.ts` imports them by file path. The same tests run and pass.
-- **Known gaps:** the suite is no longer reachable as `@parabolic/agent`. Anything that wants it must import `packages/agent/src/eval*.ts` by path, and no script does so today. Measured after integration (`perf:bundle`): start-up code 3,055 to 3,001 KB, bundle 4,367 to 4,315 KB, so `packages/agent` at start-up is about 20 KB (74 less the 54 removed).
-
 ## PAR-158: Edit, drop and reopen a goal
 Development round 5, Task 2. A goal with a typo or a passed date can be corrected, and an abandoned one leaves Objectives. Implemented 2026-12-29.
 - **Store (`state/agent.ts`):** `editMilestone`, `dropMilestone`, `reopenMilestone`. Editing and dropping never change a task. The name and “Done when” are refused while a request runs or a plan waits. Dropping declines the waiting plan and logs it. Undo replaces only that goal and its plans. A reply that arrives after its goal was dropped adds no plan and is logged as a cancelled run.
@@ -866,6 +860,28 @@ Development round 5, Task 2. A goal with a typo or a passed date can be correcte
 - **Tested:** `agent-slice.test.ts`, `goals.test.ts`, `persistence.test.ts`.
 - **Known gaps:** drop and reopen have no log event of their own (a new `AgentEvent` type needs review), so reopening leaves no trace. A plan declined by a drop stays declined after reopening. Moving a goal to another objective is not possible.
 - Not yet checked on the physical Android device.
+
+## PAR-159: Count a hand-made task toward a goal
+Development round 5, Task 3. Goals work without an assistant: add tasks to one, finish them and confirm it. Implemented 2026-12-29.
+- **Rules (`state/task-edit.ts`, `state/goals.ts`):** `TaskEdit.milestoneId`, `goalOptions`, `GoalSummary.canAsk`. A waiting plan now comes before “Is the goal met?”, and `milestonesToConfirm` agrees. A repeating task cannot be attached, and a save never leaves a task on another objective’s goal. The task’s reason changes only when its goal does.
+- **Screens:** the task editor has a “Goal” row. The goal screen has “Add a task” (`/capture?milestoneId=`), and asking for a plan stays possible while the goal only has hand-made tasks. Confirming a goal cancels a request still running for it.
+- **Tested:** `task-edit.test.ts`, `goals.test.ts`. The screens have no tests.
+- **Known gaps:** “Counts toward …” is stored as text, so renaming a goal does not update it. Capture opened from a goal keeps the goal only if it is still open. Turning on a repeat or changing the objective in the editor clears the goal, and undoing that choice before saving does not select it again.
+- Not yet checked on the physical Android device.
+
+## PAR-160: Keep the evaluation suite out of the app bundle
+Round 5 speed task. The evaluation corpus and runner were exported from the package entry point, so the app parsed and evaluated 54 KB of test corpus on every launch. Implemented 2026-12-29.
+- **Change:** `packages/agent/src/index.ts` no longer re-exports `./eval-cases` or `./eval`. Nothing in the app imports them. `eval.ts` still imports the `EvalCase` type from `eval-cases.ts`. The two files stay in `src`, so the purity checks in `boundary.test.ts` still cover them.
+- **Tests:** `boundary.test.ts` has a new test that fails if the entry point or any other file in `src` imports the evaluation modules. `eval.test.ts` imports them by file path. The same tests run and pass.
+- **Known gaps:** the suite is no longer reachable as `@parabolic/agent`. Anything that wants it must import `packages/agent/src/eval*.ts` by path, and no script does so today. Measured after integration (`perf:bundle`): start-up code 3,055 to 3,001 KB, bundle 4,367 to 4,315 KB, so `packages/agent` at start-up is about 20 KB (74 less the 54 removed).
+
+## PAR-161: Build today's Timeline first, its neighbours after
+Development round 5, Task 5. The day carousel built three days in one commit just after launch; it now builds today, then yesterday and tomorrow two frames later (`components/day/date-carousel.tsx`). Implemented 2026-12-29.
+- **Before the neighbours exist:** the strip does not move. A press of Next or Previous, or a released swipe, builds them at once and runs one time when they are drawn. Leaving the Timeline cancels the waiting work.
+- **Counts (Node, not the phone):** mounts stay 382 and gestures 50 after the first frame; that step takes one more commit and re-renders 19 components instead of 16. Every other scenario is unchanged. Timings are in `docs/perf/after-2026-11-17.md`.
+- **Tested:** `apps/mobile/test/perf/render-smoke.test.ts`: one page and then three; a press and a swipe made before the neighbours exist; unmounting first.
+- **Known gaps:** a second press made before the neighbours exist replaces the first instead of adding to it. A swipe made that early shows no drag until they are drawn. The same two-step build happens each time the Day view is mounted again, after the week grid.
+- Not yet checked on the physical Android device. To check: close the app, open it, and swipe or press Next on the Timeline at once.
 
 ## PAR-162: Search finds goals, the assistant and the weather city
 Search covered tasks, events, screens and settings, so a goal, the Assistant and the weather city could not be found by name. Implemented 2026-12-29.
@@ -875,14 +891,6 @@ Search covered tasks, events, screens and settings, so a goal, the Assistant and
 - **Tested:** `apps/mobile/test/search.test.ts` has four new tests (17 in the file, all passing).
 - **Known gaps:** under All, a new Settings row that ranks in the top five pushes out the fifth Settings row (the per-group cap). A goal row shows only its title and objective, with no due date or status. The search placeholder still reads "tasks, events, settings".
 - Not yet checked on the physical Android device. To check: demo data, search "portfolio" or the objective's name, open the goal; search "hermes" and open Assistant; search "city" and open Weather city.
-
-## PAR-159: Count a hand-made task toward a goal
-Development round 5, Task 3. Goals work without an assistant: add tasks to one, finish them and confirm it. Implemented 2026-12-29.
-- **Rules (`state/task-edit.ts`, `state/goals.ts`):** `TaskEdit.milestoneId`, `goalOptions`, `GoalSummary.canAsk`. A waiting plan now comes before “Is the goal met?”, and `milestonesToConfirm` agrees. A repeating task cannot be attached, and a save never leaves a task on another objective’s goal. The task’s reason changes only when its goal does.
-- **Screens:** the task editor has a “Goal” row. The goal screen has “Add a task” (`/capture?milestoneId=`), and asking for a plan stays possible while the goal only has hand-made tasks. Confirming a goal cancels a request still running for it.
-- **Tested:** `task-edit.test.ts`, `goals.test.ts`. The screens have no tests.
-- **Known gaps:** “Counts toward …” is stored as text, so renaming a goal does not update it. Capture opened from a goal keeps the goal only if it is still open. Turning on a repeat or changing the objective in the editor clears the goal, and undoing that choice before saving does not select it again.
-- Not yet checked on the physical Android device.
 
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
