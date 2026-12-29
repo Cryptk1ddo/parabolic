@@ -12,46 +12,52 @@
 
 **Numbering:** the repo has no earlier `PLAN_DEV_R*` file. The perf log records four dated passes (17, 18, 27 and 28 Nov), so this is round 5.
 
-## Baseline ("before"), 29 Dec 2026 at `3b0be8d`
+## Baseline ("before") and result ("after"), 29 Dec 2026
 
-M1 Mac, Node 22.23. Nothing here was measured on the Pixel.
+Before: `3b0be8d`. After: `d5e3387`, all six tasks and the review fixes. M1 Mac, Node 22.23, timed runs with no agents running. Nothing here was measured on the Pixel.
 
-| Gate | Result |
-| --- | --- |
-| `npm run ci` (typecheck, lint, tests, Android and iOS bundles) | Pass, 43 s |
-| Tests | 103 files; 1,522 passed, 6 todo (readiness scenarios) |
+| Gate | Before | After |
+| --- | --- | --- |
+| Typecheck, lint, tests, Android and iOS bundles | Pass | Pass (the four `ci` steps, run side by side) |
+| Tests | 103 files; 1,522 passed, 6 todo | 103 files; 1,560 passed, 6 todo |
 
-| Bundle (`npm run perf:bundle`) | 17 Nov | Now |
-| --- | ---: | ---: |
-| Minified JS | 4,148 KB, 2,200 modules | 4,367 KB, 2,273 modules |
-| Evaluated at start-up | 2,849 KB, 1,613 modules | **3,055 KB, 1,685 modules** |
-| App code at start-up | 607 KB | **737 KB** |
-| `packages/agent` at start-up | not recorded | **74 KB**, of which `eval-cases.ts` 44.7 and `eval.ts` 9.5 |
-
-The 17 Nov column is the previously committed `bundle-latest.json`.
-
-| Render (`npm run perf:render`) | Re-renders (Home) | Mounts | Gestures | ms |
-| --- | ---: | ---: | ---: | ---: |
-| First frame | 0 | 117 | 7 | 10.7 |
-| After the first frame: pages beside Home | 16 (6) | 382 | 50 | 26.8 |
-| Timeline: next day | 61 (37) | 104 | 20 | 3.5 |
-| Swipe released | 24 (0) | 0 | 0 | 0.3 |
-| Third day in a row | 61 (37) | 56 | 2 | 2.7 |
-| Home: pick tomorrow | 61 (37) | 104 | 22 | 3.0 |
-| Home to Timeline | 6 (0) | 1 | 2 | 0.1 |
-| Switch to week view | 17 (0) | 302 | 68 | 3.3 |
-| Complete the top task | 84 (17) | 40 | 18 | 2.3 |
-| Five minutes pass | 56 (5) | 10 | 0 | 1.3 |
-| Energy curve off | 13 (0) | 0 | 0 | 0.1 |
-| Toast / unchanged calendar read | 1 / 0 | 0 | 0 | 0 |
-
-Counts match the fourth pass, except the week view: 302 mounts, up from 295 (its rain bands).
-
-| Engine (`npm run bench`), median / p95 ms | Demo, 23 tasks | Heavy, 230 | Extreme, 1,150 |
+| Bundle (`npm run perf:bundle`) | 17 Nov | Before | After |
 | --- | ---: | ---: | ---: |
-| Full refresh | 0.77 / 1.26 | 3.84 / 4.05 | 17.9 / 18.1 |
-| `planDays(8)`, budgeted | 0.15 / 0.17 | 2.20 / 2.39 | 11.9 / 12.1 |
-| `findDeadlineConflict(8)` | 0.15 / 0.17 | 4.61 / 4.73 | 24.9 / 25.1 |
+| Minified JS | 4,148 KB, 2,200 modules | 4,367 KB, 2,273 modules | 4,325 KB, 2,271 modules |
+| Evaluated at start-up | 2,849 KB, 1,613 modules | 3,055 KB, 1,685 modules | **3,005 KB, 1,683 modules** |
+| App code at start-up | 607 KB | 737 KB | **687 KB** |
+
+The 17 Nov column is the previously committed `bundle-latest.json`. `packages/agent` was 74 KB at start-up, of which `eval-cases.ts` 44.7 and `eval.ts` 9.5. Removing those two saved 54 KB (measured at PAR-160); the round's features add about 4 KB back.
+
+| Render (`npm run perf:render`) | Re-renders (Home), before | After | Mounts, before | After | Gestures, before | After | ms, before | After |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| First frame | 0 | 0 | 117 | 117 | 7 | 7 | 10.7 | 10.5 |
+| After the first frame: pages beside Home | 16 (6) | 19 (6) | 382 | 382 | 50 | 50 | 26.8 | 28.4 |
+| Timeline: next day | 61 (37) | 61 (37) | 104 | 104 | 20 | 20 | 3.5 | 3.6 |
+| Swipe released | 24 (0) | 24 (0) | 0 | 0 | 0 | 0 | 0.3 | 0.4 |
+| Third day in a row | 61 (37) | 61 (37) | 56 | 56 | 2 | 2 | 2.7 | 2.6 |
+| Home: pick tomorrow | 61 (37) | 61 (37) | 104 | 104 | 22 | 22 | 3.0 | 3.1 |
+| Home to Timeline | 6 (0) | 6 (0) | 1 | 1 | 2 | 2 | 0.1 | 0.2 |
+| Switch to week view | 17 (0) | 17 (0) | 302 | 302 | 68 | 68 | 3.3 | 3.5 |
+| Complete the top task | 84 (17) | 84 (17) | 40 | 40 | 18 | 18 | 2.3 | 2.4 |
+| Five minutes pass | 56 (5) | 56 (5) | 10 | 10 | 0 | 0 | 1.3 | 1.4 |
+| Energy curve off | 13 (0) | 13 (0) | 0 | 0 | 0 | 0 | 0.1 | 0.1 |
+| Toast / unchanged calendar read | 1 / 0 | 1 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Longest single commit after the first frame (PAR-161), median of three alternating runs | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Warm | 25.3 ms | 13.1 ms | −48% |
+| Cold (first run) | 37.2 ms | 18.9 ms | −49% |
+
+Counts before the round match the fourth pass, except the week view: 302 mounts, up from 295 (its rain bands).
+
+| Engine (`npm run bench`), median / p95 ms | Demo, 23 tasks: before | After | Heavy, 230: before | After | Extreme, 1,150: before | After |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full refresh | 0.77 / 1.26 | 0.79 / 1.29 | 3.84 / 4.05 | 3.94 / 4.23 | 17.9 / 18.1 | 18.6 / 18.9 |
+| `planDays(8)`, budgeted | 0.15 / 0.17 | 0.15 / 0.17 | 2.20 / 2.39 | 2.25 / 2.50 | 11.9 / 12.1 | 12.3 / 12.6 |
+| `findDeadlineConflict(8)` | 0.15 / 0.17 | 0.16 / 0.18 | 4.61 / 4.73 | 4.71 / 4.85 | 24.9 / 25.1 | 25.7 / 26.6 |
+
+No engine file changed this round, so the few per cent between the two engine columns is run-to-run variation.
 
 Rust stays closed (D4): the deciding number is a Pixel measurement (PAR-143), and nobody has taken it yet.
 
@@ -252,11 +258,23 @@ Tasks 1, 2, 4, 5 and 6 touch different source files and can run in separate work
 
 ---
 
+## Result
+
+| Ticket | Commit | Outcome |
+| --- | --- | --- |
+| PAR-157 | `7fc811f` | Done |
+| PAR-160 | `43abd2d` | Done. 54 KB less at start-up (target 50) |
+| PAR-158 | `200ed3f` | Done |
+| PAR-162 | `a5105d5` | Done |
+| PAR-159 | `d726cb6` | Done |
+| PAR-161 | `0d133c2`, `b0b4c8a` | Done. −48% warm, −49% cold (target −40%) |
+| Review | `d5e3387` | No blockers. Two edge cases fixed |
+
 ## Closing the round
 
-- [ ] Review the integrated diff once, with a model that did not write it.
-- [ ] Run `npm run ci`, then `perf:render`, `bench` and `perf:bundle`, and add an "After" column to the baseline tables.
-- [ ] Add these to `docs/product/pixel-session-checklist.md`: the importance control, both goal flows, a day swipe straight after a cold start, and TalkBack on the deadline rows.
+- [x] Review the integrated diff once, with a model that did not write it.
+- [x] Run `npm run ci`, then `perf:render`, `bench` and `perf:bundle`, and add an "After" column to the baseline tables.
+- [x] Add these to `docs/product/pixel-session-checklist.md`: the importance control, both goal flows, a day swipe straight after a cold start, and TalkBack on the deadline rows.
 
 ## Considered and left out
 
