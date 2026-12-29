@@ -173,3 +173,14 @@ describe('daily check-in', () => {
     expect(useStore.getState().selectedDay).toBe(picked);
   });
 });
+
+describe('requeueMissed', () => {
+  beforeEach(() => useStore.getState().reset());
+
+  it('does nothing, and says nothing, when no task is missed', () => {
+    const before = useStore.getState().tasks;
+    useStore.getState().requeueMissed([before[0]!.id]);
+    expect(useStore.getState().tasks).toBe(before);
+    expect(useStore.getState().toast).toBeNull();
+  });
+});

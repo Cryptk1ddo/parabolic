@@ -332,6 +332,7 @@ const stableDayItems = stableByDay(
       events: input.events,
       sessions,
       now: dayNow,
+      clock: input.now,
       d0,
       d1,
     });

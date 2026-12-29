@@ -1179,7 +1179,7 @@ function renderBlockContent(item: Item, tz: string, narrow: boolean, short: bool
   ) : short ? (
     <>
       <Text numberOfLines={1} style={[styles.titleSm, styles.grow]}>{item.title}</Text>
-      <Text style={styles.sub}>{clock24(item.start, tz)}</Text>
+      <Text style={styles.sub}>{item.missed ? item.note : clock24(item.start, tz)}</Text>
       {item.fromCalendar && <LockGlyph size={11} />}
     </>
   ) : flexible ? (
@@ -1201,7 +1201,7 @@ function renderBlockContent(item: Item, tz: string, narrow: boolean, short: bool
 }
 
 function blockLabel(item: Item, tz: string): string {
-  return `${item.title}, ${clock12(item.start, tz)} to ${clock12(item.end, tz)}, ${formatDuration(Math.round((item.end - item.start) / MINUTE))}${item.fixed ? ', fixed' : ', flexible'}`;
+  return `${item.title}, ${clock12(item.start, tz)} to ${clock12(item.end, tz)}, ${formatDuration(Math.round((item.end - item.start) / MINUTE))}${item.missed ? ', not done' : item.fixed ? ', fixed' : ', flexible'}`;
 }
 
 function makeTaskPanOpts(

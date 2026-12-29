@@ -8,7 +8,7 @@ import { isTaskRecommendation } from './recommendations';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal' | 'deadline';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal' | 'deadline' | 'missed';
   title: string;
   detail: string;
   /** A second, quieter line (the upcoming event's source). */
@@ -32,6 +32,8 @@ export function buildActivity(a: {
   goals?: { id: string; title: string; detail: string }[];
   /** Tasks that cannot all be done by their deadlines: one row that opens the question (see `conflictWords`). */
   deadline?: { title: string; detail: string } | null;
+  /** Tasks whose planned time passed (see `missedTasks`): one row that opens the review, above everything else. */
+  missed?: number;
   /** Most items returned; Home shows three, the Activity screen's "Earlier today" takes them all. */
   limit?: number;
 }): ActivityItem[] {
@@ -41,6 +43,10 @@ export function buildActivity(a: {
   const out: ActivityItem[] = [];
   if (a.reports && !todaysCheckIn(a.reports, now, tz)) {
     out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in: energy and tiredness. Takes ten seconds', at: now + 2 });
+  }
+  if (a.missed) {
+    const one = a.missed === 1;
+    out.push({ id: 'missed', kind: 'missed', title: `${a.missed} ${one ? 'task' : 'tasks'} didn't happen`, detail: `Decide what to do with ${one ? 'it' : 'them'}`, at: now + 3 });
   }
   if (rain) out.push({ id: 'rain', kind: 'rain', title: rain.title, detail: rain.detail, at: now + 1 });
 

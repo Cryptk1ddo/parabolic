@@ -1109,3 +1109,14 @@ A launch ran 3,353 KB of code before the first screen, much of it for screens no
 - **Result:** first screen 3,353 → 2,024 KB, app code 689 → 349 KB, whole bundle 4,325 → 4,101 KB. Details in `docs/perf/after-2026-11-17.md`.
 - **Known gaps:** the whole bundle is 1 KB over the 4,100 KB aim, and app code is above the 330 KB target until PAR-167. A new library that uses a left-out module gets an empty one; the test reads only the app, `number-flow`, the bottom sheet and the router.
 - Not yet checked on the physical Android device. To check: restart Metro with `npx expo start -c`, cold-start, open every screen, and look at the edge fade on the animated numbers.
+
+## PAR-163: Missed tasks come back, and the day gets a review (2026-12-29)
+A task whose planned time passed used to drop out of the plan: the planner only places tasks without a time, and drew a planned one only until it ended.
+- **Rule (`state/day-review.ts`):** `missedTasks` is every open task whose planned time plus estimate is over, unless it is snoozed. Nothing moves without a tap.
+- **Timeline:** a missed task stays on its own day as a fixed, past block noted "Not done". It cannot be dragged, adds no load and opens the task. A task in its last minutes, which the planner has already stepped past, stays on screen too.
+- **Home:** one row, "2 tasks didn't happen", leads the list. After the workday, a quiet "Review today" row shows if anything was planned, done or missed.
+- **Review (`/day-review`, "Today so far"):** what got done and the focus minutes; each missed task with "Done", "New time" and "Back in the queue"; "Put all {n} back in the queue"; tomorrow's first three.
+- **Undo:** putting tasks back clears only the planned time; Undo returns it to tasks still open and unplanned.
+- **Known limit:** a repeating task put back in the queue loses its time of day for later occurrences too. "Done" and "New time" keep one.
+- **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
+- Not yet checked on the physical Android device.

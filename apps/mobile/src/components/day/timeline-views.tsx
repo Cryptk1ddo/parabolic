@@ -14,7 +14,7 @@ import { cachedRainWindows, rainClipStart, rainSpanOnDay } from '@/weather/rain'
 export interface DayData { day: Instant; items: DayItem[]; ratio: number; taskMin: number }
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const dotColor = (i: DayItem) => (i.fixed ? paper.color.textSecondary : paper.color.accentCobalt);
+const dotColor = (i: DayItem) => (i.fixed && !i.missed ? paper.color.textSecondary : paper.color.accentCobalt);
 
 /** Month grid with a few dots per day, and the selected day's agenda underneath. */
 export const MonthView = memo(function MonthView({ selected, byDay, tz, now, top, bottom, onSelect, onOpenDay }: {
