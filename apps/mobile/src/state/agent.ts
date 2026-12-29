@@ -66,10 +66,13 @@ export interface AgentActions {
   reopenMilestone(id: Id): void;
 }
 
-/** Open goals that have tasks, all of them done: the app may ask whether the goal is met. It never decides. */
-export function milestonesToConfirm(s: Pick<AppStore, 'milestones' | 'tasks'>): Milestone[] {
+/**
+ * Open goals that have tasks, all of them done, and no plan waiting: the app may ask whether the goal is met. It
+ * never decides.
+ */
+export function milestonesToConfirm(s: Pick<AppStore, 'milestones' | 'tasks' | 'planProposals'>): Milestone[] {
   return s.milestones.filter(m => {
-    if (m.status !== 'open') return false;
+    if (m.status !== 'open' || s.planProposals.some(p => p.milestoneId === m.id && p.decision === undefined)) return false;
     const mine = s.tasks.filter(t => t.milestoneId === m.id);
     return mine.length > 0 && mine.every(t => t.status === 'done');
   });

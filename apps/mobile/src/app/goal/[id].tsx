@@ -65,10 +65,87 @@ export default function GoalScreen() {
     drop(milestone.id);
   };
   const confirmMet = () => {
+    // A request still running would answer a goal that is closed.
+    cancelPlan(milestone.id);
     achieve(milestone.id);
     haptic.success();
     toast(`Goal met · ${milestone.title}`);
   };
+
+  const taskList = (
+    <>
+      {mine.length > 0 && (
+        <View style={styles.tasks}>
+          <Text style={styles.section} accessibilityRole="header">Tasks</Text>
+          {mine.map((t, i) => <TaskRow key={t.id} task={t} last={i === mine.length - 1} />)}
+        </View>
+      )}
+      {milestone.status === 'open' && (
+        <View style={styles.add}>
+          <Button kind="secondary" label="Add a task" icon="plus" onPress={() => router.push({ pathname: '/capture', params: { milestoneId: milestone.id } })} />
+        </View>
+      )}
+    </>
+  );
+  const askFor = (
+    <>
+      {summary.canAsk && !waiting && connection && !connection.consented && (
+        <Card style={styles.block}>
+          <Text style={styles.blockTitle}>Sending isn’t allowed yet</Text>
+          <Text style={styles.body}>{connection.name} is saved, but nothing may be sent to it until you allow that for its address.</Text>
+          <Button label="Open Assistant" onPress={() => router.push('/assistant')} />
+        </Card>
+      )}
+
+      {summary.canAsk && !waiting && connection && connection.consented && (
+        <View style={styles.ask}>
+          <View style={styles.between}>
+            <Text style={styles.section} accessibilityRole="header">What {connection.name} will get</Text>
+            <Text style={styles.small}>Sent as written</Text>
+          </View>
+          <Card style={styles.rows}>
+            {briefRows(brief).map((r, i, all) => (
+              <View key={r.label} style={[styles.row, i < all.length - 1 && styles.rowLine]} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+                <Text style={styles.rowLabel}>{r.label}</Text>
+                <Text style={styles.rowValue}>{r.value}</Text>
+              </View>
+            ))}
+          </Card>
+          {project && <Toggle label="Include the objective’s name" hint={project.name} value={shareObjective} onChange={setShareObjective} />}
+          <View style={styles.never}>
+            <Icon n="lock" s={16} c={paper.color.textSecondary} />
+            <Text style={styles.neverText}>Never sent: health data, check-ins, your calendar or your schedule. Parabolic fits the tasks into your days on this phone.</Text>
+          </View>
+          {failure ? <Text style={styles.failure} accessibilityLiveRegion="polite">{failure}</Text> : null}
+          {overLimit && monthlyLimitUsd !== null ? (
+            <Card style={styles.block}>
+              <Text style={[styles.eyebrow, { color: paper.color.accentYellow }]}>Monthly limit reached</Text>
+              <Text style={styles.blockTitle}>Spent {formatUsd(spend.usd)} of {formatUsd(monthlyLimitUsd)} this month</Text>
+              <Text style={styles.body}>Nothing was sent. Ask anyway for this goal, or change your monthly limit in Assistant.</Text>
+              <Button label={`Ask ${connection.name} anyway`} icon="send" onPress={() => ask(true)} />
+              <Button kind="secondary" label="Change limit" onPress={() => router.push('/assistant')} />
+            </Card>
+          ) : (
+            <>
+              <Button label={`Ask ${connection.name} for a plan`} icon="send" onPress={() => ask(false)} />
+              <Text style={styles.note}>
+                {connection.where} Nothing changes until you approve the plan.
+                {!connection.ignoreLimit && monthlyLimitUsd !== null && spend.usd > 0 ? ` This month: ${formatUsd(spend.usd)} of ${formatUsd(monthlyLimitUsd)}.` : ''}
+              </Text>
+            </>
+          )}
+        </View>
+      )}
+
+      {summary.canAsk && !waiting && !connection && (
+        <Card style={styles.block}>
+          <Text style={styles.blockTitle}>No assistant connected</Text>
+          <Text style={styles.body}>A plan for a goal comes from an assistant you connect, such as Hermes on your own machine. Without one, add this goal’s tasks yourself with “Add a task”.</Text>
+          <Button kind="secondary" label="Connect an assistant" onPress={() => router.push('/assistant')} />
+        </Card>
+      )}
+    </>
+  );
 
   return (
     <Screen title="">
@@ -110,7 +187,7 @@ export default function GoalScreen() {
         </Card>
       )}
 
-      {summary.state === 'no_plan' && waiting && (
+      {summary.canAsk && waiting && (
         <Card style={styles.block}>
           <View style={styles.waiting} accessibilityLiveRegion="polite">
             <ActivityIndicator color={paper.color.accentCobalt} />
@@ -121,68 +198,8 @@ export default function GoalScreen() {
         </Card>
       )}
 
-      {summary.state === 'no_plan' && !waiting && connection && !connection.consented && (
-        <Card style={styles.block}>
-          <Text style={styles.blockTitle}>Sending isn’t allowed yet</Text>
-          <Text style={styles.body}>{connection.name} is saved, but nothing may be sent to it until you allow that for its address.</Text>
-          <Button label="Open Assistant" onPress={() => router.push('/assistant')} />
-        </Card>
-      )}
-
-      {summary.state === 'no_plan' && !waiting && connection && connection.consented && (
-        <View style={styles.ask}>
-          <View style={styles.between}>
-            <Text style={styles.section} accessibilityRole="header">What {connection.name} will get</Text>
-            <Text style={styles.small}>Sent as written</Text>
-          </View>
-          <Card style={styles.rows}>
-            {briefRows(brief).map((r, i, all) => (
-              <View key={r.label} style={[styles.row, i < all.length - 1 && styles.rowLine]} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
-                <Text style={styles.rowLabel}>{r.label}</Text>
-                <Text style={styles.rowValue}>{r.value}</Text>
-              </View>
-            ))}
-          </Card>
-          {project && <Toggle label="Include the objective’s name" hint={project.name} value={shareObjective} onChange={setShareObjective} />}
-          <View style={styles.never}>
-            <Icon n="lock" s={16} c={paper.color.textSecondary} />
-            <Text style={styles.neverText}>Never sent: health data, check-ins, your calendar or your schedule. Parabolic fits the tasks into your days on this phone.</Text>
-          </View>
-          {failure ? <Text style={styles.failure} accessibilityLiveRegion="polite">{failure}</Text> : null}
-          {overLimit && monthlyLimitUsd !== null ? (
-            <Card style={styles.block}>
-              <Text style={[styles.eyebrow, { color: paper.color.accentYellow }]}>Monthly limit reached</Text>
-              <Text style={styles.blockTitle}>Spent {formatUsd(spend.usd)} of {formatUsd(monthlyLimitUsd)} this month</Text>
-              <Text style={styles.body}>Nothing was sent. Ask anyway for this goal, or change your monthly limit in Assistant.</Text>
-              <Button label={`Ask ${connection.name} anyway`} icon="send" onPress={() => ask(true)} />
-              <Button kind="secondary" label="Change limit" onPress={() => router.push('/assistant')} />
-            </Card>
-          ) : (
-            <>
-              <Button label={`Ask ${connection.name} for a plan`} icon="send" onPress={() => ask(false)} />
-              <Text style={styles.note}>
-                {connection.where} Nothing changes until you approve the plan.
-                {!connection.ignoreLimit && monthlyLimitUsd !== null && spend.usd > 0 ? ` This month: ${formatUsd(spend.usd)} of ${formatUsd(monthlyLimitUsd)}.` : ''}
-              </Text>
-            </>
-          )}
-        </View>
-      )}
-
-      {summary.state === 'no_plan' && !waiting && !connection && (
-        <Card style={styles.block}>
-          <Text style={styles.blockTitle}>No assistant connected</Text>
-          <Text style={styles.body}>A plan for a goal comes from an assistant you connect, such as Hermes on your own machine. Without one, add this goal’s tasks yourself with the plus on Home.</Text>
-          <Button kind="secondary" label="Connect an assistant" onPress={() => router.push('/assistant')} />
-        </Card>
-      )}
-
-      {mine.length > 0 && (
-        <View style={styles.tasks}>
-          <Text style={styles.section} accessibilityRole="header">Tasks</Text>
-          {mine.map((t, i) => <TaskRow key={t.id} task={t} last={i === mine.length - 1} />)}
-        </View>
-      )}
+      {/* A goal with tasks shows them before the offer to ask; an empty one leads with the offer. */}
+      {mine.length > 0 ? <>{taskList}{askFor}</> : <>{askFor}{taskList}</>}
 
       {milestone.status === 'open' && !waiting && (
         <View style={styles.manage}>
@@ -250,6 +267,7 @@ const styles = StyleSheet.create({
   neverText: { flex: 1, color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   failure: { color: paper.color.accentYellow, fontSize: 15, lineHeight: 21 },
   tasks: { marginTop: 16 },
+  add: { marginTop: 12 },
   manage: { gap: 10, marginTop: 20 },
   task: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
   taskTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },

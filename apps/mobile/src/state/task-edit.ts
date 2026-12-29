@@ -4,7 +4,7 @@
  * planned time that no longer fits is dropped rather than left overlapping a fixed event.
  */
 import { roundTo5, placementConflicts, type EstimateBias } from '@parabolic/scheduler';
-import type { Demand, FixedEvent, Id, Instant, Repeat, Task } from '@parabolic/shared';
+import type { Demand, FixedEvent, Id, Instant, Milestone, Repeat, Task } from '@parabolic/shared';
 
 export const TITLE_MIN = 3;
 export const ESTIMATE_MIN = 5;
@@ -21,14 +21,19 @@ export interface TaskEdit {
   projectId: Id;
   dependsOn: Id[];
   repeat: Repeat | null;
+  /** The goal the task counts toward. */
+  milestoneId: Id | null;
 }
 
 export function editableFrom(t: Task): TaskEdit {
   return {
     title: t.title, description: t.description ?? '', baseEstimateMin: t.baseEstimateMin, deadline: t.deadline ?? null,
-    demand: t.demand, importance: t.importance, projectId: t.projectId, dependsOn: [...t.dependsOn], repeat: t.repeat ?? null,
+    demand: t.demand, importance: t.importance, projectId: t.projectId, dependsOn: [...t.dependsOn], repeat: t.repeat ?? null, milestoneId: t.milestoneId ?? null,
   };
 }
+
+/** The reason a task added to a goal by hand is shown with. */
+export const countsToward = (goalTitle: string) => `Counts toward ${goalTitle}.`;
 
 const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
 
@@ -59,6 +64,7 @@ export function editProblem(task: Task, e: TaskEdit, tasks: Task[]): string | nu
   if (!Number.isFinite(e.baseEstimateMin) || e.baseEstimateMin < ESTIMATE_MIN || e.baseEstimateMin > ESTIMATE_MAX) return 'The estimate must be between 5 minutes and 8 hours.';
   if (!Number.isFinite(e.importance) || e.importance < 0 || e.importance > 100) return 'Say how much it matters.';
   if (e.dependsOn.some(id => wouldCycle(task.id, id, tasks))) return 'That would make tasks wait on each other in a loop.';
+  if (e.repeat && e.milestoneId) return 'A repeating task can’t count toward a goal, because it never finishes.';
   return null;
 }
 
@@ -68,7 +74,7 @@ export interface EditResult {
   unplanned: boolean;
 }
 
-export function applyEdit(task: Task, e: TaskEdit, a: { bias: EstimateBias; events: FixedEvent[]; tasks: Task[]; now: Instant }): EditResult {
+export function applyEdit(task: Task, e: TaskEdit, a: { bias: EstimateBias; events: FixedEvent[]; tasks: Task[]; now: Instant; milestones?: Milestone[] }): EditResult {
   const base = roundTo5(e.baseEstimateMin);
   const lengthChanged = base !== task.baseEstimateMin;
   const estimateMin = lengthChanged ? roundTo5(base * a.bias[task.kind]) : task.estimateMin;
@@ -94,6 +100,12 @@ export function applyEdit(task: Task, e: TaskEdit, a: { bias: EstimateBias; even
   };
   if (description) next.description = description; else delete next.description;
   if (e.repeat) next.repeat = e.repeat; else delete next.repeat;
+  // A goal belongs to one objective: a task never stays on another objective’s goal.
+  const goal = a.milestones?.find(m => m.id === e.milestoneId);
+  const milestoneId = goal && goal.projectId !== e.projectId ? null : e.milestoneId;
+  if (milestoneId) next.milestoneId = milestoneId; else delete next.milestoneId;
+  // The reason shown for the task is rewritten only when its goal really changes.
+  if ((milestoneId ?? undefined) !== task.milestoneId) next.contribution = milestoneId && goal ? countsToward(goal.title) : 'Not linked to a goal.';
   return { task: next, unplanned };
 }
 

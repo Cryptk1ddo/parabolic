@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MINUTE, fromWall, type FixedEvent, type Task } from '@parabolic/shared';
+import { MINUTE, fromWall, type FixedEvent, type Milestone, type Task } from '@parabolic/shared';
 import { NEUTRAL_BIAS } from '@parabolic/scheduler';
 import { applyEdit, dependencyOptions, editProblem, editableFrom, withoutTask, wouldCycle } from '../src/state/task-edit';
 import { useStore } from '../src/state/store';
@@ -78,6 +78,56 @@ describe('how much a task matters', () => {
   it('refuses a number that is missing or outside 0 to 100', () => {
     const a = task('a');
     for (const importance of [NaN, -1, 101]) expect(editProblem(a, { ...editableFrom(a), importance }, [a])).toBe('Say how much it matters.');
+  });
+});
+
+describe('counting toward a goal', () => {
+  const goal = (id: string, extra: Partial<Milestone> = {}): Milestone => ({
+    id, projectId: 'p', title: `Goal ${id}`, doneWhen: 'Done', importance: 65, status: 'open', createdAt: NOW, ...extra,
+  });
+  const milestones = [goal('g1'), goal('g2'), goal('other', { projectId: 'q' }), goal('gone', { status: 'dropped' })];
+  const edit = (t: Task, patch: Partial<ReturnType<typeof editableFrom>>) => applyEdit(t, { ...editableFrom(t), ...patch }, { ...ctx([t]), milestones }).task;
+
+  it('sets the goal, says so as the reason, and removes the key when it is taken off', () => {
+    const attached = edit(task('a'), { milestoneId: 'g1' });
+    expect(attached).toMatchObject({ milestoneId: 'g1', contribution: 'Counts toward Goal g1.' });
+    expect(edit(attached, { milestoneId: 'g2' }).contribution).toBe('Counts toward Goal g2.');
+    const off = edit(attached, { milestoneId: null });
+    expect(off).not.toHaveProperty('milestoneId');
+    expect(off.contribution).toBe('Not linked to a goal.');
+  });
+
+  it('keeps the goal and a planner’s reason while the goal is unchanged, even a dropped one', () => {
+    for (const milestoneId of ['g1', 'gone']) {
+      const planned = task('a', { milestoneId, proposalId: 'plan-r1', contribution: 'The reason the plan gave.' });
+      expect(edit(planned, { title: 'Renamed' })).toMatchObject({ milestoneId, proposalId: 'plan-r1', contribution: 'The reason the plan gave.' });
+    }
+    const loose = task('b', { contribution: 'Captured by you.' });
+    expect(edit(loose, {}).contribution).toBe('Captured by you.');
+    expect(edit(loose, {})).not.toHaveProperty('milestoneId');
+  });
+
+  it('never leaves a task on a goal of another objective', () => {
+    const attached = task('a', { milestoneId: 'g1' });
+    expect(edit(attached, { projectId: 'q' })).not.toHaveProperty('milestoneId');
+    expect(edit(attached, { projectId: 'q', milestoneId: 'other' }).milestoneId).toBe('other');
+  });
+
+  it('refuses a goal on a repeating task', () => {
+    const a = task('a');
+    expect(editProblem(a, { ...editableFrom(a), repeat: { every: 'day' }, milestoneId: 'g1' }, [a]))
+      .toBe('A repeating task can’t count toward a goal, because it never finishes.');
+  });
+
+  it('is undone exactly', () => {
+    useStore.getState().reset();
+    const t = useStore.getState().tasks.find(x => x.status === 'todo')!; // the demo world has open tasks
+    const id = useStore.getState().addMilestone({ title: 'Ship it', doneWhen: 'Shipped', projectId: t.projectId, importance: 65 });
+    const before = useStore.getState().tasks;
+    useStore.getState().editTask(t.id, { ...editableFrom(t), milestoneId: id });
+    expect(useStore.getState().tasks.find(x => x.id === t.id)).toMatchObject({ milestoneId: id, contribution: 'Counts toward Ship it.' });
+    useStore.getState().toast?.undo?.();
+    expect(useStore.getState().tasks).toBe(before);
   });
 });
 
