@@ -21,11 +21,14 @@ const RUNS = 7;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 
 let spent = 0;
-const timed = (node: ReactNode) => <Profiler id="app" onRender={(_id, _phase, actual) => { spent += actual; }}>{node}</Profiler>;
+let longest = 0; // the longest single commit: how long the app was busy without a break
+const timed = (node: ReactNode) => <Profiler id="app" onRender={(_id, _phase, actual) => { spent += actual; longest = Math.max(longest, actual); }}>{node}</Profiler>;
+const tenths = (ms: number) => Math.round(ms * 10) / 10;
 
 function resetCounts() {
   take();
   spent = 0;
+  longest = 0;
   gestures.reconfigured = 0;
 }
 
@@ -54,6 +57,7 @@ function readRow(scenario: string, reportMounts = false) {
 
 function samples(scenario: string, reportMounts = false) {
   const times: number[] = [];
+  const blocks: number[] = [];
   let baseline: ReturnType<typeof readRow> | undefined;
   return {
     record() {
@@ -61,10 +65,12 @@ function samples(scenario: string, reportMounts = false) {
       if (baseline) expect(row, `${scenario}: repetition ${times.length + 1} differs from repetition 1`).toEqual(baseline);
       baseline ??= row;
       times.push(spent);
+      blocks.push(longest);
     },
     row() {
       if (!baseline) throw new Error(`No render samples for ${scenario}`);
-      return { ...baseline, ms: Math.round(median(times) * 10) / 10 };
+      // "first run" is repetition 1, before the code has been warmed up.
+      return { ...baseline, ms: tenths(median(times)), longestMs: tenths(median(blocks)), firstRunMs: tenths(blocks[0] ?? 0) };
     },
   };
 }
@@ -142,8 +148,8 @@ describe('render counts on the main screens', () => {
       s.setCalendarEvents(s.events.filter(e => e.source !== 'parabolic').map(e => ({ ...e })));
     });
 
-    const head = `| Scenario | Commits | Components re-rendered | of them in Home | Mounted | Gestures set up again | Render ms (median of ${RUNS}) | Most re-rendered (mounted, for the first row) |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |`;
-    const table = [head, ...rows.map(r => `| ${r.scenario} | ${r.commits} | ${r.renders} | ${r.home} | ${r.mounts} | ${r.gestures} | ${r.ms} | ${r.who} |`)].join('\n');
+    const head = `| Scenario | Commits | Components re-rendered | of them in Home | Mounted | Gestures set up again | Render ms (median of ${RUNS}) | longest commit ms (median) | first run ms | Most re-rendered (mounted, for the first row) |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |`;
+    const table = [head, ...rows.map(r => `| ${r.scenario} | ${r.commits} | ${r.renders} | ${r.home} | ${r.mounts} | ${r.gestures} | ${r.ms} | ${r.longestMs} | ${r.firstRunMs} | ${r.who} |`)].join('\n');
     console.log(`\n${table}\n`);
     const out = fileURLToPath(new URL('../../../../docs/perf/', import.meta.url));
     mkdirSync(out, { recursive: true });
