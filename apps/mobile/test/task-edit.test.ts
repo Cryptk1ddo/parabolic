@@ -117,6 +117,8 @@ describe('counting toward a goal', () => {
     const a = task('a');
     expect(editProblem(a, { ...editableFrom(a), repeat: { every: 'day' }, milestoneId: 'g1' }, [a]))
       .toBe('A repeating task can’t count toward a goal, because it never finishes.');
+    const both = task('b', { repeat: { every: 'day' }, milestoneId: 'g1' }); // saved before the rule existed
+    expect(editProblem(both, { ...editableFrom(both), title: 'Renamed' }, [both])).toBeNull();
   });
 
   it('is undone exactly', () => {

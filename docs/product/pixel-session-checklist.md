@@ -60,6 +60,14 @@ Open **Settings → Timings** after normal use (Home, Timeline, switching days, 
 - [ ] **Home scroll opacity check (open item from Pass 1):** scroll Home up and down slowly and note whether any opacity drift is the compact header fade (`40–90 pt`) or diagonal pager dimming.
 - [ ] **Bottom sheets & NumberFlow:** inspect all sheets converted to `@swmansion/react-native-bottom-sheet` and `NumberFlow` digits for clipping, dark-theme contrast, and TalkBack labels.
 
+### Round 5 checks (29 Dec, PAR-157 to PAR-162)
+- [ ] **How much it matters:** set it in Capture (Edit) and in the task editor; the task sheet shows it under "Matters" and the ranking follows.
+- [ ] **Deadline question:** tap a row, change how much that task matters, go back; the suggestion is worked out again. With TalkBack, each row reads its title, its reason and "Open to change how much it matters."
+- [ ] **Edit, drop, reopen a goal:** edit the name and date; drop it and press Undo; drop it again, find it under "Dropped goals" on Objectives, reopen it. Its tasks stay on the list throughout.
+- [ ] **A goal without an assistant:** open a goal, "Add a task", finish the task, then confirm the goal. In the task editor, attach another task with the "Goal" row.
+- [ ] **Day swipe straight after a cold start:** close the app, open it, go to the Timeline and swipe or press Next at once. The day changes, no empty page shows, and the page does not jump under the finger.
+- [ ] **Search:** a goal's name, "hermes" and "city" each find the right screen.
+
 ---
 
 ## 5. Founder Decisions to Unblock Phases B–D
@@ -69,5 +77,5 @@ Record decisions after the Pixel session:
 1. **Branch hygiene:** Consolidate `perf/motion` (~192 commits ahead of `feat/par-131-137-agent-slice`, no local `main`) into a clean base branch before starting new feature work.
 2. **Rust Gate G1 (from Section 2):** Keep TypeScript scheduler or trigger `PAR-146..148`?
 3. **Optional Android flags (`docs/perf/after-2026-11-17.md`):** Test `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` (needs `Press` tap-test across all screens/sheets) and/or Metro `inlineRequires`?
-4. **Goals backlog (#14–#15):** Decide edit/drop semantics and whether tasks can be attached manually to goals.
+4. **Goals (#14–#15):** built in round 5 on assumed answers; confirm or reverse them. Dropping a goal keeps its open tasks and declines a waiting plan. Editing a goal never changes its tasks. An attached task needs no "Done when", and a repeating task cannot be attached.
 5. **PAR-150 data gate:** Keep calibration UI deferred until `PAR-151` register verification + real-usage threshold (20 focus sessions + 10 check-ins) are met.

@@ -90,8 +90,8 @@ Items 10, 11, 12 and 13 in the list below are answered by this table.
 11. **D2** May the person's own Hermes receive numbers derived from health? Blocks PAR-154.
 12. **D4** ADR 0010, how Rust would be bound into the app. Blocks PAR-146 and PAR-147.
 13. **PAR-153's deadline rule.** When not every deadline fits, which to give up: the fewest missed (today's prototype, which drops the longest task first), the least important, or ask the person.
-14. **Editing or dropping a goal.** `Milestone.status` has `dropped`, but nothing says what happens to the goal's open tasks, to a plan still waiting, or whether "done when" may change after tasks were approved against it.
-15. **Attaching a hand-made task to a goal.** `Task.milestoneId` exists; no design says where the person picks the goal, or whether such a task needs its own "done when" (ADR 0009).
+14. **Editing or dropping a goal.** `Milestone.status` has `dropped`, but nothing says what happens to the goal's open tasks, to a plan still waiting, or whether "done when" may change after tasks were approved against it. **Built in PAR-158 on assumed answers, to confirm:** open tasks stay, a waiting plan is declined, tasks keep their own dates.
+15. **Attaching a hand-made task to a goal.** `Task.milestoneId` exists; no design says where the person picks the goal, or whether such a task needs its own "done when" (ADR 0009). **Built in PAR-159 on assumed answers, to confirm:** picked in the task editor or added from the goal's screen, no "done when" needed, no repeating tasks.
 16. **A log entry for plan edits and for an undone verification.** Both need a new `AgentEvent` type in a reviewed file. Today an edit before approval is not logged, and undoing a verified completion leaves its `task.verified` event behind.
 17. **Timings switch** is not saved across restarts, and the benchmark imports fixtures outside demo mode. Keep, or change?
 
@@ -818,7 +818,7 @@ Paper: page "Goals · proposed", five boards (Objectives with goals, New goal, G
 - **Demo assistant:** in demo mode a built-in assistant returns one canned five-task plan for any goal after a short pause, so the flow can be walked without a model. It sends nothing. Goals made in demo mode are not saved, like everything else there.
 - **Differs from the boards:** the "Objective" switch sits under the brief as "Include the objective's name" and starts off; dates in the brief are shown as `2026-11-10`, the form that is sent.
 - **Tested:** `apps/mobile/test/goals.test.ts` (28 tests): goal states, the request state read from the log, the brief rows against the fields sent, deadlines across the change to winter time, the fit sentences, and the whole flow on the demo assistant including Cancel.
-- **Known gaps:** editing a draft before approving was not built here (built in PAR-156). A task added by hand cannot be attached to a goal. A goal cannot be edited or dropped from the app yet. The Home review circles still hold engine suggestions only; goals appear in the activity list below them.
+- **Known gaps:** editing a draft before approving was not built here (built in PAR-156). Attaching a task by hand came in PAR-159, editing and dropping a goal in PAR-158. The Home review circles still hold engine suggestions only; goals appear in the activity list below them.
 - Not yet checked on the physical Android device. To check: Settings → Developer → demo data, You → Objectives → Add a goal, ask the demo assistant, approve, complete the tasks from Activity, confirm the goal.
 
 ## PAR-139: Connect an assistant (Hermes first)

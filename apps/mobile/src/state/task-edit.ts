@@ -64,7 +64,8 @@ export function editProblem(task: Task, e: TaskEdit, tasks: Task[]): string | nu
   if (!Number.isFinite(e.baseEstimateMin) || e.baseEstimateMin < ESTIMATE_MIN || e.baseEstimateMin > ESTIMATE_MAX) return 'The estimate must be between 5 minutes and 8 hours.';
   if (!Number.isFinite(e.importance) || e.importance < 0 || e.importance > 100) return 'Say how much it matters.';
   if (e.dependsOn.some(id => wouldCycle(task.id, id, tasks))) return 'That would make tasks wait on each other in a loop.';
-  if (e.repeat && e.milestoneId) return 'A repeating task can’t count toward a goal, because it never finishes.';
+  // One that already had both (a plan task made repeating before this rule) can still be saved as it is.
+  if (e.repeat && e.milestoneId && !(task.repeat && task.milestoneId === e.milestoneId)) return 'A repeating task can’t count toward a goal, because it never finishes.';
   return null;
 }
 

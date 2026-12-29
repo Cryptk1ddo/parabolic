@@ -449,6 +449,16 @@ describe('editing, dropping and reopening a goal (PAR-158)', () => {
     expect(types()).toEqual(['run.started', 'run.reply', 'run.failed']);
   });
 
+  it('adds no proposal for a request that resolves after its goal was met', async () => {
+    const id = addGoal();
+    const { provider, answer } = held();
+    const request = st().requestPlan(id, deps(provider));
+    st().achieveMilestone(id);
+    answer();
+    expect(await request).toEqual({ status: 'failed', kind: 'cancelled' });
+    expect(st().planProposals).toEqual([]);
+  });
+
   it('adds none even when the drop was undone before the reply', async () => {
     const id = addGoal();
     const { provider, answer } = held();
