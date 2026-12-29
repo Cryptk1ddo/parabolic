@@ -853,6 +853,13 @@ Importance is the ranking's largest input and nothing could change it. Implement
 - **Known gaps:** the word is coarse, so 60 and 65 both read "A lot", and tapping the selected word changes 60 to 65. No screen test covers the controls or the new row buttons. No Paper board exists for them.
 - Not yet checked on the physical Android device. To check: set it in Capture and in the editor, read it on the task sheet, and from the deadline question open a task, change it and go back.
 
+## PAR-160: Keep the evaluation suite out of the app bundle
+Round 5 speed task. The evaluation corpus and runner were exported from the package entry point, so the app parsed and evaluated 54 KB of test corpus on every launch. Implemented 2026-12-29.
+- **Change:** `packages/agent/src/index.ts` no longer re-exports `./eval-cases` or `./eval`. Nothing in the app imports them. `eval.ts` still imports the `EvalCase` type from `eval-cases.ts`. The two files stay in `src`, so the purity checks in `boundary.test.ts` still cover them.
+- **Tests:** `boundary.test.ts` has a new test that fails if the entry point or any other file in `src` imports the evaluation modules. `eval.test.ts` imports them by file path. The same tests run and pass.
+- **Known gaps:** the suite is no longer reachable as `@parabolic/agent`. Anything that wants it must import `packages/agent/src/eval*.ts` by path, and no script does so today. Measured after integration (`perf:bundle`): start-up code 3,055 to 3,001 KB, bundle 4,367 to 4,315 KB, so `packages/agent` at start-up is about 20 KB (74 less the 54 removed).
+- Not yet checked on the physical Android device.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.

@@ -21,6 +21,15 @@ describe('agent package boundary', () => {
     }
   });
 
+  it('keeps the evaluation suite out of the package entry point', () => {
+    for (const f of files) {
+      for (const spec of importsOf(read(f))) {
+        if (spec !== './eval' && spec !== './eval-cases') continue;
+        expect(f === 'eval.ts' && spec === './eval-cases', `${f} imports ${spec}`).toBe(true);
+      }
+    }
+  });
+
   it('does no I/O, reads no clock and uses no randomness', () => {
     for (const f of files) {
       const code = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

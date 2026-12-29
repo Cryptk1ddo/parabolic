@@ -1,20 +1,20 @@
 {
   "bundle": {
-    "minifiedKb": 4367,
+    "minifiedKb": 4315,
     "hermesBytecodeKb": null,
-    "modules": 2273,
-    "appModules": 268
+    "modules": 2271,
+    "appModules": 266
   },
   "startup": {
-    "modules": 1685,
-    "kb": 3055,
-    "appModules": 161,
-    "appKb": 737,
+    "modules": 1683,
+    "kb": 3001,
+    "appModules": 159,
+    "appKb": 683,
     "shareOfBundle": 71
   },
   "deferred": {
     "modules": 588,
-    "kb": 1238,
+    "kb": 1240,
     "appModules": 107
   },
   "largestAtStartup": [
@@ -55,22 +55,22 @@
       "kb": 87
     },
     {
-      "name": "packages/agent",
-      "kb": 74
-    },
-    {
       "name": "number-flow-react-native",
       "kb": 60
     },
     {
       "name": "packages/scheduler",
       "kb": 57
+    },
+    {
+      "name": "react-native-screens",
+      "kb": 50
     }
   ],
   "largestOverall": [
     {
       "name": "apps/mobile",
-      "kb": 1202
+      "kb": 1203
     },
     {
       "name": "react-native",
@@ -105,16 +105,16 @@
       "kb": 87
     },
     {
-      "name": "packages/agent",
-      "kb": 74
-    },
-    {
       "name": "react-native-screens",
       "kb": 70
     },
     {
       "name": "number-flow-react-native",
       "kb": 60
+    },
+    {
+      "name": "packages/scheduler",
+      "kb": 57
     }
   ]
 }
