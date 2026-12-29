@@ -109,13 +109,21 @@ interface QuickCtl { place(day: Instant, minute: number, dayMin: number): void; 
  * Screen 2 of 2: the selected day as a timeline beside the energy curve.
  * `onQuickCreate` hears when a draft event opens and closes, so the pager can hide the FAB under its sheet.
  */
-export const DayPage = memo(function DayPage({ subscribeFocus, onQuickCreate }: { subscribeFocus(fn: () => void): () => void; onQuickCreate?(open: boolean): void }) {
+export const DayPage = memo(function DayPage({ subscribeFocus, subscribeInView, onQuickCreate }: {
+  subscribeFocus(fn: () => void): () => void;
+  /** Like `subscribeFocus`, and also calls at once while the Timeline is on screen: the day views build their neighbours on it. */
+  subscribeInView(fn: () => void): () => void;
+  onQuickCreate?(open: boolean): void;
+}) {
   const insets = useSafeAreaInsets();
   const { tz, selected, selectDay, view, setView } = useStore(useShallow(s => ({
     tz: s.settings.timeZone, selected: s.selectedDay, selectDay: s.selectDay, view: s.timelineView, setView: s.setTimelineView,
   })));
   const [menuOpen, setMenuOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  // The side panel is built the first time it is opened, and stays so that it can animate shut.
+  const [panelUsed, setPanelUsed] = useState(false);
+  if (panelOpen && !panelUsed) setPanelUsed(true);
   // The header shows the day the carousel is heading for as soon as it is known; `selected` follows once the page lands.
   const [preview, setPreview] = useState<{ day: Instant; from: Instant } | null>(null);
   const onPreview = useCallback((d: Instant) => setPreview({ day: d, from: useStore.getState().selectedDay }), []);
@@ -405,11 +413,11 @@ export const DayPage = memo(function DayPage({ subscribeFocus, onQuickCreate }: 
         {multi ? (
           <MultiDayGrid view={multiView} start={stripStart(multiView, selected, tz)} zoom={zoom} zoomSV={zoomSV} laidZoomSV={laidZoomSV} pinchingSV={pinchingSV} pinch={pinch}
             top={landscape ? landHeadTop : headerSpace} bottom={landscape ? 72 : bottom} inset={landscape ? sideInset : NO_INSET} inline={landscape}
-            scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} subscribeFocus={subscribeFocus} ctl={dragCtl} onDrop={dropTask} draft={draft} qc={qc} enabled={!dragging && !menuOpen}
+            scrollSV={scrollSV} jumpSV={jumpSV} jump={jump} subscribeFocus={subscribeFocus} subscribeInView={subscribeInView} ctl={dragCtl} onDrop={dropTask} draft={draft} qc={qc} enabled={!dragging && !menuOpen}
             onCommit={onCommit} onPreview={onPreview} heading={headingDay} handle={strip} onOpenDay={openDay} />
         ) : (
           <DateCarousel ref={carousel} day={selected} pageKey={pageKey} width={winW} enabled={!dragging && !menuOpen}
-            shift={shift} onCommit={onCommit} onPreview={onPreview} heading={headingDay} renderPage={renderPage} alongside={pinch} />
+            shift={shift} onCommit={onCommit} onPreview={onPreview} heading={headingDay} renderPage={renderPage} alongside={pinch} wake={subscribeInView} />
         )}
       </Animated.View>
 
@@ -431,11 +439,13 @@ export const DayPage = memo(function DayPage({ subscribeFocus, onQuickCreate }: 
           onCollapse={qc.dragStart} onPeek={qc.open} onSheetHeight={onSheetHeight} />
       )}
       {confirmDiscard && <DiscardDialog onKeep={() => setConfirmDiscard(false)} onDiscard={closeDraft} />}
-      <DaySidePanel
-        open={panelOpen} selected={selected} tz={tz} view={view}
-        onClose={closePanel} onSelectDay={selectDay} onSelectView={selectViewFromPanel}
-        onYou={onYou} onCalendars={onCalendars}
-      />
+      {panelUsed && (
+        <DaySidePanel
+          open={panelOpen} selected={selected} tz={tz} view={view}
+          onClose={closePanel} onSelectDay={selectDay} onSelectView={selectViewFromPanel}
+          onYou={onYou} onCalendars={onCalendars}
+        />
+      )}
     </View>
   );
 });
@@ -638,11 +648,12 @@ function useColumnItems(d0: Instant): Item[] {
  * three), the week a week at a time. Tap an empty spot to put a draft event there, hold a task to move it,
  * tap a day's name to open it.
  */
-const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, laidZoomSV, pinchingSV, pinch, top, bottom, inset, inline, scrollSV, jumpSV, jump, subscribeFocus, ctl, onDrop, draft, qc, enabled, onCommit, onPreview, heading, handle, onOpenDay }: {
+const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, laidZoomSV, pinchingSV, pinch, top, bottom, inset, inline, scrollSV, jumpSV, jump, subscribeFocus, subscribeInView, ctl, onDrop, draft, qc, enabled, onCommit, onPreview, heading, handle, onOpenDay }: {
   view: 'three' | 'week'; start: Instant; zoom: number; zoomSV: SharedValue<number>; laidZoomSV: SharedValue<number>; pinchingSV: SharedValue<number>; pinch: PinchGesture;
   /** Space kept clear at each side (the camera, the 3-button bar), and one-line day names: the landscape week. */
   inset: { left: number; right: number }; inline: boolean;
   top: number; bottom: number; scrollSV: SharedValue<number>; jumpSV: SharedValue<{ y: number; n: number }>; jump(y: number): void; subscribeFocus(fn: () => void): () => void;
+  subscribeInView(fn: () => void): () => void;
   ctl: DragCtl; onDrop(taskId: string, start: Instant, end: Instant, deltaMin: number, kind?: TaskDragKind): void; draft: QuickDraft | null; qc: QuickCtl; enabled: boolean;
   onCommit(first: Instant): void; onPreview(first: Instant): void; heading: SharedValue<Instant>; handle: Ref<StripHandle>; onOpenDay(d: Instant): void;
 }) {
@@ -652,7 +663,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, lai
   const colW = (width - inset.left - MULTI_RAIL - inset.right - 8) / spec.columns;
   const headH = inline ? LAND_HEAD : MULTI_HEAD;
   const shiftDays = useCallback((d: Instant, n: number) => addDays(d, n, tz), [tz]);
-  const { gesture, pos, slots } = useColumnStrip({ start, ...spec, colW, enabled, alongside: pinch, shiftDays, onCommit, onPreview, handle, heading });
+  const { gesture, pos, slots } = useColumnStrip({ start, ...spec, colW, enabled, alongside: pinch, shiftDays, onCommit, onPreview, handle, heading, wake: subscribeInView });
   const ppm = PER_MIN * zoom;
   const pinchHeight = useAnimatedStyle(() => ({ height: 24 * 60 * PER_MIN * zoomSV.get() }));
   const pinchScale = useAnimatedStyle(() => {

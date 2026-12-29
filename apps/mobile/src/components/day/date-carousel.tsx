@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Instant } from '@parabolic/shared';
 import { PAGE_SETTLE, haptic } from '@/design/motion';
 import { afterFirstFrame } from '@/state/defer';
+import { dragPosition } from '@/state/timeline';
 
 /** A sideways swipe changes the range once it travels this far (share of the width) or is flicked this fast (pt/s). */
 const COMMIT_SHARE = 0.22;
@@ -14,12 +15,13 @@ const COMMIT_VELOCITY = 450;
 export interface DateCarouselHandle { go(dir: -1 | 1): void }
 
 /**
- * Three pages side by side: the range before, the current one and the range after. The current one is built first
- * and its neighbours two frames later, so no single block of work draws three days.
+ * Three pages side by side: the range before, the current one and the range after. Only the current one is built
+ * until `wake` says the carousel has come into view; its neighbours follow two frames later, or at once on a press
+ * or the start of a swipe. So a launch that stays on Home draws one day, not three.
  * The finger drags the whole strip and the settle runs on the UI thread; only once the page has
  * landed does `onCommit` tell the app the day changed. Every page sits at its own slot, so the
  * re-render that follows moves nothing on screen. A neighbour is always drawn before it slides in: until both
- * exist, the strip stays put and a press or swipe waits for them.
+ * exist, the strip stays put; a swipe then moves on from there, and presses are counted and run one day at a time.
  */
 export const DateCarousel = forwardRef<DateCarouselHandle, {
   /** The selected day. A change from outside (Home, search, a view switch) swaps the pages in place. */
@@ -38,16 +40,27 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
   renderPage(day: Instant): ReactNode;
   /** A gesture that runs alongside the swipe, such as the Day view's pinch. */
   alongside: SingleGesture;
-}>(function DateCarousel({ day, pageKey, width, enabled, shift, onCommit, onPreview, heading: told, renderPage, alongside }, ref) {
+  /** Calls `fn` each time the carousel comes into view, and at once if it already is. */
+  wake(fn: () => void): () => void;
+}>(function DateCarousel({ day, pageKey, width, enabled, shift, onCommit, onPreview, heading: told, renderPage, alongside, wake }, ref) {
   // What is drawn: the slot of the current page and its day. Updated in one step, so pages never jump.
-  const [shown, setShown] = useState({ slot: 0, day, seen: day });
-  if (day !== shown.seen) setShown({ slot: shown.slot, day, seen: day }); // changed from outside: swap in place
+  // `jumps` counts the days picked from outside, which drop any presses still waiting.
+  const [shown, setShown] = useState({ slot: 0, day, seen: day, jumps: 0 });
+  if (day !== shown.seen) setShown({ slot: shown.slot, day, seen: day, jumps: shown.jumps + (day === shown.day ? 0 : 1) }); // changed from outside: swap in place
   const pos = useSharedValue(0); // the slot on screen, fractional while moving
   const drawn = useSharedValue(0); // the slot React has drawn as current; `wide` says whether its neighbours are drawn too
   const start = useSharedValue(0);
   const [near, setNear] = useState(false); // whether the neighbours are built
   const wide = useSharedValue(0); // 1 once they are on screen, for the UI thread
-  useEffect(() => afterFirstFrame(() => startTransition(() => setNear(true))), []);
+  const joinedAt = useSharedValue<number | null>(null); // the finger's travel when the neighbours joined a swipe
+  useEffect(() => {
+    let cancel: (() => void) | undefined;
+    const off = wake(() => {
+      cancel?.();
+      cancel = afterFirstFrame(() => startTransition(() => setNear(true)));
+    });
+    return () => { off(); cancel?.(); };
+  }, [wake]);
   // The days of the drawn pages (before, current, after), so the UI thread can name the one it is heading for.
   const days = useSharedValue<[Instant, Instant, Instant]>([shift(day, -1), day, shift(day, 1)]);
   useLayoutEffect(() => {
@@ -70,7 +83,8 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
     if (target === s.slot) return;
     const next = shift(s.day, dir);
     haptic.tick();
-    setShown({ slot: target, day: next, seen: s.seen });
+    shownRef.current = { slot: target, day: next, seen: s.seen, jumps: s.jumps }; // a press before the render counts from here
+    setShown(shownRef.current);
     onCommit(next);
   }, [shift, onCommit]);
 
@@ -94,30 +108,34 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
     }));
   }, [heading, pos, commit]);
 
-  // A direction asked for before the neighbours were built runs once, as soon as they are.
+  // Presses move a goal, and the strip walks to it one drawn day at a time: two quick presses are two days, and
+  // Next then Previous is none. A finger takes over: the goal becomes wherever the swipe goes.
   const nearRef = useRef(near);
-  const pending = useRef<-1 | 1 | null>(null);
-  const goWhenDrawn = useCallback((dir: -1 | 1) => {
-    // Not `reachable`: the UI thread may not have heard yet that the neighbours are there.
-    if (nearRef.current) { settle(shownRef.current.slot + dir); return; }
-    pending.current = dir;
-    setNear(true); // asked for now, so no longer work React may put off
+  const goal = useRef(0); // the slot asked for
+  const headed = useRef(0); // the slot the strip is settling on
+  const aimAt = useCallback((slot: number) => { goal.current = slot; headed.current = slot; }, []);
+  const step = useCallback(() => {
+    const at = shownRef.current.slot;
+    const next = Math.max(at - 1, Math.min(at + 1, goal.current));
+    if (next === headed.current) return;
+    headed.current = next;
+    settle(next);
   }, [settle]);
+  const go = useCallback((dir: -1 | 1) => {
+    goal.current += dir;
+    // Not `reachable`: the UI thread may not have heard yet that the neighbours are there.
+    if (nearRef.current) step();
+    else setNear(true); // asked for now, so no longer work React may put off
+  }, [step]);
+  useLayoutEffect(() => { aimAt(shownRef.current.slot); }, [shown.jumps, aimAt]);
   useLayoutEffect(() => {
     nearRef.current = near;
     if (!near) return;
     wide.set(1);
-    const dir = pending.current;
-    pending.current = null;
-    if (dir) goWhenDrawn(dir);
-  }, [near, wide, goWhenDrawn]);
+    step();
+  }, [near, shown.slot, wide, step]);
 
-  useImperativeHandle(ref, () => ({
-    go: (dir: -1 | 1) => {
-      if (near) settle(reachable(Math.round(pos.get()) + dir));
-      else goWhenDrawn(dir);
-    },
-  }));
+  useImperativeHandle(ref, () => ({ go }));
 
   // One config object until something it reads changes, so the gesture is not rebuilt on every render (see DayPage's pinch).
   const pan = usePanGesture(useMemo(() => ({
@@ -134,21 +152,29 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
       if (landed !== drawn.get()) scheduleOnRN(commit, landed);
       cancelAnimation(pos);
       start.set(pos.get());
+      scheduleOnRN(aimAt, landed);
+      joinedAt.set(wide.get() ? 0 : null); // set afresh for every swipe, also after a cancelled one
       if (!wide.get()) scheduleOnRN(setNear, true); // a finger is down: build the neighbours now
     },
     onUpdate: e => {
       'worklet';
-      if (wide.get()) pos.set(start.get() - e.translationX / width); // never drag an empty page into view
+      if (!wide.get()) return; // never drag an empty page into view
+      if (joinedAt.get() == null) joinedAt.set(e.translationX);
+      pos.set(dragPosition({ base: start.get(), joinedAt: joinedAt.get() ?? 0, translation: e.translationX, width }));
     },
     onDeactivate: e => {
       'worklet';
       const from = Math.round(start.get());
       const moved = -e.translationX / width;
       const dir = moved > COMMIT_SHARE || e.velocityX < -COMMIT_VELOCITY ? 1 : moved < -COMMIT_SHARE || e.velocityX > COMMIT_VELOCITY ? -1 : 0;
-      if (dir !== 0 && !wide.get()) scheduleOnRN(goWhenDrawn, dir);
-      else settle(reachable(from + dir));
+      if (dir !== 0 && !wide.get()) scheduleOnRN(go, dir);
+      else {
+        const target = reachable(from + dir);
+        scheduleOnRN(aimAt, target);
+        settle(target);
+      }
     },
-  }), [enabled, width, pos, start, drawn, wide, commit, settle, reachable, goWhenDrawn]));
+  }), [enabled, width, pos, start, drawn, wide, joinedAt, commit, settle, reachable, go, aimAt]));
   const both = useSimultaneousGestures(pan, alongside);
   const pages = ((near ? [-1, 0, 1] : [0]) as (-1 | 0 | 1)[]).map(k => ({ k, day: k === 0 ? shown.day : shift(shown.day, k) }));
   return (

@@ -1152,3 +1152,13 @@ Holding co. always showed a made-up organisation, Delegate led nowhere and every
 - **Turning labs on:** set the variable when starting the dev server or building. Tests always have the demo world (`test/setup-demo.ts`).
 - **Tested:** `labs.test.ts`, `perf/render-smoke.test.ts`. Exports with labs off, on and off again.
 - Not yet checked on the physical Android device. To check: swiping right on Home does nothing; the plus menu has four actions; Settings has no Developer group; `parabolic://delegate` opens Home.
+
+## PAR-169: Neighbour days on arrival, and the early swipe (2026-12-29)
+The launch built yesterday and tomorrow for a Timeline nobody had opened, and a swipe made before they existed ignored the finger, then jumped to it.
+- **Neighbours (`components/day/date-carousel.tsx`):** built two frames after the Timeline comes into view (swipe, dot, search or a plus-menu action), and at once on a press or the start of a swipe. The week and 3-day grids wait the same way for their off-screen days.
+- **Early swipe (`dragPosition` in `state/timeline.ts`):** when the neighbours arrive under a finger, the page moves from where the finger is. Release still judges the whole swipe.
+- **Presses:** two quick presses of Next move two days, and Next then Previous ends where it began. They run one day at a time.
+- **Side panel:** built the first time it is opened. The quarter view and the quick-create sheet already load only then (inline requires).
+- **Measured (Node, not the phone):** 175 mounts after the first frame, from 351; **above the 155 target** (what is left is today's page). The first arrival mounts 176. App code at the first screen is unchanged at 356 KB, **above the 330 KB target**: nothing in this change runs at the first screen.
+- **Tested:** `timeline.test.ts`, `perf/render-smoke.test.ts`. The gestures and springs themselves do not run in Node.
+- Not yet checked on the physical Android device. To check: cold-start, swipe to the Timeline and at once swipe a day, press Next twice quickly, swipe to a neighbour and see it sits at the same hour (not midnight), open the side panel and see it slide in, and the same in the week view.

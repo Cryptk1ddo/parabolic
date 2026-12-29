@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, startOfDay, toWall, type Task } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { allDayOn, buildDayItems, eventLook, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, stripSpec, stripStart, stripTarget, viewDays, viewTitle, wallMinute, type DayItem } from '../src/state/timeline';
+import { allDayOn, buildDayItems, eventLook, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, stripSpec, stripStart, stripTarget, viewDays, viewTitle, wallMinute, type DayItem, dragPosition } from '../src/state/timeline';
 
 const ROME = 'Europe/Rome';
 const at = (m: number, d: number, h = 12) => fromWall(2026, m, d, h, 0, ROME);
@@ -249,5 +249,18 @@ describe('3-day and week strips', () => {
     expect(wallMinute(at(10, 25, 10), d0, ROME)).toBe(600);
     expect(wallMinute(at(10, 26, 0), d0, ROME)).toBe(24 * 60);
     expect(wallMinute(d0 - 3_600_000, d0, ROME)).toBe(0);
+  });
+});
+
+describe('a swipe that the neighbouring days join part way', () => {
+  const at = (translation: number) => dragPosition({ base: 3, joinedAt: -120, translation, width: 400 });
+
+  it('starts from the drawn day, so the page does not jump', () => {
+    expect(at(-120)).toBe(3);
+  });
+
+  it('then follows the finger from there', () => {
+    expect(at(-160)).toBeCloseTo(3.1, 10);
+    expect(at(-80)).toBeCloseTo(2.9, 10);
   });
 });

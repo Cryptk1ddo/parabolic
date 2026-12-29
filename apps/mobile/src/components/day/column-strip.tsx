@@ -7,7 +7,7 @@ import type { Instant } from '@parabolic/shared';
 import { PAGE_SETTLE, haptic } from '@/design/motion';
 import { stripTarget } from '@/state/timeline';
 
-/** When the columns beyond each edge are drawn after the strip first appears. */
+/** How long after the strip comes into view the columns beyond each edge are drawn. */
 const WARM_MS = 260;
 
 export interface StripHandle { go(dir: -1 | 1): void }
@@ -18,12 +18,14 @@ export interface StripHandle { go(dir: -1 | 1): void }
  * `onCommit` names the new first day only once it has landed. Columns sit at fixed slots, so the
  * re-render that follows moves nothing on screen (the same idea as DateCarousel, by column instead of by page).
  */
-export function useColumnStrip({ start, columns, step, reach, colW, enabled, alongside, shiftDays, onCommit, onPreview, handle, heading: told }: {
+export function useColumnStrip({ start, columns, step, reach, colW, enabled, alongside, shiftDays, onCommit, onPreview, handle, heading: told, wake }: {
   /** The first day on screen. A change from outside (Home, search, the view menu) swaps the columns in place. */
   start: Instant; columns: number; step: number; reach: number; colW: number; enabled: boolean; alongside: SingleGesture;
   shiftDays(day: Instant, n: number): Instant; onCommit(first: Instant): void; onPreview(first: Instant): void; handle: Ref<StripHandle>;
   /** The first day the strip is heading for, kept on the UI thread so the header's date follows without waiting for React. */
   heading: SharedValue<Instant>;
+  /** Calls `fn` each time the strip comes into view, and at once if it already is. */
+  wake(fn: () => void): () => void;
 }) {
   const [shown, setShown] = useState({ slot: 0, day: start, seen: start });
   if (start !== shown.seen) setShown({ slot: shown.slot, day: start, seen: start });
@@ -64,16 +66,25 @@ export function useColumnStrip({ start, columns, step, reach, colW, enabled, alo
     heading(t);
     pos.set(withSpring(t, PAGE_SETTLE, finished => { if (finished) scheduleOnRN(commit, t); }));
   }, [reach, drawn, heading, pos, commit]);
-  useImperativeHandle(handle, () => ({ go: (dir: -1 | 1) => settle(Math.round(pos.get()) + dir * step) }));
-
-  // The first frame draws only the days on screen; the ones beyond each edge follow a frame later. Turning the
-  // phone mounts the whole week at once, and this keeps that first frame light enough to land with the rotation.
+  // Only the days on screen are drawn until the strip is in view, so a launch on Home builds no more than that.
+  // Turning the phone mounts the whole week at once, and the wait keeps that first frame light enough to land with
+  // the rotation.
   const [warm, setWarm] = useState(false);
   useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
     // After the rotation veil has lifted (about 200 ms), so the extra columns never land mid-fade.
-    const id = setTimeout(() => setWarm(true), WARM_MS);
-    return () => clearTimeout(id);
-  }, []);
+    const off = wake(() => {
+      clearTimeout(id);
+      id = setTimeout(() => setWarm(true), WARM_MS);
+    });
+    return () => { off(); clearTimeout(id); };
+  }, [wake]);
+  useImperativeHandle(handle, () => ({
+    go: (dir: -1 | 1) => {
+      setWarm(true); // a press before the wait is over draws them now
+      settle(Math.round(pos.get()) + dir * step);
+    },
+  }));
 
   // One config object until something it reads changes, so the gesture is not rebuilt on every render.
   const pan = usePanGesture(useMemo(() => ({

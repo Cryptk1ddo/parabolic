@@ -76,6 +76,11 @@ export function MainPager() {
     timelineFocusListeners.current.add(fn);
     return () => { timelineFocusListeners.current.delete(fn); };
   }, []);
+  // For what is built only once the Timeline is in view: told on the way in, and at once if it mounts while there.
+  const subscribeTimelineInView = useCallback((fn: () => void) => {
+    if (at.current.page === PAGE.timeline) fn();
+    return subscribeTimelineFocus(fn);
+  }, [subscribeTimelineFocus]);
   const wasTimeline = useRef(page === PAGE.timeline);
   useEffect(() => {
     const onTimeline = page === PAGE.timeline;
@@ -149,7 +154,7 @@ export function MainPager() {
           <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
             <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
             <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} onQuickCreate={setQuickCreating} />}</Animated.View>
+            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
           </Animated.View>
         </GestureDetector>
       </BlurTargetView>

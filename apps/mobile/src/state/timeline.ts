@@ -248,6 +248,15 @@ export function stripTarget(a: { base: number; start: number; pos: number; vx: n
   return Math.max(from - a.reach, Math.min(from + a.reach, projected)) || 0; // never -0
 }
 
+/**
+ * Where the day carousel sits under a finger, in slots. `joinedAt` is how far the finger had already travelled when
+ * the neighbouring days appeared: the page moves from there, so it never jumps to catch up. Runs on the UI thread.
+ */
+export function dragPosition(a: { base: number; joinedAt: number; translation: number; width: number }): number {
+  'worklet';
+  return a.base - (a.translation - a.joinedAt) / a.width;
+}
+
 /** The first day a 3-day or week grid shows for the selected day: the day itself, or its Monday. */
 export function stripStart(view: 'three' | 'week', selected: Instant, tz: string): Instant {
   return viewDays(view, selected, tz)[0]!;

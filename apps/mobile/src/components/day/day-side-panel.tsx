@@ -35,7 +35,7 @@ export const DaySidePanel = memo(function DaySidePanel({
   onCalendars(): void;
 }) {
   const insets = useSafeAreaInsets();
-  const shown = useSharedValue(open ? 1 : 0);
+  const shown = useSharedValue(0); // from closed, so that the first opening animates too: the panel is built then
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   useEffect(() => {

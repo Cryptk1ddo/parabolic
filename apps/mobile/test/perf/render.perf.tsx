@@ -101,13 +101,24 @@ describe('render counts on the main screens', () => {
     }
     const rows = [first.row(), after.row()];
 
-    /** Mounts the app fresh, runs prepare, then measures the action and its deferred frame work. */
-    const measure = async (scenario: string, step: (tree: ReactTestRenderer) => void, prepare?: (tree: ReactTestRenderer) => Promise<void>) => {
+    const goTo = async (page: 1 | 2) => {
+      await act(async () => { useStore.getState().requestPage(page); });
+      await flushFrames();
+    };
+    /**
+     * Mounts the app fresh, runs prepare, then measures the action and its deferred frame work. The Timeline has been
+     * visited once and left, so its neighbouring days are built, as they are for most of a session.
+     */
+    const measure = async (scenario: string, step: (tree: ReactTestRenderer) => void, prepare?: (tree: ReactTestRenderer) => Promise<void>, visited = true) => {
       const sample = samples(scenario);
       for (let i = 0; i < RUNS; i++) {
         start();
         await withMounted(timed(<App />), async tree => {
           await flushFrames();
+          if (visited) {
+            await goTo(2);
+            await goTo(1);
+          }
           if (prepare) {
             await prepare(tree);
             await flushFrames();
@@ -130,7 +141,9 @@ describe('render counts on the main screens', () => {
     });
     await measure('Timeline: the third day forward in a row', tree => press(tree, /^Next$/), async tree => { await act(async () => press(tree, /^Next$/)); await act(async () => press(tree, /^Next$/)); });
     await measure('Home: pick tomorrow on the week card', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); });
-    await measure('Go from Home to the Timeline', () => useStore.getState().requestPage(2));
+    // The work moved off the launch: the days before and after, built when the Timeline first comes into view.
+    await measure('Timeline: first arrival', () => useStore.getState().requestPage(2), undefined, false);
+    await measure('Go from Home to the Timeline again', () => useStore.getState().requestPage(2));
     await measure('Timeline: switch to the week view', () => useStore.getState().setTimelineView('week'));
     await measure('A toast appears', () => useStore.getState().showToast('Saved'));
     await measure('Complete the top task', () => {

@@ -1,6 +1,6 @@
 {
   "bundle": {
-    "minifiedKb": 3978,
+    "minifiedKb": 3980,
     "hermesBytecodeKb": 6039,
     "modules": 2136,
     "appModules": 244
@@ -8,7 +8,7 @@
   "largestOverall": [
     {
       "name": "apps/mobile",
-      "kb": 1151
+      "kb": 1153
     },
     {
       "name": "react-native",
