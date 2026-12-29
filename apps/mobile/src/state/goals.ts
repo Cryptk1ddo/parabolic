@@ -148,6 +148,10 @@ export const IMPORTANCE_OPTIONS: { value: ImportanceKey; label: string }[] = [
 ];
 /** The word nearest a stored number, so one that is no preset (60 from Capture) still shows a choice. */
 export const importanceKey = (n: number): ImportanceKey => (n < 53 ? 'some' : n < 78 ? 'a_lot' : 'most');
+/** What a new task gets when the person says nothing about how much it matters. */
+export const DEFAULT_IMPORTANCE = IMPORTANCE.a_lot;
+/** The value a tap on an option writes. Tapping the option already shown keeps the stored number, so 60 stays 60. */
+export const pickImportance = (current: number, key: ImportanceKey): number => (importanceKey(current) === key ? current : IMPORTANCE[key]);
 export const GOAL_TITLE_MAX = 80;
 export const GOAL_DONE_WHEN_MAX = 160;
 /** Deadlines land at 18:00 of the chosen day, as in Capture and task editing. */

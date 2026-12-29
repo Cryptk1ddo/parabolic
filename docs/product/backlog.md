@@ -1120,3 +1120,12 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Known limit:** a repeating task put back in the queue loses its time of day for later occurrences too. "Done" and "New time" keep one.
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
+
+## PAR-170: Importance default and goal label
+A new task starts at "A lot" (65) instead of 60, which the picker showed as "A lot" and wrote back as 65. Tapping the option already shown now keeps the stored number. The goal line under a task follows the goal's current name. Implemented 2026-12-29.
+- **Picker (`apps/mobile/src/state/goals.ts`):** `DEFAULT_IMPORTANCE` (65) and `pickImportance(current, key)`. Capture and the task editor both write through it. Capture no longer gives 70 to the demo projects, and works out the kind from effort alone.
+- **Goal line (`apps/mobile/src/state/task-edit.ts`):** `contributionLine(task, milestones)` for display only. A hand-made task shows "Counts toward {current goal name}."; a plan task keeps its own reason; other stored text stays as it is. Stored tasks are not rewritten. The task sheet (`app/task/[id].tsx`) shows it.
+- **Capture copy:** "Not linked to a goal.", the wording the editor uses.
+- **Tested:** `apps/mobile/test/goals.test.ts` and `task-edit.test.ts`, the new cases only.
+- **Known gap:** the goal form (`app/goal-new.tsx`) has the same tap-writes-preset pattern for a goal's importance. Not changed here.
+- Not yet checked on the physical Android device. To check: new task from Capture shows "A lot"; a task at 60 stays 60 after opening its editor and tapping "A lot"; rename a goal and open a task on it.
