@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { atMinuteOfDay, dateKey, minuteOfDay, startOfDay, type EstimateDay, type HealthSample, type Instant } from '@parabolic/shared';
 import { dailyValues, type EngineInput, type PlanBlock } from '@parabolic/scheduler';
 import { usePlans, useEngineInput } from './engine';
-import { useStore } from './store';
+import { useStore, type Storage } from './store';
 
 /** 10:00 local, so every day is compared at the same hour. */
 const COMPARE_AT_MIN = 10 * 60;
@@ -46,7 +46,7 @@ export function plannedCountFor(input: EngineInput, todaysPlan: readonly PlanBlo
 export interface RecordReadiness {
   demo: boolean;
   onboarded: boolean;
-  storage: 'loading' | 'encrypted' | 'memory';
+  storage: Storage;
   /** The person's saved data is in the store (false while demo mode is being turned off). */
   dataLoaded: boolean;
   healthConnected: boolean;
@@ -68,7 +68,7 @@ export interface RecordReadiness {
  * after that it goes ahead with whatever exists, and missing data stays neutral. A read that failed counts as finished.
  */
 export function readyToRecord(a: RecordReadiness): boolean {
-  if (a.demo || !a.onboarded || a.storage === 'loading') return false;
+  if (a.demo || !a.onboarded || a.storage === 'loading' || a.storage === 'blocked') return false;
   if (a.storage === 'encrypted' && !a.dataLoaded) return false;
   const since = Math.max(startOfDay(a.now, a.tz), a.foregroundAt);
   const fresh = (at: Instant | null) => at != null && at >= since;

@@ -11,28 +11,49 @@ import type { DocTable } from './migrations';
 export interface KeyValue {
   get<T>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
+  /** Every value that reads. A row that is not JSON is skipped, and stays in the table. */
   all(): Promise<Record<string, unknown>>;
 }
 
+export interface DocRepository<T extends { id: Id }> extends Repository<T> {
+  /** Every record that reads, and how many rows do not. Those are left in the table. */
+  listReadable(): Promise<{ items: T[]; unreadable: number }>;
+}
+
 export interface LocalRepositories extends Repositories {
-  projects: Repository<Project>;
+  tasks: DocRepository<Task>;
+  sessions: DocRepository<FocusSession>;
+  reports: DocRepository<SubjectiveReport>;
+  recommendations: DocRepository<Recommendation>;
+  projects: DocRepository<Project>;
   /** What the app estimated each day (PAR-120). Derived numbers only. */
-  estimateDays: Repository<EstimateDay>;
+  estimateDays: DocRepository<EstimateDay>;
   /** Time blocks made in Parabolic (source 'parabolic'). Calendar events are read live and never stored here. */
-  events: Repository<FixedEvent>;
+  events: DocRepository<FixedEvent>;
   /** Goals (PAR-136). */
-  milestones: Repository<Milestone>;
-  planProposals: Repository<PlanProposal>;
+  milestones: DocRepository<Milestone>;
+  planProposals: DocRepository<PlanProposal>;
   /** The agent audit log: ids, counts and field names, never goal text. */
-  agentEvents: Repository<AgentEvent>;
+  agentEvents: DocRepository<AgentEvent>;
   meta: KeyValue;
 }
 
-export function docRepository<T extends { id: Id }>(db: SqlDriver, table: DocTable): Repository<T> {
+function parse(text: string): unknown {
+  try { return JSON.parse(text) as unknown; } catch { return undefined; }
+}
+
+const hasId = (v: unknown): boolean => typeof v === 'object' && v !== null && typeof (v as { id?: unknown }).id === 'string';
+
+export function docRepository<T extends { id: Id }>(db: SqlDriver, table: DocTable): DocRepository<T> {
   return {
     async list() {
       const rows = await db.all<{ data: string }>(`SELECT data FROM ${table} ORDER BY rowid`);
       return rows.map(r => JSON.parse(r.data) as T);
+    },
+    async listReadable() {
+      const rows = await db.all<{ data: string }>(`SELECT data FROM ${table} ORDER BY rowid`);
+      const items = rows.map(r => parse(r.data)).filter(hasId) as T[];
+      return { items, unreadable: rows.length - items.length };
     },
     async get(id) {
       const rows = await db.all<{ data: string }>(`SELECT data FROM ${table} WHERE id = ?`, [id]);
@@ -90,7 +111,7 @@ function keyValue(db: SqlDriver): KeyValue {
     },
     async all() {
       const rows = await db.all<{ key: string; value: string }>('SELECT key, value FROM meta');
-      return Object.fromEntries(rows.map(r => [r.key, JSON.parse(r.value) as unknown]));
+      return Object.fromEntries(rows.map(r => [r.key, parse(r.value)] as const).filter(([, v]) => v !== undefined));
     },
   };
 }

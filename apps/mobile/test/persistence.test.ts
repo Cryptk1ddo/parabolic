@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MINUTE, type FixedEvent } from '@parabolic/shared';
 import type { SqlDriver } from '@parabolic/database';
-import { createRepositories, migrate } from '@parabolic/database';
+import { MIGRATIONS, createRepositories, migrate } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
-import { attachPersistence, changesBetween, load, type Persistence } from '../src/state/persistence';
+import { attachPersistence, changesBetween, keepWeatherPlace, load, openStorage, type Persistence } from '../src/state/persistence';
+import { createWeatherStore } from '../src/state/weather';
 import { useStore } from '../src/state/store';
 
 const dirs: string[] = [];
@@ -383,5 +384,115 @@ describe('an open focus session', () => {
     st().setDemo(false);
     await p.flush();
     expect(st().activeFocus).toEqual(a);
+  });
+});
+
+describe('opening', () => {
+  const st = () => useStore.getState();
+  const rows = (db: SqlDriver) => db.all<{ data: string }>("SELECT data FROM tasks WHERE id = 'torn'");
+  beforeEach(() => useStore.setState({ storage: 'loading', storageProblem: null, unreadable: 0, weatherPlace: null }));
+
+  it('loads the rest when one row is broken, counts it and leaves it in the database', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    st().setName('Kept');
+    await p.flush();
+    const count = st().tasks.length;
+    const db = nodeDriver(file);
+    await db.run("INSERT INTO tasks (id, data) VALUES ('torn', '{torn')");
+    relaunch();
+    const again = await openStorage(useStore, async () => db);
+    attached.push(again!.p);
+    expect(st()).toMatchObject({ unreadable: 1, name: 'Kept' });
+    expect(st().tasks).toHaveLength(count);
+    st().complete(st().tasks.find(t => t.status === 'todo')!.id);
+    await again!.p.flush();
+    expect((await rows(db)).map(r => r.data)).toEqual(['{torn']);
+  });
+
+  it('does not fail on an unreadable setting, and keeps the row', async () => {
+    const db = nodeDriver();
+    const p = await attach(db);
+    st().setName('Kept');
+    await p.flush();
+    p.stop();
+    for (const key of ['settings', 'bias']) await db.run("UPDATE meta SET value = '{torn' WHERE key = ?", [key]);
+    ownData();
+    const again = await attach(db);
+    expect(st()).toMatchObject({ unreadable: 2, name: 'Kept' });
+    expect(await db.all("SELECT key FROM meta WHERE value = '{torn'")).toHaveLength(2);
+    // Writing that setting again keeps a copy of what could not be read.
+    st().setWorkday(9 * 60, 17 * 60);
+    await again.flush();
+    expect(await createRepositories(db).meta.get('unreadable:meta:settings')).toBe('{torn');
+    expect((await load(db))?.settings?.workdayStart).toBe(9 * 60);
+  });
+
+  it('never takes a database that holds records for a new one', async () => {
+    const db = nodeDriver();
+    const p = await attach(db);
+    st().setName('Kept');
+    await p.flush();
+    p.stop();
+    await db.run("DELETE FROM meta WHERE key = 'settings'");
+    useStore.setState({ tasks: [], name: '' });
+    await attach(db);
+    expect(st().name).toBe('Kept');
+    expect(st().tasks.length).toBeGreaterThan(0);
+  });
+
+  it('is blocked, not memory, when the database cannot open, and writes nothing', async () => {
+    const tasks = st().tasks;
+    expect(await openStorage(useStore, async () => { throw new Error('locked'); })).toBeNull();
+    expect(st()).toMatchObject({ storage: 'blocked', storageProblem: 'open' });
+    expect(st().tasks).toBe(tasks);
+  });
+
+  it('says when the data is from a newer app, or cannot be encrypted, and closes what it opened', async () => {
+    const db = nodeDriver();
+    await migrate(db, [...MIGRATIONS, 'SELECT 1']);
+    const run = vi.spyOn(db, 'run');
+    const exec = vi.spyOn(db, 'exec');
+    const close = vi.fn(async () => undefined);
+    expect(await openStorage(useStore, async () => Object.assign(db, { close }))).toBeNull();
+    expect(st()).toMatchObject({ storage: 'blocked', storageProblem: 'newer' });
+    expect([run.mock.calls.length, exec.mock.calls.length, close.mock.calls.length]).toEqual([0, 0, 1]);
+    await openStorage(useStore, async () => { throw Object.assign(new Error('no cipher'), { name: 'NotEncryptedError' }); });
+    expect(st().storageProblem).toBe('unencrypted');
+  });
+
+  it('opens on a second try', async () => {
+    const file = tempFile();
+    await openStorage(useStore, async () => { throw new Error('busy'); });
+    const opened = await openStorage(useStore, async () => nodeDriver(file));
+    attached.push(opened!.p);
+    expect(st()).toMatchObject({ storage: 'encrypted', storageProblem: null });
+  });
+});
+
+describe('the weather city', () => {
+  const provider = { id: 'none', search: async () => [], forecast: async () => { throw new Error('offline'); } };
+  const place = { name: 'Bari', lat: 41.1, lon: 16.9 };
+
+  it('is saved with the rest and follows the store both ways', async () => {
+    const file = tempFile();
+    const db = nodeDriver(file);
+    await migrate(db);
+    await createRepositories(db).meta.set('settings', useStore.getState().settings);
+    await createRepositories(db).meta.set('weatherPlace', place);
+    useStore.setState({ weatherPlace: null });
+    const weather = createWeatherStore(provider);
+    const p = await attach(db);
+    const stop = keepWeatherPlace(useStore, weather);
+    expect(weather.getState().place).toEqual(place);
+
+    await weather.getState().setPlace({ ...place, name: 'Lecce' });
+    await p.flush();
+    expect((await load(db))?.weatherPlace?.name).toBe('Lecce');
+    useStore.setState({ weatherPlace: null });
+    await p.flush();
+    expect(weather.getState().place).toBeNull();
+    expect((await load(db))?.weatherPlace).toBeNull();
+    stop();
   });
 });

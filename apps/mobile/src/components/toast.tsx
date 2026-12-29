@@ -23,7 +23,7 @@ export function ToastHost() {
     <Animated.View key={toast.id} entering={FadeInDown.springify().damping(30)} exiting={FadeOutDown}
       accessibilityLiveRegion="polite" accessibilityRole="alert"
       style={[styles.toast, { bottom: insets.bottom + 92 }]}>
-      <Text style={styles.msg} numberOfLines={2}>{toast.message}</Text>
+      <Text style={styles.msg} numberOfLines={3}>{toast.message}</Text>
       {toast.undo && (
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={styles.undo}
           onPress={() => { toast.undo?.(); clear(); haptic.tap(); }}>

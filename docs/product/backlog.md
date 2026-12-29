@@ -1162,3 +1162,15 @@ The launch built yesterday and tomorrow for a Timeline nobody had opened, and a 
 - **Measured (Node, not the phone):** 175 mounts after the first frame, from 351; **above the 155 target** (what is left is today's page). The first arrival mounts 176. App code at the first screen is unchanged at 356 KB, **above the 330 KB target**: nothing in this change runs at the first screen.
 - **Tested:** `timeline.test.ts`, `perf/render-smoke.test.ts`. The gestures and springs themselves do not run in Node.
 - Not yet checked on the physical Android device. To check: cold-start, swipe to the Timeline and at once swipe a day, press Next twice quickly, swipe to a neighbour and see it sits at the same hour (not midnight), open the side panel and see it slide in, and the same in the week view.
+
+## PAR-165: Import a backup, and never open empty by mistake (2026-12-29)
+Export existed without import, a database that failed to open showed an empty app, and one broken row failed the whole load.
+- **Import (`state/import.ts`, `storage/import-file.ts`, "Your data"):** pick a file, see its date and counts, then "Replace my data" or "Cancel", with a link to export first. It replaces everything that is exported, in one write, and the toast's Undo puts the phone back as it was, including a task added since. A file is taken whole or not at all: not an export, newer version, a record that can't be read, a repeated id, unreadable settings, a missing list or over 20 MB each say so and change nothing.
+- **Left alone:** consents, health readings, calendar choice and events, time zone, view preferences. "Adapt to health" comes on only if this phone already has consent. An open focus session is cleared (Undo brings it back). Off in demo and memory mode.
+- **Export version 4:** adds `name`, `lateAccepted`, `weatherPlace`, and `incomplete: true` when made in memory mode or with unreadable rows. Versions 1 to 3 still load.
+- **Blocked storage (`components/storage-blocked.tsx`):** when the database can't be opened, or is from a newer app, only that screen is shown: "Try again" or "Continue without saving" (memory mode, with a fixed line on Home). Calendar and health are not read meanwhile. Delete everything is off in memory mode.
+- **Unreadable rows:** the rest load; "Your data" shows the count. The rows stay in the database, and their text is copied to `meta` if a write goes over them.
+- **Weather city:** now saved with the rest, in the same write (`keepWeatherPlace`).
+- **Links:** a task whose objective, goal or dependency is missing is imported as it is; the app already shows those.
+- **Tested:** `import.test.ts`, `persistence.test.ts`, `export-delete.test.ts`, `packages/database/test/database.test.ts`. The screens and the file picker have no automated test.
+- Not yet checked on the physical Android device. To check: export, delete everything, import the file from Downloads and from Drive; cancel the picker; pick a photo; Undo; "Nothing is being saved" and the toast's three lines fit.

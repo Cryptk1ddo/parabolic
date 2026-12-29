@@ -15,7 +15,9 @@ import { agentSlice, recordSessionVerification, type AgentActions } from './agen
 import { buildOnboarding } from './onboarding';
 import { withNextOccurrence } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
-import type { Kept } from './persistence';
+import type { ImportData } from './import';
+import type { Kept, Loaded } from './persistence';
+import type { Place } from '../weather/types';
 import type { TimelineView } from './timeline';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, minuteOfDay, startOfDay,
@@ -133,7 +135,15 @@ interface Actions {
   /** On: swap in the demo world without saving it. Off: back to the person's own data (persistence reloads it). */
   setDemo(on: boolean): void;
   /** Fills the store from the database. Calendar events and health readings are not saved; they come from the demo providers again. */
-  hydrate(saved: Partial<Kept>): void;
+  hydrate(saved: Partial<Kept> & Partial<Pick<Loaded, 'unreadable'>>): void;
+  /**
+   * Replaces everything kept with an imported backup (PAR-165), as one change, so it is saved in one write. Consents,
+   * health readings, calendars and the time zone stay this phone's. The toast's Undo puts back what was here.
+   * Does nothing while nothing is being saved (demo or memory).
+   */
+  restoreBackup(data: ImportData): void;
+  /** The database could not be opened. */
+  setBlocked(problem: StorageProblem): void;
   /** Keeps one estimate record per day. Ignored in demo mode, so the demo world never writes one. */
   recordEstimateDay(record: EstimateDay): void;
   setStorage(storage: Storage): void;
@@ -170,12 +180,22 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && (a.length === 0 || JSON.stringify(a) === JSON.stringify(b));
 }
 
-/** `loading` until the database has opened; `encrypted` once changes are saved; `memory` when it could not open and nothing is kept. */
-export type Storage = 'loading' | 'encrypted' | 'memory';
+/**
+ * `loading` until the database has opened; `encrypted` once changes are saved; `blocked` when it could not be opened;
+ * `memory` once the person has chosen to go on without saving.
+ */
+export type Storage = 'loading' | 'encrypted' | 'memory' | 'blocked';
+/** Why it could not be opened. */
+export type StorageProblem = 'open' | 'newer' | 'unencrypted';
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
 export type AppStore = Data & Actions & AgentActions & {
   storage: Storage;
+  storageProblem: StorageProblem | null;
+  /** Stored rows that could not be read. They stay in the database and are not shown. Not saved. */
+  unreadable: number;
+  /** The chosen weather city, saved with the rest. The forecast store follows it (see `keepWeatherPlace`). */
+  weatherPlace: Place | null;
   /** False from the moment demo mode is turned off until the person's own data has been reloaded. Not saved. */
   dataLoaded: boolean;
   /** When the latest read of each source finished, counting only reads that started today and after the app last came to the foreground. Not saved. */
@@ -222,6 +242,9 @@ let toastSeq = 0;
 export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
   storage: 'loading',
+  storageProblem: null,
+  unreadable: 0,
+  weatherPlace: null,
   dataLoaded: false,
   healthReadAt: null,
   calendarReadAt: null,
@@ -535,13 +558,45 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ calendarLoadedAt: at });
   },
   setStorage(storage) {
-    set({ storage });
+    set({ storage, ...(storage === 'blocked' ? {} : { storageProblem: null }) });
+  },
+  setBlocked(storageProblem) {
+    set({ storage: 'blocked', storageProblem });
+  },
+
+  restoreBackup(data) {
+    const s = get();
+    if (s.demo || s.storage === 'memory' || s.storage === 'blocked') return;
+    const before = {
+      tasks: s.tasks, sessions: s.sessions, reports: s.reports, recommendations: s.recommendations, projects: s.projects,
+      estimateDays: s.estimateDays, milestones: s.milestones, planProposals: s.planProposals, agentEvents: s.agentEvents,
+      settings: s.settings, bias: s.bias, lateAccepted: s.lateAccepted, name: s.name, weatherPlace: s.weatherPlace,
+    };
+    const blocks = s.events.filter(e => e.source === 'parabolic');
+    const focus = s.activeFocus;
+    const connected = (c: Consent | null) => c != null && c.revokedAt == null;
+    /** The time blocks are replaced; calendar events stay, as do the time zone and everything else not named here. */
+    const put = (next: typeof before, own: FixedEvent[], activeFocus: ActiveFocus | null, adaptToHealth: boolean) => set(cur => ({
+      ...next,
+      events: [...cur.events.filter(e => e.source !== 'parabolic'), ...own],
+      settings: { ...next.settings, timeZone: cur.settings.timeZone, adaptToHealth },
+      activeFocus, skipped: [], dismissedConflicts: [],
+    }));
+    const { events, ...rest } = data;
+    // The open session belonged to what is being replaced.
+    // Health adapts the plan only with this phone's consent.
+    put(rest, events, null, data.settings.adaptToHealth && connected(s.healthConsent));
+    get().showToast('Backup imported. Undo brings back everything as it was before.', () => {
+      // Exactly as it was, unless health was disconnected since: that is not undone.
+      const disconnected = connected(s.healthConsent) && !connected(get().healthConsent);
+      put(before, blocks, liveFocus(focus, before.tasks), before.settings.adaptToHealth && !disconnected);
+    });
   },
   setName(name) {
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', weatherPlace: null, unreadable: 0, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

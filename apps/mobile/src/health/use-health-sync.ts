@@ -17,7 +17,7 @@ export const health = healthConnect(() => useStore.getState().settings.timeZone)
 
 const refreshOnce = singleFlight(async () => {
   const s = useStore.getState();
-  if (s.demo || s.storage === 'loading' || !s.healthConsent || s.healthConsent.revokedAt != null) return;
+  if (s.demo || s.storage === 'loading' || s.storage === 'blocked' || !s.healthConsent || s.healthConsent.revokedAt != null) return;
   const startedAt = Date.now();
   try {
     if ((await health.availability()) !== 'available') return;
@@ -37,7 +37,7 @@ export function refreshHealth(): Promise<void> {
 }
 
 export function useHealthSync(): void {
-  const active = useStore(s => s.storage !== 'loading' && !s.demo && s.healthConsent != null && s.healthConsent.revokedAt == null);
+  const active = useStore(s => s.storage !== 'loading' && s.storage !== 'blocked' && !s.demo && s.healthConsent != null && s.healthConsent.revokedAt == null);
   useEffect(() => {
     if (!active) return;
     const sync = () => { refreshHealth().catch(() => undefined); };

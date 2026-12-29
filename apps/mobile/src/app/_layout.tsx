@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetProvider } from '@swmansion/react-native-bottom-sheet';
+import { StorageBlocked } from '@/components/storage-blocked';
 import { ToastHost } from '@/components/toast';
 import { paper } from '@/design/paper-tokens';
 
@@ -60,6 +61,7 @@ export default function RootLayout() {
   useDeviceClock();
   useOrientationPolicy(false); // portrait until the Week view asks otherwise (see MainPager)
   const loading = useStore(s => s.storage === 'loading');
+  const blocked = useStore(s => s.storage === 'blocked');
   useEffect(() => {
     if (loading) return;
     void SplashScreen.hideAsync().catch(() => undefined);
@@ -74,6 +76,8 @@ export default function RootLayout() {
     return () => cancelAnimationFrame(frame);
   }, [loading]);
   if (loading) return <View style={{ flex: 1, backgroundColor: paper.color.bg }} />;
+  // No route is mounted, so nothing can read the empty store or lead to setup.
+  if (blocked) return <><StatusBar style="light" /><StorageBlocked /></>;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: paper.color.bg }}>
       <ThemeProvider value={theme}>

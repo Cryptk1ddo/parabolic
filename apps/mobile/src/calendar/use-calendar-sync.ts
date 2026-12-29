@@ -18,7 +18,7 @@ export function refreshCalendar(): Promise<void> {
 }
 
 export function useCalendarSync(): void {
-  const ready = useStore(s => s.storage !== 'loading' && !s.demo);
+  const ready = useStore(s => s.storage !== 'loading' && s.storage !== 'blocked' && !s.demo);
   const ids = useStore(s => s.calendarIds);
   const onboarded = useStore(s => s.onboarded);
   useEffect(() => {
