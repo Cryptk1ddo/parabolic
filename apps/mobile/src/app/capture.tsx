@@ -13,6 +13,7 @@ import { DEFAULT_ESTIMATE_MIN, captureOptions, parseCapture, readBack } from '@/
 import { useEngineInput } from '@/state/engine';
 import { IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
+import { countsToward } from '@/state/task-edit';
 
 const EXAMPLES = [
   { text: 'Call the dentist, 15 min', note: 'A length is read as the estimate.' },
@@ -30,11 +31,14 @@ type DeadlineKey = 'none' | 'today' | 'tomorrow' | 'week';
  */
 export default function Capture() {
   const projects = useStore(s => s.projects);
+  const milestones = useStore(s => s.milestones);
   const addTask = useStore(s => s.addTask);
   const removeTask = useStore(s => s.removeTask);
   const toast = useStore(s => s.showToast);
   const input = useEngineInput();
-  const { title: titleParam, at } = useLocalSearchParams<{ title?: string; at?: string }>();
+  const { title: titleParam, at, milestoneId } = useLocalSearchParams<{ title?: string; at?: string; milestoneId?: string }>();
+  // Opened from a goal: the task counts toward it while it is open.
+  const goal = milestones.find(m => m.id === milestoneId && m.status === 'open');
   const tapped = at != null && Number.isFinite(Number(at)) ? Number(at) : undefined;
   const tz = input.settings.timeZone;
 
@@ -63,7 +67,10 @@ export default function Capture() {
   // The project last worked on, else the first one; with no projects yet the task goes to the inbox.
   const defaultProject = projects.find(p => p.id === input.lastProjectId)?.id ?? projects[0]?.id ?? INBOX;
   // What a task gets when the person says nothing about how much it matters.
-  const chosenProject = over.projectId ?? defaultProject;
+  const chosenProject = over.projectId ?? goal?.projectId ?? defaultProject;
+  // Another objective, or a repeat that never finishes, leaves the goal off.
+  const goalOff = !goal ? null : parsed.repeat ? 'a repeating task never finishes'
+    : chosenProject !== goal.projectId ? `it belongs to ${projects.find(p => p.id === goal.projectId)?.name ?? 'another objective'}` : null;
   const importance = over.importance ?? (chosenProject === 'studio' || chosenProject === 'parabolic' ? 70 : 60);
   const set = (t: string) => { setText(t); setError(''); setChoice(0); };
 
@@ -79,6 +86,7 @@ export default function Capture() {
       urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
       firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Captured by you; not yet linked to a milestone.', steps: [], skipCount: 0,
       createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
+      ...(goal && !goalOff ? { milestoneId: goal.id, contribution: countsToward(goal.title) } : {}),
     };
     addTask(task);
     haptic.success();
@@ -96,6 +104,9 @@ export default function Capture() {
     <Sheet tone="cobalt" footer={footer} contentStyle={styles.body}>
         <TextInput value={text} onChangeText={set} autoFocus multiline placeholder="What needs doing?" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="Task" blurOnSubmit returnKeyType="done" submitBehavior="blurAndSubmit" />
+        {goal && (
+          <Text style={styles.sub} accessibilityLiveRegion="polite">{goalOff ? `Not counting toward ${goal.title}: ${goalOff}.` : `Counts toward ${goal.title}`}</Text>
+        )}
 
         {!typed ? (
           <View>
@@ -139,7 +150,7 @@ export default function Capture() {
                 </Field>
                 {projects.length > 0 && <Field label="Project">
                   <View style={styles.wrap}>
-                    {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={(over.projectId ?? defaultProject) === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
+                    {projects.map(p => <Chip key={p.id} label={p.name.replace(' Performance', '').replace(' Learning', '')} dot={projectHue[p.id]} on={chosenProject === p.id} onPress={() => setOver(o => ({ ...o, projectId: p.id }))} />)}
                   </View>
                 </Field>}
               </View>

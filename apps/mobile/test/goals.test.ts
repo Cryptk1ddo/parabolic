@@ -3,8 +3,9 @@ import { briefFields, outbound, validateDraft, type GoalBrief, type PlanPreview 
 import { HOUR, MINUTE, formatHM, fromWall, type AgentEvent, type Milestone, type PlanProposal, type Task } from '@parabolic/shared';
 import { buildActivity } from '../src/state/activity';
 import {
-  afterWords, briefRows, dayLabel, droppedGoals, failureLine, goalDeadlines, goalProblem, goalRun, goalSummary, goalsFor, goalsNeedingYou, importanceKey, planFit, planRows,
+  afterWords, briefRows, dayLabel, droppedGoals, failureLine, goalDeadlines, goalProblem, goalRun, goalOptions, goalSummary, goalsFor, goalsNeedingYou, importanceKey, planFit, planRows,
 } from '../src/state/goals';
+import { milestonesToConfirm, planBrief } from '../src/state/agent';
 import { DEMO_DRAFT, cancelPlan, demoProvider, planConnection, startPlan } from '../src/state/plan-connection';
 import { useStore } from '../src/state/store';
 
@@ -70,6 +71,51 @@ describe('a goal’s state', () => {
       tasks: [], planProposals: [proposal({ milestoneId: 'needs' })],
     };
     expect(goalsFor('p', s, NOW, TZ).map(g => g.milestone.id)).toEqual(['needs', 'soon', 'later', 'met']);
+  });
+});
+
+describe('tasks added by hand', () => {
+  const canAsk = (tasks: Task[], proposals: PlanProposal[] = [], m = goal()) => goalSummary(m, tasks, proposals, NOW, TZ).canAsk;
+
+  it('leave an open goal free to ask for a plan until a plan waits or was approved', () => {
+    expect(canAsk([])).toBe(true);
+    expect(canAsk([task('a'), task('b', { status: 'done' })])).toBe(true);
+    expect(canAsk([task('a', { status: 'done' })])).toBe(true);
+    expect(canAsk([task('a')], [proposal({ decision: 'declined', decidedAt: NOW })])).toBe(true);
+    expect(canAsk([task('a')], [proposal()])).toBe(false);
+    expect(canAsk([task('a', { proposalId: 'plan-r1' })])).toBe(false);
+    expect(canAsk([], [], goal({ status: 'achieved' }))).toBe(false);
+    expect(canAsk([], [], goal({ status: 'dropped' }))).toBe(false);
+  });
+
+  it('show the waiting plan before asking whether the goal is met', () => {
+    expect(goalSummary(goal(), [task('a', { status: 'done' })], [proposal()], NOW, TZ).state).toBe('plan_waiting');
+    const s = { milestones: [goal()], tasks: [task('a', { status: 'done' })], planProposals: [proposal()] };
+    expect(milestonesToConfirm(s)).toEqual([]);
+    expect(milestonesToConfirm({ ...s, planProposals: [] })).toHaveLength(1);
+  });
+
+  it('ask whether the goal is met once the one task is done', () => {
+    expect(goalSummary(goal(), [task('a', { status: 'done' })], [], NOW, TZ).state).toBe('to_confirm');
+  });
+
+  it('are offered an open goal of their objective, plus the one they already have', () => {
+    const list = [goal(), goal({ id: 'met', status: 'achieved' }), goal({ id: 'gone', status: 'dropped' }), goal({ id: 'else', projectId: 'q' })];
+    expect(goalOptions('p', list).map(m => m.id)).toEqual(['g1']);
+    expect(goalOptions('p', list, 'gone').map(m => m.id)).toEqual(['g1', 'gone']);
+    expect(goalOptions('q', list, 'gone').map(m => m.id)).toEqual(['else']);
+  });
+
+  it('are never part of what is sent', () => {
+    useStore.getState().reset();
+    const projectId = useStore.getState().projects[0]?.id ?? '';
+    const id = useStore.getState().addMilestone({ title: 'Ship it', doneWhen: 'Shipped', projectId, importance: 65 });
+    const milestone = useStore.getState().milestones.find(m => m.id === id)!; // just added
+    const brief = () => planBrief(useStore.getState(), milestone, { projectName: true, notes: false });
+    const bare = brief();
+    useStore.getState().addTask(task('secret', { title: 'A private errand', projectId, milestoneId: id }));
+    expect(brief()).toEqual(bare);
+    expect(JSON.stringify(brief())).not.toContain('A private errand');
   });
 });
 

@@ -7,7 +7,7 @@ import { Chip, Segmented, Stepper } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { ESTIMATE_MAX, ESTIMATE_MIN, dependencyOptions, editProblem, editableFrom, type TaskEdit } from '@/state/task-edit';
-import { IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
+import { IMPORTANCE, IMPORTANCE_OPTIONS, goalOptions, importanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
 
 const DEMANDS: { value: Demand; label: string }[] = [{ value: 'low', label: 'Light' }, { value: 'medium', label: 'Moderate' }, { value: 'high', label: 'Deep focus' }];
@@ -19,6 +19,7 @@ export default function TaskEditSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tasks = useStore(s => s.tasks);
   const projects = useStore(s => s.projects);
+  const milestones = useStore(s => s.milestones);
   const now = useStore(s => s.now);
   const tz = useStore(s => s.settings.timeZone);
   const editTask = useStore(s => s.editTask);
@@ -42,6 +43,7 @@ export default function TaskEditSheet() {
     { label: 'Never', value: null }, { label: 'Every day', value: { every: 'day' } }, { label: 'Weekdays', value: { every: 'weekday' } },
     { label: `Every ${WEEKDAY_SHORT[weekday]}`, value: { every: 'week', weekday } },
   ];
+  const goals = goalOptions(edit.projectId, milestones, task.milestoneId);
   const step = (d: -1 | 1) => {
     const m = edit.baseEstimateMin;
     const size = m < 60 || (m === 60 && d < 0) ? 5 : 15;
@@ -78,7 +80,7 @@ export default function TaskEditSheet() {
       </Field>
       <Field label="Repeats">
         <View style={styles.wrap}>
-          {repeats.map(r => <Chip key={r.label} label={r.label} on={sameRepeat(edit.repeat, r.value)} onPress={() => change({ repeat: r.value })} />)}
+          {repeats.map(r => <Chip key={r.label} label={r.label} on={sameRepeat(edit.repeat, r.value)} onPress={() => change(r.value ? { repeat: r.value, milestoneId: null } : { repeat: null })} />)}
         </View>
         {edit.repeat && <Text style={styles.hint}>When it’s done, the next one appears on its day.</Text>}
       </Field>
@@ -91,8 +93,18 @@ export default function TaskEditSheet() {
       {projects.length > 0 && (
         <Field label="Project">
           <View style={styles.wrap}>
-            {projects.map(p => <Chip key={p.id} label={p.name} on={edit.projectId === p.id} onPress={() => change({ projectId: p.id })} />)}
+            {projects.map(p => <Chip key={p.id} label={p.name} on={edit.projectId === p.id} onPress={() => { if (p.id !== edit.projectId) change({ projectId: p.id, milestoneId: null }); }} />)}
           </View>
+        </Field>
+      )}
+      {goals.length > 0 && (
+        <Field label="Goal">
+          {edit.repeat ? <Text style={styles.hint}>A repeating task can’t count toward a goal, because it never finishes.</Text> : (
+            <View style={styles.wrap}>
+              <Chip label="None" on={!goals.some(g => g.id === edit.milestoneId)} onPress={() => change({ milestoneId: null })} />
+              {goals.map(g => <Chip key={g.id} label={g.title} on={edit.milestoneId === g.id} onPress={() => change({ milestoneId: g.id })} />)}
+            </View>
+          )}
         </Field>
       )}
       {options.length > 0 && (

@@ -339,7 +339,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     const problem = editProblem(task, edit, s.tasks);
     if (problem) return problem;
     const prev = s.tasks;
-    const r = applyEdit(task, edit, { bias: s.bias, events: s.events, tasks: s.tasks, now: s.now });
+    const r = applyEdit(task, edit, { bias: s.bias, events: s.events, tasks: s.tasks, now: s.now, milestones: s.milestones });
     set({ tasks: prev.map(t => (t.id === id ? r.task : t)), skipped: [] });
     get().showToast(r.unplanned ? 'Saved. The new length didn’t fit its planned time, so it is unplanned.' : 'Changes saved', () => set({ tasks: prev }));
     return null;

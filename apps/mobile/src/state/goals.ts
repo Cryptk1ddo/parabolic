@@ -21,6 +21,8 @@ export interface GoalSummary {
   line: string;
   /** The goal is waiting on the person: a plan to approve, or a finished goal to confirm. */
   needsYou: boolean;
+  /** A plan may still be asked for: hand-made tasks don’t count as one. */
+  canAsk: boolean;
   dueInDays?: number;
 }
 
@@ -35,8 +37,8 @@ export function goalSummary(m: Milestone, tasks: Task[], proposals: PlanProposal
   const done = mine.filter(t => t.status === 'done').length;
   const pending = proposals.filter(p => p.milestoneId === m.id && p.decision === undefined).sort((a, b) => b.createdAt - a.createdAt)[0];
   const state: GoalState = m.status === 'achieved' ? 'achieved' : m.status === 'dropped' ? 'dropped'
-    : mine.length > 0 && done === mine.length ? 'to_confirm'
     : pending ? 'plan_waiting'
+    : mine.length > 0 && done === mine.length ? 'to_confirm'
     : mine.length > 0 ? 'in_progress' : 'no_plan';
   const n = mine.length;
   const line = {
@@ -49,6 +51,7 @@ export function goalSummary(m: Milestone, tasks: Task[], proposals: PlanProposal
   }[state];
   return {
     milestone: m, state, total: n, done, line, needsYou: state === 'to_confirm' || state === 'plan_waiting',
+    canAsk: m.status === 'open' && !pending && !mine.some(t => t.proposalId !== undefined),
     ...(pending ? { pending } : {}),
     ...(m.deadline !== undefined && m.status === 'open' ? { dueInDays: dayDiff(now, m.deadline, tz) } : {}),
   };
@@ -61,6 +64,11 @@ export function goalsFor(projectId: Id, s: { milestones: Milestone[]; tasks: Tas
     .filter(m => m.projectId === projectId && m.status !== 'dropped')
     .map(m => goalSummary(m, s.tasks, s.planProposals, now, tz))
     .sort((a, b) => rank(a) - rank(b) || (a.milestone.deadline ?? Infinity) - (b.milestone.deadline ?? Infinity) || a.milestone.createdAt - b.milestone.createdAt);
+}
+
+/** The goals a task of this objective can count toward: the open ones, plus the one it already has. */
+export function goalOptions(projectId: Id, milestones: Milestone[], currentId?: Id): Milestone[] {
+  return milestones.filter(m => m.projectId === projectId && (m.status === 'open' || m.id === currentId));
 }
 
 /** What the person can change about an open goal. Its objective stays. */

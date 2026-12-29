@@ -876,6 +876,14 @@ Search covered tasks, events, screens and settings, so a goal, the Assistant and
 - **Known gaps:** under All, a new Settings row that ranks in the top five pushes out the fifth Settings row (the per-group cap). A goal row shows only its title and objective, with no due date or status. The search placeholder still reads "tasks, events, settings".
 - Not yet checked on the physical Android device. To check: demo data, search "portfolio" or the objective's name, open the goal; search "hermes" and open Assistant; search "city" and open Weather city.
 
+## PAR-159: Count a hand-made task toward a goal
+Development round 5, Task 3. Goals work without an assistant: add tasks to one, finish them and confirm it. Implemented 2026-12-29.
+- **Rules (`state/task-edit.ts`, `state/goals.ts`):** `TaskEdit.milestoneId`, `goalOptions`, `GoalSummary.canAsk`. A waiting plan now comes before “Is the goal met?”, and `milestonesToConfirm` agrees. A repeating task cannot be attached, and a save never leaves a task on another objective’s goal. The task’s reason changes only when its goal does.
+- **Screens:** the task editor has a “Goal” row. The goal screen has “Add a task” (`/capture?milestoneId=`), and asking for a plan stays possible while the goal only has hand-made tasks. Confirming a goal cancels a request still running for it.
+- **Tested:** `task-edit.test.ts`, `goals.test.ts`. The screens have no tests.
+- **Known gaps:** “Counts toward …” is stored as text, so renaming a goal does not update it. Capture opened from a goal keeps the goal only if it is still open. Turning on a repeat or changing the objective in the editor clears the goal, and undoing that choice before saving does not select it again.
+- Not yet checked on the physical Android device.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.
