@@ -1101,3 +1101,11 @@ Implemented or in progress: the model port, the `openai_compatible` adapter, con
 **Sync.** Blocked on ADR 0003 (decision D3), then ADR 0002.
 
 **Background refresh and notifications.** Proposed · P3. Nothing runs while the app is closed and no dependency for it is installed. Both platforms limit how often and how long background work may run, so this cannot carry anything the plan depends on.
+
+## PAR-166: Load less at launch, and measure what really runs
+A launch ran 3,353 KB of code before the first screen, much of it for screens not yet open and packages the app never uses. Implemented 2026-12-29.
+- **Metro (`apps/mobile/metro.config.js`, new):** inline requires; `expo-symbols`, `@expo/ui` and nine Reanimated animation presets resolve to empty modules. `@expo/ui/community/masked-view` stays, because the animated numbers fade their edges with it. `apps/mobile/test/bundle-stubs.test.ts` fails if shipped code starts using anything left out.
+- **Measuring (`apps/mobile/test/perf/startup-run.cjs`, `npm run perf:startup`):** runs the export in Node and counts the code that runs, at the first screen and when settled. It exits 1 if the app logs an error or Home does not render. `bundle-report.mjs` no longer reports a static start-up count.
+- **Result:** first screen 3,353 → 2,024 KB, app code 689 → 349 KB, whole bundle 4,325 → 4,101 KB. Details in `docs/perf/after-2026-11-17.md`.
+- **Known gaps:** the whole bundle is 1 KB over the 4,100 KB aim, and app code is above the 330 KB target until PAR-167. A new library that uses a left-out module gets an empty one; the test reads only the app, `number-flow`, the bottom sheet and the router.
+- Not yet checked on the physical Android device. To check: restart Metro with `npx expo start -c`, cold-start, open every screen, and look at the edge fade on the animated numbers.

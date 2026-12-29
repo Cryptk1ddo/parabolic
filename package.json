@@ -17,6 +17,7 @@
     "bench": "vitest run --config vitest.bench.config.ts",
     "perf:render": "vitest run --config vitest.perf.config.ts",
     "perf:bundle": "npm run export:perf -w @parabolic/mobile && node apps/mobile/test/perf/bundle-report.mjs",
+    "perf:startup": "node apps/mobile/test/perf/startup-run.cjs",
     "vectors": "UPDATE_VECTORS=1 vitest run packages/scheduler/test/golden-vectors.test.ts",
     "scenarios": "SCENARIO_REPORT=1 vitest run packages/scheduler/test/scenarios.test.ts packages/scheduler/test/plan-quality.test.ts packages/scheduler/test/plan-guarded.test.ts --reporter=verbose",
     "lint": "npm run lint -w @parabolic/mobile",

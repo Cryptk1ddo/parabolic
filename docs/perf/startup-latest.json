@@ -1,0 +1,497 @@
+{
+  "bundle": {
+    "kb": 4101,
+    "modules": 2159
+  },
+  "firstScreen": {
+    "kb": 2024,
+    "modules": 1185,
+    "appKb": 349,
+    "appModules": 100,
+    "packages": [
+      {
+        "name": "react-native",
+        "kb": 456,
+        "modules": 250
+      },
+      {
+        "name": "react-native-reanimated",
+        "kb": 405,
+        "modules": 175
+      },
+      {
+        "name": "expo-router",
+        "kb": 296,
+        "modules": 234
+      },
+      {
+        "name": "apps/mobile",
+        "kb": 264,
+        "modules": 60
+      },
+      {
+        "name": "react-native-svg",
+        "kb": 101,
+        "modules": 100
+      },
+      {
+        "name": "react-native-gesture-handler",
+        "kb": 88,
+        "modules": 68
+      },
+      {
+        "name": "react-native-worklets",
+        "kb": 73,
+        "modules": 31
+      },
+      {
+        "name": "packages/scheduler",
+        "kb": 58,
+        "modules": 21
+      },
+      {
+        "name": "react-native-screens",
+        "kb": 44,
+        "modules": 41
+      },
+      {
+        "name": "number-flow-react-native",
+        "kb": 38,
+        "modules": 23
+      },
+      {
+        "name": "whatwg-url-minimum",
+        "kb": 30,
+        "modules": 1
+      },
+      {
+        "name": "expo-sqlite",
+        "kb": 21,
+        "modules": 8
+      },
+      {
+        "name": "packages/agent",
+        "kb": 20,
+        "modules": 13
+      },
+      {
+        "name": "(other)",
+        "kb": 17,
+        "modules": 36
+      },
+      {
+        "name": "expo",
+        "kb": 15,
+        "modules": 19
+      },
+      {
+        "name": "expo-modules-core",
+        "kb": 14,
+        "modules": 19
+      },
+      {
+        "name": "whatwg-fetch",
+        "kb": 10,
+        "modules": 1
+      },
+      {
+        "name": "@react-native/normalize-colors",
+        "kb": 8,
+        "modules": 1
+      },
+      {
+        "name": "expo-linking",
+        "kb": 7,
+        "modules": 6
+      },
+      {
+        "name": "packages/shared",
+        "kb": 7,
+        "modules": 6
+      },
+      {
+        "name": "expo-asset",
+        "kb": 6,
+        "modules": 8
+      },
+      {
+        "name": "react-native-safe-area-context",
+        "kb": 6,
+        "modules": 8
+      },
+      {
+        "name": "expo-crypto",
+        "kb": 5,
+        "modules": 6
+      },
+      {
+        "name": "expo-screen-orientation",
+        "kb": 5,
+        "modules": 3
+      },
+      {
+        "name": "expo-blur",
+        "kb": 4,
+        "modules": 4
+      },
+      {
+        "name": "expo-constants",
+        "kb": 3,
+        "modules": 3
+      },
+      {
+        "name": "expo-status-bar",
+        "kb": 3,
+        "modules": 3
+      },
+      {
+        "name": "@babel/runtime",
+        "kb": 2,
+        "modules": 3
+      },
+      {
+        "name": "@swmansion/react-native-bottom-sheet",
+        "kb": 2,
+        "modules": 2
+      },
+      {
+        "name": "expo-secure-store",
+        "kb": 2,
+        "modules": 2
+      },
+      {
+        "name": "expo-speech-recognition",
+        "kb": 2,
+        "modules": 3
+      },
+      {
+        "name": "react-fast-compare",
+        "kb": 2,
+        "modules": 1
+      },
+      {
+        "name": "zustand",
+        "kb": 2,
+        "modules": 5
+      },
+      {
+        "name": "@expo/metro-runtime",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "expo-glass-effect",
+        "kb": 1,
+        "modules": 3
+      },
+      {
+        "name": "expo-haptics",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "expo-splash-screen",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "react-native-is-edge-to-edge",
+        "kb": 1,
+        "modules": 1
+      },
+      {
+        "name": "invariant",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "memoize-one",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "nanoid",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "nullthrows",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "react",
+        "kb": 0,
+        "modules": 3
+      },
+      {
+        "name": "react-freeze",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "scheduler",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "standard-navigation",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "warn-once",
+        "kb": 0,
+        "modules": 1
+      }
+    ]
+  },
+  "settled": {
+    "kb": 2275,
+    "modules": 1243,
+    "appKb": 543,
+    "appModules": 122,
+    "packages": [
+      {
+        "name": "react-native",
+        "kb": 461,
+        "modules": 256
+      },
+      {
+        "name": "apps/mobile",
+        "kb": 459,
+        "modules": 82
+      },
+      {
+        "name": "react-native-reanimated",
+        "kb": 431,
+        "modules": 191
+      },
+      {
+        "name": "expo-router",
+        "kb": 299,
+        "modules": 240
+      },
+      {
+        "name": "react-native-svg",
+        "kb": 101,
+        "modules": 100
+      },
+      {
+        "name": "react-native-gesture-handler",
+        "kb": 95,
+        "modules": 73
+      },
+      {
+        "name": "react-native-worklets",
+        "kb": 73,
+        "modules": 31
+      },
+      {
+        "name": "packages/scheduler",
+        "kb": 58,
+        "modules": 21
+      },
+      {
+        "name": "react-native-screens",
+        "kb": 44,
+        "modules": 41
+      },
+      {
+        "name": "number-flow-react-native",
+        "kb": 38,
+        "modules": 23
+      },
+      {
+        "name": "whatwg-url-minimum",
+        "kb": 30,
+        "modules": 1
+      },
+      {
+        "name": "expo-sqlite",
+        "kb": 21,
+        "modules": 8
+      },
+      {
+        "name": "packages/agent",
+        "kb": 20,
+        "modules": 13
+      },
+      {
+        "name": "(other)",
+        "kb": 17,
+        "modules": 36
+      },
+      {
+        "name": "expo",
+        "kb": 15,
+        "modules": 19
+      },
+      {
+        "name": "expo-calendar",
+        "kb": 15,
+        "modules": 3
+      },
+      {
+        "name": "expo-modules-core",
+        "kb": 14,
+        "modules": 19
+      },
+      {
+        "name": "whatwg-fetch",
+        "kb": 10,
+        "modules": 1
+      },
+      {
+        "name": "@react-native/normalize-colors",
+        "kb": 8,
+        "modules": 1
+      },
+      {
+        "name": "expo-linking",
+        "kb": 7,
+        "modules": 6
+      },
+      {
+        "name": "packages/shared",
+        "kb": 7,
+        "modules": 6
+      },
+      {
+        "name": "expo-asset",
+        "kb": 6,
+        "modules": 8
+      },
+      {
+        "name": "react-native-safe-area-context",
+        "kb": 6,
+        "modules": 8
+      },
+      {
+        "name": "expo-crypto",
+        "kb": 5,
+        "modules": 6
+      },
+      {
+        "name": "expo-screen-orientation",
+        "kb": 5,
+        "modules": 3
+      },
+      {
+        "name": "expo-blur",
+        "kb": 4,
+        "modules": 4
+      },
+      {
+        "name": "expo-constants",
+        "kb": 3,
+        "modules": 3
+      },
+      {
+        "name": "expo-status-bar",
+        "kb": 3,
+        "modules": 3
+      },
+      {
+        "name": "@babel/runtime",
+        "kb": 2,
+        "modules": 3
+      },
+      {
+        "name": "@swmansion/react-native-bottom-sheet",
+        "kb": 2,
+        "modules": 2
+      },
+      {
+        "name": "expo-secure-store",
+        "kb": 2,
+        "modules": 2
+      },
+      {
+        "name": "expo-speech-recognition",
+        "kb": 2,
+        "modules": 3
+      },
+      {
+        "name": "react-fast-compare",
+        "kb": 2,
+        "modules": 1
+      },
+      {
+        "name": "zustand",
+        "kb": 2,
+        "modules": 5
+      },
+      {
+        "name": "@expo/metro-runtime",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "expo-glass-effect",
+        "kb": 1,
+        "modules": 3
+      },
+      {
+        "name": "expo-haptics",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "expo-splash-screen",
+        "kb": 1,
+        "modules": 2
+      },
+      {
+        "name": "react-native-is-edge-to-edge",
+        "kb": 1,
+        "modules": 1
+      },
+      {
+        "name": "invariant",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "memoize-one",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "nanoid",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "nullthrows",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "react",
+        "kb": 0,
+        "modules": 3
+      },
+      {
+        "name": "react-freeze",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "scheduler",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "standard-navigation",
+        "kb": 0,
+        "modules": 1
+      },
+      {
+        "name": "warn-once",
+        "kb": 0,
+        "modules": 1
+      }
+    ]
+  }
+}
