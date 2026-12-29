@@ -68,6 +68,19 @@ describe('editing a task', () => {
   });
 });
 
+describe('how much a task matters', () => {
+  it('keeps a number that is not one of the three words unless it is changed', () => {
+    const a = task('a', { importance: 60 });
+    expect(applyEdit(a, editableFrom(a), ctx([a])).task.importance).toBe(60);
+    expect(applyEdit(a, { ...editableFrom(a), importance: 90 }, ctx([a])).task.importance).toBe(90);
+  });
+
+  it('refuses a number that is missing or outside 0 to 100', () => {
+    const a = task('a');
+    for (const importance of [NaN, -1, 101]) expect(editProblem(a, { ...editableFrom(a), importance }, [a])).toBe('Say how much it matters.');
+  });
+});
+
 describe('deleting a task', () => {
   it('leaves no task waiting on it', () => {
     const left = withoutTask([task('a'), task('b', { dependsOn: ['a', 'c'] }), task('c')], 'a', NOW);

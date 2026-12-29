@@ -844,6 +844,15 @@ The agent-layer design, step 4: "The person can remove tasks or edit titles and 
 - **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
 - Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
+## PAR-157: Set how much a task matters
+Importance is the ranking's largest input and nothing could change it. Implemented 2026-12-29.
+- **Editor and Capture:** "How much it matters" (Some, A lot, Most of all; stored as 40, 65, 90). It shows the word nearest the stored number and writes one only when tapped, so a task at 60 saved unchanged stays 60. Capture has it in the Edit panel; untouched, the default stays 60 (70 for two demo projects).
+- **Task sheet:** a "Matters" cell.
+- **Deadline sheet:** each row opens that task's editor. The question is worked out again on return.
+- **Tested:** `importanceKey` in `goals.test.ts`, the edit and its limits in `task-edit.test.ts`, and a changed answer with Undo in `deadline-conflict.test.ts`.
+- **Known gaps:** the word is coarse, so 60 and 65 both read "A lot", and tapping the selected word changes 60 to 65. No screen test covers the controls or the new row buttons. No Paper board exists for them.
+- Not yet checked on the physical Android device. To check: set it in Capture and in the editor, read it on the task sheet, and from the deadline question open a task, change it and go back.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.

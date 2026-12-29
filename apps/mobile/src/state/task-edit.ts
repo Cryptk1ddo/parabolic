@@ -16,6 +16,8 @@ export interface TaskEdit {
   baseEstimateMin: number;
   deadline: Instant | null;
   demand: Demand;
+  /** 0 to 100, the ranking’s largest input. */
+  importance: number;
   projectId: Id;
   dependsOn: Id[];
   repeat: Repeat | null;
@@ -24,7 +26,7 @@ export interface TaskEdit {
 export function editableFrom(t: Task): TaskEdit {
   return {
     title: t.title, description: t.description ?? '', baseEstimateMin: t.baseEstimateMin, deadline: t.deadline ?? null,
-    demand: t.demand, projectId: t.projectId, dependsOn: [...t.dependsOn], repeat: t.repeat ?? null,
+    demand: t.demand, importance: t.importance, projectId: t.projectId, dependsOn: [...t.dependsOn], repeat: t.repeat ?? null,
   };
 }
 
@@ -55,6 +57,7 @@ export function dependencyOptions(task: Task, tasks: Task[]): Task[] {
 export function editProblem(task: Task, e: TaskEdit, tasks: Task[]): string | null {
   if (e.title.trim().length < TITLE_MIN) return 'Give it a short title, for example “Draft the pricing page”.';
   if (!Number.isFinite(e.baseEstimateMin) || e.baseEstimateMin < ESTIMATE_MIN || e.baseEstimateMin > ESTIMATE_MAX) return 'The estimate must be between 5 minutes and 8 hours.';
+  if (!Number.isFinite(e.importance) || e.importance < 0 || e.importance > 100) return 'Say how much it matters.';
   if (e.dependsOn.some(id => wouldCycle(task.id, id, tasks))) return 'That would make tasks wait on each other in a loop.';
   return null;
 }
@@ -83,6 +86,7 @@ export function applyEdit(task: Task, e: TaskEdit, a: { bias: EstimateBias; even
     estimateMin,
     deadline: e.deadline ?? undefined,
     demand: e.demand,
+    importance: e.importance,
     projectId: e.projectId,
     dependsOn: [...new Set(e.dependsOn)].filter(id => id !== task.id),
     scheduledAt,

@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
 import { Button, Icon } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { conflictWords } from '@/state/deadline-conflict';
+import { conflictWords, type ConflictLine } from '@/state/deadline-conflict';
 import { useDeadlineConflict } from '@/state/engine';
 import { useStore } from '@/state/store';
 
@@ -40,32 +41,31 @@ export default function DeadlineConflictSheet() {
       {w.fit.length > 0 && (
         <View>
           <Text style={styles.label}>Would be done in time</Text>
-          {w.fit.map(l => (
-            <View key={l.id} style={styles.row} accessible accessibilityLabel={`${l.title}. ${l.detail}`}>
-              <Icon n="check" s={16} c={paper.color.accentCobalt} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.rowTitle}>{l.title}</Text>
-                <Text style={styles.rowDetail}>{l.detail}</Text>
-              </View>
-            </View>
-          ))}
+          {w.fit.map(l => <Row key={l.id} line={l} icon="check" tone={paper.color.accentCobalt} />)}
         </View>
       )}
 
       <View>
         <Text style={styles.label}>Would slip, least important first</Text>
-        {w.slip.map(l => (
-          <View key={l.id} style={styles.row} accessible accessibilityLabel={`${l.title}. ${l.detail}`}>
-            <Icon n="clock" s={16} c={paper.color.accentYellow} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.rowTitle}>{l.title}</Text>
-              <Text style={styles.rowDetail}>{l.detail}</Text>
-            </View>
-          </View>
-        ))}
+        {w.slip.map(l => <Row key={l.id} line={l} icon="clock" tone={paper.color.accentYellow} />)}
       </View>
       <Text style={styles.note}>Importance is the one you set on each task. To change which task waits, change how much it matters, or give one a time yourself.</Text>
     </Sheet>
+  );
+}
+
+/** A task in the question. It opens that task's editor, where how much it matters is set; the question is recomputed on return. */
+function Row({ line, icon, tone }: { line: ConflictLine; icon: 'check' | 'clock'; tone: string }) {
+  return (
+    <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${line.title}. ${line.detail} Open to change how much it matters.`} style={styles.row}
+      onPress={() => { haptic.tick(); router.push({ pathname: '/task-edit', params: { id: line.id } }); }}>
+      <Icon n={icon} s={16} c={tone} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.rowTitle}>{line.title}</Text>
+        <Text style={styles.rowDetail}>{line.detail}</Text>
+      </View>
+      <View style={styles.chevron}><Icon n="right" s={16} c={paper.color.textTertiary} /></View>
+    </Press>
   );
 }
 
@@ -78,5 +78,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, paddingVertical: 12, minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
   rowTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   rowDetail: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
+  chevron: { alignSelf: 'center' },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
 });

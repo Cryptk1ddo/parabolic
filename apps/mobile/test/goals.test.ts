@@ -3,7 +3,7 @@ import { briefFields, outbound, validateDraft, type GoalBrief, type PlanPreview 
 import { HOUR, MINUTE, formatHM, fromWall, type AgentEvent, type Milestone, type PlanProposal, type Task } from '@parabolic/shared';
 import { buildActivity } from '../src/state/activity';
 import {
-  afterWords, briefRows, dayLabel, failureLine, goalDeadlines, goalProblem, goalRun, goalSummary, goalsFor, goalsNeedingYou, planFit, planRows,
+  afterWords, briefRows, dayLabel, failureLine, goalDeadlines, goalProblem, goalRun, goalSummary, goalsFor, goalsNeedingYou, importanceKey, planFit, planRows,
 } from '../src/state/goals';
 import { DEMO_DRAFT, cancelPlan, demoProvider, planConnection, startPlan } from '../src/state/plan-connection';
 import { useStore } from '../src/state/store';
@@ -21,6 +21,12 @@ const task = (id: string, over: Partial<Task> = {}): Task => ({
 });
 const proposal = (over: Partial<PlanProposal> = {}): PlanProposal => ({
   id: 'plan-r1', milestoneId: 'g1', createdAt: NOW, source: { provider: 'scripted', model: 'demo' }, draft: DEMO_DRAFT, taskIds: [], ...over,
+});
+
+describe('how much something matters', () => {
+  it('reads any number as the nearest of the three words', () => {
+    expect([52, 53, 77, 78].map(importanceKey)).toEqual(['some', 'a_lot', 'a_lot', 'most']);
+  });
 });
 
 describe('a goal’s state', () => {

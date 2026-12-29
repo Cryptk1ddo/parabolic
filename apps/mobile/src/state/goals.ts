@@ -130,6 +130,8 @@ export const IMPORTANCE: Record<ImportanceKey, number> = { some: 40, a_lot: 65, 
 export const IMPORTANCE_OPTIONS: { value: ImportanceKey; label: string }[] = [
   { value: 'some', label: 'Some' }, { value: 'a_lot', label: 'A lot' }, { value: 'most', label: 'Most of all' },
 ];
+/** The word nearest a stored number, so one that is no preset (60 from Capture) still shows a choice. */
+export const importanceKey = (n: number): ImportanceKey => (n < 53 ? 'some' : n < 78 ? 'a_lot' : 'most');
 export const GOAL_TITLE_MAX = 80;
 export const GOAL_DONE_WHEN_MAX = 160;
 /** Deadlines land at 18:00 of the chosen day, as in Capture and task editing. */
