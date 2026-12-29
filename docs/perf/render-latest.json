@@ -6,10 +6,10 @@
       "scenario": "First frame: mount what the app opens on",
       "commits": 1,
       "renders": 0,
-      "mounts": 116,
+      "mounts": 118,
       "gestures": 7,
-      "who": "Press×50, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3",
-      "all": "Press×50, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3, HomeGauge2×2, CapacityGauge2×2, FlowNumber×2, Avatar2×2, LedgerRow×2, App×1, MainPager×1, HomePage2×1, GlowBackground2×1, Wordmark2×1, HomeHeaderZone2×1, ReviewLayer2×1, ReviewCircle×1, HeaderDate2×1, AvatarButton2×1, HomeCalendar2×1, CalendarWidget2×1, HomeWeather2×1, WeatherRow×1, HomeGreeting2×1, Greeting2×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, HomeActivity2×1, ActivityStack2×1, OpenActivity2×1, StickyDate2×1, VerticalRail2×1, PagerIndicator×1, PagerFab2×1, FabMenu2×1, RotationVeil×1, ToastHost×1",
+      "who": "Press×51, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3",
+      "all": "Press×51, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3, HomeGauge2×2, CapacityGauge2×2, FlowNumber×2, Avatar2×2, LedgerRow×2, App×1, MainPager×1, HomePage2×1, GlowBackground2×1, Wordmark2×1, HomeHeaderZone2×1, ReviewLayer2×1, ReviewCircle×1, HeaderDate2×1, AvatarButton2×1, HomeCalendar2×1, CalendarWidget2×1, HomeWeather2×1, WeatherRow×1, HomeGreeting2×1, Greeting2×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, HomeActivity2×1, ActivityStack2×1, OpenActivity2×1, StickyDate2×1, VerticalRail2×1, HomeNotSaved2×1, PagerIndicator×1, PagerFab2×1, FabMenu2×1, RotationVeil×1, ToastHost×1",
       "home": 0,
       "homeWho": "",
       "day": 0,
@@ -18,9 +18,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 10.5,
-      "longestMs": 10.5,
-      "firstRunMs": 25.2
+      "ms": 10.8,
+      "longestMs": 10.8,
+      "firstRunMs": 24.5
     },
     {
       "scenario": "After the first frame: the pages beside Home",
@@ -40,7 +40,7 @@
       "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
       "ms": 12.3,
       "longestMs": 11.6,
-      "firstRunMs": 17.7
+      "firstRunMs": 17.6
     },
     {
       "scenario": "Timeline: next day (arrow; same work as a swipe landing)",
@@ -60,7 +60,7 @@
       "pagerWho": "",
       "ms": 3.7,
       "longestMs": 3.7,
-      "firstRunMs": 15.4
+      "firstRunMs": 14.7
     },
     {
       "scenario": "Timeline: a swipe is released (the day it heads for is announced)",
@@ -80,7 +80,7 @@
       "pagerWho": "",
       "ms": 0.3,
       "longestMs": 0.3,
-      "firstRunMs": 0.4
+      "firstRunMs": 0.3
     },
     {
       "scenario": "Timeline: the third day forward in a row",
@@ -98,8 +98,8 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 2.6,
-      "longestMs": 2.6,
+      "ms": 2.7,
+      "longestMs": 2.7,
       "firstRunMs": 3.3
     },
     {
@@ -118,8 +118,8 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3,
-      "longestMs": 3,
+      "ms": 3.1,
+      "longestMs": 3.1,
       "firstRunMs": 3.1
     },
     {
@@ -138,9 +138,9 @@
       "holdingWho": "",
       "pager": 5,
       "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
-      "ms": 3.8,
-      "longestMs": 3.7,
-      "firstRunMs": 3.7
+      "ms": 3.9,
+      "longestMs": 3.8,
+      "firstRunMs": 3.9
     },
     {
       "scenario": "Go from Home to the Timeline again",
@@ -178,9 +178,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.2,
-      "longestMs": 3.2,
-      "firstRunMs": 13.7
+      "ms": 3.4,
+      "longestMs": 3.4,
+      "firstRunMs": 5
     },
     {
       "scenario": "A toast appears",
@@ -200,7 +200,7 @@
       "pagerWho": "ToastHost×1",
       "ms": 0,
       "longestMs": 0,
-      "firstRunMs": 0.1
+      "firstRunMs": 0
     },
     {
       "scenario": "Complete the top task",
@@ -218,9 +218,9 @@
       "holdingWho": "",
       "pager": 4,
       "pagerWho": "PagerFab2×1, FabMenu2×1, GestureDetector×1, ToastHost×1",
-      "ms": 2.4,
-      "longestMs": 2.4,
-      "firstRunMs": 2.9
+      "ms": 2.3,
+      "longestMs": 2.3,
+      "firstRunMs": 2.8
     },
     {
       "scenario": "Five minutes pass (clock tick)",
@@ -238,8 +238,8 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 1.3,
-      "longestMs": 1.3,
+      "ms": 1.2,
+      "longestMs": 1.2,
       "firstRunMs": 1.3
     },
     {

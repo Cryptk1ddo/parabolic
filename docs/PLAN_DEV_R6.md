@@ -10,34 +10,39 @@
 
 **Spec:** `AGENTS.md`; the owner's goal for this round ("x100 better, x2-3 lighter, and closer to MVP so I could use it for real"); `docs/PLAN_DEV_R5.md`; `docs/perf/after-2026-11-17.md`; ADR 0005, 0008, 0009, 0011.
 
-## Baseline, 29 Dec 2026 (`753414a`)
+## Baseline, 29 Dec 2026 (`753414a`), and after, 30 Dec (`3c954f3`)
 
-M1 Mac, Node 22.23. Nothing here was measured on the Pixel.
+M1 Mac, Node 22.23. Nothing here was measured on the Pixel. "After" is the end of the round, with the review fixes in.
 
-| Gate | Result |
-| --- | --- |
-| Typecheck, lint | Pass |
-| Tests | 103 files; 1,560 passed, 6 todo |
-| Android export (`perf:bundle`) | Pass. The iOS bundle was not rebuilt for this audit |
+| Gate | Baseline | After |
+| --- | --- | --- |
+| Typecheck, lint | Pass | Pass |
+| Tests | 103 files; 1,560 passed, 6 todo | 109 files; 1,713 passed, 6 todo |
+| Android export (`perf:bundle`) | Pass. The iOS bundle was not rebuilt for this audit | Pass, Android and iOS |
 
 | Bundle | Whole | Evaluated at launch |
 | --- | ---: | ---: |
 | `perf:bundle` (static count) | 4,325 KB, 2,271 modules | 3,005 KB, 1,683 modules; app code 687 KB |
 | **Bundle actually run** (new, see below) | same | **first screen 3,357 KB, 1,938 modules; app code 689 KB** |
+| After, static count | 4,006 KB, 2,140 modules | no longer reported: it means nothing with inline requires |
+| **After, bundle actually run** | same | **first screen 1,992 KB, 1,177 modules; app code 383 KB** |
 
 `perf:bundle` follows only the `require`s at the top of a file, and calls itself a floor. For this audit the exported bundle was run in Node against stand-ins for the native modules, until Home, the Timeline and Holding co. had rendered. Each module was counted when its code ran. This is the number to use from now on: the static count says 125 KB once requires are inline, which means nothing.
 
-| Render (`perf:render`) | Mounts | Gestures | ms |
-| --- | ---: | ---: | ---: |
-| First frame | 117 | 7 | 10.5 |
-| After the first frame | 382 | 50 | 28.2 (longest commit 14.4) |
-| Timeline: next day | 104 | 20 | 3.6 |
-| Switch to week view | 302 | 68 | 3.4 |
+| Render (`perf:render`) | Mounts | After | Gestures | After | ms | After |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First frame | 117 | 118 | 7 | 7 | 10.5 | 10.8 |
+| After the first frame | 382 | **175** | 50 | **29** | 28.2 (longest commit 14.4) | **12.3 (11.6)** |
+| Timeline: first arrival (work moved off the launch) | none | 176 | none | 23 | none | 3.9 |
+| Timeline: next day | 104 | 104 | 20 | 20 | 3.6 | 3.7 |
+| Switch to week view | 302 | 302 | 68 | 68 | 3.4 | 3.4 |
 
-| Engine (`bench`), median ms | Heavy, 230 tasks | Extreme, 1,150 |
-| --- | ---: | ---: |
-| `findDeadlineConflict(8)` | 4.6 | 25.0 |
-| Full refresh | 3.8 | 18.1 |
+The "after" times are the middle of three runs. The first ran while the machine was still busy from the bundle build (load 21) and was slower: 13.8 ms for the first frame, 14.2 after it.
+
+| Engine (`bench`), median ms | Heavy, 230 tasks | After | Extreme, 1,150 | After |
+| --- | ---: | ---: | ---: | ---: |
+| `findDeadlineConflict(8)` | 4.6 | 4.7 | 25.0 | 24.9 |
+| Full refresh | 3.8 | 3.9 | 18.1 | 18.1 |
 
 The engine is unchanged since round 5. Rust stays closed (D4, waits on PAR-143).
 
@@ -70,12 +75,19 @@ Of the 382 mounts after the first frame, 201 are yesterday and tomorrow on the T
 
 ## Targets
 
-| Measure | Baseline | Prototype (measured) | Target | Owner's example |
-| --- | ---: | ---: | ---: | ---: |
-| Evaluated by the first screen | 3,357 KB | 2,023 KB | **≤ 2,000 KB (−40%)** | ≤ 1,500 |
-| App code by the first screen | 689 KB | 348 KB | **≤ 330 KB (−52%)** | ≤ 300 |
-| Whole bundle | 4,325 KB | 4,005 KB | **≤ 3,950 KB (−9%)** | ≤ 2,200 |
-| Mounts after the first frame | 382 | not built | **≤ 155 (−59%)** | "cut sharply" |
+| Measure | Baseline | Prototype (measured) | Target | After | Result | Owner's example |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| Evaluated by the first screen | 3,357 KB | 2,023 KB | **≤ 2,000 KB (−40%)** | **1,992 KB (−41%)** | Met, by 8 KB | ≤ 1,500 |
+| App code by the first screen | 689 KB | 348 KB | **≤ 330 KB (−52%)** | **383 KB (−44%)** | **Missed by 53 KB** | ≤ 300 |
+| Whole bundle | 4,325 KB | 4,005 KB | **≤ 3,950 KB (−9%)** | **4,006 KB (−7%)** | **Missed by 56 KB** | ≤ 2,200 |
+| Mounts after the first frame | 382 | not built | **≤ 155 (−59%)** | **175 (−54%)** | **Missed by 20** | "cut sharply" |
+
+**One of four met.** What to know when reading these:
+
+- **The first-screen figure is not quite like for like.** Since PAR-168 the run opens a database and answers as a set-up phone; before, the database failed to open. The old way read 2,031 KB one commit earlier, above the target, and the new way 1,984 KB for the same code.
+- **App code and the bundle** grew with what the round added: the review, the saved session, import, the blocked screen and first run. The prototype held none of that.
+- **The 175 mounts** are today's Timeline page plus the pages beside Home. Going lower means splitting `day-page.tsx`, which waits for the Pixel.
+- **"2–3x lighter" came out as:** app code at launch 1.8x (planned 2.1x), work after the first frame 2.2x in mounts and 2.3x in time (planned 2.5x), total code at launch 1.7x, the download 1.08x.
 
 The prototype was a temporary Metro config: inline requires, the two optional packages and nine presets left out, and the Holding co., Delegate and Timings routes excluded.
 
@@ -83,7 +95,7 @@ The prototype was a temporary Metro config: inline requires, the two optional pa
 
 - **A 2,200 KB whole bundle.** React Native, Reanimated, expo-router, gesture-handler, SVG, Worklets and Screens are 2,291 KB before any app code. Getting there means replacing Reanimated or the router, which is a rewrite.
 - **1,500 KB at the first screen.** With inline requires and the presets removed, those same libraries still evaluate about 1,500 KB by the time the pages beside Home are built, before any app code.
-- **So "2–3x lighter" is met for app code at launch (2.1x) and for work after the first frame (2.5x).** Total code at launch is 1.7x lighter. The download is about 1.1x.
+- **So the targets make it "2–3x lighter" for app code at launch (2.1x) and for work after the first frame (2.5x).** Total code at launch is 1.7x lighter. The download is about 1.1x.
 - **Expo's tree shaking was tried and rejected.** It is marked unstable. It saves about 170 KB of the whole bundle, but combined with inline requires it evaluates 500 KB more by the time all three pages are built (2,883 against 2,370 KB).
 
 **Only with a new dev-client build:** Worklets' bundle mode (up to about 370 KB), and removing native packages the app never imports (`expo-image`, `expo-glass-effect`, `expo-device`, `expo-web-browser`, `expo-symbols`, `@expo/ui`). Those shrink the APK, not the launch. Each one needs a check that no config plugin or peer uses it. Not this round.
@@ -382,9 +394,30 @@ In order of impact. All are `claude-sonnet-5-6` except the last.
 
 ## Closing the round
 
-- [ ] Review the integrated diff once, with a model that did not write it. Point it at Tasks 1 to 3 first.
-- [ ] Run `npm run ci`, then `perf:bundle`, `perf:startup`, `perf:render` and `bench`, the last two alone. Add an "After" column to the tables above, including any target that was missed.
-- [ ] Add a "Round 6" section to `docs/product/pixel-session-checklist.md`, in this order: restart Metro with `-c`; cold start and open every screen; miss a task and bring it back; close the app during a focus session; export, delete, import; early swipe on the Timeline; first run on a wiped app. Export first: the last two steps erase data.
+- [x] Review the integrated diff once, with a model that did not write it. Point it at Tasks 1 to 3 first.
+- [x] Run `npm run ci`, then `perf:bundle`, `perf:startup`, `perf:render` and `bench`, the last two alone. Add an "After" column to the tables above, including any target that was missed.
+- [x] Add a "Round 6" section to `docs/product/pixel-session-checklist.md`, in this order: restart Metro with `-c`; cold start and open every screen; miss a task and bring it back; close the app during a focus session; export, delete, import; early swipe on the Timeline; first run on a wiped app. Export first: the last two steps erase data.
+
+### Review outcome (Opus, 30 Dec)
+
+Range `285657a..ee8fc84`, PAR-163, 164 and 165 first. Verdict: not ready for daily use until the blocker was fixed. All ten findings are fixed in `3c954f3`. The fixes themselves have tests where they can run in Node, but no second model has reviewed them.
+
+| Severity | Finding | Now |
+| --- | --- | --- |
+| **Blocker** | Two tasks captured within five minutes with titles of the same length got the same id, and one was lost on the next launch. Older than this round | Ids end in a random part, for time blocks too; adding a task never reuses an id |
+| **Major** | Marking the focused task done from another screen dropped its minutes. New with PAR-164 | The minutes are recorded; Undo restores task, session and record |
+| Minor | A change made while data reloads after a failed write vanished from the screen until the next launch | Kept, and saved |
+| Minor | A consent that could not be saved stayed in force until the next launch | Goes back to what was saved |
+| Minor | A second "Try again" could leave two databases open | One opening at a time; a late one closes itself |
+| Minor | A row with valid JSON but no id was overwritten without a copy | Copied first, like other unreadable rows |
+| Minor | A missed task that was snoozed was drawn nowhere | On its day, noted "Snoozed" |
+| Minor | A second Focus screen could replace the open session | It opens the running one. No automated test |
+| Nit | A day picked while the strip still moved could land one day off | The strip stops first. No automated test |
+| Nit | A plan request still running could add its plan after an import | Ignored, also after Delete everything |
+
+Fixed before the review, in `7ab9da1`: "Undo the import" stays in Your data after the message goes; a file picker that fails says so; a repeating task put back in the queue keeps its time of day for the next one.
+
+**Left open:** an export made before the fix that holds two tasks with one id is refused by import, which takes a file whole or not at all. Nothing in this round has run on the Pixel.
 
 ## Considered and left out
 
