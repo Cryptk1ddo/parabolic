@@ -12,10 +12,12 @@ export interface WorkingRowProps {
   tint?: string;
   /** Pressable rows show a chevron. */
   onPress?: () => void;
+  pressLabelSuffix?: string;
+  showChevron?: boolean;
 }
 
 /** One line of "how it was read": title, optional detail and value. At least 44 pt tall. */
-export function WorkingRow({ title, detail, value, tint, onPress }: WorkingRowProps) {
+export function WorkingRow({ title, detail, value, tint, onPress, pressLabelSuffix, showChevron = true }: WorkingRowProps) {
   const body = (
     <>
       {tint ? <View style={[styles.dot, { backgroundColor: tint }]} /> : null}
@@ -24,13 +26,16 @@ export function WorkingRow({ title, detail, value, tint, onPress }: WorkingRowPr
         {detail ? <Text style={styles.detail}>{detail}</Text> : null}
       </View>
       {value ? <Text style={styles.value} numberOfLines={1}>{value}</Text> : null}
-      {onPress ? <Icon n="right" s={14} c={paper.color.textTertiary} /> : null}
+      {onPress && showChevron ? <Icon n="right" s={14} c={paper.color.textTertiary} /> : null}
     </>
   );
   const label = `${title}${value ? `: ${value}` : ''}${detail ? `. ${detail}` : ''}`;
   if (!onPress) return <View style={styles.row} accessible accessibilityLabel={label}>{body}</View>;
+  const pressLabel = pressLabelSuffix
+    ? `${title}. ${value ? `${value}. ` : ''}${pressLabelSuffix}`
+    : `${label}. Open details.`;
   return (
-    <Press to={0.98} accessibilityRole="button" accessibilityLabel={`${label}. Open details.`} onPress={() => { haptic.tap(); onPress(); }} style={styles.row}>
+    <Press to={0.98} accessibilityRole="button" accessibilityLabel={pressLabel} accessibilityHint={pressLabelSuffix ? detail : undefined} onPress={() => { haptic.tap(); onPress(); }} style={styles.row}>
       {body}
     </Press>
   );

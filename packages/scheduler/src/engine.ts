@@ -332,7 +332,8 @@ export interface DecisionResult {
 
 /**
  * Apply the user's decision. Only 'approved' changes tasks; 'undone' restores
- * exactly what was there before. Rejects an approval that would overlap a fixed event.
+ * exactly what was there before an approved move, and changes nothing for a
+ * suggestion that was never approved. Rejects an approval that would overlap a fixed event.
  */
 export function decide(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone', tasks: Task[], events: FixedEvent[], at: Instant): DecisionResult {
   const recommendation: Recommendation = { ...rec, decision, decidedAt: at };
@@ -343,6 +344,7 @@ export function decide(rec: Recommendation, decision: 'approved' | 'dismissed' |
     if (clash) throw new Error(`Proposed time overlaps “${clash.title}”. Fixed events are never moved.`);
     return { tasks: tasks.map(t => (t.id === rec.taskId ? { ...t, scheduledAt: rec.proposedStart, snoozedUntil: undefined, updatedAt: at } : t)), recommendation };
   }
+  if (rec.decision !== 'approved') return { tasks, recommendation };
   return {
     tasks: tasks.map(t => (t.id === rec.taskId ? { ...t, scheduledAt: rec.previousStart ?? undefined, updatedAt: at } : t)),
     recommendation,

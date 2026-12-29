@@ -192,22 +192,40 @@ describe('postponing and approval', () => {
     expect(slotAt('missing', open.start, input)).toBeNull();
   });
 
-  it('changes nothing until approved, and undo restores the previous state exactly', () => {
+  it.each([undefined, 0])('restores the previous start %s when undoing an approved move', previousStart => {
     const w = world();
     const input = inputFor(w);
-    const slot = slotsFor('s4', input)[0]!;
-    const rec = proposeMove('s4', slot, input)!;
-    expect(input.tasks.find(t => t.id === 's4')!.scheduledAt).toBeUndefined();
-
-    const dismissed = decide(rec, 'dismissed', input.tasks, w.events, w.now);
-    expect(dismissed.tasks).toBe(input.tasks);
+    input.tasks = input.tasks.map(t => t.id === 's4' ? { ...t, scheduledAt: previousStart } : t);
+    const slot = slotsFor('s4', input)[0];
+    if (!slot) throw new Error('Expected an available slot for s4');
+    const rec = proposeMove('s4', slot, input);
+    if (!rec) throw new Error('Expected a move recommendation for s4');
+    expect(rec.previousStart ?? undefined).toBe(previousStart);
+    expect(input.tasks.find(t => t.id === 's4')?.scheduledAt).toBe(previousStart);
+    expect(decide(rec, 'dismissed', input.tasks, w.events, w.now).tasks).toBe(input.tasks);
 
     const approved = decide(rec, 'approved', input.tasks, w.events, w.now);
-    expect(approved.tasks.find(t => t.id === 's4')!.scheduledAt).toBe(slot.start);
+    expect(approved.tasks.find(t => t.id === 's4')?.scheduledAt).toBe(slot.start);
     expect(approved.recommendation.decision).toBe('approved');
 
     const undone = decide(approved.recommendation, 'undone', approved.tasks, w.events, w.now);
-    expect(undone.tasks.find(t => t.id === 's4')!.scheduledAt).toBeUndefined();
+    expect(undone.tasks).toEqual(input.tasks.map(t => t.id === 's4' ? { ...t, updatedAt: w.now } : t));
+  });
+
+  it('leaves the tasks untouched when undoing a dismissed move', () => {
+    const w = world();
+    const input = inputFor(w);
+    const slot = slotsFor('s4', input)[0];
+    if (!slot) throw new Error('Expected an available slot for s4');
+    const rec = proposeMove('s4', slot, input);
+    if (!rec) throw new Error('Expected a move recommendation for s4');
+    const dismissed = decide(rec, 'dismissed', input.tasks, w.events, w.now);
+    expect(dismissed.tasks).toBe(input.tasks);
+
+    const tasks = dismissed.tasks.map(t => t.id === 's4' ? { ...t, scheduledAt: slot.start } : t);
+    const undone = decide(dismissed.recommendation, 'undone', tasks, w.events, w.now + MINUTE);
+    expect(undone.tasks).toBe(tasks);
+    expect(undone.recommendation).toMatchObject({ decision: 'undone', decidedAt: w.now + MINUTE });
   });
 
   it('refuses an approval that would overlap a fixed event', () => {

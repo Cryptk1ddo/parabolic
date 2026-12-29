@@ -239,13 +239,25 @@ export function dayBlocks(a: {
   return out.sort((x, y) => x.start - y.start || x.end - y.end);
 }
 
+/** A move can be put back while the task is still at the approved time. */
+export function undoMove(rec: Recommendation, tasks: Task[]): { ok: true; back: Instant | null } | { ok: false } {
+  if (rec.decision !== 'approved' || rec.kind === 'start_now' || rec.kind === 'calibrate' || rec.proposedStart == null) return { ok: false };
+  const task = tasks.find(t => t.id === rec.taskId);
+  if (!task || task.status === 'done' || task.scheduledAt !== rec.proposedStart) return { ok: false };
+  return { ok: true, back: rec.previousStart ?? null };
+}
+
+export function putBackToast(title: string, back: Instant | null, tz: string): string {
+  return back == null ? `Put ${title} back, unscheduled.` : `Put ${title} back at ${formatHM(back, tz)}.`;
+}
+
 export interface MovedItem {
   id: Id; title: string;
   /** Where it was: the time it kept before the move, or the time kept when declined. `null` when it had none. */
   from: Instant | null;
   /** Where it went. `null` for a declined suggestion, which stays where it was. */
   to: Instant | null;
-  accepted: boolean; reason: string; toOtherDay: boolean;
+  accepted: boolean; reason: string; toOtherDay: boolean; undoable: boolean;
 }
 
 /** The suggestions decided on `day`, each with where its task was and where it went. Reasons are the recommendation's own. */
@@ -256,6 +268,7 @@ export function movedItems(a: { day: Instant; tz: string; tasks: Task[]; recs: R
     const to = accepted ? r.proposedStart ?? null : null;
     return {
       id: r.id, title: suggestionTitle(r, a.tasks, a.tz), from, to, accepted, reason: r.reason,
+      undoable: undoMove(r, a.tasks).ok,
       toOtherDay: accepted && (r.kind === 'defer_to_tomorrow' || (to != null && dayDiff(a.day, to, a.tz) !== 0)),
     };
   });

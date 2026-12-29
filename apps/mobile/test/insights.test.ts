@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixedEvent } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
+import { against, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, putBackToast, undoMove, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
 import { calibrationRecords } from './calibration-fixtures';
 
 const TZ = 'Europe/Rome';
@@ -278,12 +278,49 @@ describe('stripSpan', () => {
 
 describe('movedItems', () => {
   const tasks = [task('a', { title: 'Gym', scheduledAt: at(12, 30) })];
-  const r = (id: string, extra: Partial<Recommendation>): Recommendation => ({ id, taskId: 'a', kind: 'move_to_window', reason: `why ${id}`, decision: 'approved', decidedAt: at(9, 0), ...extra } as Recommendation);
+  const r = (id: string, extra: Partial<Recommendation>): Recommendation => ({ id, taskId: 'a', kind: 'move', reason: `why ${id}`, decision: 'approved', decidedAt: at(9, 0), ...extra } as Recommendation);
 
   it('shows where a suggestion was and is now', () => {
     const [m] = movedItems({ day: DAY, tz: TZ, tasks, recs: [r('1', { previousStart: at(11, 0), proposedStart: at(13, 0) })] });
-    expect(m).toEqual({ id: '1', title: 'Move Gym to 13:00', from: at(11, 0), to: at(13, 0), accepted: true, reason: 'why 1', toOtherDay: false });
+    expect(m).toEqual({ id: '1', title: 'Move Gym to 13:00', from: at(11, 0), to: at(13, 0), accepted: true, reason: 'why 1', toOtherDay: false, undoable: false });
     expect(moveText(m!, DAY, TZ)).toBe('11:00 to 13:00');
+  });
+
+  it('can put back an accepted move while its task is at the approved start', () => {
+    const move = r('undo', { previousStart: at(11, 0), proposedStart: at(12, 30) });
+    expect(undoMove(move, tasks)).toEqual({ ok: true, back: at(11, 0) });
+    expect(movedItems({ day: DAY, tz: TZ, tasks, recs: [move] })[0]?.undoable).toBe(true);
+    expect(undoMove({ ...move, previousStart: undefined }, tasks)).toEqual({ ok: true, back: null });
+    expect(putBackToast('Gym', null, TZ)).toBe('Put Gym back, unscheduled.');
+  });
+
+  it.each([
+    { decision: 'dismissed' },
+    { decision: 'undone' },
+    { kind: 'start_now' },
+    { kind: 'calibrate' },
+    { proposedStart: undefined },
+  ] satisfies Partial<Recommendation>[])('refuses to put back an ineligible suggestion (%j)', extra => {
+    const move = r('undo', { proposedStart: at(12, 30), ...extra });
+    expect(undoMove(move, tasks)).toEqual({ ok: false });
+  });
+
+  it('refuses to put back a completed, rescheduled or deleted task', () => {
+    const move = r('undo', { proposedStart: at(12, 30) });
+    expect(undoMove(move, [task('a', { status: 'done', scheduledAt: at(12, 30) })])).toEqual({ ok: false });
+    expect(undoMove(move, [task('a', { scheduledAt: at(13, 30) })])).toEqual({ ok: false });
+    expect(undoMove(move, [])).toEqual({ ok: false });
+  });
+
+  it('restores the instant and formats the toast in Rome wall time on the 25-hour day', () => {
+    const back = fromWall(2026, 10, 25, 10, 0, TZ);
+    const proposedStart = fromWall(2026, 10, 25, 12, 30, TZ);
+    const midnight = fromWall(2026, 10, 25, 0, 0, TZ);
+    expect(back - midnight).toBe(11 * 60 * MINUTE);
+    const result = undoMove(r('undo', { previousStart: back, proposedStart }), [task('a', { scheduledAt: proposedStart })]);
+    expect(result).toEqual({ ok: true, back });
+    if (!result.ok) throw new Error('Expected to be able to put the move back');
+    expect(putBackToast('Gym', result.back, TZ)).toBe('Put Gym back at 10:00.');
   });
 
   it('marks a move to another day', () => {
@@ -346,7 +383,7 @@ describe('page sentences', () => {
     expect(suggestionsVerdict()).toEqual([{ text: 'Every change waited for you. ' }, { text: 'Saying no is fine', strong: true }, { text: '; it never counts against you.' }]);
   });
   it('names the other day, or says another day, for a deferral', () => {
-    const m = { id: 'x', title: 't', from: at(10, 0), to: null, accepted: true, reason: 'r', toOtherDay: true };
+    const m = { id: 'x', title: 't', from: at(10, 0), to: null, accepted: true, reason: 'r', toOtherDay: true, undoable: false };
     expect(moveText(m, DAY, TZ)).toBe('10:00 to another day');
     expect(moveText({ ...m, from: null }, DAY, TZ)).toBe('To another day');
     expect(moveText({ ...m, to: at(10, 0, 23) }, DAY, TZ)).toBe('10:00 to Friday');

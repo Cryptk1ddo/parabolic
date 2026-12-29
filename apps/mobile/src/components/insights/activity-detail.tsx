@@ -17,7 +17,7 @@ import { WorkingRow } from './parts/working-row';
 import { useDayPlan, useRanking } from '@/state/engine';
 import {
   dayBlocks, dayStats, doneOn, estimateOver, estimatesVerdict, moveText, movedItems, sessionLanes, signedMin, startText, suggestionsOn, suggestionsVerdict, tasksVerdict, timeToStart, todayEffect, wallMinute,
-  type DayBlock,
+  putBackToast, undoMove, type DayBlock,
 } from '@/state/insights';
 import { rowNote } from '@/state/next-actions';
 import { useStore } from '@/state/store';
@@ -130,12 +130,47 @@ function TasksDone({ day: d, today }: { day: Instant; today: Instant }) {
 
 const blockWhen = (b: DayBlock, tz: string) => (b.end > b.start ? `${formatHM(b.start, tz)} to ${formatHM(b.end, tz)}` : formatHM(b.start, tz));
 
+function putMoveBack(id: string) {
+  const state = useStore.getState();
+  const rec = state.recommendations.find(r => r.id === id);
+  if (!rec) return;
+  const move = undoMove(rec, state.tasks);
+  if (!move.ok) return;
+  const task = state.tasks.find(t => t.id === rec.taskId);
+  if (!task) return;
+
+  state.decideRecommendation({ ...rec, decision: 'approved' }, 'undone');
+  const after = useStore.getState();
+  const restored = after.tasks.find(t => t.id === task.id);
+  const undone = after.recommendations.find(r => r.id === id);
+  state.showToast(putBackToast(task.title, move.back, state.settings.timeZone), () => {
+    const current = useStore.getState();
+    if (!restored || undone?.decision !== 'undone' ||
+      current.tasks.find(t => t.id === task.id) !== restored ||
+      current.recommendations.find(r => r.id === id) !== undone) return;
+    try {
+      current.decideRecommendation({ ...rec, decision: 'undone' }, 'approved');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not move the task.';
+      // The toast clears itself after calling Undo.
+      queueMicrotask(() => useStore.getState().showToast(message));
+    }
+  });
+}
+
 function Suggestions({ day: d, today }: { day: Instant; today: Instant }) {
   const { tasks, sessions, recs, now, tz } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, now: s.now, tz: s.settings.timeZone })));
   const isToday = d === today;
   const st = useMemo(() => dayStats({ day: d, tz, tasks, sessions, recs }), [d, tz, tasks, sessions, recs]);
   const log = useMemo(() => suggestionsOn({ day: d, tz, tasks, recs }), [d, tz, tasks, recs]);
   const moves = useMemo(() => movedItems({ day: d, tz, tasks, recs }), [d, tz, tasks, recs]);
+  const rows = moves.map(item => ({
+    item,
+    action: item.undoable ? {
+      onPress: () => putMoveBack(item.id),
+      pressLabelSuffix: item.from == null ? 'Put it back unscheduled.' : `Put it back at ${formatHM(item.from, tz)}.`,
+    } : undefined,
+  }));
   const nowMin = wallMinute(now, d, tz);
   const nowAt = isToday && nowMin >= MOVE_AXIS[0] && nowMin <= MOVE_AXIS[1] ? movePlace(now, d, tz) : null;
 
@@ -157,13 +192,15 @@ function Suggestions({ day: d, today }: { day: Instant; today: Instant }) {
                 {nowAt != null ? <Text style={[styles.axisText, styles.axisNow, { left: `${nowAt * 100}%` }]}>Now</Text> : null}
                 <Text style={styles.axisText}>20:00</Text>
               </View>
-              <View>{moves.map(m => <MovedRow key={m.id} item={m} day={d} tz={tz} />)}</View>
+              <View>{rows.map(({ item, action }) => <MovedRow key={item.id} item={item} day={d} tz={tz} {...action} />)}</View>
             </View>
           )}
-          list={<View>{moves.map(m => <WorkingRow key={m.id} title={m.title} detail={m.reason} value={moveText(m, d, tz)} />)}</View>}
+          list={<View>{rows.map(({ item, action }) => (
+            <WorkingRow key={item.id} title={item.title} detail={item.reason} value={moveText(item, d, tz)} showChevron={false} {...action} />
+          ))}</View>}
         />
       )}
-      <Note>Only suggestions you decided appear here, each with the reason it was made.</Note>
+      <Note>Only suggestions you decided appear here, each with the reason it was made.{moves.some(m => m.undoable) ? ' Tap a move to put it back.' : ''}</Note>
     </Screen>
   );
 }

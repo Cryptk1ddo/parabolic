@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { Instant } from '@parabolic/shared';
+import { Press } from '@/components/press';
+import { haptic } from '@/design/motion';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { moveText, wallMinute, type MovedItem } from '@/state/insights';
@@ -16,7 +18,9 @@ export function movePlace(t: Instant, day: Instant, tz: string): number {
 }
 
 /** One decided suggestion: its title and the move in words, a track showing the old and new time, and its reason. */
-export function MovedRow({ item, day, tz }: { item: MovedItem; day: Instant; tz: string }) {
+export function MovedRow({ item, day, tz, onPress, pressLabelSuffix }: {
+  item: MovedItem; day: Instant; tz: string; onPress?: () => void; pressLabelSuffix?: string;
+}) {
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
   const text = moveText(item, day, tz);
@@ -31,8 +35,9 @@ export function MovedRow({ item, day, tz }: { item: MovedItem; day: Instant; tz:
   const a = lineStart != null && lineEnd != null ? Math.min(lineStart, lineEnd) : null;
   const b = lineStart != null && lineEnd != null ? Math.max(lineStart, lineEnd) : null;
 
-  return (
-    <View style={styles.row} accessible accessibilityLabel={`${item.title}. ${text}. ${item.reason}`}>
+  const label = `${item.title}. ${text}.`;
+  const body = (
+    <>
       <View style={styles.head}>
         <Text style={[styles.title, !item.accepted && styles.declined]} numberOfLines={1}>{item.title}</Text>
         <Text style={styles.when}>{text}</Text>
@@ -49,12 +54,20 @@ export function MovedRow({ item, day, tz }: { item: MovedItem; day: Instant; tz:
         )}
       </View>
       <Text style={styles.reason}>{item.reason}</Text>
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={styles.row} accessible accessibilityLabel={`${label} ${item.reason}`}>{body}</View>;
+  return (
+    <Press to={0.98} style={styles.row} accessibilityRole="button"
+      accessibilityLabel={`${label} ${pressLabelSuffix ?? ''}`} accessibilityHint={item.reason}
+      onPress={() => { haptic.tap(); onPress(); }}>
+      {body}
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: paper.space.sm, paddingVertical: paper.space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
+  row: { minHeight: 44, gap: paper.space.sm, paddingVertical: paper.space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.hairline },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: paper.space.md },
   title: { flex: 1, color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   declined: { color: paper.color.textSecondary },
