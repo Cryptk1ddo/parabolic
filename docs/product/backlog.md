@@ -844,6 +844,14 @@ The agent-layer design, step 4: "The person can remove tasks or edit titles and 
 - **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
 - Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
+## PAR-161: Build today's Timeline first, its neighbours after
+Development round 5, Task 5. The day carousel built three days in one commit just after launch; it now builds today, then yesterday and tomorrow two frames later (`components/day/date-carousel.tsx`). Implemented 2026-12-29.
+- **Before the neighbours exist:** the strip does not move. A press of Next or Previous, or a released swipe, builds them at once and runs one time when they are drawn. Leaving the Timeline cancels the waiting work.
+- **Counts (Node, not the phone):** mounts stay 382 and gestures 50 after the first frame; that step takes one more commit and re-renders 19 components instead of 16. Every other scenario is unchanged. Timings are in `docs/perf/after-2026-11-17.md`.
+- **Tested:** `apps/mobile/test/perf/render-smoke.test.ts`: one page and then three; a press and a swipe made before the neighbours exist; unmounting first.
+- **Known gaps:** a second press made before the neighbours exist replaces the first instead of adding to it. A swipe made that early shows no drag until they are drawn. The same two-step build happens each time the Day view is mounted again, after the week grid.
+- Not yet checked on the physical Android device. To check: close the app, open it, and swipe or press Next on the Timeline at once.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.
