@@ -1141,3 +1141,14 @@ A running session existed only inside its screen, so Android closing the app los
 - **Known limits:** the end of a session still makes no sound in the background (needs a notification module and a new build). A repeating task finished elsewhere while its session is open drops the session.
 - **Tested:** `active-focus.test.ts`, `persistence.test.ts`. The screen itself has no automated test.
 - Not yet checked on the physical Android device. To check: start a session, kill the app, reopen after a few minutes and open the row; kill it after the planned length and see the review with the planned minutes.
+
+## PAR-167: Unfinished surfaces and demo data behind one flag (2026-12-29)
+Holding co. always showed a made-up organisation, Delegate led nowhere and every build carried the demo fixtures.
+- **Flag:** `EXPO_PUBLIC_PARABOLIC_LABS=1` (`LABS` in `state/labs.ts`). Without it there is no Holding co. page, swipe or dot, no Delegate in the plus menu, search or Due page, and no demo data, demo clock or benchmark. Timings stays.
+- **Links:** a link to a hidden screen opens Home (`app/+native-intent.ts`).
+- **Bundle:** demo data comes from a source (`state/demo.ts`) that only a labs build installs. A production build also leaves out the Holding co. and Delegate routes (`metro.config.js`). Checked in the source map: no `packages/fixtures`, `state/holding*` or `components/holding` module.
+- **Measured (Node, not the phone):** whole bundle 4,101 KB before, 3,978 KB now, **28 KB over the 3,950 KB target**. Nothing the app uses was removed to close it. First screen 2,024 to 2,031 KB.
+- **Your data:** demo mode was never saved, so a phone left in it opens on its own data.
+- **Turning labs on:** set the variable when starting the dev server or building. Tests always have the demo world (`test/setup-demo.ts`).
+- **Tested:** `labs.test.ts`, `perf/render-smoke.test.ts`. Exports with labs off, on and off again.
+- Not yet checked on the physical Android device. To check: swiping right on Home does nothing; the plus menu has four actions; Settings has no Developer group; `parabolic://delegate` opens Home.

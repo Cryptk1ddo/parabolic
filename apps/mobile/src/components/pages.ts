@@ -1,11 +1,16 @@
 /**
- * The three main pages, left to right: Holding co. (PAR-104), Home in the middle, then Timeline. The app opens on Home.
+ * The three main pages, left to right: Holding co. (PAR-104, labs builds only), Home in the middle, then Timeline. The
+ * app opens on Home.
  * Insights is not a page; the readiness ring opens it (Paper: "Round 6c / Readiness stack · motion and map").
  */
+import { LABS } from '../state/labs';
+
 export const PAGE = { holding: 0, home: 1, timeline: 2 } as const;
 export type PageIndex = (typeof PAGE)[keyof typeof PAGE];
 /** The rightmost page; the pager clamps to [0, LAST_PAGE]. */
 export const LAST_PAGE = PAGE.timeline;
+/** The leftmost page the pager goes to. Page numbers stay the same without labs, so page requests still hold. */
+export const FIRST_PAGE: number = LABS ? PAGE.holding : PAGE.home;
 
 /**
  * Pages that use sideways swipes themselves (the Timeline moves between days). On these the pager

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { demoNightDetail } from '@parabolic/fixtures';
 import type { NightDetail, NightRead, TimeRange } from '@parabolic/shared';
 import { consentedMetrics } from '@/health/health-connect-map';
 import { health } from '@/health/use-health-sync';
+import { demoSource } from '@/state/demo';
 import { nightReader, type NightDetailState } from '@/state/insights-night';
 import { useStore } from '@/state/store';
 
 function readLive(night: TimeRange): Promise<NightRead> {
   const s = useStore.getState();
-  if (s.demo) {
+  const demo = demoSource();
+  if (s.demo && demo) {
     const stored = s.samples.find(x => x.metric === 'sleep_duration' && x.start === night.start && x.end === night.end);
-    return Promise.resolve({ status: 'ok', detail: demoNightDetail(night, stored?.stages != null) });
+    return Promise.resolve({ status: 'ok', detail: demo.night(night, stored?.stages != null) });
   }
   const consent = s.healthConsent;
   const allowed = consent != null && consent.revokedAt == null && consentedMetrics(consent).includes('sleep_hr_min');

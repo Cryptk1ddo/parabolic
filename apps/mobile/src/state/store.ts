@@ -4,11 +4,13 @@
  */
 import { create } from 'zustand';
 import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
-import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
+import type { Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
 import { liveFocus, type ActiveFocus } from './active-focus';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { missedTasks } from './day-review';
+import { demoSource } from './demo';
+import { deviceTimeZone } from './device-time-zone';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
 import { buildOnboarding } from './onboarding';
 import { withNextOccurrence } from './repeat';
@@ -16,19 +18,12 @@ import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit'
 import type { Kept } from './persistence';
 import type { TimelineView } from './timeline';
 import {
-  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, isValidTimeZone, minuteOfDay, startOfDay,
+  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
   type AgentEvent, type Consent, type EstimateDay, type Milestone, type PlanProposal, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
 
-export function deviceTimeZone(): string {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz && isValidTimeZone(tz) ? tz : 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
+export { deviceTimeZone };
 
 /** `device` follows the phone's clock; `demo` pins a movable clock so the scenario reads well at any hour. */
 export type ClockMode = 'device' | 'demo';
@@ -39,8 +34,8 @@ export interface Toast {
   undo?: () => void;
 }
 
-interface Data {
-  /** A made-up world to explore (fixtures). Never saved; the person's own data comes back when it is turned off. */
+export interface Data {
+  /** A made-up world to explore (labs builds, see `demo.ts`). Never saved; the person's own data comes back when it is turned off. */
   demo: boolean;
   scenario: Scenario;
   clockMode: ClockMode;
@@ -212,40 +207,6 @@ function empty(): Data {
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
     projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], activeFocus: null, recommendations: [],
     bias: NEUTRAL_BIAS, skipped: [], lateAccepted: [], dismissedConflicts: [], toast: null, selectedDay: day0, dayLabels: [],
-  };
-}
-
-function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockMode: ClockMode = 'device'): Data {
-  const ref = Date.now();
-  const w = demoWorld(ref, { timeZone: deviceTimeZone(), scenario, clock: '10:40', adaptToHealth });
-  return {
-    demo: true,
-    scenario,
-    clockMode,
-    now: clockMode === 'device' ? ref : w.now,
-    day0: w.day0,
-    settings: w.settings,
-    projects: w.projects,
-    tasks: w.tasks,
-    events: [...w.events, ...demoMonthEvents(w.day0, w.settings.timeZone)],
-    samples: w.samples,
-    reports: w.reports,
-    estimateDays: [],
-    milestones: [], planProposals: [], agentEvents: [],
-    sessions: [{
-      id: 'seed-session', taskId: 'l0', startedAt: w.now - 115 * MINUTE, endedAt: w.now - 60 * MINUTE, plannedMin: 50, activeMin: 55,
-      interruptions: 1, outcome: 'done', focusRating: 4, estimateFeel: 'longer',
-    }],
-    activeFocus: null,
-    recommendations: [],
-    bias: NEUTRAL_BIAS,
-    lastProjectId: 'polymath',
-    skipped: [],
-    lateAccepted: [],
-    dismissedConflicts: [],
-    toast: null,
-    selectedDay: w.day0,
-    dayLabels: [],
   };
 }
 
@@ -422,8 +383,10 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
 
   setScenario(scenario) {
+    const source = demoSource();
+    if (!source) return;
     const s = get();
-    const next = initial(scenario, s.settings.adaptToHealth && scenario !== 'no_wearable');
+    const next = source.world(scenario, s.settings.adaptToHealth && scenario !== 'no_wearable', 'device');
     // Keep the user's tasks, sessions and clock; replace only the signals.
     set({ scenario, samples: next.samples, reports: next.reports, settings: { ...s.settings, adaptToHealth: next.settings.adaptToHealth }, skipped: [] });
   },
@@ -523,13 +486,19 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
 
   reset() {
-    set(initial('typical', undefined, get().clockMode));
+    const source = demoSource();
+    if (source) set(source.world('typical', undefined, get().clockMode));
   },
 
   setDemo(on) {
     if (on === get().demo) return;
-    // Off: the person's data is not back yet, and the sources are read again.
-    set(on ? { ...initial(), calendarLoadedAt: null } : { ...empty(), dataLoaded: false, healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null });
+    if (on) {
+      const source = demoSource();
+      if (source) set({ ...source.world('typical', undefined, 'device'), calendarLoadedAt: null });
+      return;
+    }
+    // The person's data is not back yet, and the sources are read again.
+    set({ ...empty(), dataLoaded: false, healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null });
   },
 
   hydrate(saved) {

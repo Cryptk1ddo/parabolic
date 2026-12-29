@@ -3,6 +3,7 @@
  * Pure: the screen passes in what exists, this returns grouped, ranked hits with the matched span.
  */
 import { PAGE, type PageIndex } from '../components/pages';
+import { LABS } from './labs';
 import { MONTH_NAMES, WEEKDAY_SHORT, dayDiff, formatHM, toWall, type FixedEvent, type Instant, type Milestone, type Project, type Task } from '@parabolic/shared';
 
 export type Scope = 'all' | 'tasks' | 'goals' | 'events' | 'settings' | 'screens';
@@ -37,7 +38,7 @@ export interface SearchResults {
 export const SCREENS: { title: string; subtitle: string; keywords: string; target: Target }[] = [
   { title: 'Home', subtitle: 'Your day at a glance', keywords: 'brief today', target: { kind: 'page', page: PAGE.home } },
   { title: 'Timeline', subtitle: 'Your day, hour by hour', keywords: 'day schedule calendar energy', target: { kind: 'page', page: PAGE.timeline } },
-  { title: 'Holding co.', subtitle: 'Your AI-led organisation, run by Atlas', keywords: 'atlas agents delegate missions approvals team organisation', target: { kind: 'page', page: PAGE.holding } },
+  ...(LABS ? [{ title: 'Holding co.', subtitle: 'Your AI-led organisation, run by Atlas', keywords: 'atlas agents delegate missions approvals team organisation', target: { kind: 'page' as const, page: PAGE.holding } }] : []),
   { title: 'Insights', subtitle: 'Performance and recovery', keywords: 'stats capacity readiness', target: { kind: 'route', href: '/insights' } },
   { title: 'Next actions', subtitle: 'Ranked for your energy and calendar', keywords: 'feed activity suggestions', target: { kind: 'route', href: '/feed' } },
   { title: 'Profile', subtitle: 'You, objectives, health, settings', keywords: 'you account', target: { kind: 'route', href: '/you' } },
@@ -56,8 +57,10 @@ export const SETTINGS: SettingItem[] = [
   { title: 'Delete everything', subtitle: 'Profile → Your data', keywords: 'delete erase remove reset privacy account', href: '/data' },
   { title: 'Health Connect', subtitle: 'Profile → Health', keywords: 'health sleep hrv heart rate steps oura wearable connect', href: '/health-connect' },
   { title: 'Calendars', subtitle: 'Profile → Calendars', keywords: 'calendar google events permission meetings', href: '/calendars' },
-  { title: 'Demo clock', subtitle: 'Settings → Developer', keywords: 'time simulate', href: '/settings' },
-  { title: 'Demo data', subtitle: 'Settings → Developer', keywords: 'typical rested short sleep no device', href: '/settings' },
+  ...(LABS ? [
+    { title: 'Demo clock', subtitle: 'Settings → Developer', keywords: 'time simulate', href: '/settings' },
+    { title: 'Demo data', subtitle: 'Settings → Developer', keywords: 'typical rested short sleep no device', href: '/settings' },
+  ] : []),
   { title: 'Adapt to health signals', subtitle: 'Health intelligence', keywords: 'wearable sleep hrv', href: '/health' },
   { title: 'Replay setup', subtitle: 'Settings', keywords: 'onboarding intro welcome', href: '/settings' },
   { title: 'Assistant', subtitle: 'Profile → Assistant', keywords: 'hermes agent', href: '/assistant' },

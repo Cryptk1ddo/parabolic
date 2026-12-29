@@ -1,13 +1,13 @@
 {
   "bundle": {
-    "kb": 4101,
-    "modules": 2159
+    "kb": 3978,
+    "modules": 2136
   },
   "firstScreen": {
-    "kb": 2024,
-    "modules": 1185,
-    "appKb": 349,
-    "appModules": 100,
+    "kb": 2031,
+    "modules": 1191,
+    "appKb": 356,
+    "appModules": 106,
     "packages": [
       {
         "name": "react-native",
@@ -26,8 +26,8 @@
       },
       {
         "name": "apps/mobile",
-        "kb": 264,
-        "modules": 60
+        "kb": 271,
+        "modules": 66
       },
       {
         "name": "react-native-svg",
@@ -247,10 +247,10 @@
     ]
   },
   "settled": {
-    "kb": 2275,
-    "modules": 1243,
-    "appKb": 543,
-    "appModules": 122,
+    "kb": 2249,
+    "modules": 1244,
+    "appKb": 518,
+    "appModules": 123,
     "packages": [
       {
         "name": "react-native",
@@ -259,8 +259,8 @@
       },
       {
         "name": "apps/mobile",
-        "kb": 459,
-        "modules": 82
+        "kb": 433,
+        "modules": 83
       },
       {
         "name": "react-native-reanimated",

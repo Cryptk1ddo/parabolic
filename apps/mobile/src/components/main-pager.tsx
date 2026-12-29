@@ -1,4 +1,4 @@
-import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
@@ -9,9 +9,8 @@ import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { FabMenu, type FabAction } from './fab-menu';
 import { openFocus } from './focus/open';
-import { HoldingPage } from './holding/holding-page';
 import { HomePage } from './home/home-page';
-import { EDGE_ONLY_PAGES, EDGE_WIDTH, LAST_PAGE, PAGE, homeEdge } from './pages';
+import { EDGE_ONLY_PAGES, EDGE_WIDTH, FIRST_PAGE, LAST_PAGE, PAGE, homeEdge } from './pages';
 import { HEADER_HEIGHT } from './day/timeline-header';
 import { PagerIndicator } from './pager-indicator';
 import { home } from '@/design/home-tokens';
@@ -24,6 +23,14 @@ import { useTopTask } from '@/state/engine';
 import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { requestQuickCreate } from '@/state/create-focus';
+import { LABS } from '@/state/labs';
+
+// Required under the flag written out, so a build without labs has no Holding co. code in it.
+let HoldingPage: ComponentType | null = null;
+if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  HoldingPage = (require('./holding/holding-page') as typeof import('./holding/holding-page')).HoldingPage;
+}
 
 /**
  * The three main screens side by side: Holding co. (your AI-led organisation), Home (the brief) and Day (timeline + energy).
@@ -55,7 +62,8 @@ export function MainPager() {
   // Stable for the pager's life, so the three pages (memoised below) do not render again when the page changes.
   const at = useRef({ page, vpage });
   useEffect(() => { at.current = { page, vpage }; }, [page, vpage]);
-  const goTo = useCallback((n: number) => {
+  const goTo = useCallback((to: number) => {
+    const n = Math.max(FIRST_PAGE, to);
     if (at.current.vpage !== 0) { vpos.set(withSpring(0, spring.settle)); setVPage(0); }
     pos.set(withSpring(n, spring.settle));
     if (n !== at.current.page) haptic.tick();
@@ -96,17 +104,17 @@ export function MainPager() {
       'worklet';
       if (ignore.get()) return;
       let v = start.value - e.translationX / W;
-      if (v < 0) v *= 0.3;
+      if (v < FIRST_PAGE) v = FIRST_PAGE + (v - FIRST_PAGE) * 0.3;
       if (v > LAST_PAGE) v = LAST_PAGE + (v - LAST_PAGE) * 0.3;
       pos.value = v;
     },
     onDeactivate: e => {
       'worklet';
       if (ignore.get()) { ignore.set(0); return; }
-      let n = Math.max(0, Math.min(LAST_PAGE, Math.round(pos.value)));
+      let n = Math.max(FIRST_PAGE, Math.min(LAST_PAGE, Math.round(pos.value)));
       // A flick moves one page from where the drag began, never two.
       if (e.velocityX < -450) n = Math.min(LAST_PAGE, Math.floor(start.value) + 1);
-      if (e.velocityX > 450) n = Math.max(0, Math.ceil(start.value) - 1);
+      if (e.velocityX > 450) n = Math.max(FIRST_PAGE, Math.ceil(start.value) - 1);
       pos.value = withSpring(n, spring.settle);
       scheduleOnRN(setPage, n);
     },
@@ -139,7 +147,7 @@ export function MainPager() {
       <BlurTargetView ref={blurTarget} style={styles.root}>
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
-            <Animated.View style={[{ width: W }, holdingPage]}>{beside && <HoldingPage />}</Animated.View>
+            <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
             <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
             <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} onQuickCreate={setQuickCreating} />}</Animated.View>
           </Animated.View>
@@ -167,7 +175,7 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
   const top = useTopTask();
   // Top to bottom; the most-used action sits nearest the thumb.
   const actions = useMemo<FabAction[]>(() => [
-    { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') },
+    ...(LABS ? [{ key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') } satisfies FabAction] : []),
     { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
     {
       key: 'focus', title: 'Start focus', subtitle: top ? top.title : 'Nothing ranked right now', icon: 'play',

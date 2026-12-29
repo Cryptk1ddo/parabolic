@@ -4,9 +4,15 @@ import { Button, Hairline, Toggle } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { Group, profileText } from '@/components/profile/parts';
 import { paper } from '@/design/paper-tokens';
-import { runBench } from '@/state/dev-bench';
 import { clearMarks, formatMarks, formatMs, markSummaries, marksOn, setMarksOn, type MarkSummary } from '@/state/marks';
 import { useStore } from '@/state/store';
+
+// The benchmark runs on made-up task lists, so only a labs build has it (PAR-167).
+let runBench: typeof import('@/state/dev-bench').runBench | null = null;
+if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  runBench = (require('@/state/dev-bench') as typeof import('@/state/dev-bench')).runBench;
+}
 
 function Table({ rows, empty }: { rows: MarkSummary[]; empty: string }) {
   if (rows.length === 0) return <Text style={profileText.lede}>{empty}</Text>;
@@ -48,12 +54,14 @@ export default function DeveloperScreen() {
   }, [refresh]);
 
   const run = () => {
+    if (!runBench) return;
+    const benchmark = runBench;
     setBusy(true);
     // After the next frame, so "Running" is on screen before the app stops answering for a few seconds.
     requestAnimationFrame(() => setTimeout(() => {
       try {
         const s = useStore.getState();
-        setBench(runBench({ now: s.now, settings: s.settings, tasks: s.tasks, events: s.events, samples: s.samples, reports: s.reports }));
+        setBench(benchmark({ now: s.now, settings: s.settings, tasks: s.tasks, events: s.events, samples: s.samples, reports: s.reports }));
       } catch {
         toast('The benchmark stopped. Nothing was changed.');
       } finally {
@@ -64,7 +72,7 @@ export default function DeveloperScreen() {
 
   const share = async () => {
     const build = `${Platform.OS} ${String(Platform.Version)} · ${__DEV__ ? 'development build: not a baseline' : 'release build'} · milliseconds`;
-    const text = [formatMarks(`Parabolic timings · ${build}`, marks), '', formatMarks('Engine benchmark (full refresh)', bench)].join('\n');
+    const text = [formatMarks(`Parabolic timings · ${build}`, marks), ...(runBench ? ['', formatMarks('Engine benchmark (full refresh)', bench)] : [])].join('\n');
     try { await Share.share({ message: text }); } catch { toast('Couldn’t open sharing.'); }
   };
 
@@ -80,10 +88,12 @@ export default function DeveloperScreen() {
         <Button compact kind="secondary" icon="refresh" label="Clear timings" onPress={() => { clearMarks(); refresh(); toast('Timings cleared'); }} />
       </Group>
 
-      <Group title="Engine benchmark" flush={false} note="Runs a full refresh many times on your own data and on three made-up task lists. The app does not respond while it runs. Your plan is not changed.">
-        <Table rows={bench} empty="Not run yet." />
-        <Button compact label={busy ? 'Running…' : 'Run benchmark'} disabled={busy} onPress={run} />
-      </Group>
+      {runBench && (
+        <Group title="Engine benchmark" flush={false} note="Runs a full refresh many times on your own data and on three made-up task lists. The app does not respond while it runs. Your plan is not changed.">
+          <Table rows={bench} empty="Not run yet." />
+          <Button compact label={busy ? 'Running…' : 'Run benchmark'} disabled={busy} onPress={run} />
+        </Group>
+      )}
 
       <Button kind="secondary" label="Share timings" onPress={() => { void share(); }} />
     </Screen>

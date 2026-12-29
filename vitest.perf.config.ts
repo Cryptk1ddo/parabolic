@@ -7,7 +7,7 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   test: {
     include: ['apps/mobile/test/perf/**/*.perf.tsx'],
-    setupFiles: ['apps/mobile/test/perf/setup.ts'],
+    setupFiles: ['apps/mobile/test/setup-demo.ts', 'apps/mobile/test/perf/setup.ts'],
     environment: 'node',
     env: { TZ: 'UTC' },
     testTimeout: 120_000,

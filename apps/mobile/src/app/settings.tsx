@@ -11,6 +11,7 @@ import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
 import { clockOf, hoursWords } from '@/state/profile';
+import { LABS } from '@/state/labs';
 import { useStore } from '@/state/store';
 
 const SCENARIOS: { value: Scenario; label: string }[] = [
@@ -67,37 +68,39 @@ export default function SettingsScreen() {
         <NavRow icon="shield" title="Your data" href="/data" status="Export or delete everything" />
       </Group>
 
-      <Group title="Developer" trailing={demo ? <Pill label="Demo data on" /> : undefined} flush={false}>
-        <Toggle label="Demo data" hint={demo ? 'On: a made-up day. Nothing you do here is saved; your own data comes back when you turn this off.' : 'Off: your own tasks and calendar.'}
-          value={demo} onChange={v => { setDemo(v); toast(v ? 'Showing demo data' : 'Back to your own data'); }} />
-        {demo && <>
-          <Hairline />
-          <Text style={styles.sub}>Scenario</Text>
-          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Scenario">
-            {SCENARIOS.map(o => (
-              <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: scenario === o.value }} accessibilityLabel={`Scenario: ${o.label}`}
-                onPress={() => { haptic.tick(); setScenario(o.value); }}
-                style={[styles.chip, scenario === o.value && styles.chipOn]}>
-                <Text style={[paper.type.button, { color: paper.color.textPrimary, letterSpacing: 0 }]}>{o.label}</Text>
-              </Press>
-            ))}
-          </View>
-          <Hairline />
-          <Toggle label="Demo clock" hint={clockMode === 'demo' ? 'On: you set the time below.' : 'Off: uses this phone’s time.'}
-            value={clockMode === 'demo'} onChange={v => setClockMode(v ? 'demo' : 'device')} />
-          {clockMode === 'demo' && (
-            <View style={styles.between}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.rowTitle}>{formatHM(input.now, timeZone)}</Text>
-                <Text style={styles.sub}>Moves windows, capacity and ranking.</Text>
-              </View>
-              <IconButton icon="left" label="30 minutes earlier" tint={paper.color.textPrimary} onPress={() => shiftClock(-30)} />
-              <IconButton icon="right" label="30 minutes later" tint={paper.color.textPrimary} onPress={() => shiftClock(30)} />
+      {LABS && (
+        <Group title="Developer" trailing={demo ? <Pill label="Demo data on" /> : undefined} flush={false}>
+          <Toggle label="Demo data" hint={demo ? 'On: a made-up day. Nothing you do here is saved; your own data comes back when you turn this off.' : 'Off: your own tasks and calendar.'}
+            value={demo} onChange={v => { setDemo(v); toast(v ? 'Showing demo data' : 'Back to your own data'); }} />
+          {demo && <>
+            <Hairline />
+            <Text style={styles.sub}>Scenario</Text>
+            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Scenario">
+              {SCENARIOS.map(o => (
+                <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: scenario === o.value }} accessibilityLabel={`Scenario: ${o.label}`}
+                  onPress={() => { haptic.tick(); setScenario(o.value); }}
+                  style={[styles.chip, scenario === o.value && styles.chipOn]}>
+                  <Text style={[paper.type.button, { color: paper.color.textPrimary, letterSpacing: 0 }]}>{o.label}</Text>
+                </Press>
+              ))}
             </View>
-          )}
-          <Button compact kind="secondary" icon="refresh" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
-        </>}
-      </Group>
+            <Hairline />
+            <Toggle label="Demo clock" hint={clockMode === 'demo' ? 'On: you set the time below.' : 'Off: uses this phone’s time.'}
+              value={clockMode === 'demo'} onChange={v => setClockMode(v ? 'demo' : 'device')} />
+            {clockMode === 'demo' && (
+              <View style={styles.between}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.rowTitle}>{formatHM(input.now, timeZone)}</Text>
+                  <Text style={styles.sub}>Moves windows, capacity and ranking.</Text>
+                </View>
+                <IconButton icon="left" label="30 minutes earlier" tint={paper.color.textPrimary} onPress={() => shiftClock(-30)} />
+                <IconButton icon="right" label="30 minutes later" tint={paper.color.textPrimary} onPress={() => shiftClock(30)} />
+              </View>
+            )}
+            <Button compact kind="secondary" icon="refresh" label="Reset demo data" onPress={() => { reset(); toast('Demo data reset'); }} />
+          </>}
+        </Group>
+      )}
 
       <Group>
         <NavRow icon="pulse" title="Timings" href="/developer" status="How long start-up, the planner and reads take on this phone" />

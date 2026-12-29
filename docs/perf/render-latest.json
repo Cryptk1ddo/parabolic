@@ -6,10 +6,10 @@
       "scenario": "First frame: mount what the app opens on",
       "commits": 1,
       "renders": 0,
-      "mounts": 117,
+      "mounts": 116,
       "gestures": 7,
-      "who": "Press×50, Icon×5, WeekRow2×5, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3",
-      "all": "Press×50, Icon×5, WeekRow2×5, GestureDetector×4, Line×4, Muted×4, Link×3, Strong×3, HomeGauge2×2, CapacityGauge2×2, FlowNumber×2, Avatar2×2, LedgerRow×2, App×1, MainPager×1, HomePage2×1, GlowBackground2×1, Wordmark2×1, HomeHeaderZone2×1, ReviewLayer2×1, ReviewCircle×1, HeaderDate2×1, AvatarButton2×1, HomeCalendar2×1, CalendarWidget2×1, HomeWeather2×1, WeatherRow×1, HomeGreeting2×1, Greeting2×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, HomeActivity2×1, ActivityStack2×1, OpenActivity2×1, StickyDate2×1, VerticalRail2×1, PagerIndicator×1, PagerFab2×1, FabMenu2×1, RotationVeil×1, ToastHost×1",
+      "who": "Press×50, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3",
+      "all": "Press×50, WeekRow2×5, GestureDetector×4, Icon×4, Line×4, Muted×4, Link×3, Strong×3, HomeGauge2×2, CapacityGauge2×2, FlowNumber×2, Avatar2×2, LedgerRow×2, App×1, MainPager×1, HomePage2×1, GlowBackground2×1, Wordmark2×1, HomeHeaderZone2×1, ReviewLayer2×1, ReviewCircle×1, HeaderDate2×1, AvatarButton2×1, HomeCalendar2×1, CalendarWidget2×1, HomeWeather2×1, WeatherRow×1, HomeGreeting2×1, Greeting2×1, CountGlyph×1, MeetingGlyph×1, CheckGlyph×1, HomeActivity2×1, ActivityStack2×1, OpenActivity2×1, StickyDate2×1, VerticalRail2×1, PagerIndicator×1, PagerFab2×1, FabMenu2×1, RotationVeil×1, ToastHost×1",
       "home": 0,
       "homeWho": "",
       "day": 0,
@@ -18,29 +18,29 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 10.5,
-      "longestMs": 10.5,
-      "firstRunMs": 24.3
+      "ms": 9.8,
+      "longestMs": 9.8,
+      "firstRunMs": 24.8
     },
     {
       "scenario": "After the first frame: the pages beside Home",
       "commits": 4,
-      "renders": 19,
-      "mounts": 382,
+      "renders": 14,
+      "mounts": 351,
       "gestures": 50,
-      "who": "HourRow2×72, Press×60, GestureDetector×49, Block2×30, MovableTaskBlock2×16, ResizeHandles2×16, StaticBlock2×14, MarkerDot2×12",
-      "all": "HourRow2×72, Press×60, GestureDetector×49, Block2×30, MovableTaskBlock2×16, ResizeHandles2×16, StaticBlock2×14, MarkerDot2×12, MarkerGlyph×12, LockGlyph×10, Icon×8, MarkGlyph×8, TeamLine×5, Page×3, DayTimeline2×3, Rail2×3, DayEnergyGutterSlot2×3, DayEnergyGutter2×3, EnergyGutter2×3, DayEnergyWakeSlot2×3, DayEnergyWake2×3, DayRainBands2×3, Buffer2×3, StackGlyph×3, DayEnergyMarkersSlot2×3, DayEnergyMarkers2×3, GripGlyph×3, HoldingPage2×1, Glow×1, DayPage2×1, DateCarousel2×1, TodayRailPast2×1, Sun2×1, SunGlyph×1, TodayOpenWindow2×1, CheckDiscGlyph×1, TodayNowLine2×1, NowLine2×1, SimulatedEnergyNote2×1, DayHeaderSection2×1, PortraitHeader2×1, TimelineHeader2×1, TitleFlow×1, FlowNumber×1, FlowText×1, Chevron×1, HeaderSummaryChip2×1, DaySummaryChip2×1, SummaryChip2×1, EnergyToggleChip2×1, DaySidePanel2×1, Body2×1, DecisionCard2×1, Wash×1, ShippedSection2×1",
+      "who": "HourRow2×72, Press×51, GestureDetector×49, Block2×30, MovableTaskBlock2×16, ResizeHandles2×16, StaticBlock2×14, MarkerDot2×12",
+      "all": "HourRow2×72, Press×51, GestureDetector×49, Block2×30, MovableTaskBlock2×16, ResizeHandles2×16, StaticBlock2×14, MarkerDot2×12, MarkerGlyph×12, LockGlyph×10, Icon×5, Page×3, DayTimeline2×3, Rail2×3, DayEnergyGutterSlot2×3, DayEnergyGutter2×3, EnergyGutter2×3, DayEnergyWakeSlot2×3, DayEnergyWake2×3, DayRainBands2×3, Buffer2×3, StackGlyph×3, DayEnergyMarkersSlot2×3, DayEnergyMarkers2×3, GripGlyph×3, DayPage2×1, DateCarousel2×1, TodayRailPast2×1, Sun2×1, SunGlyph×1, TodayOpenWindow2×1, CheckDiscGlyph×1, TodayNowLine2×1, NowLine2×1, SimulatedEnergyNote2×1, DayHeaderSection2×1, PortraitHeader2×1, TimelineHeader2×1, TitleFlow×1, FlowNumber×1, FlowText×1, Chevron×1, HeaderSummaryChip2×1, DaySummaryChip2×1, SummaryChip2×1, EnergyToggleChip2×1, DaySidePanel2×1",
       "home": 6,
       "homeWho": "CapacityGauge2×2, Press×2, FlowNumber×2",
       "day": 3,
       "dayWho": "DateCarousel2×1, GestureDetector×1, Page×1",
-      "holding": 4,
-      "holdingWho": "HoldingPage2×1, Glow×1, Press×1, Icon×1",
-      "pager": 6,
-      "pagerWho": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
-      "ms": 28.4,
-      "longestMs": 14.5,
-      "firstRunMs": 18.3
+      "holding": 0,
+      "holdingWho": "",
+      "pager": 5,
+      "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
+      "ms": 25.8,
+      "longestMs": 13.1,
+      "firstRunMs": 17.6
     },
     {
       "scenario": "Timeline: next day (arrow; same work as a swipe landing)",
@@ -58,9 +58,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.6,
-      "longestMs": 3.6,
-      "firstRunMs": 6.3
+      "ms": 3.7,
+      "longestMs": 3.7,
+      "firstRunMs": 6.2
     },
     {
       "scenario": "Timeline: a swipe is released (the day it heads for is announced)",
@@ -80,7 +80,7 @@
       "pagerWho": "",
       "ms": 0.4,
       "longestMs": 0.4,
-      "firstRunMs": 0.3
+      "firstRunMs": 0.4
     },
     {
       "scenario": "Timeline: the third day forward in a row",
@@ -100,7 +100,7 @@
       "pagerWho": "",
       "ms": 2.6,
       "longestMs": 2.6,
-      "firstRunMs": 3.3
+      "firstRunMs": 3.1
     },
     {
       "scenario": "Home: pick tomorrow on the week card",
@@ -125,21 +125,21 @@
     {
       "scenario": "Go from Home to the Timeline",
       "commits": 1,
-      "renders": 6,
+      "renders": 5,
       "mounts": 1,
       "gestures": 2,
-      "who": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
-      "all": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
+      "who": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
+      "all": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
       "home": 0,
       "homeWho": "",
       "day": 0,
       "dayWho": "",
       "holding": 0,
       "holdingWho": "",
-      "pager": 6,
-      "pagerWho": "Icon×2, MainPager×1, GestureDetector×1, PagerIndicator×1, RotationVeil×1",
-      "ms": 0.2,
-      "longestMs": 0.2,
+      "pager": 5,
+      "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
+      "ms": 0.1,
+      "longestMs": 0.1,
       "firstRunMs": 0.3
     },
     {
@@ -158,9 +158,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.5,
-      "longestMs": 3.5,
-      "firstRunMs": 14.1
+      "ms": 4,
+      "longestMs": 4,
+      "firstRunMs": 5.2
     },
     {
       "scenario": "A toast appears",
@@ -198,8 +198,8 @@
       "holdingWho": "",
       "pager": 4,
       "pagerWho": "PagerFab2×1, FabMenu2×1, GestureDetector×1, ToastHost×1",
-      "ms": 2.4,
-      "longestMs": 2.4,
+      "ms": 2.2,
+      "longestMs": 2.2,
       "firstRunMs": 2.7
     },
     {
@@ -218,9 +218,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 1.4,
-      "longestMs": 1.4,
-      "firstRunMs": 1.4
+      "ms": 1.3,
+      "longestMs": 1.3,
+      "firstRunMs": 1.3
     },
     {
       "scenario": "Energy curve off",

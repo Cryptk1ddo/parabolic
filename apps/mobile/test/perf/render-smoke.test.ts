@@ -1,10 +1,10 @@
 import { act, createElement } from 'react';
 import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { addDays } from '@parabolic/shared';
 import { flushFrames, withMounted, world } from './setup';
 
-it('mounts Home and its deferred Timeline and Holding pages in Node', async () => {
+it('mounts Home and its deferred Timeline in Node, with nothing made up beside them', async () => {
   const { start, App } = await world();
   start();
   await withMounted(createElement(App), async tree => {
@@ -13,7 +13,56 @@ it('mounts Home and its deferred Timeline and Holding pages in Node', async () =
     await flushFrames();
     const hasControl = (label: string) => tree.root.findAll(node => node.props.accessibilityLabel === label).length > 0;
     expect(hasControl('Next')).toBe(true);
-    expect(hasControl('Who works for you: the org chart')).toBe(true);
+    // Labs is off here, as in a default build: no Holding co. page, and no Delegate in the plus menu.
+    expect(hasControl('Who works for you: the org chart')).toBe(false);
+    const menu = tree.root.findAll(n => Array.isArray(n.props.actions) && 'onDictated' in n.props)[0]!;
+    expect((menu.props.actions as { key: string }[]).map(a => a.key)).toEqual(['next', 'focus', 'event', 'task']);
+  });
+});
+
+it('stays on Home when something asks for the Holding co. page', async () => {
+  const { useStore, start, App } = await world();
+  start();
+  await withMounted(createElement(App), async tree => {
+    await flushFrames();
+    const page = () => tree.root.findAll(n => 'onAtlas' in n.props)[0]!.props.page as number;
+    await act(async () => { useStore.getState().requestPage(2); });
+    expect(page()).toBe(2);
+    await act(async () => { useStore.getState().requestPage(0); });
+    expect(page()).toBe(1);
+  });
+});
+
+it('hides briefs waiting for an assistant on the Due page', async () => {
+  const { useStore, start, App } = await world();
+  const { useHandoffs } = await import('@/state/handoffs');
+  start();
+  const task = useStore.getState().tasks.find(t => t.status === 'todo')!;
+  useHandoffs.getState().save({ id: 'h1', kind: 'task', taskId: task.id, title: 'A brief that waits', autonomy: 'draft', shares: { notes: false, deadline: false }, savedAt: useStore.getState().now });
+  await withMounted(createElement(App), async tree => {
+    await flushFrames();
+    // Home builds the pages above and below it a moment after it appears.
+    await act(() => { vi.advanceTimersByTime(1300); });
+    expect(JSON.stringify(tree.toJSON())).toMatch(/Coming up\./);
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/A brief that waits|Open Delegate/);
+  });
+  useHandoffs.setState(useHandoffs.getInitialState(), true);
+});
+
+it('keeps demo switches and the benchmark out of Settings, and keeps Timings', async () => {
+  const { start } = await world();
+  start();
+  const { default: Settings } = await import('@/app/settings');
+  const { default: Developer } = await import('@/app/developer');
+  await withMounted(createElement(Settings), async tree => {
+    const shown = JSON.stringify(tree.toJSON());
+    expect(shown).toMatch(/Timings/);
+    expect(shown).not.toMatch(/Demo data|Demo clock|Developer/);
+  });
+  await withMounted(createElement(Developer), async tree => {
+    const shown = JSON.stringify(tree.toJSON());
+    expect(shown).toMatch(/Record timings/);
+    expect(shown).not.toMatch(/Run benchmark|Engine benchmark/);
   });
 });
 
