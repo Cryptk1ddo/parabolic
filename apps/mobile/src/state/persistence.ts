@@ -103,6 +103,11 @@ export async function load(db: SqlDriver): Promise<Loaded | null> {
       out.repeatTimes = readRepeatTimes(meta[k]);
       continue;
     }
+    // Nothing saved means none, also after a failed write: a consent that was never saved must not stay in force.
+    if (k === 'healthConsent' || k === 'assistantConsent' || k === 'calendarIds') {
+      (out as unknown as Record<string, unknown>)[k] = meta[k] ?? null;
+      continue;
+    }
     if (meta[k] != null) (out as unknown as Record<string, unknown>)[k] = meta[k];
   }
   return out;
@@ -123,34 +128,53 @@ export interface Persistence {
 export async function attachPersistence(store: StoreApi<AppStore>, db: SqlDriver): Promise<Persistence> {
   await migrate(db);
   let quiet = false; // true while the store is being filled from the database
-  const fill = async () => {
-    const saved = await load(db);
+  const show = (saved: Loaded | null) => {
     quiet = true;
     try {
       if (saved) store.getState().hydrate(saved);
       store.getState().setDataLoaded(true);
     } finally { quiet = false; }
-    return saved;
   };
-  if (!(await fill())) await applyChanges(db, everything(store.getState()));
+  const first = await load(db);
+  show(first);
+  if (!first) {
+    let at = store.getState();
+    await applyChanges(db, everything(at));
+    // What was changed during that write is saved too.
+    for (let c; !store.getState().demo && !isEmpty(c = changesBetween(at, store.getState()));) {
+      at = store.getState();
+      await applyChanges(db, c);
+    }
+  }
+
+  /** Fills the store again. False when the person changed something meanwhile: that is queued to be saved, not lost here. */
+  const refill = async (): Promise<boolean> => {
+    const at = store.getState();
+    const saved = await load(db);
+    if (store.getState().demo || !isEmpty(changesBetween(at, store.getState()))) return false;
+    show(saved);
+    return true;
+  };
 
   let queue: Promise<void> = Promise.resolve();
   let failed = false;
+  /** Reloads once every write so far has landed, and again after any made during the reload, so both sides end the same. */
+  const reload = (done?: () => void) => {
+    queue = queue.then(refill).then(filled => {
+      if (!filled && !store.getState().demo) reload(done);
+      else { failed = false; done?.(); }
+    }, () => { failed = false; });
+  };
   const unsubscribe = store.subscribe((next, prev) => {
     if (quiet || next.demo) return;
-    if (prev.demo) { queue = queue.then(fill).then(() => undefined); return; }
+    if (prev.demo) { reload(); return; }
     const c = changesBetween(prev, next);
     if (isEmpty(c)) return;
     queue = queue.then(() => applyChanges(db, c)).catch(() => {
       if (failed) return;
       failed = true;
       // Later writes may still land; reload once they have, so the store matches what was saved.
-      queueMicrotask(() => {
-        queue = queue.then(fill).then(
-          () => { failed = false; store.getState().showToast('Couldn’t save that change, so it was undone.'); },
-          () => { failed = false; },
-        );
-      });
+      queueMicrotask(() => reload(() => store.getState().showToast('Couldn’t save that change, so it was undone.')));
     });
   });
   return {
@@ -175,15 +199,18 @@ export type Openable = SqlDriver & { close?(): void | Promise<void> };
 
 /**
  * Opens the database and attaches persistence. A failure leaves the store `blocked`, never an empty app that looks
- * normal: nothing is read or written until the person tries again or chooses to go on without saving.
+ * normal: nothing is read or written until the person tries again or chooses to go on without saving. An opening that
+ * is no longer the current one closes its connection and leaves the store alone.
  */
-export async function openStorage(store: StoreApi<AppStore>, open: () => Promise<Openable>): Promise<{ p: Persistence; db: SqlDriver } | null> {
+export async function openStorage(store: StoreApi<AppStore>, open: () => Promise<Openable>, isCurrent: () => boolean = () => true): Promise<{ p: Persistence; db: SqlDriver } | null> {
   let db: Openable | undefined;
   let problem: StorageProblem = 'open';
   try {
     db = await open();
+    if (!isCurrent()) { await db.close?.(); return null; }
     if ((await schemaVersion(db)) > MIGRATIONS.length) problem = 'newer';
     const p = await attachPersistence(store, db);
+    if (!isCurrent()) { p.stop(); await p.flush(); await db.close?.(); return null; }
     store.getState().setStorage('encrypted');
     // After the load and after saving starts, so the flag is written like any other change.
     store.getState().markSetUp();
@@ -191,7 +218,7 @@ export async function openStorage(store: StoreApi<AppStore>, open: () => Promise
   } catch (e) {
     if (e instanceof Error && e.name === 'NotEncryptedError') problem = 'unencrypted';
     try { await db?.close?.(); } catch { /* A connection that will not close changes nothing here. */ }
-    store.getState().setBlocked(problem);
+    if (isCurrent()) store.getState().setBlocked(problem);
     return null;
   }
 }

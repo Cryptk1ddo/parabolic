@@ -52,7 +52,7 @@ export default function EventEditor() {
       haptic.warn();
       return;
     }
-    const e = eventFromDraft(draft, existing?.id ?? `e${now}${Math.round(draft.title.length * 7919)}`);
+    const e = eventFromDraft(draft, existing?.id ?? `e${now}-${Math.random().toString(36).slice(2, 10)}`);
     const when = `${formatHM(e.start, tz)} to ${formatHM(e.end, tz)}`;
     haptic.success();
     if (existing) { updateEvent(e); toast(`Updated “${e.title}”, ${when}.`, () => updateEvent(existing)); }

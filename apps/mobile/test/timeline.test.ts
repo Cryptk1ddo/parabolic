@@ -109,6 +109,14 @@ describe('day items and load', () => {
     expect(buildDayItems({ plan: null, tasks: [done], events: [], sessions: [], now: d0 + 600 * MINUTE, d0, d1 })).toEqual([]);
   });
 
+  it('still draws a missed task that was snoozed', () => {
+    const now = d0 + 600 * MINUTE;
+    const t = { id: 'm', title: 'Write', estimateMin: 30, demand: 'medium', kind: 'deep', status: 'todo', scheduledAt: d0 + 540 * MINUTE, snoozedUntil: now + 60 * MINUTE } as Task;
+    const items = buildDayItems({ plan: null, tasks: [t], events: [], sessions: [], now, d0, d1 });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ taskId: 'm', past: true, note: 'Snoozed' });
+  });
+
   it('keeps a planned task on screen until it is over, even when the plan has moved past it', () => {
     const t = { id: 'm', title: 'Write', estimateMin: 30, demand: 'medium', kind: 'deep', status: 'todo', scheduledAt: d0 + 540 * MINUTE } as Task;
     // 09:28: the planner starts from 09:30, so it no longer holds the block.

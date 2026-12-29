@@ -148,6 +148,50 @@ describe('the store', () => {
     expect(st().activeFocus).toEqual(session());
   });
 
+  it('counts the minutes when its task is marked done elsewhere, and Undo puts everything back', () => {
+    const open = pauseFocus(session(), at(10, 12));
+    st().setActiveFocus(open);
+    const before = { tasks: st().tasks, sessions: st().sessions };
+    st().complete('a');
+    expect(st().activeFocus).toBeNull();
+    expect(st().sessions).toHaveLength(1);
+    expect(st().sessions[0]).toMatchObject({ taskId: 'a', activeMin: 12, plannedMin: 50, outcome: 'done' });
+    expect(st().toast?.message).toContain('of focus logged');
+    st().toast!.undo!();
+    expect(st().tasks).toEqual(before.tasks);
+    expect(st().sessions).toEqual(before.sessions);
+    expect(st().activeFocus).toEqual(open);
+  });
+
+  it('counts them for a task with a "done when" too', () => {
+    useStore.setState({ tasks: [task('a', { doneWhen: 'Sent' })] });
+    st().setActiveFocus(pauseFocus(session(), at(10, 12)));
+    st().completeWithCriterion('a');
+    expect(st().sessions.map(s => s.activeMin)).toEqual([12]);
+    expect(st().activeFocus).toBeNull();
+  });
+
+  it('records nothing for under a minute, and leaves another task’s session open', () => {
+    st().setActiveFocus({ ...session(), runningSince: null, activeMs: 10_000 });
+    st().complete('a');
+    expect(st().sessions).toEqual([]);
+    expect(st().activeFocus).toBeNull();
+    const other = pauseFocus(session(), at(10, 12));
+    useStore.setState({ tasks: [task('a'), task('b')], activeFocus: other });
+    st().complete('b');
+    expect(st().sessions).toEqual([]);
+    expect(st().activeFocus).toEqual(other);
+  });
+
+  it('keeps both of two tasks added with the same id', () => {
+    st().addTask(task('c1', { title: 'Buy milk' }));
+    st().addTask(task('c1', { title: 'Pay rent' }));
+    const added = st().tasks.filter(t => ['Buy milk', 'Pay rent'].includes(t.title));
+    expect(added).toHaveLength(2);
+    expect(new Set(st().tasks.map(t => t.id)).size).toBe(st().tasks.length);
+    expect(added.find(t => t.title === 'Buy milk')!.id).toBe('c1');
+  });
+
   it('clears it with everything else', () => {
     st().setActiveFocus(session());
     st().wipe();

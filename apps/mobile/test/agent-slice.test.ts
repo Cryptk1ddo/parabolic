@@ -6,6 +6,8 @@ import { HOUR, MINUTE, type FixedEvent, type FocusSession, type Task } from '@pa
 import { REPO_ROOT } from '../../../packages/scheduler/test/research/register';
 import { milestonesToConfirm } from '../src/state/agent';
 import { proposalPreview } from '../src/state/agent-preview';
+import { buildExport } from '../src/state/export';
+import { parseImport, type ImportData } from '../src/state/import';
 import { useStore } from '../src/state/store';
 
 const SENTINEL_EVENT = 'SENTINEL-EVENT-TITLE dentist with Dr Quill';
@@ -457,6 +459,22 @@ describe('editing, dropping and reopening a goal (PAR-158)', () => {
     answer();
     expect(await request).toEqual({ status: 'failed', kind: 'cancelled' });
     expect(st().planProposals).toEqual([]);
+  });
+
+  it('adds none for a request that resolves after everything was deleted or a backup was imported', async () => {
+    for (const replace of [() => st().wipe(), (b: ImportData) => st().restoreBackup(b)]) {
+      useStore.setState({ demo: false, storage: 'encrypted' });
+      const parsed = parseImport(JSON.stringify(buildExport(st(), st().now, 'Europe/Rome')));
+      if (!parsed.ok) throw new Error(parsed.problem);
+      const backup = parsed.data;
+      const { provider, answer } = held();
+      const request = st().requestPlan(addGoal(), deps(provider));
+      replace(backup);
+      answer();
+      expect(await request).toEqual({ status: 'failed', kind: 'cancelled' });
+      expect(st().planProposals).toEqual([]);
+      st().reset();
+    }
   });
 
   it('adds none even when the drop was undone before the reply', async () => {

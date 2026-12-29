@@ -120,6 +120,44 @@ describe('persistence', () => {
     expect(useStore.getState().toast?.message).toMatch(/undone/);
   });
 
+  it('keeps a change made while it reloads after a failed write', async () => {
+    const real = nodeDriver();
+    let broken = false;
+    let onRead: (() => void) | null = null;
+    const flaky: SqlDriver = {
+      ...real,
+      run: (sql, params) => (broken ? Promise.reject(new Error('disk full')) : real.run(sql, params)),
+      all: async (sql, params) => { const f = onRead; onRead = null; f?.(); return real.all(sql, params); },
+      transaction: work => real.transaction(() => work(flaky)),
+    };
+    const p = await attach(flaky);
+    const [a, b] = useStore.getState().tasks.filter(t => t.status === 'todo').map(t => t.id);
+    broken = true;
+    useStore.getState().complete(a!);
+    onRead = () => { broken = false; useStore.getState().complete(b!); };
+    await p.flush();
+    const status = (id: string) => useStore.getState().tasks.find(t => t.id === id)?.status;
+    expect([status(a!), status(b!)]).toEqual(['todo', 'done']);
+    expect((await load(real))?.tasks?.find(t => t.id === b)?.status).toBe('done');
+  });
+
+  it('does not keep a consent in force that could not be saved', async () => {
+    const real = nodeDriver();
+    let broken = false;
+    const flaky: SqlDriver = {
+      ...real,
+      run: (sql, params) => (broken ? Promise.reject(new Error('disk full')) : real.run(sql, params)),
+      transaction: work => real.transaction(() => work(flaky)),
+    };
+    useStore.setState({ healthConsent: null });
+    const p = await attach(flaky);
+    broken = true;
+    useStore.getState().connectHealth(1);
+    expect(useStore.getState().healthConsent).not.toBeNull();
+    await p.flush();
+    expect(useStore.getState().healthConsent).toBeNull();
+  });
+
   it('writes nothing for state that is not kept', () => {
     const s = useStore.getState();
     const next = { ...s, now: s.now + MINUTE, skipped: ['x'], toast: { id: 1, message: 'hi' }, samples: [] };
@@ -467,6 +505,15 @@ describe('opening', () => {
     const opened = await openStorage(useStore, async () => nodeDriver(file));
     attached.push(opened!.p);
     expect(st()).toMatchObject({ storage: 'encrypted', storageProblem: null });
+  });
+
+  it('closes an opening that is no longer the current one, and leaves the store alone', async () => {
+    const before = st();
+    const close = vi.fn(async () => undefined);
+    expect(await openStorage(useStore, async () => Object.assign(nodeDriver(), { close }), () => false)).toBeNull();
+    expect(await openStorage(useStore, async () => { throw new Error('late'); }, () => false)).toBeNull();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(st()).toBe(before);
   });
 });
 

@@ -7,7 +7,7 @@ import {
   type FixedEvent, type FocusSession, type Instant, type Task,
 } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
-import { missedTasks } from './day-review';
+import { pastTasks, snoozed } from './day-review';
 
 export type TimelineView = 'day' | 'three' | 'week' | 'month' | 'quarter';
 
@@ -111,7 +111,7 @@ export function buildDayItems(a: {
   const { plan, tasks, events, sessions, now, d0, d1, clock = now, focusing } = a;
   const out: DayItem[] = [];
   const byId = new Map(tasks.map(t => [t.id, t]));
-  const missed = missedTasks(tasks, clock, focusing);
+  const missed = pastTasks(tasks, clock, focusing);
   // A plan worked out a moment ago may still hold a task that has been missed since; it is drawn once, below.
   const missedIds = new Set(missed.map(t => t.id));
   if (plan) {
@@ -146,7 +146,7 @@ export function buildDayItems(a: {
     return { start, end: start + t.estimateMin * MINUTE, title: t.title, tone, icon: iconFor(tone), taskId: t.id, look: t.kind === 'physical' ? 'training' : 'task', ...extra };
   };
   for (const t of missed.filter(x => onDay(x.scheduledAt))) {
-    out.push(planned(t, t.scheduledAt, { id: `missed:${t.id}`, fixed: true, past: true, missed: true, note: 'Not done' }));
+    out.push(planned(t, t.scheduledAt, { id: `missed:${t.id}`, fixed: true, past: true, missed: true, note: snoozed(t, clock) ? 'Snoozed' : 'Not done' }));
   }
   // The other side of the same moment: a task still running (or about to end) that the plan has already stepped past.
   const drawn = new Set(out.map(i => i.taskId));

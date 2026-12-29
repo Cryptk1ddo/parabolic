@@ -31,7 +31,7 @@ export async function deleteAllData(): Promise<void> {
 
 async function start(): Promise<void> {
   const mine = ++attempt;
-  const opened = await openStorage(useStore, openEncryptedDatabase);
+  const opened = await openStorage(useStore, openEncryptedDatabase, () => mine === attempt);
   if (!opened) return;
   const weather = keepWeatherPlace(useStore, useWeather);
   const stop = () => { opened.p.stop(); weather(); };
@@ -42,6 +42,7 @@ async function start(): Promise<void> {
 
 /** "Try again" on the blocked screen: opens the database afresh. */
 export function retryStorage(): void {
+  if (useStore.getState().storage === 'loading') return; // one opening at a time
   useStore.getState().setStorage('loading');
   void start();
 }

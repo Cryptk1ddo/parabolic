@@ -12,9 +12,16 @@ const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
  * being focused on (`focusing`, PAR-164) is happening, not missed.
  */
 export function missedTasks(tasks: Task[], now: Instant, focusing?: Id): (Task & { scheduledAt: Instant })[] {
+  return pastTasks(tasks, now, focusing).filter(t => !snoozed(t, now));
+}
+
+export const snoozed = (t: Task, now: Instant) => t.snoozedUntil != null && t.snoozedUntil > now;
+
+/** The missed tasks and the snoozed ones among them, which the Timeline still draws so that they are never nowhere. */
+export function pastTasks(tasks: Task[], now: Instant, focusing?: Id): (Task & { scheduledAt: Instant })[] {
   return tasks
     .filter((t): t is Task & { scheduledAt: Instant } => open(t) && t.scheduledAt != null
-      && t.id !== focusing && t.scheduledAt + t.estimateMin * MINUTE <= now && !(t.snoozedUntil != null && t.snoozedUntil > now))
+      && t.id !== focusing && t.scheduledAt + t.estimateMin * MINUTE <= now)
     .sort((a, b) => a.scheduledAt - b.scheduledAt);
 }
 

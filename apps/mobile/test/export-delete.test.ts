@@ -93,7 +93,7 @@ describe('delete everything', () => {
     // The database holds what a first launch saves, and nothing from before.
     const saved = await load(db);
     expect(saved).toMatchObject({ tasks: [], reports: [], projects: [], sessions: [], recommendations: [], events: [], estimateDays: [], onboarded: false });
-    expect(saved).not.toHaveProperty('calendarIds');
+    expect(saved?.calendarIds).toBeNull();
 
     // What is set up after the delete survives the next launch.
     const again = await attachPersistence(useStore, db);

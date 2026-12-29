@@ -127,7 +127,12 @@ export const DateCarousel = forwardRef<DateCarouselHandle, {
     if (nearRef.current) step();
     else setNear(true); // asked for now, so no longer work React may put off
   }, [step]);
-  useLayoutEffect(() => { aimAt(shownRef.current.slot); }, [shown.jumps, aimAt]);
+  useLayoutEffect(() => {
+    // A day picked while the strip still moves: it stops here, or landing would move one day on from the one picked.
+    cancelAnimation(pos);
+    pos.set(shownRef.current.slot);
+    aimAt(shownRef.current.slot);
+  }, [shown.jumps, pos, aimAt]);
   useLayoutEffect(() => {
     nearRef.current = near;
     if (!near) return;

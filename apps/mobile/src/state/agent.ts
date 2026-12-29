@@ -53,6 +53,8 @@ export interface AgentActions {
   decidePlanProposal(proposalId: Id, decision: 'approved' | 'declined'): void;
   /** Completes a task that has a "done when" the person has just confirmed. Does nothing for a task without one. */
   completeWithCriterion(id: Id): void;
+  /** Every plan request under way is ignored when it answers. */
+  closePlanRequests(): void;
   /** Only from the person's confirmation. */
   achieveMilestone(id: Id): void;
   /**
@@ -181,6 +183,10 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
         set(st => ({ tasks: prevTasks, planProposals: st.planProposals.map(p => (p.id === proposalId ? proposal : p)), skipped: [] }));
         event(runId, { type: 'plan.decided', proposalId, decision: 'undone' });
       });
+    },
+
+    closePlanRequests() {
+      for (const r of inFlight) r.closed = true;
     },
 
     completeWithCriterion(id) {

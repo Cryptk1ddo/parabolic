@@ -1113,7 +1113,7 @@ A launch ran 3,353 KB of code before the first screen, much of it for screens no
 ## PAR-163: Missed tasks come back, and the day gets a review (2026-12-29)
 A task whose planned time passed used to drop out of the plan: the planner only places tasks without a time, and drew a planned one only until it ended.
 - **Rule (`state/day-review.ts`):** `missedTasks` is every open task whose planned time plus estimate is over, unless it is snoozed. Nothing moves without a tap.
-- **Timeline:** a missed task stays on its own day as a fixed, past block noted "Not done". It cannot be dragged, adds no load and opens the task. A task in its last minutes, which the planner has already stepped past, stays on screen too.
+- **Timeline:** a missed task stays on its own day as a fixed, past block noted "Not done", or "Snoozed" while it is snoozed. It cannot be dragged, adds no load and opens the task. A task in its last minutes, which the planner has already stepped past, stays on screen too.
 - **Home:** one row, "2 tasks didn't happen", leads the list. After the workday, a quiet "Review today" row shows if anything was planned, done or missed.
 - **Review (`/day-review`, "Today so far"):** what got done and the focus minutes; each missed task with "Done", "New time" and "Back in the queue"; "Put all {n} back in the queue"; tomorrow's first three.
 - **Undo:** putting tasks back clears only the planned time; Undo returns it to tasks still open and unplanned.
@@ -1138,7 +1138,8 @@ A running session existed only inside its screen, so Android closing the app los
 - **Missed:** the task being focused on is not missed. It leaves the Home row, the review sheet and "Back in the queue", and stays on the Timeline as a plain block.
 - **Cleared:** saving the review records the session and clears it in one write, so it is never recorded twice. Deleting the task clears it (Undo brings both back), and a session whose task is done or gone is dropped on load.
 - **Data:** stored in the `meta` table as `activeFocus`, no migration. A broken value is ignored. It is working state: not exported, not written in demo mode, removed by delete everything.
-- **Known limits:** the end of a session still makes no sound in the background (needs a notification module and a new build). A repeating task finished elsewhere while its session is open drops the session.
+- **Known limits:** the end of a session still makes no sound in the background (needs a notification module and a new build).
+- **Done elsewhere (review fix, 2026-12-30):** marking the focused task done from any other screen records the minutes so far (from one minute up) and closes the session in the same write. Undo restores the task, the session and the record exactly.
 - **Tested:** `active-focus.test.ts`, `persistence.test.ts`. The screen itself has no automated test.
 - Not yet checked on the physical Android device. To check: start a session, kill the app, reopen after a few minutes and open the row; kill it after the planned length and see the review with the planned minutes.
 
@@ -1173,6 +1174,8 @@ Export existed without import, a database that failed to open showed an empty ap
 - **After the toast:** "Your data" keeps "Undo the import" until the app closes, the data is reloaded or deleted, or another import. It asks once more, because later changes go too. Not saved.
 - **File picker:** a picker that fails says "Couldn’t read that file. Nothing was changed."; only closing it counts as cancelling. It calls the native `pickFileAsync` directly, because `File.pickFileAsync({})` reports every failure as cancelled.
 - **Weather city:** now saved with the rest, in the same write (`keepWeatherPlace`).
+- **One id per record (review fix, 2026-12-30):** two tasks captured within five minutes with titles of the same length shared an id, so one was lost on the next launch. Ids now end in a random part, for time blocks too, and `addTask` never accepts a taken id. An export made before this that holds such a pair is still refused.
+- **Reloads and retries (review fixes):** a change made while the data reloads after a failed write is kept. A consent that could not be saved does not stay in force. A second "Try again" cannot leave two databases open. A plan request still running when data is replaced or deleted is ignored.
 - **Links:** a task whose objective, goal or dependency is missing is imported as it is; the app already shows those.
 - **Tested:** `import.test.ts`, `persistence.test.ts`, `export-delete.test.ts`, `packages/database/test/database.test.ts`. The screens and the file picker have no automated test.
 - Not yet checked on the physical Android device. To check: export, delete everything, import the file from Downloads and from Drive; cancel the picker; pick a photo; Undo; "Nothing is being saved" and the toast's three lines fit.

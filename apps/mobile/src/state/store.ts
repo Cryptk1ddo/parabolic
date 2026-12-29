@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import type { Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
-import { liveFocus, type ActiveFocus } from './active-focus';
+import { focusElapsedMs, liveFocus, type ActiveFocus } from './active-focus';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { missedTasks } from './day-review';
 import { demoSource } from './demo';
@@ -20,7 +20,7 @@ import type { Kept, Loaded } from './persistence';
 import type { Place } from '../weather/types';
 import type { TimelineView } from './timeline';
 import {
-  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, repeatLabel, minuteOfDay, startOfDay,
+  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, formatDuration, repeatLabel, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
   type AgentEvent, type Consent, type EstimateDay, type Milestone, type PlanProposal, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
@@ -239,6 +239,14 @@ function empty(): Data {
   };
 }
 
+/** Two tasks with one id would be saved as one, so a taken id gets a number. */
+function withFreeId(task: Task, tasks: Task[]): Task {
+  const taken = new Set(tasks.map(t => t.id));
+  let id = task.id;
+  for (let n = 2; taken.has(id); n++) id = `${task.id}-${n}`;
+  return id === task.id ? task : { ...task, id };
+}
+
 const PROJECT_NAME_MAX = 40;
 const projectName = (raw: string) => raw.replace(/\s+/g, ' ').trim().slice(0, PROJECT_NAME_MAX);
 
@@ -247,6 +255,16 @@ function nameProblem(name: string, projects: Project[], self?: Id): string | nul
   if (!name) return 'Give the objective a name.';
   const key = name.toLowerCase();
   return projects.some(p => p.id !== self && p.name.trim().toLowerCase() === key) ? 'You already have an objective with that name.' : null;
+}
+
+/** An open focus session as a record, when its task is marked done elsewhere: the minutes count, with no answers to learn from. */
+function sessionFrom(a: ActiveFocus, now: Instant): FocusSession | null {
+  const activeMin = Math.round(focusElapsedMs(a, now) / MINUTE);
+  if (activeMin < 1) return null;
+  return {
+    id: `se-${a.taskId}-${a.startedAt}`, taskId: a.taskId, startedAt: a.startedAt, endedAt: a.startedAt + activeMin * MINUTE, plannedMin: a.plannedMin,
+    activeMin, interruptions: a.interruptions, outcome: 'done', capacityAtStart: a.capacityAtStart, ...(a.plannedStart != null ? { plannedStart: a.plannedStart } : {}),
+  };
 }
 
 /** The first letter for the avatar, or an empty string when there is no name (the avatar then shows a person glyph). */
@@ -290,9 +308,21 @@ export const useStore = create<AppStore>()((set, get) => ({
     const now = get().now;
     const done = prev.map(x => (x.id === id ? { ...x, status: 'done' as const, completedAt: now, scheduledAt: undefined, updatedAt: now } : x));
     const s = get();
-    set({ tasks: withNextOccurrence(done, t, { at: now, settings: s.settings, events: s.events, times: s.repeatTimes }), repeatTimes: timesAfter(s.repeatTimes, t, done), lastProjectId: t.projectId });
-    // Undo restores the list exactly, which also takes back the next occurrence.
-    get().showToast(t.repeat ? `Completed · ${t.title}. It comes back ${repeatLabel(t.repeat)}.` : `Completed · ${t.title}`, () => set({ tasks: prev, repeatTimes: s.repeatTimes }));
+    const open = s.activeFocus?.taskId === id ? s.activeFocus : null;
+    const session = open && sessionFrom(open, s.clockMode === 'device' ? Math.max(now, Date.now()) : now);
+    set({
+      ...(open ? { activeFocus: null } : {}),
+      ...(session && !s.sessions.some(x => x.id === session.id) ? { sessions: [...s.sessions, session] } : {}),
+      tasks: withNextOccurrence(done, t, { at: now, settings: s.settings, events: s.events, times: s.repeatTimes }),
+      repeatTimes: timesAfter(s.repeatTimes, t, done), lastProjectId: t.projectId,
+    });
+    const logged = session ? ` ${formatDuration(session.activeMin)} of focus logged.` : '';
+    // Undo restores the list exactly, which also takes back the next occurrence, and reopens the focus session.
+    get().showToast(t.repeat ? `Completed · ${t.title}. It comes back ${repeatLabel(t.repeat)}.${logged}` : `Completed · ${t.title}${logged && `.${logged}`}`, () => set(cur => ({
+      tasks: prev, repeatTimes: s.repeatTimes,
+      ...(session ? { sessions: cur.sessions.filter(x => x.id !== session.id || s.sessions.includes(x)) } : {}),
+      ...(open && !cur.activeFocus ? { activeFocus: open } : {}),
+    })));
   },
 
   skip(id) {
@@ -350,7 +380,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   },
 
   addTask(task) {
-    set(s => ({ tasks: [task, ...s.tasks] }));
+    set(s => ({ tasks: [withFreeId(task, s.tasks), ...s.tasks] }));
   },
 
   addEvent(event) {
@@ -459,7 +489,7 @@ export const useStore = create<AppStore>()((set, get) => ({
       return {
         onboarded: true,
         projects: added.projects.length ? [...s.projects, ...added.projects] : s.projects,
-        tasks: added.task ? [added.task, ...s.tasks] : s.tasks,
+        tasks: added.task ? [withFreeId(added.task, s.tasks), ...s.tasks] : s.tasks,
         lastProjectId: added.task?.projectId ?? s.lastProjectId,
         skipped: [],
       };
@@ -653,6 +683,8 @@ export const useStore = create<AppStore>()((set, get) => ({
       onboarded: true,
     }));
     const { events, ...rest } = data;
+    // A plan on its way answers a goal that is being replaced.
+    get().closePlanRequests();
     // The open session belonged to what is being replaced.
     // Health adapts the plan only with this phone's consent.
     put({ ...rest, repeatTimes: {} }, events, null, data.settings.adaptToHealth && connected(s.healthConsent));
@@ -670,6 +702,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
+    get().closePlanRequests();
     set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {

@@ -82,7 +82,8 @@ export default function Capture() {
     const demand: Demand = over.demand ?? 'medium';
     const kind: WorkKind = demand === 'low' ? 'admin' : 'deep';
     const task: Task = {
-      id: `c${now}${Math.round(parsed.title.length * 7919)}`, title: parsed.title, projectId, importance,
+      // `now` moves only every five minutes, so it does not tell two tasks apart.
+      id: `c${now}-${Math.random().toString(36).slice(2, 10)}`, title: parsed.title, projectId, importance,
       urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
       firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Not linked to a goal.', steps: [], skipCount: 0,
       createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),

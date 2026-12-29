@@ -270,4 +270,15 @@ describe('unreadable rows', () => {
     await clearAll(db);
     expect(await meta.all()).toEqual({});
   });
+
+  it('are copied when they parse but have no id, and a readable one is not', async () => {
+    const db = nodeDriver();
+    await migrate(db);
+    const t = world().tasks[0]!;
+    await db.run("INSERT INTO tasks (id, data) VALUES ('a', '{\"title\":\"no id\"}'), ('b', '[]'), ('c', ?)", [JSON.stringify({ ...t, id: 'c' })]);
+    await applyChanges(db, { docs: { tasks: { upserts: ['a', 'b', 'c'].map(id => ({ ...t, id })), removes: [] } }, meta: {} });
+    const meta = createRepositories(db).meta;
+    expect(Object.keys(await meta.all()).sort()).toEqual(['unreadable:tasks:a', 'unreadable:tasks:b']);
+    expect(await meta.get('unreadable:tasks:a')).toBe('{"title":"no id"}');
+  });
 });

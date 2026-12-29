@@ -17,7 +17,8 @@ import { Press } from '@/components/press';
 import { Button, Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
-import { focusElapsedMs, pauseFocus, resumeFocus, type ActiveFocus } from '@/state/active-focus';
+import { openFocus } from '@/components/focus/open';
+import { focusElapsedMs, liveFocus, pauseFocus, resumeFocus, type ActiveFocus } from '@/state/active-focus';
 import { useEngineInput } from '@/state/engine';
 import { clock, defaultLength, dialLine, eventTurns, faceMinutes, nextEvent, snapPoints } from '@/state/focus';
 import { useStore } from '@/state/store';
@@ -132,6 +133,11 @@ export default function FocusScreen() {
   const begin = () => {
     if (fuseTimer.current) clearTimeout(fuseTimer.current);
     cancelAnimation(fuse);
+    // Another Focus screen may have started one since this opened: there is only ever one session.
+    const s = useStore.getState();
+    const open = liveFocus(s.activeFocus, s.tasks);
+    if (open?.taskId === id) { setSession(open); return; }
+    if (open) { openFocus(id, undefined, true); return; }
     haptic.firm();
     const at = advance();
     keep({

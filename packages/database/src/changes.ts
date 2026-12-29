@@ -37,8 +37,10 @@ export function isEmpty(c: Changes): boolean {
  * same id, a setting saved again), its text is copied into `meta`. Delete everything removes the copies too.
  */
 async function keepUnreadable(tx: SqlDriver, table: DocTable | 'meta', idColumn: string, column: string, id: string): Promise<void> {
+  // A record that parses but has no id of its own is not readable either (see `listReadable`).
+  const unreadable = table === 'meta' ? `NOT json_valid(${column})` : `CASE WHEN json_valid(${column}) THEN coalesce(json_type(${column}, '$.id'), '') <> 'text' ELSE 1 END`;
   await tx.run(
-    `INSERT OR IGNORE INTO meta (key, value) SELECT ?, json_quote(CAST(${column} AS TEXT)) FROM ${table} WHERE ${idColumn} = ? AND NOT json_valid(${column})`,
+    `INSERT OR IGNORE INTO meta (key, value) SELECT ?, json_quote(CAST(${column} AS TEXT)) FROM ${table} WHERE ${idColumn} = ? AND ${unreadable}`,
     [`unreadable:${table}:${id}`, id],
   );
 }
