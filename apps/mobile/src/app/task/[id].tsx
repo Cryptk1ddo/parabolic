@@ -13,6 +13,7 @@ import { Button, Icon, T } from '@/design/primitives';
 import { projectHue, radius } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
+import { IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
 import { paper } from '@/design/paper-tokens';
 
@@ -97,6 +98,7 @@ export default function TaskSheet() {
             <Cell label="Estimate" value={`${formatDuration(task.estimateMin)}${task.estimateMin !== task.baseEstimateMin ? ` (was ${task.baseEstimateMin})` : ''}`} />
             <Cell label="Due" value={task.deadline != null ? formatDeadline(task.deadline, input.now, tz) : '—'} />
             <Cell label="Demand" value={{ low: 'Light', medium: 'Moderate', high: 'Deep focus' }[task.demand]} />
+            <Cell label="Matters" value={IMPORTANCE_OPTIONS.find(o => o.value === importanceKey(task.importance))?.label ?? '—'} />
             {task.repeat && <Cell label="Repeats" value={repeatLabel(task.repeat).replace(/^every/, 'Every')} />}
             <Cell label="Status" value={{ todo: 'To do', in_progress: 'In progress', done: 'Done', archived: 'Archived' }[task.status]} />
           </View>

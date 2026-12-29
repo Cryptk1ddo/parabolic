@@ -6,6 +6,7 @@ import { conflictRow, conflictWords } from '../src/state/deadline-conflict';
 import { currentEngineInput, deadlineConflictFor } from '../src/state/engine';
 import { META_KEYS } from '../src/state/persistence';
 import { useStore } from '../src/state/store';
+import { editableFrom } from '../src/state/task-edit';
 
 /**
  * PAR-153's deadline rule through the store: the app asks, shows the conflict, and changes the plan only on the
@@ -95,6 +96,17 @@ describe('a deadline conflict in the app', () => {
     expect(st().tasks).toBe(before);
     expect(st().lateAccepted).toEqual([]);
     expect(conflict()?.id).toBe(c.id);
+  });
+
+  it('answers differently once the task matters more, and Undo brings the first question back', () => {
+    const first = conflict()!;
+    const report = st().tasks.find(t => t.id === 'report')!;
+    expect(st().editTask('report', { ...editableFrom(report), importance: 95 })).toBeNull();
+    const second = conflict();
+    expect(second).not.toBeNull();
+    expect(second?.slip.find(x => x.taskId === 'report')?.until).toBeUndefined();
+    st().toast?.undo?.();
+    expect(conflict()?.id).toBe(first.id);
   });
 
   it('keeps the accepted tasks across a restart, and not the "Not now"', () => {

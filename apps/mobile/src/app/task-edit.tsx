@@ -7,6 +7,7 @@ import { Chip, Segmented, Stepper } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { ESTIMATE_MAX, ESTIMATE_MIN, dependencyOptions, editProblem, editableFrom, type TaskEdit } from '@/state/task-edit';
+import { IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
 
 const DEMANDS: { value: Demand; label: string }[] = [{ value: 'low', label: 'Light' }, { value: 'medium', label: 'Moderate' }, { value: 'high', label: 'Deep focus' }];
@@ -83,6 +84,9 @@ export default function TaskEditSheet() {
       </Field>
       <Field label="Effort">
         <Segmented label="Effort" value={edit.demand} options={DEMANDS} onChange={demand => change({ demand })} />
+      </Field>
+      <Field label="How much it matters">
+        <Segmented label="How much it matters" value={importanceKey(edit.importance)} options={IMPORTANCE_OPTIONS} onChange={k => change({ importance: IMPORTANCE[k] })} />
       </Field>
       {projects.length > 0 && (
         <Field label="Project">

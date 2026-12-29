@@ -11,6 +11,7 @@ import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { DEFAULT_ESTIMATE_MIN, captureOptions, parseCapture, readBack } from '@/state/capture';
 import { useEngineInput } from '@/state/engine';
+import { IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
 
 const EXAMPLES = [
@@ -41,7 +42,7 @@ export default function Capture() {
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState(0); // index into the options; options.length means "no time"
   const [error, setError] = useState('');
-  const [over, setOver] = useState<{ minutes?: number; demand?: Demand; projectId?: string; deadline?: DeadlineKey }>({});
+  const [over, setOver] = useState<{ minutes?: number; demand?: Demand; projectId?: string; deadline?: DeadlineKey; importance?: number }>({});
 
   const parsed = useMemo(() => parseCapture(text, { now: input.now, tz }), [text, input.now, tz]);
   // A time tapped on the Timeline wins; else the day or time written in the sentence; else now.
@@ -61,17 +62,20 @@ export default function Capture() {
   const selected = placed ? Math.min(choice, placed.options.length) : 0;
   // The project last worked on, else the first one; with no projects yet the task goes to the inbox.
   const defaultProject = projects.find(p => p.id === input.lastProjectId)?.id ?? projects[0]?.id ?? INBOX;
+  // What a task gets when the person says nothing about how much it matters.
+  const chosenProject = over.projectId ?? defaultProject;
+  const importance = over.importance ?? (chosenProject === 'studio' || chosenProject === 'parabolic' ? 70 : 60);
   const set = (t: string) => { setText(t); setError(''); setChoice(0); };
 
   const add = () => {
     if (!typed || !placed) { setError('Give it a short title, for example “Draft the pricing page”.'); haptic.warn(); return; }
     const slot = placed.options[selected];
     const now = input.now;
-    const projectId = over.projectId ?? defaultProject;
+    const projectId = chosenProject;
     const demand: Demand = over.demand ?? 'medium';
     const kind: WorkKind = projectId === 'physical' ? 'physical' : demand === 'low' ? 'admin' : 'deep';
     const task: Task = {
-      id: `c${now}${Math.round(parsed.title.length * 7919)}`, title: parsed.title, projectId, importance: projectId === 'studio' || projectId === 'parabolic' ? 70 : 60,
+      id: `c${now}${Math.round(parsed.title.length * 7919)}`, title: parsed.title, projectId, importance,
       urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
       firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Captured by you; not yet linked to a milestone.', steps: [], skipCount: 0,
       createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
@@ -109,7 +113,7 @@ export default function Capture() {
             <Text style={styles.readBack} accessibilityLiveRegion="polite">
               {readBack({ minutes: over.minutes ?? parsed.minutes, deadlineLabel: deadline.label, call: parsed.call, whenLabel: tapped == null ? parsed.whenLabel : null, repeat: parsed.repeat }).map((p, i) => <Text key={i} style={p.strong && styles.strong}>{p.text}</Text>)}
             </Text>
-            <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, deadline and project'} accessibilityState={{ expanded: editing }}
+            <Press to={0.94} accessibilityRole="button" accessibilityLabel={editing ? 'Done editing' : 'Edit length, effort, how much it matters, deadline and project'} accessibilityState={{ expanded: editing }}
               onPress={() => { haptic.tick(); setEditing(e => !e); }} style={styles.editBtn}>
               <Text style={styles.edit}>{editing ? 'Done' : 'Edit'}</Text>
             </Press>
@@ -121,6 +125,9 @@ export default function Capture() {
                 </Field>
                 <Field label="Effort">
                   <Segmented label="Effort" value={over.demand ?? 'medium'} onChange={d => setOver(o => ({ ...o, demand: d }))} options={[{ value: 'low', label: 'Light' }, { value: 'medium', label: 'Moderate' }, { value: 'high', label: 'Deep' }]} />
+                </Field>
+                <Field label="How much it matters">
+                  <Segmented label="How much it matters" value={importanceKey(importance)} options={IMPORTANCE_OPTIONS} onChange={k => setOver(o => ({ ...o, importance: IMPORTANCE[k] }))} />
                 </Field>
                 <Field label="Deadline">
                   <View style={styles.wrap}>
