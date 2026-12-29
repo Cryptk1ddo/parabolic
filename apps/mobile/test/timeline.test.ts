@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINUTE, fromWall, startOfDay, toWall } from '@parabolic/shared';
+import { MINUTE, fromWall, startOfDay, toWall, type Task } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { allDayOn, buildDayItems, eventLook, dayLoad, freeSpot, layoutLanes, openMinutes, quarterMonths, shiftSelected, stripSpec, stripStart, stripTarget, viewDays, viewTitle, wallMinute, type DayItem } from '../src/state/timeline';
 
@@ -91,6 +91,33 @@ describe('day items and load', () => {
     const items = buildDayItems({ plan, tasks: [], events, sessions, now: d0 + 700 * MINUTE, d0, d1 });
     expect(items.find(i => i.id === 'a')).toMatchObject({ look: 'event', note: 'calendar', fromCalendar: true });
     expect(items.find(i => i.id === 'se:s')).toMatchObject({ look: 'focus', note: '55 min focused' });
+  });
+
+  it('shows a missed task on its own day as past and fixed until it is done, never twice', () => {
+    const t = { id: 'm', title: 'Write', estimateMin: 30, demand: 'medium', kind: 'deep', status: 'todo', scheduledAt: d0 + 540 * MINUTE } as Task;
+    const stale = [block('task:m', 'task', 540, 30, { taskId: 'm' })];
+    const load = (items: DayItem[]) => dayLoad(items, 240).taskMin;
+    for (const plan of [stale, null]) {
+      const items = buildDayItems({ plan, tasks: [t], events: [], sessions: [], now: d0 + 600 * MINUTE, d0, d1 });
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ taskId: 'm', past: true, fixed: true, missed: true, note: 'Not done', look: 'task' });
+      expect(items[0]!.fromCalendar).toBeUndefined();
+      expect(items[0]!.eventId).toBeUndefined();
+      expect(load(items)).toBe(0);
+    }
+    const done = { ...t, status: 'done' as const, scheduledAt: undefined };
+    expect(buildDayItems({ plan: null, tasks: [done], events: [], sessions: [], now: d0 + 600 * MINUTE, d0, d1 })).toEqual([]);
+  });
+
+  it('keeps a planned task on screen until it is over, even when the plan has moved past it', () => {
+    const t = { id: 'm', title: 'Write', estimateMin: 30, demand: 'medium', kind: 'deep', status: 'todo', scheduledAt: d0 + 540 * MINUTE } as Task;
+    // 09:28: the planner starts from 09:30, so it no longer holds the block.
+    const items = buildDayItems({ plan: [], tasks: [t], events: [], sessions: [], now: d0 + 568 * MINUTE, d0, d1 });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ id: 'task:m', fixed: false, past: false });
+    // A past day is drawn with a clock at the end of time; the real clock still decides what is missed.
+    const early = buildDayItems({ plan: null, tasks: [t], events: [], sessions: [], now: Number.MAX_SAFE_INTEGER, clock: d0 + 550 * MINUTE, d0, d1 });
+    expect(early[0]).toMatchObject({ fixed: false, past: false });
   });
 
   it('tells meals and training apart from other events', () => {

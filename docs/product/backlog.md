@@ -1101,3 +1101,14 @@ Implemented or in progress: the model port, the `openai_compatible` adapter, con
 **Sync.** Blocked on ADR 0003 (decision D3), then ADR 0002.
 
 **Background refresh and notifications.** Proposed · P3. Nothing runs while the app is closed and no dependency for it is installed. Both platforms limit how often and how long background work may run, so this cannot carry anything the plan depends on.
+
+## PAR-163: Missed tasks come back, and the day gets a review (2026-12-29)
+A task whose planned time passed used to drop out of the plan: the planner only places tasks without a time, and drew a planned one only until it ended.
+- **Rule (`state/day-review.ts`):** `missedTasks` is every open task whose planned time plus estimate is over, unless it is snoozed. Nothing moves without a tap.
+- **Timeline:** a missed task stays on its own day as a fixed, past block noted "Not done". It cannot be dragged, adds no load and opens the task. A task in its last minutes, which the planner has already stepped past, stays on screen too.
+- **Home:** one row, "2 tasks didn't happen", leads the list. After the workday, a quiet "Review today" row shows if anything was planned, done or missed.
+- **Review (`/day-review`, "Today so far"):** what got done and the focus minutes; each missed task with "Done", "New time" and "Back in the queue"; "Put all {n} back in the queue"; tomorrow's first three.
+- **Undo:** putting tasks back clears only the planned time; Undo returns it to tasks still open and unplanned.
+- **Known limit:** a repeating task put back in the queue loses its time of day for later occurrences too. "Done" and "New time" keep one.
+- **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
+- Not yet checked on the physical Android device.

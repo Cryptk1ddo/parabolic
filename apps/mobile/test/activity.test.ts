@@ -15,6 +15,13 @@ const session = (id: string, taskId: string, endedAt: number): FocusSession => (
 const base = { now: NOW, tz: TZ, tasks: [] as Task[], sessions: [] as FocusSession[], recs: [] as Recommendation[], pending: [] as Recommendation[] };
 
 describe('buildActivity', () => {
+  it('leads with one row for tasks that did not happen', () => {
+    const items = buildActivity({ ...base, reports: [], rain: { title: 'Take an umbrella', detail: 'rain' }, missed: 2 });
+    expect(items[0]).toMatchObject({ kind: 'missed', title: "2 tasks didn't happen", detail: 'Decide what to do with them' });
+    expect(buildActivity({ ...base, missed: 1 })[0]).toMatchObject({ title: "1 task didn't happen", detail: 'Decide what to do with it' });
+    expect(buildActivity({ ...base, missed: 0 })).toEqual([]);
+  });
+
   it('is empty when nothing happened', () => {
     expect(buildActivity({ ...base, tasks: [task('a')] })).toEqual([]);
   });

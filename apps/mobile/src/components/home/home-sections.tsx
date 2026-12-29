@@ -4,11 +4,12 @@ import type { SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { minuteOfDay, startOfDay } from '@parabolic/shared';
 import { CalendarWidget } from './calendar-widget';
-import { ActivityStack, OpenActivity } from './activity';
+import { ActivityStack, OpenActivity, ReviewToday } from './activity';
 import { Greeting, salutation, summarize } from './greeting';
 import { WeatherRow } from './weather-row';
 import { useDayLoads } from '@/state/load';
 import { buildActivity } from '@/state/activity';
+import { missedTasks, showReviewRow } from '@/state/day-review';
 import { conflictRow } from '@/state/deadline-conflict';
 import { goalsNeedingYou } from '@/state/goals';
 import { sameJson, useStable } from '@/state/stable';
@@ -76,11 +77,14 @@ export const HomeActivity = memo(function HomeActivity() {
   const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
   const conflict = useDeadlineConflict();
   const deadline = useMemo(() => (conflict ? conflictRow(conflict, tasks) : null), [conflict, tasks]);
-  const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline]);
+  const missed = useMemo(() => missedTasks(tasks, now).length, [tasks, now]);
+  const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed]);
   const items = useStable(built, sameJson);
+  const review = useStore(s => showReviewRow({ now: s.now, tz: s.settings.timeZone, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, sessions: s.sessions }));
   return (
     <>
       <ActivityStack items={items} />
+      {review && <ReviewToday />}
       <OpenActivity />
     </>
   );

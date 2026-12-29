@@ -7,6 +7,7 @@ import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
 import { recordCheckIn, type CheckInInput } from './check-in';
+import { missedTasks } from './day-review';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
 import { buildOnboarding } from './onboarding';
 import { withNextOccurrence } from './repeat';
@@ -84,6 +85,8 @@ interface Actions {
    */
   answerDeadlineConflict(conflict: DeadlineConflict, decision: 'accepted' | 'declined'): void;
   toggleStep(id: Id, stepId: Id): void;
+  /** Missed tasks lose their passed time and go back to the planner (PAR-163). Undo gives those times back. */
+  requeueMissed(ids: Id[]): void;
   addTask(task: Task): void;
   /** Undo for a just-added task, without a toast. */
   removeTask(id: Id): void;
@@ -308,6 +311,22 @@ export const useStore = create<AppStore>()((set, get) => ({
     const until = get().now + minutes * MINUTE;
     set({ tasks: prev.map(t => (t.id === id ? { ...t, snoozedUntil: until } : t)) });
     get().showToast(`Snoozed for ${minutes} min`, () => set({ tasks: prev }));
+  },
+
+  requeueMissed(ids) {
+    const s = get();
+    const at = s.now;
+    const before = new Map(missedTasks(s.tasks, at).filter(t => ids.includes(t.id)).map(t => [t.id, t]));
+    if (!before.size) return;
+    set({ tasks: s.tasks.map(t => (before.has(t.id) ? { ...t, scheduledAt: undefined, updatedAt: at } : t)), skipped: [] });
+    // Only the planned time comes back, and only to a task still open and unplanned: nothing done or deleted since returns.
+    get().showToast(before.size === 1 ? 'Back in the queue' : `${before.size} tasks back in the queue`, () => set(cur => ({
+      tasks: cur.tasks.map(t => {
+        const old = before.get(t.id);
+        if (!old || t.scheduledAt != null || (t.status !== 'todo' && t.status !== 'in_progress')) return t;
+        return { ...t, scheduledAt: old.scheduledAt, updatedAt: t.updatedAt === at ? old.updatedAt : t.updatedAt };
+      }),
+    })));
   },
 
   toggleStep(id, stepId) {

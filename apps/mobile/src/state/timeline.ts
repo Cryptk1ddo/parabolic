@@ -7,6 +7,7 @@ import {
   type FixedEvent, type FocusSession, type Instant, type Task,
 } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
+import { missedTasks } from './day-review';
 
 export type TimelineView = 'day' | 'three' | 'week' | 'month' | 'quarter';
 
@@ -76,6 +77,8 @@ export interface DayItem {
   note?: string;
   /** Read-only here because it comes from the phone's calendar. */
   fromCalendar?: boolean;
+  /** A task whose planned time passed without it being done. Fixed only so it cannot be dragged or counted as load. */
+  missed?: boolean;
   /** Set on fixed events. `editable` is true for the ones made in Parabolic; calendar events are read-only here. */
   eventId?: string; editable?: boolean;
 }
@@ -89,21 +92,29 @@ export function eventLook(e: Pick<FixedEvent, 'kind' | 'title'>): DayLook {
 }
 const iconFor = (tone: Tone): DayItem['icon'] => (tone === 'physical' ? 'walk' : tone === 'low' ? 'ring' : tone === 'done' ? 'check' : 'bolt');
 
-/** Everything drawn for one day: planned blocks, fixed events, and finished focus sessions. */
 /** All-day events covering any part of the day, for the line above the Day grid. */
 export function allDayOn(events: FixedEvent[], d0: Instant, d1: Instant): FixedEvent[] {
   return events.filter(e => e.allDay && e.start < d1 && e.end > d0);
 }
 
+/** Minutes the planner rounds "now" up to: a planned task ending inside that step is no longer in the plan. */
+const PLAN_STEP = 5 * MINUTE;
+
+/** Everything drawn for one day: planned blocks, missed tasks, fixed events, and finished focus sessions. */
 export function buildDayItems(a: {
   plan: PlanBlock[] | null; tasks: Task[]; events: FixedEvent[]; sessions: FocusSession[]; now: Instant; d0: Instant; d1: Instant;
+  /** The real time, when `now` is only a stand-in for "this whole day is past (or ahead)". */
+  clock?: Instant;
 }): DayItem[] {
-  const { plan, tasks, events, sessions, now, d0, d1 } = a;
+  const { plan, tasks, events, sessions, now, d0, d1, clock = now } = a;
   const out: DayItem[] = [];
   const byId = new Map(tasks.map(t => [t.id, t]));
+  const missed = missedTasks(tasks, clock);
+  // A plan worked out a moment ago may still hold a task that has been missed since; it is drawn once, below.
+  const missedIds = new Set(missed.map(t => t.id));
   if (plan) {
     for (const b of plan) {
-      if (b.type === 'open' || b.type === 'break') continue;
+      if (b.type === 'open' || b.type === 'break' || (b.taskId != null && missedIds.has(b.taskId))) continue;
       if (b.type === 'event') {
         const e = events.find(x => x.id === b.eventId);
         // An all-day event is a line above the grid (`allDayOn`), not a block that fills it.
@@ -126,6 +137,21 @@ export function buildDayItems(a: {
       const cal = e.source !== 'parabolic';
       out.push({ id: `ev:${e.id}`, start: e.start, end: e.end, title: e.title, tone, icon: iconFor(tone), fixed: true, past: true, eventId: e.id, editable: !cal, look: eventLook(e), note: cal ? 'calendar' : undefined, fromCalendar: cal });
     }
+  }
+  const onDay = (t: Instant) => t >= d0 && t < d1;
+  const planned = (t: Task, start: Instant, extra: Pick<DayItem, 'id' | 'fixed' | 'past' | 'missed' | 'note'>): DayItem => {
+    const tone = toneForTask(t);
+    return { start, end: start + t.estimateMin * MINUTE, title: t.title, tone, icon: iconFor(tone), taskId: t.id, look: t.kind === 'physical' ? 'training' : 'task', ...extra };
+  };
+  for (const t of missed.filter(x => onDay(x.scheduledAt))) {
+    out.push(planned(t, t.scheduledAt, { id: `missed:${t.id}`, fixed: true, past: true, missed: true, note: 'Not done' }));
+  }
+  // The other side of the same moment: a task still running (or about to end) that the plan has already stepped past.
+  const drawn = new Set(out.map(i => i.taskId));
+  for (const t of tasks) {
+    const at = t.scheduledAt;
+    if ((t.status !== 'todo' && t.status !== 'in_progress') || at == null || !onDay(at) || drawn.has(t.id)) continue;
+    if (at <= clock + PLAN_STEP && at + t.estimateMin * MINUTE > clock) out.push(planned(t, at, { id: `task:${t.id}`, fixed: false, past: false }));
   }
   for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
     out.push({ id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check', taskId: s.taskId, fixed: true, past: true, look: 'focus', note: `${s.activeMin} min focused` });

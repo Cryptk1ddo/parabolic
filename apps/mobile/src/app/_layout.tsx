@@ -106,6 +106,7 @@ export default function RootLayout() {
           <Stack.Screen name="plan/[id]" options={sheetModal} />
           <Stack.Screen name="deadline-conflict" options={sheetModal} />
           <Stack.Screen name="task-done" options={sheetModal} />
+          <Stack.Screen name="day-review" options={sheetModal} />
           <Stack.Screen name="focus/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="task/[id]" options={sheetModal} />
           <Stack.Screen name="task-edit" options={sheetModal} />
