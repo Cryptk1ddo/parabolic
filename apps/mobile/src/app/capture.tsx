@@ -11,7 +11,7 @@ import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { DEFAULT_ESTIMATE_MIN, captureOptions, parseCapture, readBack } from '@/state/capture';
 import { useEngineInput } from '@/state/engine';
-import { IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
+import { DEFAULT_IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey, pickImportance } from '@/state/goals';
 import { useStore } from '@/state/store';
 import { countsToward } from '@/state/task-edit';
 
@@ -71,7 +71,7 @@ export default function Capture() {
   // Another objective, or a repeat that never finishes, leaves the goal off.
   const goalOff = !goal ? null : parsed.repeat ? 'a repeating task never finishes'
     : chosenProject !== goal.projectId ? `it belongs to ${projects.find(p => p.id === goal.projectId)?.name ?? 'another objective'}` : null;
-  const importance = over.importance ?? (chosenProject === 'studio' || chosenProject === 'parabolic' ? 70 : 60);
+  const importance = over.importance ?? DEFAULT_IMPORTANCE;
   const set = (t: string) => { setText(t); setError(''); setChoice(0); };
 
   const add = () => {
@@ -80,11 +80,11 @@ export default function Capture() {
     const now = input.now;
     const projectId = chosenProject;
     const demand: Demand = over.demand ?? 'medium';
-    const kind: WorkKind = projectId === 'physical' ? 'physical' : demand === 'low' ? 'admin' : 'deep';
+    const kind: WorkKind = demand === 'low' ? 'admin' : 'deep';
     const task: Task = {
       id: `c${now}${Math.round(parsed.title.length * 7919)}`, title: parsed.title, projectId, importance,
       urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
-      firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Captured by you; not yet linked to a milestone.', steps: [], skipCount: 0,
+      firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Not linked to a goal.', steps: [], skipCount: 0,
       createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
       ...(goal && !goalOff ? { milestoneId: goal.id, contribution: countsToward(goal.title) } : {}),
     };
@@ -138,7 +138,7 @@ export default function Capture() {
                   <Segmented label="Effort" value={over.demand ?? 'medium'} onChange={d => setOver(o => ({ ...o, demand: d }))} options={[{ value: 'low', label: 'Light' }, { value: 'medium', label: 'Moderate' }, { value: 'high', label: 'Deep' }]} />
                 </Field>
                 <Field label="How much it matters">
-                  <Segmented label="How much it matters" value={importanceKey(importance)} options={IMPORTANCE_OPTIONS} onChange={k => setOver(o => ({ ...o, importance: IMPORTANCE[k] }))} />
+                  <Segmented label="How much it matters" value={importanceKey(importance)} options={IMPORTANCE_OPTIONS} onChange={k => setOver(o => ({ ...o, importance: pickImportance(importance, k) }))} />
                 </Field>
                 <Field label="Deadline">
                   <View style={styles.wrap}>

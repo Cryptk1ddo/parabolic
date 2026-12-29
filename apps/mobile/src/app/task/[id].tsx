@@ -14,6 +14,7 @@ import { projectHue, radius } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { useEngineInput } from '@/state/engine';
 import { IMPORTANCE_OPTIONS, importanceKey } from '@/state/goals';
+import { contributionLine } from '@/state/task-edit';
 import { useStore } from '@/state/store';
 import { paper } from '@/design/paper-tokens';
 
@@ -25,6 +26,7 @@ export default function TaskSheet() {
   const decideRec = useStore(s => s.decideRecommendation);
   const toast = useStore(s => s.showToast);
   const toggleStep = useStore(s => s.toggleStep);
+  const milestones = useStore(s => s.milestones);
   // Arriving from a timeline drag (`at`): the dragged time is already previewed, still awaiting approval.
   const [preview, setPreview] = useState<Recommendation | null>(() => {
     const slot = at && id ? slotAt(id, Number(at), input) : null;
@@ -104,7 +106,7 @@ export default function TaskSheet() {
           </View>
           <View style={styles.row}>
             <Icon n="target" s={15} c={paper.color.textSecondary} />
-            <T v="callout" c={paper.color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '700' }}>{project?.goal}. </T>{task.contribution}</T>
+            <T v="callout" c={paper.color.textSecondary} style={{ flex: 1 }}><T v="callout" style={{ fontWeight: '700' }}>{project?.goal}. </T>{contributionLine(task, milestones)}</T>
           </View>
           {task.doneWhen ? (
             <View style={styles.row}>

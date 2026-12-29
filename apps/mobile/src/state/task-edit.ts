@@ -35,6 +35,21 @@ export function editableFrom(t: Task): TaskEdit {
 /** The reason a task added to a goal by hand is shown with. */
 export const countsToward = (goalTitle: string) => `Counts toward ${goalTitle}.`;
 
+/** A line `countsToward` wrote, as opposed to any other stored text. */
+const GOAL_LINE = /^Counts toward .+\.$/;
+
+/**
+ * The line under a task's title. Only the goal line follows the goal's current name; a plan task keeps its own reason,
+ * and stored text that is not the goal line is shown as it is. Display only: nothing is written back.
+ */
+export function contributionLine(task: Task, milestones: Milestone[]): string | undefined {
+  if (task.proposalId !== undefined || task.milestoneId === undefined) return task.contribution;
+  const goal = milestones.find(m => m.id === task.milestoneId);
+  if (!goal) return task.contribution;
+  if (task.contribution !== undefined && !GOAL_LINE.test(task.contribution)) return task.contribution;
+  return countsToward(goal.title);
+}
+
 const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
 
 /** True when `taskId` waiting on `candidateId` would close a loop (the candidate already waits on it, at any depth). */

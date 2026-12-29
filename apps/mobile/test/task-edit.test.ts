@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MINUTE, fromWall, type FixedEvent, type Milestone, type Task } from '@parabolic/shared';
 import { NEUTRAL_BIAS } from '@parabolic/scheduler';
-import { applyEdit, dependencyOptions, editProblem, editableFrom, withoutTask, wouldCycle } from '../src/state/task-edit';
+import { applyEdit, contributionLine, dependencyOptions, editProblem, editableFrom, withoutTask, wouldCycle } from '../src/state/task-edit';
 import { useStore } from '../src/state/store';
 
 const TZ = 'Europe/Rome';
@@ -168,5 +168,36 @@ describe('task edits in the store', () => {
     expect(useStore.getState().toast?.message).toMatch(/Deleted/);
     useStore.getState().toast?.undo?.();
     expect(useStore.getState().tasks).toBe(before);
+  });
+});
+
+describe('the goal line under a task', () => {
+  const goal = (over: Partial<Milestone> = {}): Milestone => ({
+    id: 'g1', projectId: 'p', title: 'Ship the beta', doneWhen: 'Testers have it', importance: 65, status: 'open', createdAt: NOW - 60 * MINUTE, ...over,
+  });
+
+  it('follows a renamed goal on a hand-made task, without rewriting the stored text', () => {
+    const t = task('a', { milestoneId: 'g1', contribution: 'Counts toward Old name.' });
+    expect(contributionLine(t, [goal({ title: 'New name' })])).toBe('Counts toward New name.');
+    expect(t.contribution).toBe('Counts toward Old name.');
+  });
+
+  it('shows the goal line for a hand-made task with no stored line', () => {
+    expect(contributionLine(task('a', { milestoneId: 'g1' }), [goal()])).toBe('Counts toward Ship the beta.');
+  });
+
+  it('keeps a plan task’s own reason, even when its goal is renamed', () => {
+    const t = task('a', { milestoneId: 'g1', proposalId: 'plan-r1', contribution: 'Gets the draft to testers first.' });
+    expect(contributionLine(t, [goal({ title: 'New name' })])).toBe('Gets the draft to testers first.');
+  });
+
+  it('keeps text that is not the goal line', () => {
+    expect(contributionLine(task('a', { milestoneId: 'g1', contribution: 'Captured by you.' }), [goal()])).toBe('Captured by you.');
+  });
+
+  it('shows the stored text when the goal is gone or the task has none', () => {
+    expect(contributionLine(task('a', { milestoneId: 'gone', contribution: 'Counts toward Old name.' }), [goal()])).toBe('Counts toward Old name.');
+    expect(contributionLine(task('a', { contribution: 'Not linked to a goal.' }), [goal()])).toBe('Not linked to a goal.');
+    expect(contributionLine(task('a'), [goal()])).toBeUndefined();
   });
 });

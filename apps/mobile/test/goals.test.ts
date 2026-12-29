@@ -3,7 +3,8 @@ import { briefFields, outbound, validateDraft, type GoalBrief, type PlanPreview 
 import { HOUR, MINUTE, formatHM, fromWall, type AgentEvent, type Milestone, type PlanProposal, type Task } from '@parabolic/shared';
 import { buildActivity } from '../src/state/activity';
 import {
-  afterWords, briefRows, dayLabel, droppedGoals, failureLine, goalDeadlines, goalProblem, goalRun, goalOptions, goalSummary, goalsFor, goalsNeedingYou, importanceKey, planFit, planRows,
+  DEFAULT_IMPORTANCE, afterWords, briefRows, dayLabel, droppedGoals, failureLine, goalDeadlines, goalProblem, goalRun, goalOptions, goalSummary, goalsFor, goalsNeedingYou,
+  importanceKey, pickImportance, planFit, planRows,
 } from '../src/state/goals';
 import { milestonesToConfirm, planBrief } from '../src/state/agent';
 import { DEMO_DRAFT, cancelPlan, demoProvider, planConnection, startPlan } from '../src/state/plan-connection';
@@ -27,6 +28,20 @@ const proposal = (over: Partial<PlanProposal> = {}): PlanProposal => ({
 describe('how much something matters', () => {
   it('reads any number as the nearest of the three words', () => {
     expect([52, 53, 77, 78].map(importanceKey)).toEqual(['some', 'a_lot', 'a_lot', 'most']);
+  });
+  it('keeps the stored number when the option already shown is tapped', () => {
+    expect(pickImportance(60, 'a_lot')).toBe(60);
+    expect(pickImportance(65, 'a_lot')).toBe(65);
+  });
+
+  it('writes the preset when a different option is tapped', () => {
+    expect(pickImportance(60, 'most')).toBe(90);
+    expect(pickImportance(65, 'some')).toBe(40);
+  });
+
+  it('defaults a new task to “A lot”', () => {
+    expect(DEFAULT_IMPORTANCE).toBe(65);
+    expect(importanceKey(DEFAULT_IMPORTANCE)).toBe('a_lot');
   });
 });
 
