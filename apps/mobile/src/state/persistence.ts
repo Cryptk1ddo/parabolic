@@ -10,10 +10,11 @@
 import type { StoreApi } from 'zustand';
 import { applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, type Changes, type SqlDriver } from '@parabolic/database';
 import type { FixedEvent } from '@parabolic/shared';
+import { readActiveFocus } from './active-focus';
 import type { AppStore } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
@@ -51,6 +52,10 @@ export function everything(s: Kept): Changes {
 /** Reads what was saved, or null for a database that has never been written. */
 export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
   const repos = createRepositories(db);
+  // The open session is only working state: text that is not even JSON is dropped rather than failing the load.
+  // Read first, so an ordinary load writes nothing: it also runs to recover from a failed write.
+  const broken = await db.all("SELECT key FROM meta WHERE key = 'activeFocus' AND NOT json_valid(value)");
+  if (broken.length) await db.run("DELETE FROM meta WHERE key = 'activeFocus'");
   const meta = await repos.meta.all();
   if (!('settings' in meta)) return null;
   const [tasks, sessions, reports, recommendations, projects, events, estimateDays, milestones, planProposals, agentEvents] = await Promise.all([
@@ -65,6 +70,11 @@ export async function load(db: SqlDriver): Promise<Partial<Kept> | null> {
       if (v === null || (typeof v === 'number' && Number.isFinite(v) && v > 0)) {
         out.assistantMonthlyLimitUsd = v;
       }
+      continue;
+    }
+    // Null is set too, so reloading after a failed write does not keep a session that was never saved.
+    if (k === 'activeFocus') {
+      out.activeFocus = readActiveFocus(meta[k]);
       continue;
     }
     if (meta[k] != null) (out as Record<string, unknown>)[k] = meta[k];

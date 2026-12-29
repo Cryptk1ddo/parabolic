@@ -53,12 +53,12 @@ function Sentence({ parts }: { parts: Part[] }) {
 /** Swipe up from Home: the rest of today, written the way Home writes its greeting. */
 export const TodayPage = memo(function TodayPage({ edge }: { edge: Edge }) {
   const insets = useSafeAreaInsets();
-  const { now, tz, tasks, events, sessions } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions })));
+  const { now, tz, tasks, events, sessions, focusing } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions, focusing: s.activeFocus?.taskId })));
   const forecast = useWeather(s => s.forecast);
   const d0 = startOfDay(now, tz);
   const plan = useDayPlan(d0);
   const ranking = useRanking();
-  const items = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1: addDays(d0, 1, tz) }), [plan, tasks, events, sessions, now, d0, tz]);
+  const items = useMemo(() => buildDayItems({ plan, tasks, events, sessions, now, d0, d1: addDays(d0, 1, tz), focusing }), [plan, tasks, events, sessions, now, d0, tz, focusing]);
   const rain = useMemo(() => (forecast ? rainToday(rainWindows(forecast.hours), now, tz) : null), [forecast, now, tz]);
   const rows = useMemo(() => todayAgenda({ now, items, rain }).filter(r => r.kind !== 'now'), [now, items, rain]);
   const scroll = useEdgeScroll(edge);

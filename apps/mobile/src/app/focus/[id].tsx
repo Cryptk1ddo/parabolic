@@ -17,6 +17,7 @@ import { Press } from '@/components/press';
 import { Button, Icon, T } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic, spring } from '@/design/motion';
+import { focusElapsedMs, pauseFocus, resumeFocus, type ActiveFocus } from '@/state/active-focus';
 import { useEngineInput } from '@/state/engine';
 import { clock, defaultLength, dialLine, eventTurns, faceMinutes, nextEvent, snapPoints } from '@/state/focus';
 import { useStore } from '@/state/store';
@@ -33,6 +34,9 @@ type Phase = 'ready' | 'run' | 'review';
  * Focus (PAR-072; Paper: "Round 8 / Focus"). A kitchen-timer dial that knows the next fixed event. Opens over the screen
  * it came from: ink fades in, the dial rises from the Start button that was tapped and sweeps to the planned length,
  * then "Start now" runs a 3 s fuse. Dragging the dial or picking a length stops the fuse.
+ *
+ * A started session is saved (PAR-164) on start, pause, resume, a longer length and finish, never on the tick. Opened
+ * again for a saved one, the screen goes straight to running, paused or review.
  */
 export default function FocusScreen() {
   const { id, ox, oy } = useLocalSearchParams<{ id: string; ox?: string; oy?: string }>();
@@ -46,9 +50,17 @@ export default function FocusScreen() {
     const s = useStore.getState();
     return s.clockMode === 'device' ? Date.now() : s.now;
   });
+  // The saved session for this task, if one is open; this screen is then the only thing that changes it.
+  const [session, setSession] = useState<ActiveFocus | null>(() => {
+    const open = useStore.getState().activeFocus;
+    return open?.taskId === id ? open : null;
+  });
+  const setActiveFocus = useStore(s => s.setActiveFocus);
+  const keep = (next: ActiveFocus) => { setSession(next); setActiveFocus(next); };
   const input = useEngineInput();
-  const capacityAtStart = useMemo(() => input.capacity.at(input.now).value, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [plannedStart] = useState(() => task?.scheduledAt); // finishing clears it; time-to-start needs it
+  const liveCapacity = useMemo(() => input.capacity.at(input.now).value, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const capacityAtStart = session?.capacityAtStart ?? liveCapacity;
+  const [plannedStart] = useState(() => (session ? session.plannedStart : task?.scheduledAt)); // finishing clears it; time-to-start needs it
   const low = capacityAtStart < LOW_CAPACITY_THRESHOLD;
 
   const firstEvent = useMemo(() => nextEvent(events, mountAt), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -56,22 +68,33 @@ export default function FocusScreen() {
   const estimate = task?.estimateMin ?? 25;
   const snaps = useMemo(() => snapPoints({ estimate, untilMin, untilTitle: firstEvent?.title }), [estimate, untilMin, firstEvent?.title]);
 
-  const [planned, setPlanned] = useState(() => defaultLength({ estimate, low, untilMin }));
-  const [phase, setPhase] = useState<Phase>('ready');
-  const [running, setRunning] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(0);
+  const [picked, setPicked] = useState(() => defaultLength({ estimate, low, untilMin }));
+  const planned = session?.plannedMin ?? picked;
   const [wallSec, setWallSec] = useState(0);
-  const [pausedSec, setPausedSec] = useState(0);
-  const [interruptions, setInterruptions] = useState(0);
+  const [pausedAt, setPausedAt] = useState(mountAt);
   const [armed, setArmed] = useState(true);
   const [fast, setFast] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [startedAt, setStartedAt] = useState(mountAt);
-  const elapsed = useRef(0);
   const wall = useRef(0);
-  const paused = useRef(0);
+  // Steps are counted in device time: with the demo clock, `mountAt` is the store's time instead.
+  const last = useRef<number | null>(null);
+  useEffect(() => { last.current ??= Date.now(); }, []);
+  /** Moves the session clock to this moment and returns it, so what is saved is exact even between ticks. */
+  const advance = () => {
+    const n = Date.now();
+    wall.current += ((n - (last.current ?? n)) / 1000) * (fast ? 60 : 1);
+    last.current = n;
+    setWallSec(wall.current);
+    return mountAt + wall.current * 1000;
+  };
 
   const now = mountAt + wallSec * 1000;
+  const elapsedSec = session ? focusElapsedMs(session, now) / 1000 : 0;
+  const timeUp = session != null && elapsedSec >= planned * 60;
+  const phase: Phase = !session ? 'ready' : session.ended || timeUp ? 'review' : 'run';
+  const running = phase === 'run' && session?.runningSince != null;
+  const pausedSec = phase === 'run' && !running ? Math.max(0, (now - pausedAt) / 1000) : 0;
+  const interruptions = session?.interruptions ?? 0;
   const face = faceMinutes(planned, estimate);
   const remaining = Math.max(0, planned * 60 - elapsedSec);
   const event = nextEvent(events, now);
@@ -110,9 +133,24 @@ export default function FocusScreen() {
     if (fuseTimer.current) clearTimeout(fuseTimer.current);
     cancelAnimation(fuse);
     haptic.firm();
-    setStartedAt(mountAt + wall.current * 1000);
-    setPhase('run');
-    setRunning(true);
+    const at = advance();
+    keep({
+      taskId: id, startedAt: at, plannedMin: planned, activeMs: 0, runningSince: at, interruptions: 0, capacityAtStart,
+      ...(plannedStart != null ? { plannedStart } : {}),
+    });
+  };
+  const pause = () => {
+    if (!session) return;
+    const at = advance();
+    setPausedAt(at);
+    keep({ ...pauseFocus(session, at), interruptions: session.interruptions + 1 });
+  };
+  const resume = () => { if (session) keep(resumeFocus(session, advance())); };
+  const finishEarly = () => { if (session) keep({ ...pauseFocus(session, advance()), ended: true }); };
+  const keepWorking = () => {
+    if (!session) return;
+    const at = advance();
+    keep(resumeFocus(timeUp ? { ...session, activeMs: focusElapsedMs(session, at), runningSince: null, plannedMin: session.plannedMin + 10 } : session, at));
   };
   const disarm = () => {
     if (!armed) return;
@@ -141,7 +179,19 @@ export default function FocusScreen() {
     rise.set(withTiming(0, { duration: 200, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.System }));
     veil.set(withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System }, done => { if (done) scheduleOnRN(leave); }));
   };
-  const askClose = () => (phase === 'run' && elapsed.current >= 20 ? setConfirmExit(true) : close());
+  const discard = () => {
+    if (session) setActiveFocus(null);
+    close();
+  };
+  /** From the review: an open session blocks the next one, so it can be dropped here too. Undo brings it back. */
+  const discardFinished = () => {
+    const dropped = session;
+    haptic.tap();
+    setActiveFocus(null);
+    useStore.getState().showToast('Session discarded', () => { if (dropped && !useStore.getState().activeFocus) setActiveFocus(dropped); });
+    leave();
+  };
+  const askClose = () => (phase === 'run' && elapsedSec >= 20 ? setConfirmExit(true) : discard());
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -157,29 +207,16 @@ export default function FocusScreen() {
   /* ---------- Clock ---------- */
   useEffect(() => {
     if (phase === 'review') return;
-    let last = Date.now();
-    const iv = setInterval(() => {
-      const n = Date.now();
-      const dt = ((n - last) / 1000) * (fast ? 60 : 1);
-      last = n;
-      wall.current += dt;
-      setWallSec(wall.current);
-      if (phase !== 'run') return;
-      if (running) {
-        elapsed.current += dt;
-        setElapsedSec(elapsed.current);
-        if (elapsed.current >= planned * 60) {
-          setRunning(false);
-          setPhase('review');
-          haptic.success();
-        }
-      } else {
-        paused.current += dt;
-        setPausedSec(paused.current);
-      }
-    }, 250);
+    const iv = setInterval(advance, 250);
     return () => clearInterval(iv);
-  }, [phase, running, fast, planned]);
+  }, [phase, fast]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The planned time ran out: the session is finished and saved as such, once.
+  useEffect(() => {
+    if (!session || session.ended || !timeUp) return;
+    keep({ ...pauseFocus(session, mountAt + wall.current * 1000), ended: true });
+    haptic.success();
+  }, [timeUp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }));
   const dialStyle = useAnimatedStyle(() => {
@@ -208,9 +245,9 @@ export default function FocusScreen() {
     return (
       <Review
         taskId={task.id} title={task.title} estimate={task.estimateMin} steps={task.steps.filter(s => !s.done).map(s => s.text)}
-        planned={planned} activeMin={Math.max(1, Math.round(elapsedSec / 60))} startedAt={startedAt} interruptions={interruptions}
+        planned={planned} activeMin={Math.max(1, Math.round(elapsedSec / 60))} startedAt={session?.startedAt ?? mountAt} interruptions={interruptions}
         capacityAtStart={capacityAtStart} plannedStart={plannedStart}
-        onResume={() => { setPhase('run'); setRunning(true); if (elapsedSec >= planned * 60) setPlanned(p => p + 10); }}
+        onResume={keepWorking} onDiscard={discardFinished}
       />
     );
   }
@@ -221,7 +258,7 @@ export default function FocusScreen() {
   const stepText = step?.text ?? (task.status === 'in_progress' && task.remaining ? task.remaining : task.firstStep);
   const stateText = phase === 'ready' ? (low ? 'Ready · low energy' : 'Ready')
     : running ? `Focusing · ${Math.floor(elapsedSec / 60)} min in` : `Paused · ${clock(pausedSec)}`;
-  const choose = (m: number) => { disarm(); haptic.tick(); setPlanned(m); };
+  const choose = (m: number) => { disarm(); haptic.tick(); setPicked(m); };
   const delay = (i: number) => FadeInDown.delay(420 + i * 40).duration(260).reduceMotion(ReduceMotion.System);
 
   return (
@@ -260,7 +297,7 @@ export default function FocusScreen() {
           onAccessibilityAction={e => choose(Math.max(5, Math.min(120, planned + (e.nativeEvent.actionName === 'increment' ? 5 : -5))))}>
           <FocusDial size={Math.min(300, SW - 80)} minutes={remaining / 60} face={face} tone={tone} sweep={sweep}
             eventAt={eventTurns(now, event, face)} snaps={snaps} draggable={phase === 'ready'}
-            onDragStart={disarm} onDrag={m => { haptic.tick(); setPlanned(m); }}>
+            onDragStart={disarm} onDrag={m => { haptic.tick(); setPicked(m); }}>
             <Text style={[styles.numeral, phase === 'run' && !running && { color: paper.color.textSecondary }]}>{clock(remaining)}</Text>
             <Text style={styles.ends}>
               ends <Text style={[styles.endsTime, phase === 'run' && !running && { color: paper.color.accentYellow }]}>{formatHM(endsAt, tz)}</Text>
@@ -321,12 +358,12 @@ export default function FocusScreen() {
             ) : (
               <View style={styles.controls}>
                 <Press to={0.97} accessibilityRole="button" accessibilityLabel={running ? 'Pause' : 'Resume'}
-                  onPress={() => { haptic.tap(); if (running) setInterruptions(i => i + 1); else { paused.current = 0; setPausedSec(0); } setRunning(r => !r); }}
+                  onPress={() => { haptic.tap(); if (running) pause(); else resume(); }}
                   style={[styles.primary, { flex: 1 }]}>
                   <Icon n={running ? 'pause' : 'play'} s={16} c={paper.color.bg} />
                   <Text style={styles.primaryText}>{running ? 'Pause' : 'Resume'}</Text>
                 </Press>
-                <Press to={0.95} accessibilityRole="button" accessibilityLabel="Finish the session" onPress={() => { haptic.firm(); setRunning(false); setPhase('review'); }} style={styles.secondary}>
+                <Press to={0.95} accessibilityRole="button" accessibilityLabel="Finish the session" onPress={() => { haptic.firm(); finishEarly(); }} style={styles.secondary}>
                   <Icon n="check" s={16} w={2.6} />
                   <Text style={styles.secondaryText}>Finish</Text>
                 </Press>
@@ -348,8 +385,8 @@ export default function FocusScreen() {
             <T v="heading" style={{ textAlign: 'center' }}>Leave this session?</T>
             <T v="callout" c={paper.color.textSecondary} style={{ textAlign: 'center' }}>You’ve focused for {formatDuration(Math.max(1, Math.round(elapsedSec / 60)))}.</T>
             <Button label="Keep going" onPress={() => setConfirmExit(false)} />
-            <Button kind="secondary" label="Log it as partial progress" onPress={() => { setConfirmExit(false); setRunning(false); setPhase('review'); }} />
-            <Button kind="danger" label="Discard session" onPress={() => { setConfirmExit(false); close(); }} />
+            <Button kind="secondary" label="Log it as partial progress" onPress={() => { setConfirmExit(false); finishEarly(); }} />
+            <Button kind="danger" label="Discard session" onPress={() => { setConfirmExit(false); discard(); }} />
           </View>
         </Animated.View>
       )}

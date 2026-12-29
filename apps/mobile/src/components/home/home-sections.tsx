@@ -1,13 +1,14 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
-import { minuteOfDay, startOfDay } from '@parabolic/shared';
+import { MINUTE, minuteOfDay, startOfDay } from '@parabolic/shared';
 import { CalendarWidget } from './calendar-widget';
 import { ActivityStack, OpenActivity, ReviewToday } from './activity';
 import { Greeting, salutation, summarize } from './greeting';
 import { WeatherRow } from './weather-row';
 import { useDayLoads } from '@/state/load';
+import { focusElapsedMs, liveFocus } from '@/state/active-focus';
 import { buildActivity } from '@/state/activity';
 import { missedTasks, showReviewRow } from '@/state/day-review';
 import { conflictRow } from '@/state/deadline-conflict';
@@ -66,6 +67,27 @@ export const HomeGreeting = memo(function HomeGreeting({ onEvents, onTasks }: { 
   return <Greeting day={day} hello={hello} timeZone={tz} summary={summary} onEvents={onEvents} onTasks={onTasks} />;
 });
 
+/**
+ * The open focus session for its Home row, or null. The store's clock moves every five minutes, so a running session
+ * is read against the device clock a few times a minute; Home renders again only when the whole minutes change.
+ */
+function useFocusRow(): { taskId: string; title: string; min: number } | null {
+  const { open, title, now, demo } = useStore(useShallow(s => {
+    const open = liveFocus(s.activeFocus, s.tasks);
+    return { open, title: s.tasks.find(t => t.id === open?.taskId)?.title ?? '', now: s.now, demo: s.clockMode === 'demo' };
+  }));
+  const [deviceNow, setDeviceNow] = useState(() => Date.now());
+  const running = open?.runningSince != null;
+  useEffect(() => {
+    if (!running || demo) return;
+    const iv = setInterval(() => setDeviceNow(Date.now()), MINUTE / 4);
+    return () => clearInterval(iv);
+  }, [running, demo]);
+  const min = open ? Math.floor(focusElapsedMs(open, demo ? now : Math.max(now, deviceNow)) / MINUTE) : 0;
+  const taskId = open?.taskId;
+  return useMemo(() => (taskId ? { taskId, title, min } : null), [taskId, title, min]);
+}
+
 /** What happened today, and what needs an answer. */
 export const HomeActivity = memo(function HomeActivity() {
   const { now, tz, events, tasks, sessions, recs, reports, milestones, planProposals } = useStore(useShallow(s => ({
@@ -77,8 +99,9 @@ export const HomeActivity = memo(function HomeActivity() {
   const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
   const conflict = useDeadlineConflict();
   const deadline = useMemo(() => (conflict ? conflictRow(conflict, tasks) : null), [conflict, tasks]);
-  const missed = useMemo(() => missedTasks(tasks, now).length, [tasks, now]);
-  const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed]);
+  const focusing = useFocusRow();
+  const missed = useMemo(() => missedTasks(tasks, now, focusing?.taskId).length, [tasks, now, focusing?.taskId]);
+  const built = useMemo(() => buildActivity({ now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed, focusing }), [now, tz, tasks, sessions, recs, pending, rain, events, reports, goals, deadline, missed, focusing]);
   const items = useStable(built, sameJson);
   const review = useStore(s => showReviewRow({ now: s.now, tz: s.settings.timeZone, workdayEnd: s.settings.workdayEnd, tasks: s.tasks, sessions: s.sessions }));
   return (

@@ -8,11 +8,13 @@ import { isTaskRecommendation } from './recommendations';
 
 export interface ActivityItem {
   id: string;
-  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal' | 'deadline' | 'missed';
+  kind: 'done' | 'focus' | 'moved' | 'added' | 'suggest' | 'rain' | 'upcoming' | 'checkin' | 'goal' | 'deadline' | 'missed' | 'focusing';
   title: string;
   detail: string;
   /** A second, quieter line (the upcoming event's source). */
   sub?: string;
+  /** For an open focus session: the task it opens. */
+  taskId?: string;
   /** For a goal row: the goal it opens. */
   goalId?: string;
   at: Instant;
@@ -34,6 +36,8 @@ export function buildActivity(a: {
   deadline?: { title: string; detail: string } | null;
   /** Tasks whose planned time passed (see `missedTasks`): one row that opens the review, above everything else. */
   missed?: number;
+  /** The open focus session (PAR-164): the first row, since it is the thing being done. */
+  focusing?: { taskId: string; title: string; min: number } | null;
   /** Most items returned; Home shows three, the Activity screen's "Earlier today" takes them all. */
   limit?: number;
 }): ActivityItem[] {
@@ -43,6 +47,10 @@ export function buildActivity(a: {
   const out: ActivityItem[] = [];
   if (a.reports && !todaysCheckIn(a.reports, now, tz)) {
     out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in: energy and tiredness. Takes ten seconds', at: now + 2 });
+  }
+  if (a.focusing) {
+    const f = a.focusing;
+    out.push({ id: 'focusing', kind: 'focusing', title: `${f.title} · ${f.min} min in`, detail: 'Focus session', taskId: f.taskId, at: now + 4 });
   }
   if (a.missed) {
     const one = a.missed === 1;

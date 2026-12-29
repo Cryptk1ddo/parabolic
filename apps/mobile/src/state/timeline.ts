@@ -105,11 +105,13 @@ export function buildDayItems(a: {
   plan: PlanBlock[] | null; tasks: Task[]; events: FixedEvent[]; sessions: FocusSession[]; now: Instant; d0: Instant; d1: Instant;
   /** The real time, when `now` is only a stand-in for "this whole day is past (or ahead)". */
   clock?: Instant;
+  /** The task with an open focus session (PAR-164): drawn at its planned time, never as missed. */
+  focusing?: string;
 }): DayItem[] {
-  const { plan, tasks, events, sessions, now, d0, d1, clock = now } = a;
+  const { plan, tasks, events, sessions, now, d0, d1, clock = now, focusing } = a;
   const out: DayItem[] = [];
   const byId = new Map(tasks.map(t => [t.id, t]));
-  const missed = missedTasks(tasks, clock);
+  const missed = missedTasks(tasks, clock, focusing);
   // A plan worked out a moment ago may still hold a task that has been missed since; it is drawn once, below.
   const missedIds = new Set(missed.map(t => t.id));
   if (plan) {
@@ -151,7 +153,9 @@ export function buildDayItems(a: {
   for (const t of tasks) {
     const at = t.scheduledAt;
     if ((t.status !== 'todo' && t.status !== 'in_progress') || at == null || !onDay(at) || drawn.has(t.id)) continue;
-    if (at <= clock + PLAN_STEP && at + t.estimateMin * MINUTE > clock) out.push(planned(t, at, { id: `task:${t.id}`, fixed: false, past: false }));
+    const over = at + t.estimateMin * MINUTE <= clock;
+    // Focus running past the planned time keeps the block, fixed so that it cannot be dragged and adds no load.
+    if (at <= clock + PLAN_STEP && (!over || t.id === focusing)) out.push(planned(t, at, { id: `task:${t.id}`, fixed: over, past: false }));
   }
   for (const s of sessions.filter(x => x.startedAt >= d0 && x.startedAt < d1 && x.endedAt <= now)) {
     out.push({ id: `se:${s.id}`, start: s.startedAt, end: s.endedAt, title: byId.get(s.taskId)?.title ?? 'Focus session', tone: 'done', icon: 'check', taskId: s.taskId, fixed: true, past: true, look: 'focus', note: `${s.activeMin} min focused` });

@@ -16,12 +16,12 @@ import { useStore } from '@/state/store';
  * for an answer here; nothing is moved without a tap, and there is no score.
  */
 export default function DayReviewSheet() {
-  const { now, tz, tasks, sessions, complete, requeue } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, sessions: s.sessions, complete: s.complete, requeue: s.requeueMissed,
+  const { now, tz, tasks, sessions, focusing, complete, requeue } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, sessions: s.sessions, focusing: s.activeFocus?.taskId, complete: s.complete, requeue: s.requeueMissed,
   })));
   const tomorrow = addDays(startOfDay(now, tz), 1, tz);
   const plans = useRangePlans(useMemo(() => [tomorrow], [tomorrow]));
-  const review = useMemo(() => dayReview({ now, tz, tasks, sessions, plans: [plans[0] ?? []] }), [now, tz, tasks, sessions, plans]);
+  const review = useMemo(() => dayReview({ now, tz, tasks, sessions, plans: [plans[0] ?? []], focusing }), [now, tz, tasks, sessions, plans, focusing]);
   const n = review.missed.length;
   const putAll = () => {
     requeue(review.missed.map(t => t.id));

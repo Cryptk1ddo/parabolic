@@ -601,16 +601,16 @@ function rangeOf(view: TimelineView, anchor: Instant, tz: string): Instant[] {
 const RangePanel = memo(function RangePanel({ view, anchor, top, bottom, onSelect, onOpenDay }: {
   view: TimelineView; anchor: Instant; top: number; bottom: number; onSelect(d: Instant): void; onOpenDay(d: Instant): void;
 }) {
-  const { now, tz, tasks, events, sessions } = useStore(useShallow(s => ({
-    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions,
+  const { now, tz, tasks, events, sessions, focusing } = useStore(useShallow(s => ({
+    now: s.now, tz: s.settings.timeZone, tasks: s.tasks, events: s.events, sessions: s.sessions, focusing: s.activeFocus?.taskId,
   })));
   const budgetMin = useDayBudget();
   const days = useMemo(() => rangeOf(view, anchor, tz), [view, anchor, tz]);
   const plans = useRangePlans(days);
   const perDay: DayData[] = useMemo(() => days.map((d, i) => {
-    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz) });
+    const its = buildDayItems({ plan: plans[i] ?? null, tasks, events, sessions, now, d0: d, d1: addDays(d, 1, tz), focusing });
     return { day: d, items: its, ...dayLoad(its, budgetMin) };
-  }), [days, plans, tasks, events, sessions, now, tz, budgetMin]);
+  }), [days, plans, tasks, events, sessions, now, tz, budgetMin, focusing]);
   const byDay = useMemo(() => new Map(perDay.map(d => [d.day, d])), [perDay]);
   return (
     <ScrollView showsVerticalScrollIndicator={false}>

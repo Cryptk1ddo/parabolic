@@ -18,7 +18,7 @@ import { buildDayItems, type DayItem } from './timeline';
 
 type CapacitySlices = Pick<ReturnType<typeof useStore.getState>, 'samples' | 'reports' | 'events' | 'settings' | 'now'>;
 type InputSlices = CapacitySlices & Pick<ReturnType<typeof useStore.getState>, 'tasks' | 'projects' | 'lastProjectId'>;
-type DayItemSlices = InputSlices & Pick<ReturnType<typeof useStore.getState>, 'sessions'>;
+type DayItemSlices = InputSlices & Pick<ReturnType<typeof useStore.getState>, 'sessions' | 'activeFocus'>;
 type ReviewQueueSlices = InputSlices & Pick<ReturnType<typeof useStore.getState>, 'recommendations'>;
 let capacityCache: (CapacitySlices & { model: CapacityModel }) | undefined;
 
@@ -311,18 +311,20 @@ export function useDayBuffers(day: Instant): PlanBlock[] {
   return useStore(useMemo(() => stableDayBuffers(day), [day]));
 }
 
-let dayItemSourceCache: { input: EngineInput; sessions: DayItemSlices['sessions']; out: { input: EngineInput; sessions: DayItemSlices['sessions'] } } | undefined;
-function dayItemSourceFor(s: DayItemSlices) {
+type DayItemSource = { input: EngineInput; sessions: DayItemSlices['sessions']; focusing: Id | undefined };
+let dayItemSourceCache: DayItemSource | undefined;
+function dayItemSourceFor(s: DayItemSlices): DayItemSource {
   const input = inputFor(s);
-  if (dayItemSourceCache && dayItemSourceCache.input === input && dayItemSourceCache.sessions === s.sessions) return dayItemSourceCache.out;
-  const out = { input, sessions: s.sessions };
-  dayItemSourceCache = { input, sessions: s.sessions, out };
-  return out;
+  const focusing = s.activeFocus?.taskId;
+  const hit = dayItemSourceCache;
+  if (hit && hit.input === input && hit.sessions === s.sessions && hit.focusing === focusing) return hit;
+  dayItemSourceCache = { input, sessions: s.sessions, focusing };
+  return dayItemSourceCache;
 }
 
 const stableDayItems = stableByDay(
   dayItemSourceFor,
-  ({ input, sessions }, day, tz): DayItem[] => {
+  ({ input, sessions, focusing }, day, tz): DayItem[] => {
     const d0 = startOfDay(day, tz);
     const d1 = addDays(d0, 1, tz);
     const dayNow = input.now < d0 ? d0 - 1 : input.now >= d1 ? Number.MAX_SAFE_INTEGER : input.now;
@@ -333,6 +335,7 @@ const stableDayItems = stableByDay(
       sessions,
       now: dayNow,
       clock: input.now,
+      focusing,
       d0,
       d1,
     });

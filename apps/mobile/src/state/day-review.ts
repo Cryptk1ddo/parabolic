@@ -2,22 +2,25 @@
  * What did not happen, and the day in review (PAR-163). Pure. A planned time that passes does not move or drop the
  * task (rule 4): it is listed as missed until the person does it, gives it a new time or puts it back in the queue.
  */
-import { MINUTE, dayDiff, minuteOfDay, type FocusSession, type Instant, type Task } from '@parabolic/shared';
+import { MINUTE, dayDiff, minuteOfDay, type FocusSession, type Id, type Instant, type Task } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 
 const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
 
-/** Open tasks whose planned time is over, earliest first. A snoozed task waits until its snooze ends. */
-export function missedTasks(tasks: Task[], now: Instant): (Task & { scheduledAt: Instant })[] {
+/**
+ * Open tasks whose planned time is over, earliest first. A snoozed task waits until its snooze ends, and the task
+ * being focused on (`focusing`, PAR-164) is happening, not missed.
+ */
+export function missedTasks(tasks: Task[], now: Instant, focusing?: Id): (Task & { scheduledAt: Instant })[] {
   return tasks
     .filter((t): t is Task & { scheduledAt: Instant } => open(t) && t.scheduledAt != null
-      && t.scheduledAt + t.estimateMin * MINUTE <= now && !(t.snoozedUntil != null && t.snoozedUntil > now))
+      && t.id !== focusing && t.scheduledAt + t.estimateMin * MINUTE <= now && !(t.snoozedUntil != null && t.snoozedUntil > now))
     .sort((a, b) => a.scheduledAt - b.scheduledAt);
 }
 
 const TOMORROW_SHOWN = 3;
 
-export function dayReview(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; plans: PlanBlock[][] }): {
+export function dayReview(a: { now: Instant; tz: string; tasks: Task[]; sessions: FocusSession[]; plans: PlanBlock[][]; focusing?: Id }): {
   done: Task[]; focusMin: number; missed: Task[]; tomorrow: { title: string; start: Instant }[];
 } {
   const { now, tz } = a;
@@ -25,7 +28,7 @@ export function dayReview(a: { now: Instant; tz: string; tasks: Task[]; sessions
   return {
     done: a.tasks.filter(t => t.status === 'done' && t.completedAt != null && today(t.completedAt)),
     focusMin: a.sessions.filter(s => today(s.endedAt)).reduce((sum, s) => sum + s.activeMin, 0),
-    missed: missedTasks(a.tasks, now),
+    missed: missedTasks(a.tasks, now, a.focusing),
     // Breaks and open time are not things to look ahead to, and neither is a day-long event.
     tomorrow: a.plans.flat()
       .filter(b => (b.type === 'task' || b.type === 'event') && dayDiff(now, b.start, tz) === 1 && b.end - b.start < 23 * 60 * MINUTE)

@@ -297,3 +297,91 @@ describe('goals, plan proposals and the agent log', () => {
     }
   });
 });
+
+describe('an open focus session', () => {
+  const st = () => useStore.getState();
+  const open = () => {
+    const t = st().tasks.find(x => x.status === 'todo')!;
+    return { taskId: t.id, startedAt: st().now, plannedMin: 50, activeMs: 12 * MINUTE, runningSince: null, interruptions: 1, capacityAtStart: 60 };
+  };
+
+  it('is back after a relaunch, with its minutes', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const a = open();
+    st().setActiveFocus(a);
+    await p.flush();
+    relaunch();
+    expect(st().activeFocus).toBeNull();
+    await attach(nodeDriver(file));
+    expect(st().activeFocus).toEqual(a);
+  });
+
+  it('stays cleared after a relaunch once finished, discarded, deleted or wiped', async () => {
+    const clears: ((taskId: string, p: Persistence) => unknown)[] = [
+      id => st().finishSession({ id: 'f', taskId: id, startedAt: st().now, endedAt: st().now, plannedMin: 50, activeMin: 12, interruptions: 1, outcome: 'partial' }),
+      () => st().setActiveFocus(null),
+      id => st().deleteTask(id),
+      (_, p) => p.wipe(),
+    ];
+    for (const clear of clears) {
+      const file = tempFile();
+      const p = await attach(nodeDriver(file));
+      const a = open();
+      st().setActiveFocus(a);
+      await p.flush();
+      await clear(a.taskId, p);
+      await p.flush();
+      relaunch();
+      await attach(nodeDriver(file));
+      expect(st().activeFocus).toBeNull();
+      relaunch();
+    }
+  });
+
+  it('is cleared on load when its task is done or gone', async () => {
+    for (const status of ['done', 'gone'] as const) {
+      const file = tempFile();
+      const p = await attach(nodeDriver(file));
+      const a = open();
+      st().setActiveFocus(a);
+      useStore.setState({ tasks: status === 'done' ? st().tasks.map(t => (t.id === a.taskId ? { ...t, status } : t)) : st().tasks.filter(t => t.id !== a.taskId) });
+      await p.flush();
+      relaunch();
+      await attach(nodeDriver(file));
+      expect(st().activeFocus).toBeNull();
+      relaunch();
+    }
+  });
+
+  it('is ignored, not fatal, when the saved value is broken', async () => {
+    for (const raw of ['{"taskId":"a"}', '"old"', '{not json']) {
+      const file = tempFile();
+      const db = nodeDriver(file);
+      const p = await attach(db);
+      st().setName('Kept');
+      await p.flush();
+      await db.run("INSERT INTO meta (key, value) VALUES ('activeFocus', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [raw]);
+      relaunch();
+      await attach(nodeDriver(file));
+      expect(st().name).toBe('Kept');
+      expect(st().activeFocus).toBeNull();
+      relaunch();
+    }
+  });
+
+  it('is not written in demo mode, and the saved one comes back after it', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const a = open();
+    st().setActiveFocus(a);
+    await p.flush();
+    st().setDemo(true);
+    expect(st().activeFocus).toBeNull();
+    st().setActiveFocus({ ...a, activeMs: 40 * MINUTE });
+    await p.flush();
+    st().setDemo(false);
+    await p.flush();
+    expect(st().activeFocus).toEqual(a);
+  });
+});

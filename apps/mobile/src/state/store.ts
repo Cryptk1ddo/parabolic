@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import { demoMonthEvents, demoWorld, type Scenario } from '@parabolic/fixtures';
 import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
+import { liveFocus, type ActiveFocus } from './active-focus';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { missedTasks } from './day-review';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
@@ -58,6 +59,8 @@ interface Data {
   planProposals: PlanProposal[];
   agentEvents: AgentEvent[];
   sessions: FocusSession[];
+  /** The focus session still open (PAR-164): working state, saved so closing the app loses no minutes. Never exported. */
+  activeFocus: ActiveFocus | null;
   recommendations: Recommendation[];
   bias: EstimateBias;
   lastProjectId?: Id;
@@ -99,7 +102,10 @@ interface Actions {
   /** Replaces the event with the same id. */
   updateEvent(event: FixedEvent): void;
   removeEvent(id: Id): void;
+  /** Records the session and, in the same change, closes the open one. A session already recorded is not added again. */
   finishSession(session: FocusSession): void;
+  /** The open focus session as it now stands, or null when there is none. */
+  setActiveFocus(a: ActiveFocus | null): void;
   /** Today's check-in; replaces an earlier one from the same day. Undo restores the reports exactly. */
   saveCheckIn(input: CheckInInput): void;
   decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
@@ -204,7 +210,7 @@ function empty(): Data {
   return {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
-    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], recommendations: [],
+    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], activeFocus: null, recommendations: [],
     bias: NEUTRAL_BIAS, skipped: [], lateAccepted: [], dismissedConflicts: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
@@ -230,6 +236,7 @@ function initial(scenario: Scenario = 'typical', adaptToHealth?: boolean, clockM
       id: 'seed-session', taskId: 'l0', startedAt: w.now - 115 * MINUTE, endedAt: w.now - 60 * MINUTE, plannedMin: 50, activeMin: 55,
       interruptions: 1, outcome: 'done', focusRating: 4, estimateFeel: 'longer',
     }],
+    activeFocus: null,
     recommendations: [],
     bias: NEUTRAL_BIAS,
     lastProjectId: 'polymath',
@@ -316,7 +323,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   requeueMissed(ids) {
     const s = get();
     const at = s.now;
-    const before = new Map(missedTasks(s.tasks, at).filter(t => ids.includes(t.id)).map(t => [t.id, t]));
+    const before = new Map(missedTasks(s.tasks, at, s.activeFocus?.taskId).filter(t => ids.includes(t.id)).map(t => [t.id, t]));
     if (!before.size) return;
     set({ tasks: s.tasks.map(t => (before.has(t.id) ? { ...t, scheduledAt: undefined, updatedAt: at } : t)), skipped: [] });
     // Only the planned time comes back, and only to a task still open and unplanned: nothing done or deleted since returns.
@@ -369,24 +376,32 @@ export const useStore = create<AppStore>()((set, get) => ({
     const task = s.tasks.find(t => t.id === id);
     if (!task) return;
     const prev = s.tasks;
-    set({ tasks: withoutTask(prev, id, s.now), skipped: s.skipped.filter(x => x !== id) });
-    get().showToast(`Deleted · ${task.title}`, () => set({ tasks: prev }));
+    const focus = s.activeFocus?.taskId === id ? s.activeFocus : null;
+    set({ tasks: withoutTask(prev, id, s.now), skipped: s.skipped.filter(x => x !== id), ...(focus ? { activeFocus: null } : {}) });
+    get().showToast(`Deleted · ${task.title}`, () => set(cur => ({ tasks: prev, ...(focus && !cur.activeFocus ? { activeFocus: focus } : {}) })));
   },
 
   finishSession(session) {
     const s = get();
+    const activeFocus = s.activeFocus?.taskId === session.taskId ? null : s.activeFocus;
+    if (s.sessions.some(x => x.id === session.id)) { set({ activeFocus }); return; }
     const learned = applySession(s.tasks, session, s.bias, session.endedAt);
     const task = s.tasks.find(t => t.id === session.taskId);
     set({
       tasks: withNextOccurrence(learned.tasks, task, { at: session.endedAt, settings: s.settings, events: s.events }),
       bias: learned.bias,
       sessions: [...s.sessions, session],
+      activeFocus,
       lastProjectId: task?.projectId ?? s.lastProjectId,
       // The demo clock follows the session so the feed and timeline move on; device time moves by itself.
       now: s.clockMode === 'demo' ? Math.max(s.now, session.endedAt) : s.now,
       skipped: [],
     });
     recordSessionVerification(set, get, session);
+  },
+
+  setActiveFocus(activeFocus) {
+    set({ activeFocus });
   },
 
   saveCheckIn(input) {
@@ -521,6 +536,8 @@ export const useStore = create<AppStore>()((set, get) => ({
     const s = get();
     set({
       ...saved,
+      // A session whose task is done or gone has nothing left to review.
+      ...(saved.activeFocus !== undefined ? { activeFocus: liveFocus(saved.activeFocus, saved.tasks ?? s.tasks) } : {}),
       // The zone follows the phone, so day boundaries match `day0` after travel.
       settings: { ...(saved.settings ?? s.settings), timeZone: s.settings.timeZone },
       // Calendar events and health readings come from their providers, not from the database.

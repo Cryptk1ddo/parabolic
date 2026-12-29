@@ -1129,3 +1129,15 @@ A new task starts at "A lot" (65) instead of 60, which the picker showed as "A l
 - **Tested:** `apps/mobile/test/goals.test.ts` and `task-edit.test.ts`, the new cases only.
 - **Known gap:** the goal form (`app/goal-new.tsx`) has the same tap-writes-preset pattern for a goal's importance. Not changed here.
 - Not yet checked on the physical Android device. To check: new task from Capture shows "A lot"; a task at 60 stays 60 after opening its editor and tapping "A lot"; rename a goal and open a task on it.
+
+## PAR-164: A focus session survives the app closing (2026-12-29)
+A running session existed only inside its screen, so Android closing the app lost it.
+- **Rule (`state/active-focus.ts`):** the open session is saved on start, pause, resume, a longer length and finish, never on the 250 ms tick. While it runs, the minutes come from when it last started, never more than planned and never less than already counted.
+- **Screen (`app/focus/[id].tsx`):** opened for a saved session it goes straight to running, paused or review, with no countdown. Finishing early is saved too (`ended`), so it reopens on the review. Discard clears it, from the session or from its review (there with Undo).
+- **Home:** the first row, "{task} · {n} min in", opens it. Opening Focus for another task opens this one, with "Finish or discard this session first."
+- **Missed:** the task being focused on is not missed. It leaves the Home row, the review sheet and "Back in the queue", and stays on the Timeline as a plain block.
+- **Cleared:** saving the review records the session and clears it in one write, so it is never recorded twice. Deleting the task clears it (Undo brings both back), and a session whose task is done or gone is dropped on load.
+- **Data:** stored in the `meta` table as `activeFocus`, no migration. A broken value is ignored. It is working state: not exported, not written in demo mode, removed by delete everything.
+- **Known limits:** the end of a session still makes no sound in the background (needs a notification module and a new build). A repeating task finished elsewhere while its session is open drops the session.
+- **Tested:** `active-focus.test.ts`, `persistence.test.ts`. The screen itself has no automated test.
+- Not yet checked on the physical Android device. To check: start a session, kill the app, reopen after a few minutes and open the row; kill it after the planned length and see the review with the planned minutes.

@@ -18,7 +18,7 @@ const FOCUS_LABEL = ['', 'Scattered', 'Distracted', 'Steady', 'Focused', 'Locked
 /** After a session: what got done, how it felt, and the next best task. Answers adjust future estimates. */
 export function Review(p: {
   taskId: string; title: string; estimate: number; steps: string[]; planned: number; activeMin: number; startedAt: number;
-  interruptions: number; capacityAtStart: number; plannedStart?: number; onResume: () => void;
+  interruptions: number; capacityAtStart: number; plannedStart?: number; onResume: () => void; onDiscard: () => void;
 }) {
   const finish = useStore(s => s.finishSession);
   const toast = useStore(s => s.showToast);
@@ -97,6 +97,7 @@ export function Review(p: {
           {next ? <Button label={`Save and start next · ${formatDuration(next.task.estimateMin)}`} onPress={e => save(true, tapPoint(e))} /> : null}
           <Button kind={next ? 'ghost' : 'primary'} label="Save and return to feed" onPress={() => save()} />
           <Button kind="ghost" label="Keep working" onPress={p.onResume} />
+          <Button kind="ghost" label="Discard session" onPress={p.onDiscard} />
         </View>
       </ScrollView>
     </SafeAreaView>

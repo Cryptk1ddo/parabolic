@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
+import { openFocus } from '@/components/focus/open';
 import { LedgerRow } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
@@ -20,11 +21,13 @@ export const ActivityStack = memo(function ActivityStack({ items }: { items: Act
     <View style={styles.stack}>
       {items.map((it, i) => {
         const faded = it.kind === 'upcoming' || (items.length > 1 && i === items.length - 1 && !items.some(x => x.kind === 'upcoming'));
-        const now = it.kind === 'suggest' || it.kind === 'rain' || it.kind === 'checkin' || it.kind === 'goal' || it.kind === 'deadline' || it.kind === 'missed';
+        const now = it.kind === 'suggest' || it.kind === 'rain' || it.kind === 'checkin' || it.kind === 'goal' || it.kind === 'deadline' || it.kind === 'missed' || it.kind === 'focusing';
         const needs = it.kind === 'suggest' || it.kind === 'goal' || it.kind === 'deadline' || it.kind === 'missed';
         const detail = it.kind === 'suggest' ? 'could move to tomorrow. Needs your approval' : it.kind === 'upcoming' && it.sub ? `${it.detail}. ${it.sub}` : it.detail;
         const goalId = it.goalId;
-        const onPress = it.kind === 'checkin' ? () => { haptic.tap(); router.push('/check-in'); }
+        const taskId = it.taskId;
+        const onPress = taskId ? () => { haptic.tap(); openFocus(taskId); }
+          : it.kind === 'checkin' ? () => { haptic.tap(); router.push('/check-in'); }
           : it.kind === 'missed' ? () => { haptic.tap(); router.push('/day-review'); }
           : it.kind === 'deadline' ? () => { haptic.tap(); router.push('/deadline-conflict'); }
           : goalId ? () => { haptic.tap(); router.push({ pathname: '/goal/[id]', params: { id: goalId } }); } : undefined;
