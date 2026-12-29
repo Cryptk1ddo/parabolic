@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import type { Org } from '@/state/holding';
+import { useShallow } from 'zustand/react/shallow';
+import { shipped, type Mission, type Org } from '@/state/holding';
 import { useHolding } from '@/state/holding-store';
 import { useStore } from '@/state/store';
 import { haptic } from '@/design/motion';
@@ -28,7 +29,12 @@ export function useDecide() {
 export function useOrg(): Org | null {
   const org = useHolding(s => s.org);
   const load = useHolding(s => s.load);
-  const now = useStore(s => s.now);
-  useEffect(() => { load(now); }, [load, now]);
+  useEffect(() => { if (!org) load(useStore.getState().now); }, [org, load]);
   return org;
+}
+
+const WEEK = 7 * 24 * 3_600_000;
+
+export function useShippedThisWeek(org: Org): Mission[] {
+  return useStore(useShallow(s => shipped(org, s.now - WEEK)));
 }
