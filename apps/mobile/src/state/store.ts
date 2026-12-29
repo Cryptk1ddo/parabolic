@@ -13,7 +13,7 @@ import { demoSource } from './demo';
 import { deviceTimeZone } from './device-time-zone';
 import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
 import { buildOnboarding, newProjectId } from './onboarding';
-import { withNextOccurrence } from './repeat';
+import { stem, timesAfter, withNextOccurrence, type RepeatTimes } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
 import type { ImportData } from './import';
 import type { Kept, Loaded } from './persistence';
@@ -59,6 +59,8 @@ export interface Data {
   /** The focus session still open (PAR-164): working state, saved so closing the app loses no minutes. Never exported. */
   activeFocus: ActiveFocus | null;
   recommendations: Recommendation[];
+  /** Times of day kept for repeating tasks put back in the queue, so later repeats get them back. */
+  repeatTimes: RepeatTimes;
   bias: EstimateBias;
   lastProjectId?: Id;
   /** Skipped in this browsing session; skipping lowers rank, it never hides permanently. */
@@ -203,6 +205,8 @@ export type AppStore = Data & Actions & AgentActions & {
   weatherPlace: Place | null;
   /** False from the moment demo mode is turned off until the person's own data has been reloaded. Not saved. */
   dataLoaded: boolean;
+  /** Undo for the last import, for as long as the app stays open: "Your data" offers it after the toast is gone. Not saved. */
+  importUndo: { at: Instant; run(): void } | null;
   /** When the latest read of each source finished, counting only reads that started today and after the app last came to the foreground. Not saved. */
   healthReadAt: Instant | null;
   calendarReadAt: Instant | null;
@@ -230,7 +234,7 @@ function empty(): Data {
   return {
     demo: false, scenario: 'no_wearable', clockMode: 'device', now, day0,
     settings: { ...DEFAULT_SETTINGS, timeZone, adaptToHealth: false },
-    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], activeFocus: null, recommendations: [],
+    projects: [], tasks: [], events: [], samples: [], reports: [], estimateDays: [], milestones: [], planProposals: [], agentEvents: [], sessions: [], activeFocus: null, recommendations: [], repeatTimes: {},
     bias: NEUTRAL_BIAS, skipped: [], lateAccepted: [], dismissedConflicts: [], toast: null, selectedDay: day0, dayLabels: [],
   };
 }
@@ -261,6 +265,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   unreadable: 0,
   weatherPlace: null,
   dataLoaded: false,
+  importUndo: null,
   healthReadAt: null,
   calendarReadAt: null,
   calendarLoadedAt: null,
@@ -285,9 +290,9 @@ export const useStore = create<AppStore>()((set, get) => ({
     const now = get().now;
     const done = prev.map(x => (x.id === id ? { ...x, status: 'done' as const, completedAt: now, scheduledAt: undefined, updatedAt: now } : x));
     const s = get();
-    set({ tasks: withNextOccurrence(done, t, { at: now, settings: s.settings, events: s.events }), lastProjectId: t.projectId });
+    set({ tasks: withNextOccurrence(done, t, { at: now, settings: s.settings, events: s.events, times: s.repeatTimes }), repeatTimes: timesAfter(s.repeatTimes, t, done), lastProjectId: t.projectId });
     // Undo restores the list exactly, which also takes back the next occurrence.
-    get().showToast(t.repeat ? `Completed · ${t.title}. It comes back ${repeatLabel(t.repeat)}.` : `Completed · ${t.title}`, () => set({ tasks: prev }));
+    get().showToast(t.repeat ? `Completed · ${t.title}. It comes back ${repeatLabel(t.repeat)}.` : `Completed · ${t.title}`, () => set({ tasks: prev, repeatTimes: s.repeatTimes }));
   },
 
   skip(id) {
@@ -324,7 +329,12 @@ export const useStore = create<AppStore>()((set, get) => ({
     const at = s.now;
     const before = new Map(missedTasks(s.tasks, at, s.activeFocus?.taskId).filter(t => ids.includes(t.id)).map(t => [t.id, t]));
     if (!before.size) return;
-    set({ tasks: s.tasks.map(t => (before.has(t.id) ? { ...t, scheduledAt: undefined, updatedAt: at } : t)), skipped: [] });
+    // A repeating task keeps its time of day for the repeats after this one.
+    const times = Object.fromEntries([...before.values()].filter(t => t.repeat).map(t => [stem(t.id), minuteOfDay(t.scheduledAt, s.settings.timeZone)]));
+    set({
+      tasks: s.tasks.map(t => (before.has(t.id) ? { ...t, scheduledAt: undefined, updatedAt: at } : t)), skipped: [],
+      ...(Object.keys(times).length ? { repeatTimes: { ...s.repeatTimes, ...times } } : {}),
+    });
     // Only the planned time comes back, and only to a task still open and unplanned: nothing done or deleted since returns.
     get().showToast(before.size === 1 ? 'Back in the queue' : `${before.size} tasks back in the queue`, () => set(cur => ({
       tasks: cur.tasks.map(t => {
@@ -387,7 +397,8 @@ export const useStore = create<AppStore>()((set, get) => ({
     const learned = applySession(s.tasks, session, s.bias, session.endedAt);
     const task = s.tasks.find(t => t.id === session.taskId);
     set({
-      tasks: withNextOccurrence(learned.tasks, task, { at: session.endedAt, settings: s.settings, events: s.events }),
+      tasks: withNextOccurrence(learned.tasks, task, { at: session.endedAt, settings: s.settings, events: s.events, times: s.repeatTimes }),
+      repeatTimes: timesAfter(s.repeatTimes, task, learned.tasks),
       bias: learned.bias,
       sessions: [...s.sessions, session],
       activeFocus,
@@ -573,7 +584,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     if (on === get().demo) return;
     if (on) {
       const source = demoSource();
-      if (source) set({ ...source.world('typical', undefined, 'device'), calendarLoadedAt: null });
+      if (source) set({ ...source.world('typical', undefined, 'device'), calendarLoadedAt: null, importUndo: null });
       return;
     }
     // The person's data is not back yet, and the sources are read again.
@@ -584,6 +595,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     const s = get();
     set({
       ...saved,
+      importUndo: null, // what it would go back to is no longer what was here
       // A session whose task is done or gone has nothing left to review.
       ...(saved.activeFocus !== undefined ? { activeFocus: liveFocus(saved.activeFocus, saved.tasks ?? s.tasks) } : {}),
       // The zone follows the phone, so day boundaries match `day0` after travel.
@@ -626,7 +638,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     const before = {
       tasks: s.tasks, sessions: s.sessions, reports: s.reports, recommendations: s.recommendations, projects: s.projects,
       estimateDays: s.estimateDays, milestones: s.milestones, planProposals: s.planProposals, agentEvents: s.agentEvents,
-      settings: s.settings, bias: s.bias, lateAccepted: s.lateAccepted, name: s.name, weatherPlace: s.weatherPlace,
+      settings: s.settings, bias: s.bias, lateAccepted: s.lateAccepted, name: s.name, weatherPlace: s.weatherPlace, repeatTimes: s.repeatTimes,
     };
     const blocks = s.events.filter(e => e.source === 'parabolic');
     const focus = s.activeFocus;
@@ -643,18 +655,22 @@ export const useStore = create<AppStore>()((set, get) => ({
     const { events, ...rest } = data;
     // The open session belonged to what is being replaced.
     // Health adapts the plan only with this phone's consent.
-    put(rest, events, null, data.settings.adaptToHealth && connected(s.healthConsent));
-    get().showToast('Backup imported. Undo brings back everything as it was before.', () => {
+    put({ ...rest, repeatTimes: {} }, events, null, data.settings.adaptToHealth && connected(s.healthConsent));
+    const undo = () => {
+      if (get().importUndo?.run !== undo) return; // already undone, or replaced by a reload, a delete or another import
       // Exactly as it was, unless health was disconnected since: that is not undone.
       const disconnected = connected(s.healthConsent) && !connected(get().healthConsent);
       put(before, blocks, liveFocus(focus, before.tasks), before.settings.adaptToHealth && !disconnected);
-    });
+      set({ importUndo: null });
+    };
+    set({ importUndo: { at: s.now, run: undo } });
+    get().showToast('Backup imported. Undo brings back everything as it was before.', undo);
   },
   setName(name) {
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
   wipe() {
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', weatherPlace: null, unreadable: 0, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

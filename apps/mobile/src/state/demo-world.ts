@@ -32,6 +32,7 @@ function world(scenario: Scenario, adaptToHealth: boolean | undefined, clockMode
     }],
     activeFocus: null,
     recommendations: [],
+    repeatTimes: {},
     bias: NEUTRAL_BIAS,
     lastProjectId: 'polymath',
     skipped: [],

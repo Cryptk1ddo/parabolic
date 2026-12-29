@@ -138,6 +138,12 @@ export function readPlace(v: unknown): Place | null {
   return { name, ...(detail !== undefined ? { detail } : {}), lat: roundCoord(lat), lon: roundCoord(lon) };
 }
 
+/** Whether the file picker's error means the person closed it. The message is checked too: a minified build may rename the code. */
+export function pickCancelled(e: unknown): boolean {
+  const { code, message } = (typeof e === 'object' && e !== null ? e : {}) as { code?: unknown; message?: unknown };
+  return code === 'ERR_PICKER_CANCELLED' || code === 'ERR_FILE_PICKING_CANCELLED' || /cancell?ed by the user/i.test(String(message ?? ''));
+}
+
 const fail = (problem: string): ImportResult => ({ ok: false, problem });
 
 export function parseImport(text: string): ImportResult {

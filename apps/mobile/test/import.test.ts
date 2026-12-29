@@ -7,7 +7,7 @@ import type { SqlDriver } from '@parabolic/database';
 import { createRepositories } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
 import { buildExport } from '../src/state/export';
-import { MAX_IMPORT_BYTES, parseImport, type ImportData } from '../src/state/import';
+import { MAX_IMPORT_BYTES, parseImport, pickCancelled, type ImportData } from '../src/state/import';
 import { attachPersistence, load, type Persistence } from '../src/state/persistence';
 import { useStore } from '../src/state/store';
 
@@ -240,6 +240,36 @@ describe('restoring a backup', () => {
     expect(snapshot()).toEqual(before);
     await p.flush();
     expect(await stored(nodeDriver(file))).toEqual(before);
+  });
+
+  it('can still be undone after the toast is gone, once, and not after a reload', async () => {
+    const data = otherBackup();
+    const p = await phone(nodeDriver());
+    useStore.setState({ repeatTimes: { a: 540 } });
+    const before = snapshot();
+    st().restoreBackup(data);
+    expect(st().repeatTimes).toEqual({});
+    st().clearToast();
+    st().addTask({ ...data.tasks[0]!, id: 'added-after' });
+    const { run } = st().importUndo!;
+    run();
+    expect(snapshot()).toEqual(before);
+    expect(st().repeatTimes).toEqual({ a: 540 });
+    expect(st().importUndo).toBeNull();
+
+    st().addTask({ ...data.tasks[0]!, id: 'later' });
+    run(); // a second tap, or the toast's Undo after this one, changes nothing
+    expect(st().tasks.some(t => t.id === 'later')).toBe(true);
+
+    st().restoreBackup(data);
+    await p.wipe();
+    expect(st().importUndo).toBeNull();
+  });
+
+  it('tells closing the file picker from a picker that failed', () => {
+    expect(pickCancelled({ code: 'ERR_PICKER_CANCELLED', message: 'x' })).toBe(true);
+    expect(pickCancelled(new Error('Call failed. → Caused by: The file picker was cancelled by the user'))).toBe(true);
+    for (const e of [new Error('No Activity found to handle Intent'), null, 'x', {}]) expect(pickCancelled(e)).toBe(false);
   });
 
   it('keeps the phone’s time zone, calendars and consent', async () => {

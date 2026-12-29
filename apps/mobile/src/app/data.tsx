@@ -37,6 +37,8 @@ export default function DataScreen() {
   const [typed, setTyped] = useState('');
   const [backup, setBackup] = useState<Backup | null>(null);
   const [problem, setProblem] = useState('');
+  const importUndo = useStore(s => s.importUndo);
+  const [undoing, setUndoing] = useState(false);
   const [busy, setBusy] = useState(false);
   const armed = deleteConfirmed(typed);
 
@@ -80,11 +82,17 @@ export default function DataScreen() {
     haptic.success();
   };
 
-  const exported = () => {
-    if (!backup) return '';
-    const at = Date.parse(backup.exportedAt);
+  const dayAndTime = (at: number) => {
     const w = toWall(at, tz);
     return `${w.day} ${MONTH_NAMES[w.month - 1]} ${w.year} at ${formatHM(at, tz)}`;
+  };
+
+  const undoImport = () => {
+    setUndoing(false);
+    useStore.getState().clearToast();
+    importUndo?.run();
+    toast('Import undone. Your data is as it was before.');
+    haptic.success();
   };
 
   const deleteAll = async () => {
@@ -159,12 +167,25 @@ export default function DataScreen() {
           <View style={styles.confirm} accessibilityLiveRegion="polite">
             <Text style={styles.headline}>This replaces everything on this phone</Text>
             <Text style={profileText.lede}>
-              Exported {exported()}. Tasks: {backup.data.tasks.length}. Objectives: {backup.data.projects.length}. Goals: {backup.data.milestones.length}. Focus sessions: {backup.data.sessions.length}. Check-ins: {backup.data.reports.length}.
+              Exported {dayAndTime(Date.parse(backup.exportedAt))}. Tasks: {backup.data.tasks.length}. Objectives: {backup.data.projects.length}. Goals: {backup.data.milestones.length}. Focus sessions: {backup.data.sessions.length}. Check-ins: {backup.data.reports.length}.
             </Text>
             {backup.incomplete && <Text style={styles.demo}>This export is marked incomplete: some data was missing when it was made.</Text>}
             <Button kind="secondary" icon="download" label="Export my current data first" onPress={exportAll} disabled={busy} />
             <Button kind="danger" label="Replace my data" onPress={replaceData} disabled={busy} />
             <Button kind="secondary" label="Cancel" onPress={() => setBackup(null)} />
+          </View>
+        )}
+        {importUndo && !backup && !demo && !memory && (
+          <View style={styles.confirm}>
+            <Text style={profileText.lede}>
+              You imported a backup on {dayAndTime(importUndo.at)}. Until you close the app, you can go back to what was here before. Anything you’ve changed since then is lost.
+            </Text>
+            {undoing ? (
+              <>
+                <Button kind="danger" label="Go back to before the import" onPress={undoImport} disabled={busy} />
+                <Button kind="secondary" label="Cancel" onPress={() => setUndoing(false)} />
+              </>
+            ) : <Button kind="secondary" icon="undo" label="Undo the import" onPress={() => setUndoing(true)} disabled={busy} />}
           </View>
         )}
       </Group>

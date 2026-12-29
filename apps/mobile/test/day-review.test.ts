@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MINUTE, fromWall, type FocusSession, type Task } from '@parabolic/shared';
+import { MINUTE, fromWall, minuteOfDay, type FocusSession, type Task } from '@parabolic/shared';
 import { findDeadlineConflict, planDays, type PlanBlock } from '@parabolic/scheduler';
 import { dayReview, missedTasks, showReviewRow } from '../src/state/day-review';
 import { currentEngineInput } from '../src/state/engine';
@@ -139,5 +139,23 @@ describe('requeueMissed', () => {
     expect(open).toHaveLength(1);
     expect(open[0]!.scheduledAt! > now).toBe(true);
     expect(missedTasks(st().tasks, now)).toEqual([]);
+  });
+
+  it('gives the repeats after a task put back its time of day, once, and Undo of finishing it keeps that', () => {
+    const repeat = { every: 'day' as const };
+    const now = setUp(n => [task('r', { repeat, scheduledAt: n - 24 * 60 * MINUTE })]);
+    const hour = minuteOfDay(now, st().settings.timeZone);
+    useStore.setState({ events: [] });
+    st().requeueMissed(['r']);
+    expect(st().repeatTimes).toEqual({ r: hour });
+
+    st().complete('r');
+    const next = () => st().tasks.find(t => t.status === 'todo')!;
+    expect(next().id).not.toBe('r');
+    expect(minuteOfDay(next().scheduledAt!, st().settings.timeZone)).toBe(hour);
+    expect(st().repeatTimes).toEqual({}); // the new occurrence carries the time itself now
+    st().toast!.undo!();
+    expect(next().id).toBe('r');
+    expect(st().repeatTimes).toEqual({ r: hour });
   });
 });

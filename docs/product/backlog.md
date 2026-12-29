@@ -1117,7 +1117,7 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Home:** one row, "2 tasks didn't happen", leads the list. After the workday, a quiet "Review today" row shows if anything was planned, done or missed.
 - **Review (`/day-review`, "Today so far"):** what got done and the focus minutes; each missed task with "Done", "New time" and "Back in the queue"; "Put all {n} back in the queue"; tomorrow's first three.
 - **Undo:** putting tasks back clears only the planned time; Undo returns it to tasks still open and unplanned.
-- **Known limit:** a repeating task put back in the queue loses its time of day for later occurrences too. "Done" and "New time" keep one.
+- **Repeating tasks:** one put back in the queue has no time itself, and the repeats after it get the old time of day back (`repeatTimes`, saved in `meta`, not exported).
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
@@ -1170,6 +1170,8 @@ Export existed without import, a database that failed to open showed an empty ap
 - **Export version 4:** adds `name`, `lateAccepted`, `weatherPlace`, and `incomplete: true` when made in memory mode or with unreadable rows. Versions 1 to 3 still load.
 - **Blocked storage (`components/storage-blocked.tsx`):** when the database can't be opened, or is from a newer app, only that screen is shown: "Try again" or "Continue without saving" (memory mode, with a fixed line on Home). Calendar and health are not read meanwhile. Delete everything is off in memory mode.
 - **Unreadable rows:** the rest load; "Your data" shows the count. The rows stay in the database, and their text is copied to `meta` if a write goes over them.
+- **After the toast:** "Your data" keeps "Undo the import" until the app closes, the data is reloaded or deleted, or another import. It asks once more, because later changes go too. Not saved.
+- **File picker:** a picker that fails says "Couldn’t read that file. Nothing was changed."; only closing it counts as cancelling. It calls the native `pickFileAsync` directly, because `File.pickFileAsync({})` reports every failure as cancelled.
 - **Weather city:** now saved with the rest, in the same write (`keepWeatherPlace`).
 - **Links:** a task whose objective, goal or dependency is missing is imported as it is; the app already shows those.
 - **Tested:** `import.test.ts`, `persistence.test.ts`, `export-delete.test.ts`, `packages/database/test/database.test.ts`. The screens and the file picker have no automated test.

@@ -68,6 +68,22 @@ Open **Settings → Timings** after normal use (Home, Timeline, switching days, 
 - [ ] **Day swipe straight after a cold start:** close the app, open it, go to the Timeline and swipe or press Next at once. The day changes, no empty page shows, and the page does not jump under the finger.
 - [ ] **Search:** a goal's name, "hermes" and "city" each find the right screen.
 
+### Round 6 checks (30 Dec, PAR-163 to PAR-170)
+
+In this order. The import and first-run checks erase data, so export first and keep the file somewhere other than the phone.
+
+- [ ] **Restart Metro with a clean cache:** stop it, then `npx expo start -c` from `apps/mobile`. Metro reads the new `metro.config.js` only when it starts. If the app crashes at launch afterwards, delete that file, restart the same way, and note the error: inline requires were only proven in Node.
+- [ ] **Cold start, then open every screen:** Home, Timeline (all five views), Next actions, Insights, Objectives, Goals, Search, Capture, Settings, Timings, Your data, You. Nothing made up shows: no page left of Home, no Delegate in the plus menu, no demo switches. No frame of setup appears first.
+- [ ] **Bundled icons and digits:** the rolling digits still fade at their edges, and sheets, toasts and cards still animate in and out (unused animations and packages were left out).
+- [ ] **Miss a task and bring it back:** plan a 10-minute task for now and let its time pass. It stays on the Timeline as "Not done" and Home says "1 task didn't happen". Put it back in the queue, press Undo, then put it back again: it gets a new place in the plan. Do the same with a daily task, finish it, and check that tomorrow's has the old time.
+- [ ] **Review today:** after the workday ends, "Review today" is on Home. Undo can be reached while the sheet is open.
+- [ ] **Close the app during a focus session:** start one, swipe the app away, wait two minutes, open it. Home's first row shows the right minutes and opens the session with no countdown. Repeat with it paused, and once after the planned length has run out: it opens on the review with the planned minutes, not more. "Discard session" there works, with Undo. Starting focus on another task opens this one, and the message can be seen.
+- [ ] **Swipe on the Timeline straight after arriving:** the page does not jump under the finger. The next day opens at the same hour, not at midnight. Two quick presses of the arrow move two days. The week view and the side panel open cleanly the first time.
+- [ ] **Importance and goal name:** tapping the option already shown changes nothing. Rename a goal; its hand-made tasks show the new name.
+- [ ] **Export, then delete everything:** the export opens as a readable file. After deleting, the app opens on setup.
+- [ ] **First run:** go through setup once and skip it once (delete everything in between). Both end on Home, Back does not return to setup, and the calendar is asked for only after a tap. Add an objective and a goal, with the keyboard open.
+- [ ] **Import the export:** from Downloads and from Drive. Tasks, goals, sessions, check-ins and settings are back. Press Undo in the message, import again, close the message, and use "Undo the import" in Your data. Import once more to finish. Cancelling the picker shows nothing; picking a photo says it isn't an export.
+
 ---
 
 ## 5. Founder Decisions to Unblock Phases B–D
