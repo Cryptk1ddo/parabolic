@@ -30,6 +30,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 - When tasks cannot all be done by their deadlines, nothing is dropped or moved: the engine returns a `DeadlineConflict` (what is late, what to let slip, least important first, what then fits, why) and only the person's acceptance holds a task back. Accepted task ids are kept in `meta` as `lateAccepted` (PAR-153).
 - Agent-proposed tasks are added only by `decidePlan(proposal, 'approved')`, without `scheduledAt`; undo restores the previous task list exactly. A model never sets importance, urgency, a deadline or a time (ADR 0008).
 - `Task.verification` is set only by the person confirming `doneWhen` or by a focus session that ended `done`; a `Milestone` is `achieved` only by the person's confirmation (ADR 0009).
+- The person can edit an open `Milestone` (title, doneWhen, deadline, importance), drop it and reopen it. None of this changes or deletes a task. Title and doneWhen are locked while a plan request runs or a plan waits. Dropping declines the waiting plan; its Undo restores that goal and its proposals only (PAR-158).
 - No function in `packages/agent` that builds an outgoing request can receive health, check-in, capacity, calendar or estimate data (ADR 0007; boundary and leak tests).
 
 ## Not in the MVP

@@ -858,6 +858,13 @@ Round 5 speed task. The evaluation corpus and runner were exported from the pack
 - **Change:** `packages/agent/src/index.ts` no longer re-exports `./eval-cases` or `./eval`. Nothing in the app imports them. `eval.ts` still imports the `EvalCase` type from `eval-cases.ts`. The two files stay in `src`, so the purity checks in `boundary.test.ts` still cover them.
 - **Tests:** `boundary.test.ts` has a new test that fails if the entry point or any other file in `src` imports the evaluation modules. `eval.test.ts` imports them by file path. The same tests run and pass.
 - **Known gaps:** the suite is no longer reachable as `@parabolic/agent`. Anything that wants it must import `packages/agent/src/eval*.ts` by path, and no script does so today. Measured after integration (`perf:bundle`): start-up code 3,055 to 3,001 KB, bundle 4,367 to 4,315 KB, so `packages/agent` at start-up is about 20 KB (74 less the 54 removed).
+
+## PAR-158: Edit, drop and reopen a goal
+Development round 5, Task 2. A goal with a typo or a passed date can be corrected, and an abandoned one leaves Objectives. Implemented 2026-12-29.
+- **Store (`state/agent.ts`):** `editMilestone`, `dropMilestone`, `reopenMilestone`. Editing and dropping never change a task. The name and “Done when” are refused while a request runs or a plan waits. Dropping declines the waiting plan and logs it. Undo replaces only that goal and its plans. A reply that arrives after its goal was dropped adds no plan and is logged as a cancelled run.
+- **Screens:** the goal form also edits (`/goal-new?id=`), keeping a custom date and an off-preset importance unless tapped. The goal screen has “Edit goal” and “Drop goal” (hidden while a request runs) or “Reopen goal”. Objectives lists dropped goals under each objective.
+- **Tested:** `agent-slice.test.ts`, `goals.test.ts`, `persistence.test.ts`.
+- **Known gaps:** drop and reopen have no log event of their own (a new `AgentEvent` type needs review), so reopening leaves no trace. A plan declined by a drop stays declined after reopening. Moving a goal to another objective is not possible.
 - Not yet checked on the physical Android device.
 
 ## PAR-140: Spend tracking and monthly limit

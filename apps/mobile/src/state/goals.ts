@@ -63,6 +63,14 @@ export function goalsFor(projectId: Id, s: { milestones: Milestone[]; tasks: Tas
     .sort((a, b) => rank(a) - rank(b) || (a.milestone.deadline ?? Infinity) - (b.milestone.deadline ?? Infinity) || a.milestone.createdAt - b.milestone.createdAt);
 }
 
+/** What the person can change about an open goal. Its objective stays. */
+export interface GoalEdit { title: string; doneWhen: string; deadline: Instant | null; importance: number }
+
+/** An objective's dropped goals, newest first. */
+export function droppedGoals(projectId: Id, milestones: Milestone[]): Milestone[] {
+  return milestones.filter(m => m.projectId === projectId && m.status === 'dropped').sort((a, b) => b.createdAt - a.createdAt);
+}
+
 /** Goals waiting on the person, as rows for Home's activity list. */
 export function goalsNeedingYou(s: { milestones: Milestone[]; tasks: Task[]; planProposals: PlanProposal[] }, now: Instant, tz: string): { id: Id; title: string; detail: string }[] {
   return s.milestones

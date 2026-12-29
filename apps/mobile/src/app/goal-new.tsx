@@ -1,66 +1,88 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { formatDeadline } from '@parabolic/shared';
 import { Sheet } from '@/components/sheet';
 import { Chip, Segmented } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { GOAL_DONE_WHEN_MAX, GOAL_TITLE_MAX, IMPORTANCE, IMPORTANCE_OPTIONS, goalDeadlines, goalProblem, type ImportanceKey } from '@/state/goals';
+import { GOAL_DONE_WHEN_MAX, GOAL_TITLE_MAX, IMPORTANCE, IMPORTANCE_OPTIONS, goalDeadlines, goalProblem, importanceKey, type ImportanceKey } from '@/state/goals';
 import { useStore } from '@/state/store';
 
 /**
  * State a goal: what it is, and how you will know it is done (Paper: "Goals / 2 New goal"). Saving keeps it on
  * the phone and sends nothing; asking an assistant for a plan is a separate step on the goal's own screen.
+ * With an `id` it edits that open goal instead. Its objective and its tasks stay as they are.
  */
 export default function GoalNewSheet() {
-  const { projectId } = useLocalSearchParams<{ projectId?: string }>();
+  const { projectId, id } = useLocalSearchParams<{ projectId?: string; id?: string }>();
   const projects = useStore(s => s.projects);
   const now = useStore(s => s.now);
   const tz = useStore(s => s.settings.timeZone);
   const addMilestone = useStore(s => s.addMilestone);
-  const [title, setTitle] = useState('');
-  const [doneWhen, setDoneWhen] = useState('');
-  const [due, setDue] = useState('none');
+  const editMilestone = useStore(s => s.editMilestone);
+  const goal = useStore(s => (id ? s.milestones.find(m => m.id === id) : undefined));
+  const planWaits = useStore(s => s.planProposals.some(p => p.milestoneId === id && p.decision === undefined));
+  const [title, setTitle] = useState(goal?.title ?? '');
+  const [doneWhen, setDoneWhen] = useState(goal?.doneWhen ?? '');
+  const [deadline, setDeadline] = useState<number | null>(goal?.deadline ?? null);
   const [project, setProject] = useState(projectId && projects.some(p => p.id === projectId) ? projectId : projects[0]?.id ?? '');
-  const [weight, setWeight] = useState<ImportanceKey>('a_lot');
+  /** Null until tapped: an edited goal then keeps its own number, which need not be one of the three. */
+  const [weight, setWeight] = useState<ImportanceKey | null>(null);
   const [error, setError] = useState('');
   const deadlines = useMemo(() => goalDeadlines(now, tz), [now, tz]);
 
-  if (!projects.length) return <Sheet title="Goals belong to an objective. Set one up first."><View /></Sheet>;
+  if (id && goal?.status !== 'open') return <Sheet title="This goal can’t be edited."><View /></Sheet>;
+  if (!id && !projects.length) return <Sheet title="Goals belong to an objective. Set one up first."><View /></Sheet>;
 
+  const importance = weight ? IMPORTANCE[weight] : goal?.importance ?? IMPORTANCE.a_lot;
+  const shownWeight: ImportanceKey = weight ?? importanceKey(importance);
+  const custom = deadline !== null && !deadlines.some(d => d.at === deadline);
   const save = () => {
+    if (goal) {
+      const problem = editMilestone(goal.id, { title, doneWhen, deadline, importance });
+      if (problem) { setError(problem); haptic.warn(); return; }
+      haptic.success();
+      router.back();
+      return;
+    }
     const problem = goalProblem({ title, doneWhen, projectId: project });
     if (problem) { setError(problem); haptic.warn(); return; }
-    const id = addMilestone({ title, doneWhen, projectId: project, deadline: deadlines.find(d => d.key === due)?.at, importance: IMPORTANCE[weight] });
-    if (!id) return;
+    const added = addMilestone({ title, doneWhen, projectId: project, deadline: deadline ?? undefined, importance });
+    if (!added) return;
     haptic.success();
     router.back();
-    router.push({ pathname: '/goal/[id]', params: { id } });
+    router.push({ pathname: '/goal/[id]', params: { id: added } });
   };
 
   return (
-    <Sheet title="New goal" tone="cobalt" footer={{ label: 'Save goal', onPress: save }} footerNote={error || 'Saved on this phone. Nothing is sent.'}>
+    <Sheet title={goal ? 'Edit goal' : 'New goal'} tone="cobalt" footer={{ label: goal ? 'Save changes' : 'Save goal', onPress: save }}
+      footerNote={error || 'Saved on this phone. Nothing is sent.'}>
       <Field label="Goal">
         <TextInput value={title} onChangeText={t => { setTitle(t); setError(''); }} placeholder="What do you want to reach?" placeholderTextColor={paper.color.textTertiary}
-          accessibilityLabel="Goal" style={styles.title} multiline maxLength={GOAL_TITLE_MAX} autoFocus />
+          accessibilityLabel="Goal" style={styles.title} multiline maxLength={GOAL_TITLE_MAX} autoFocus={!goal} editable={!planWaits} />
       </Field>
       <Field label="Done when">
         <TextInput value={doneWhen} onChangeText={t => { setDoneWhen(t); setError(''); }} placeholder="How will you know it’s done?" placeholderTextColor={paper.color.textTertiary}
-          accessibilityLabel="Done when" style={styles.box} multiline maxLength={GOAL_DONE_WHEN_MAX} />
-        <Text style={styles.hint}>Something you can check yourself. You confirm it at the end; nothing else decides it.</Text>
+          accessibilityLabel="Done when" style={styles.box} multiline maxLength={GOAL_DONE_WHEN_MAX} editable={!planWaits} />
+        <Text style={styles.hint}>{planWaits ? 'The name and “Done when” stay as they are until you decide on the waiting plan.' : 'Something you can check yourself. You confirm it at the end; nothing else decides it.'}</Text>
       </Field>
       <Field label="Due">
         <View style={styles.wrap}>
-          {deadlines.map(d => <Chip key={d.key} label={d.label} on={due === d.key} onPress={() => setDue(d.key)} />)}
+          {custom && <Chip label={formatDeadline(deadline, now, tz)} on onPress={() => undefined} />}
+          {deadlines.map(d => <Chip key={d.key} label={d.label} on={deadline === (d.at ?? null)} onPress={() => setDeadline(d.at ?? null)} />)}
         </View>
+        {goal && <Text style={styles.hint}>Tasks already added keep their own dates.</Text>}
       </Field>
-      <Field label="Objective">
-        <View style={styles.wrap}>
-          {projects.map(p => <Chip key={p.id} label={p.name} on={project === p.id} onPress={() => { setProject(p.id); setError(''); }} />)}
-        </View>
-      </Field>
+      {!goal && (
+        <Field label="Objective">
+          <View style={styles.wrap}>
+            {projects.map(p => <Chip key={p.id} label={p.name} on={project === p.id} onPress={() => { setProject(p.id); setError(''); }} />)}
+          </View>
+        </Field>
+      )}
       <Field label="How much it matters">
-        <Segmented label="How much it matters" value={weight} options={IMPORTANCE_OPTIONS} onChange={setWeight} />
+        <Segmented label="How much it matters" value={shownWeight} options={IMPORTANCE_OPTIONS} onChange={setWeight} />
       </Field>
     </Sheet>
   );
