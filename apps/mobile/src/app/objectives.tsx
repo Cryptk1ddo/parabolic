@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Card, Icon, Ring } from '@/design/primitives';
@@ -9,9 +9,10 @@ import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { projectHue } from '@/design/tokens';
 import { useEngineInput } from '@/state/engine';
-import { goalsFor, type GoalSummary } from '@/state/goals';
+import { droppedGoals, goalsFor, type GoalSummary } from '@/state/goals';
 import { dueWords, objectiveSummary, type ObjectiveSummary } from '@/state/profile';
 import { useStore } from '@/state/store';
+import type { Milestone } from '@parabolic/shared';
 
 const FALLBACK = [paper.color.accentCobalt, '#6FC4F5', '#9ADBFF', paper.color.icon];
 
@@ -41,13 +42,14 @@ export default function ObjectivesScreen() {
           <Text style={profileText.lede}>Objectives come from the areas you picked during setup. Each task belongs to one, and ranking weighs how much it moves that objective.</Text>
         </Card>
       )}
-      {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks, planProposals }, input.now, tz)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
+      {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks, planProposals }, input.now, tz)} dropped={droppedGoals(s.project.id, milestones)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
       {list.length > 0 && <Text style={styles.note}>Progress counts finished tasks, not time spent.</Text>}
     </Screen>
   );
 }
 
-function Objective({ s, hue, goals }: { s: ObjectiveSummary; hue: string; goals: GoalSummary[] }) {
+function Objective({ s, hue, goals, dropped }: { s: ObjectiveSummary; hue: string; goals: GoalSummary[]; dropped: Milestone[] }) {
+  const [showDropped, setShowDropped] = useState(false);
   const pct = Math.round(s.progress * 100);
   const urgent = s.dueInDays != null && s.dueInDays <= 1;
   const next = s.next;
@@ -100,6 +102,20 @@ function Objective({ s, hue, goals }: { s: ObjectiveSummary; hue: string; goals:
               <Text style={[styles.goalLine, g.needsYou && { color: paper.color.accentYellow }]}>{g.line}</Text>
             </View>
             {g.dueInDays != null && <Text style={styles.due}>{dueWords(g.dueInDays)}</Text>}
+            <Icon n="right" s={16} c={paper.color.textTertiary} />
+          </Press>
+        ))}
+        {dropped.length > 0 && (
+          <Press to={0.985} accessibilityRole="button" accessibilityState={{ expanded: showDropped }} accessibilityLabel={`Dropped goals, ${dropped.length}`}
+            onPress={() => { haptic.tap(); setShowDropped(v => !v); }} style={styles.goalRow}>
+            <Text style={[styles.goalLine, { flex: 1 }]}>Dropped goals · {dropped.length}</Text>
+            <Icon n={showDropped ? 'down' : 'right'} s={16} c={paper.color.textTertiary} />
+          </Press>
+        )}
+        {showDropped && dropped.map(m => (
+          <Press key={m.id} to={0.985} accessibilityRole="button" accessibilityLabel={`Dropped goal: ${m.title}. Open goal.`}
+            onPress={() => { haptic.tap(); router.push({ pathname: '/goal/[id]', params: { id: m.id } }); }} style={styles.goalRow}>
+            <Text style={[styles.goal, { flex: 1 }]} numberOfLines={2}>{m.title}</Text>
             <Icon n="right" s={16} c={paper.color.textTertiary} />
           </Press>
         ))}

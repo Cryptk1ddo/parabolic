@@ -844,6 +844,14 @@ The agent-layer design, step 4: "The person can remove tasks or edit titles and 
 - **Open:** no Paper board exists for the editing state, so the layout follows the task editor and needs a look. The stepper changes the draft's estimate, and the row shows it after the person's learned correction, so with a strong correction one step can show as more than 5 minutes. The log does not record that a plan was edited before approval; that needs a new `AgentEvent` type, which is a reviewed file.
 - Not yet checked on the physical Android device. To check: demo data, a goal, ask the demo assistant, open the plan, Edit, remove one task, rename one, change an estimate, add the tasks.
 
+## PAR-158: Edit, drop and reopen a goal
+Development round 5, Task 2. A goal with a typo or a passed date can be corrected, and an abandoned one leaves Objectives. Implemented 2026-12-29.
+- **Store (`state/agent.ts`):** `editMilestone`, `dropMilestone`, `reopenMilestone`. Editing and dropping never change a task. The name and “Done when” are refused while a request runs or a plan waits. Dropping declines the waiting plan and logs it. Undo replaces only that goal and its plans. A reply that arrives after its goal was dropped adds no plan and is logged as a cancelled run.
+- **Screens:** the goal form also edits (`/goal-new?id=`), keeping a custom date and an off-preset importance unless tapped. The goal screen has “Edit goal” and “Drop goal” (hidden while a request runs) or “Reopen goal”. Objectives lists dropped goals under each objective.
+- **Tested:** `agent-slice.test.ts`, `goals.test.ts`, `persistence.test.ts`.
+- **Known gaps:** drop and reopen have no log event of their own (a new `AgentEvent` type needs review), so reopening leaves no trace. A plan declined by a drop stays declined after reopening. Moving a goal to another objective is not possible.
+- Not yet checked on the physical Android device.
+
 ## PAR-140: Spend tracking and monthly limit
 The agent-layer design, Phase 4: usage to cost, local-month total from `agentEvents`, and a monthly limit that stops and asks before sending another request. Implemented 2026-11-27.
 - **Engine (`packages/agent/src/spend.ts`, `router.ts`, `run.ts`):** `DEFAULT_PRICE_PER_MTOK`, `priceFor` (matches exact, provider-prefixed, and dated model ids; unknown/local models stay at `$0` and count as unpriced replies), `monthlySpend(events, now, timeZone)` (explicit IANA zone, hard rule 2), `isOverMonthlyLimit`, and `formatUsd`. `runPlan` checks the monthly limit after consent and before emitting `run.started` or calling the provider, returning `{ status: 'blocked', reason: 'over_limit' }` unless `allowOverLimit` is explicitly set.

@@ -323,6 +323,161 @@ describe('refusal paths', () => {
   });
 });
 
+describe('editing, dropping and reopening a goal (PAR-158)', () => {
+  const edit = (over: Record<string, unknown> = {}) => ({ title: SENTINEL_GOAL, doneWhen: 'Issue one is sent', deadline: st().milestones[0]!.deadline ?? null, importance: 80, ...over });
+  const propose = async () => {
+    const goalId = addGoal();
+    await st().requestPlan(goalId, deps(scriptedProvider([reply(draft)])));
+    return { goalId, proposal: st().planProposals[0]! };
+  };
+  /** A provider that answers only when the test says so, and ignores Cancel. */
+  const held = () => {
+    let answer: (r: ModelResult) => void = () => undefined;
+    const provider = { ...scriptedProvider([]), complete: () => new Promise<ModelResult>(r => { answer = r; }) };
+    return { provider, answer: () => answer(reply(draft)) };
+  };
+
+  it('changes the four fields, trims text, leaves every task alone, and Undo restores the same goal', () => {
+    const id = addGoal();
+    const goal = st().milestones[0]!;
+    const tasks = st().tasks;
+    const due = st().now + 20 * 24 * HOUR;
+    expect(st().editMilestone(id, { title: '  New name ', doneWhen: ' New test ', deadline: due, importance: 40 })).toBeNull();
+    expect(st().milestones[0]).toMatchObject({ title: 'New name', doneWhen: 'New test', deadline: due, importance: 40, status: 'open' });
+    expect(st().tasks).toBe(tasks);
+    expect(st().toast?.message).toBe('Changes saved');
+    st().toast?.undo?.();
+    expect(st().milestones[0]).toBe(goal);
+
+    expect(st().editMilestone(id, edit({ deadline: null }))).toBeNull();
+    expect(st().milestones[0]).not.toHaveProperty('deadline');
+  });
+
+  it('keeps a goal added after the edit when the edit is undone', () => {
+    const id = addGoal();
+    st().editMilestone(id, edit({ title: 'New name' }));
+    const undo = st().toast?.undo;
+    const other = addGoal();
+    undo?.();
+    expect(st().milestones.map(m => [m.id, m.title])).toEqual([[id, SENTINEL_GOAL], [other, SENTINEL_GOAL]]);
+  });
+
+  it('refuses an empty name or “Done when” and changes nothing', () => {
+    const id = addGoal();
+    const goals = st().milestones;
+    expect(st().editMilestone(id, edit({ title: '  ' }))).toBe('Give the goal a name.');
+    expect(st().editMilestone(id, edit({ doneWhen: '' }))).toBe('Say how you’ll know it’s done.');
+    expect(st().milestones).toBe(goals);
+  });
+
+  it('locks the name and “Done when” while a plan waits, but not the date or importance', async () => {
+    const { goalId } = await propose();
+    const goals = st().milestones;
+    expect(st().editMilestone(goalId, edit({ title: 'Other' }))).toBe('Decide on the waiting plan first.');
+    expect(st().editMilestone(goalId, edit({ doneWhen: 'Other' }))).toBe('Decide on the waiting plan first.');
+    expect(st().milestones).toBe(goals);
+    expect(st().editMilestone(goalId, edit({ deadline: null, importance: 40 }))).toBeNull();
+    expect(st().milestones[0]).toMatchObject({ importance: 40 });
+  });
+
+  it('locks them while a request runs, and frees them when it ends', async () => {
+    const id = addGoal();
+    const { provider, answer } = held();
+    const request = st().requestPlan(id, deps(provider));
+    expect(st().editMilestone(id, edit({ title: 'Other' }))).toBe('Cancel the plan request first.');
+    expect(st().editMilestone(id, edit({ importance: 40 }))).toBeNull();
+    answer();
+    await request;
+    st().decidePlanProposal(st().planProposals[0]!.id, 'declined');
+    expect(st().editMilestone(id, edit({ title: 'Other' }))).toBeNull();
+  });
+
+  it('does not undo a new name once a plan is waiting for it', async () => {
+    const id = addGoal();
+    st().editMilestone(id, edit({ title: 'New name' }));
+    const undo = st().toast?.undo;
+    await st().requestPlan(id, deps(scriptedProvider([reply(draft)])));
+    undo?.();
+    expect(st().milestones[0]?.title).toBe('New name');
+    expect(st().toast?.message).toBe('Not undone. Decide on the waiting plan first.');
+  });
+
+  it('drops a goal: declines the waiting plan, logs it, and leaves the tasks alone', async () => {
+    const { goalId, proposal } = await propose();
+    const tasks = st().tasks;
+    st().dropMilestone(goalId);
+    expect(st().milestones[0]?.status).toBe('dropped');
+    expect(st().planProposals[0]).toMatchObject({ id: proposal.id, decision: 'declined', decidedAt: st().now });
+    expect(st().agentEvents.at(-1)).toMatchObject({ type: 'plan.decided', proposalId: proposal.id, decision: 'declined' });
+    expect(st().tasks).toBe(tasks);
+    expect(st().toast?.message).toBe(`Dropped · ${SENTINEL_GOAL}`);
+  });
+
+  it('says the tasks stay on the list when the goal has some', async () => {
+    const { goalId, proposal } = await propose();
+    st().decidePlanProposal(proposal.id, 'approved');
+    const tasks = st().tasks;
+    st().dropMilestone(goalId);
+    expect(st().toast?.message).toBe(`Dropped · ${SENTINEL_GOAL}. Its tasks stay on your list.`);
+    expect(st().tasks).toBe(tasks);
+  });
+
+  it('restores the goal and its plan on Undo, and keeps what changed afterwards', async () => {
+    const { goalId, proposal } = await propose();
+    const goal = st().milestones[0]!;
+    st().dropMilestone(goalId);
+    const undo = st().toast?.undo;
+    const added: Task = { ...st().tasks[0]!, id: 'added-later' };
+    useStore.setState({ tasks: [...st().tasks, added] });
+    const other = addGoal();
+    undo?.();
+    expect(st().milestones[0]).toBe(goal);
+    expect(st().milestones[1]?.id).toBe(other);
+    expect(st().planProposals[0]).toBe(proposal);
+    expect(st().tasks.at(-1)).toBe(added);
+    expect(st().agentEvents.at(-1)).toMatchObject({ type: 'plan.decided', proposalId: proposal.id, decision: 'undone' });
+  });
+
+  it('adds no proposal for a request that resolves after its goal was dropped', async () => {
+    const id = addGoal();
+    const { provider, answer } = held();
+    const request = st().requestPlan(id, deps(provider));
+    st().dropMilestone(id);
+    answer();
+    expect(await request).toEqual({ status: 'failed', kind: 'cancelled' });
+    expect(st().planProposals).toEqual([]);
+    expect(types()).toEqual(['run.started', 'run.reply', 'run.failed']);
+  });
+
+  it('adds none even when the drop was undone before the reply', async () => {
+    const id = addGoal();
+    const { provider, answer } = held();
+    const request = st().requestPlan(id, deps(provider));
+    st().dropMilestone(id);
+    st().toast?.undo?.();
+    answer();
+    expect(await request).toEqual({ status: 'failed', kind: 'cancelled' });
+    expect(st().planProposals).toEqual([]);
+  });
+
+  it('reopens only a dropped goal, and leaves an achieved one as it is', () => {
+    const id = addGoal();
+    const open = st().milestones;
+    st().reopenMilestone(id);
+    expect(st().milestones).toBe(open);
+    st().dropMilestone(id);
+    st().reopenMilestone(id);
+    expect(st().milestones[0]?.status).toBe('open');
+
+    st().achieveMilestone(id);
+    const met = st().milestones;
+    st().dropMilestone(id);
+    st().reopenMilestone(id);
+    expect(st().editMilestone(id, edit({ title: 'Other' }))).toBe('Only an open goal can be changed.');
+    expect(st().milestones).toBe(met);
+  });
+});
+
 describe('the agent state file', () => {
   it('does not read health, check-in, calendar, capacity or estimate data', () => {
     const code = readFileSync(`${REPO_ROOT}apps/mobile/src/state/agent.ts`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

@@ -54,6 +54,35 @@ describe('persistence', () => {
     expect([...after.tasks].sort((a, b) => a.id.localeCompare(b.id))).toEqual([...before.tasks].sort((a, b) => a.id.localeCompare(b.id)));
   });
 
+  it('keeps edited, dropped and undone goals after a relaunch (PAR-158)', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    const st = () => useStore.getState();
+    const add = (title: string) => st().addMilestone({ title, doneWhen: 'Sent', projectId: 'polymath', deadline: st().now + 9 * 24 * 60 * MINUTE, importance: 65 });
+    const [edited, dropped, unedited, undropped] = [add('A'), add('B'), add('C'), add('D')];
+    await p.flush();
+    st().editMilestone(edited, { title: 'A2', doneWhen: 'Read', deadline: null, importance: 90 });
+    st().dropMilestone(dropped);
+    st().editMilestone(unedited, { title: 'C2', doneWhen: 'Sent', deadline: null, importance: 65 });
+    await p.flush();
+    st().toast?.undo?.();
+    st().dropMilestone(undropped);
+    await p.flush();
+    st().toast?.undo?.();
+    await p.flush();
+    const before = st().milestones;
+
+    relaunch();
+    await attach(nodeDriver(file));
+    const byId = (id: string) => st().milestones.find(m => m.id === id);
+    expect(byId(edited)).toMatchObject({ title: 'A2', doneWhen: 'Read', importance: 90, status: 'open' });
+    expect(byId(edited)).not.toHaveProperty('deadline');
+    expect(byId(dropped)?.status).toBe('dropped');
+    expect(byId(unedited)).toEqual(before.find(m => m.id === unedited));
+    expect(byId(unedited)?.title).toBe('C');
+    expect(byId(undropped)?.status).toBe('open');
+  });
+
   it('keeps the person’s own time blocks but reads calendar events fresh', async () => {
     const file = tempFile();
     const p = await attach(nodeDriver(file));

@@ -11,6 +11,7 @@ import {
   type CancelSignal, type DerivedGate, type DraftEdit, type EngineSummary, type GoalBrief, type ModelProvider, type Route, type RouterConfig, type RunOutcome, type ServerOwnership,
 } from '@parabolic/agent';
 import type { AgentEvent, Id, Instant, Milestone, Project, Task } from '@parabolic/shared';
+import { goalProblem, type GoalEdit } from './goals';
 import type { AppStore } from './store';
 
 type Patch = Partial<AppStore>;
@@ -54,6 +55,15 @@ export interface AgentActions {
   completeWithCriterion(id: Id): void;
   /** Only from the person's confirmation. */
   achieveMilestone(id: Id): void;
+  /**
+   * Changes an open goal, never its tasks. Returns what is wrong, or null once saved, with Undo. The name and
+   * "done when" are refused while a request runs or a plan waits, because the plan answers the old ones.
+   */
+  editMilestone(id: Id, edit: GoalEdit): string | null;
+  /** Declines any waiting plan and keeps every task. With Undo. The caller cancels a running request. */
+  dropMilestone(id: Id): void;
+  /** Only from `dropped`. A declined plan stays declined. */
+  reopenMilestone(id: Id): void;
 }
 
 /** Open goals that have tasks, all of them done: the app may ask whether the goal is met. It never decides. */
@@ -90,6 +100,18 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
     log({ id: newId('evt', at), at, runId, ...body } as AgentEvent);
   };
 
+  /** The requests running in this launch. `dropped` marks one whose goal was dropped, so its reply is not used. */
+  const inFlight = new Set<{ milestoneId: Id; dropped: boolean }>();
+  /** Why the name and "done when" cannot change now, or null. */
+  const wordsLocked = (id: Id): string | null => {
+    if ([...inFlight].some(r => r.milestoneId === id)) return 'Cancel the plan request first.';
+    if (get().planProposals.some(p => p.milestoneId === id && p.decision === undefined)) return 'Decide on the waiting plan first.';
+    return null;
+  };
+  const replaceMilestone = (m: Milestone) => set(s => ({ milestones: s.milestones.map(x => (x.id === m.id ? m : x)) }));
+  const planDecided = (proposalId: Id, decision: 'declined' | 'undone') =>
+    event(proposalId.replace(/^plan-/, ''), { type: 'plan.decided', proposalId, decision });
+
   return {
     addMilestone(input) {
       const title = input.title.trim();
@@ -113,11 +135,16 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
       const brief = planBrief(s, milestone, deps.shares, deps.notesText, deps.engine ? { summary: deps.engine, gate } : undefined);
       const spentUsd = monthlySpend(s.agentEvents, s.now, s.settings.timeZone).usd;
       const monthlyLimitUsd = deps.monthlyLimitUsd !== undefined ? deps.monthlyLimitUsd : s.assistantMonthlyLimitUsd;
+      const request = { milestoneId, dropped: false };
+      inFlight.add(request);
       const outcome = await runPlan({
         runId: newId('run', s.now), milestoneId, brief, provider: deps.provider, route: deps.route, pricePerMTok: deps.pricePerMTok,
         consented: deps.consented, monthlyLimitUsd, spentUsd, allowOverLimit: deps.allowOverLimit,
-        derivedAllowed: mayReceiveDerived(gate), now: () => get().now, nextId: () => newId('evt', get().now), emit: log, signal: deps.signal,
-      });
+        derivedAllowed: mayReceiveDerived(gate), now: () => get().now, nextId: () => newId('evt', get().now), signal: deps.signal,
+        // A plan for a dropped goal is logged as a cancelled run, so the log never names a proposal that was not kept.
+        emit: e => log(request.dropped && e.type === 'plan.proposed' ? { id: e.id, at: e.at, runId: e.runId, type: 'run.failed', kind: 'cancelled' } : e),
+      }).finally(() => { inFlight.delete(request); });
+      if (request.dropped) return { status: 'failed', kind: 'cancelled' };
       if (outcome.status === 'proposed') {
         const p = outcome.proposal;
         set(st => (st.planProposals.some(x => x.id === p.id) ? {} : { planProposals: [...st.planProposals, p] }));
@@ -168,6 +195,51 @@ export function agentSlice(set: SetFn, get: GetFn): AgentActions {
       const at = get().now;
       set(s => ({ milestones: s.milestones.map(x => (x.id === id ? { ...x, status: 'achieved' as const, achievedAt: at } : x)) }));
       event(newId('achieve', at), { type: 'milestone.achieved', milestoneId: id });
+    },
+
+    editMilestone(id, edit) {
+      const m = get().milestones.find(x => x.id === id);
+      if (!m || m.status !== 'open') return 'Only an open goal can be changed.';
+      const title = edit.title.trim();
+      const doneWhen = edit.doneWhen.trim();
+      const problem = goalProblem({ title, doneWhen, projectId: m.projectId });
+      if (problem) return problem;
+      const words = title !== m.title || doneWhen !== m.doneWhen;
+      const locked = words ? wordsLocked(id) : null;
+      if (locked) return locked;
+      const importance = Math.max(0, Math.min(100, edit.importance));
+      if (!words && importance === m.importance && (edit.deadline ?? undefined) === m.deadline) return null;
+      const { deadline: _deadline, ...rest } = m;
+      replaceMilestone({ ...rest, title, doneWhen, importance, ...(edit.deadline !== null ? { deadline: edit.deadline } : {}) });
+      get().showToast('Changes saved', () => {
+        // A request may have started on the new words since the save.
+        const why = words ? wordsLocked(id) : null;
+        if (why) get().showToast(`Not undone. ${why}`);
+        else replaceMilestone(m);
+      });
+      return null;
+    },
+
+    dropMilestone(id) {
+      const s = get();
+      const m = s.milestones.find(x => x.id === id);
+      if (!m || m.status !== 'open') return;
+      for (const r of inFlight) if (r.milestoneId === id) r.dropped = true;
+      const waiting = s.planProposals.filter(p => p.milestoneId === id && p.decision === undefined);
+      replaceMilestone({ ...m, status: 'dropped' });
+      set(st => ({ planProposals: st.planProposals.map(p => (waiting.includes(p) ? { ...p, decision: 'declined' as const, decidedAt: st.now } : p)) }));
+      for (const p of waiting) planDecided(p.id, 'declined');
+      const hasTasks = s.tasks.some(t => t.milestoneId === id);
+      get().showToast(`Dropped · ${m.title}${hasTasks ? '. Its tasks stay on your list.' : ''}`, () => {
+        replaceMilestone(m);
+        set(st => ({ planProposals: st.planProposals.map(p => waiting.find(w => w.id === p.id) ?? p) }));
+        for (const p of waiting) planDecided(p.id, 'undone');
+      });
+    },
+
+    reopenMilestone(id) {
+      const m = get().milestones.find(x => x.id === id);
+      if (m?.status === 'dropped') replaceMilestone({ ...m, status: 'open' });
     },
   };
 }

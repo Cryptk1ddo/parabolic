@@ -27,6 +27,8 @@ export default function GoalScreen() {
   })));
   const achieve = useStore(s => s.achieveMilestone);
   const toast = useStore(s => s.showToast);
+  const drop = useStore(s => s.dropMilestone);
+  const reopen = useStore(s => s.reopenMilestone);
   const connection = usePlanConnection();
   const [shareObjective, setShareObjective] = useState(false);
   const mounted = useRef(true);
@@ -56,6 +58,11 @@ export default function GoalScreen() {
         if (mounted.current) router.push({ pathname: '/plan/[id]', params: { id: outcome.proposal.id } });
       } else if ((outcome.status === 'failed' && outcome.kind !== 'cancelled') || outcome.status === 'blocked') haptic.warn();
     });
+  };
+  const dropGoal = () => {
+    haptic.tap();
+    cancelPlan(milestone.id);
+    drop(milestone.id);
   };
   const confirmMet = () => {
     achieve(milestone.id);
@@ -176,6 +183,18 @@ export default function GoalScreen() {
           {mine.map((t, i) => <TaskRow key={t.id} task={t} last={i === mine.length - 1} />)}
         </View>
       )}
+
+      {milestone.status === 'open' && !waiting && (
+        <View style={styles.manage}>
+          <Button kind="secondary" label="Edit goal" onPress={() => router.push({ pathname: '/goal-new', params: { id: milestone.id } })} />
+          <Button kind="secondary" label="Drop goal" onPress={dropGoal} />
+        </View>
+      )}
+      {milestone.status === 'dropped' && (
+        <View style={styles.manage}>
+          <Button label="Reopen goal" onPress={() => { haptic.tap(); reopen(milestone.id); }} />
+        </View>
+      )}
     </Screen>
   );
 }
@@ -231,6 +250,7 @@ const styles = StyleSheet.create({
   neverText: { flex: 1, color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   failure: { color: paper.color.accentYellow, fontSize: 15, lineHeight: 21 },
   tasks: { marginTop: 16 },
+  manage: { gap: 10, marginTop: 20 },
   task: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
   taskTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   box: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: paper.color.surfaceSelected, alignItems: 'center', justifyContent: 'center' },

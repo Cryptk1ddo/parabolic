@@ -3,7 +3,7 @@ import { briefFields, outbound, validateDraft, type GoalBrief, type PlanPreview 
 import { HOUR, MINUTE, formatHM, fromWall, type AgentEvent, type Milestone, type PlanProposal, type Task } from '@parabolic/shared';
 import { buildActivity } from '../src/state/activity';
 import {
-  afterWords, briefRows, dayLabel, failureLine, goalDeadlines, goalProblem, goalRun, goalSummary, goalsFor, goalsNeedingYou, planFit, planRows,
+  afterWords, briefRows, dayLabel, droppedGoals, failureLine, goalDeadlines, goalProblem, goalRun, goalSummary, goalsFor, goalsNeedingYou, planFit, planRows,
 } from '../src/state/goals';
 import { DEMO_DRAFT, cancelPlan, demoProvider, planConnection, startPlan } from '../src/state/plan-connection';
 import { useStore } from '../src/state/store';
@@ -64,6 +64,16 @@ describe('a goal’s state', () => {
       tasks: [], planProposals: [proposal({ milestoneId: 'needs' })],
     };
     expect(goalsFor('p', s, NOW, TZ).map(g => g.milestone.id)).toEqual(['needs', 'soon', 'later', 'met']);
+  });
+});
+
+describe('dropped goals', () => {
+  it('lists one objective’s dropped goals, newest first', () => {
+    const list = [
+      goal({ id: 'old', status: 'dropped', createdAt: 1 }), goal({ id: 'open' }), goal({ id: 'new', status: 'dropped', createdAt: 2 }),
+      goal({ id: 'else', status: 'dropped', projectId: 'other' }),
+    ];
+    expect(droppedGoals(goal().projectId, list).map(m => m.id)).toEqual(['new', 'old']);
   });
 });
 
