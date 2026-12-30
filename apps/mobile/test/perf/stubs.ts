@@ -130,9 +130,13 @@ export const gestures = { reconfigured: 0 };
 const gesture = (c: unknown) => useMemo(() => { gestures.reconfigured++; return { c }; }, [c]);
 export const gestureHandler = () => auto({
   GestureDetector: ({ children }: { children?: ReactNode }) => children,
-  usePanGesture: gesture, usePinchGesture: gesture, useTapGesture: gesture, useLongPressGesture: gesture,
+  usePanGesture: gesture, usePinchGesture: gesture, useTapGesture: gesture, useLongPressGesture: gesture, useManualGesture: gesture,
+  GestureStateManager: { activate() {}, deactivate() {}, fail() {} },
   useSimultaneousGestures: (...g: unknown[]) => ({ g }), useExclusiveGestures: (...g: unknown[]) => ({ g }), useCompetingGestures: (...g: unknown[]) => ({ g }),
 });
+
+/** Skia: `Skia` answers every call with itself, its components are host views, and there is nothing to snapshot. */
+export const skia = () => auto({ Skia: U, FilterMode: U, MipmapMode: U, TileMode: U, makeImageFromView: async () => null }, 'Skia.');
 
 export const worklets = () => auto({
   scheduleOnRN: (f: (...a: unknown[]) => unknown, ...a: unknown[]) => f(...a),

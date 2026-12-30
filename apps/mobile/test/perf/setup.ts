@@ -42,6 +42,22 @@ export async function flushFrames(limit = Infinity) {
   }
 }
 
+let frameClock = 0;
+/** Lets `ms` pass in 16 ms frames, on a made-up clock that only moves forward, together with the fake timers. */
+export async function runFrames(ms: number) {
+  for (let t = 0; t < ms; t += 16) {
+    await act(() => {
+      frameClock += 16;
+      vi.advanceTimersByTime(16);
+      for (const id of [...frames.keys()]) {
+        const callback = frames.get(id);
+        frames.delete(id);
+        callback?.(frameClock);
+      }
+    });
+  }
+}
+
 export const EPOCH = '2026-10-20T10:40:00Z';
 
 beforeEach(() => {
@@ -105,6 +121,7 @@ vi.mock('react-native-worklets', async () => (await import('./stubs')).worklets(
 vi.mock('react-native-safe-area-context', async () => (await import('./stubs')).safeArea());
 vi.mock('expo-router', async () => (await import('./stubs')).expoRouter());
 vi.mock('react-native-svg', async () => { const s = await import('./stubs'); return s.auto({ default: s.host('Svg') }, 'Svg.'); });
+vi.mock('@shopify/react-native-skia', async () => (await import('./stubs')).skia());
 vi.mock('expo-blur', async () => (await import('./stubs')).auto());
 vi.mock('expo-status-bar', async () => (await import('./stubs')).auto());
 vi.mock('expo-haptics', async () => (await import('./stubs')).auto());
