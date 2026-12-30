@@ -61,6 +61,13 @@ export function useEngineInput(): EngineInput {
   return useStore(inputFor);
 }
 
+const none = () => null;
+
+/** The engine input only while `on`; while off, no change to the store re-renders the caller. */
+export function useEngineInputWhile(on: boolean): EngineInput | null {
+  return useStore<EngineInput | null>(on ? inputFor : none);
+}
+
 /** The planning horizon every view reads from. */
 const HORIZON = 8;
 
@@ -291,6 +298,12 @@ function sameBlocks(a: PlanBlock[] | null, b: PlanBlock[] | null): boolean {
 function planForDay(input: EngineInput, day: Instant, tz: string): PlanBlock[] | null {
   const d = dayDiff(input.now, day, tz);
   return d >= 0 && d < HORIZON ? cachedPlans(input)[d] ?? [] : null;
+}
+
+/** Today's planned blocks for an engine input, from the shared plan: no subscription of its own. */
+export function todayPlan(input: EngineInput): PlanBlock[] {
+  const tz = input.settings.timeZone;
+  return planForDay(input, startOfDay(input.now, tz), tz) ?? [];
 }
 
 const stableDayPlan = stableByDay(inputFor, planForDay, sameBlocks);
