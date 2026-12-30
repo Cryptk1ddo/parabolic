@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '../src/state/store';
-import { startOfDay } from '@parabolic/shared';
+import { constantCapacity, proposeMove } from '@parabolic/scheduler';
+import { addDays, atMinuteOfDay, startOfDay, type Task } from '@parabolic/shared';
 
 const settings = () => useStore.getState().settings;
 
@@ -255,5 +256,123 @@ describe('objectives', () => {
     expect(useStore.getState().renameProject('nope', 'Other')).toBe('This objective no longer exists.');
     expect(useStore.getState().renameProject(id, 'WRITING')).toBeNull();
     expect(names()).toEqual(['WRITING', 'Money']);
+  });
+});
+
+describe('voice moves', () => {
+  const zone = 'Europe/Rome';
+  const day = atMinuteOfDay(Date.UTC(2026, 9, 20, 10), 0, zone);
+  const at = (days: number, h: number, m = 0) => atMinuteOfDay(addDays(day, days, zone), h * 60 + m, zone);
+  const task = (id: string, patch: Partial<Task> = {}): Task => ({
+    id, title: `Task ${id}`, projectId: 'p', importance: 50, urgency: 50, estimateMin: 30, baseEstimateMin: 30, demand: 'medium', kind: 'admin',
+    dependsOn: [], status: 'todo', steps: [], skipCount: 0, createdAt: day, updatedAt: day, ...patch,
+  });
+  const state = () => useStore.getState();
+
+  function preview(start = at(1, 15)) {
+    const s = state();
+    const moved = s.tasks[0]!;
+    const rec = proposeMove(moved.id, { start, freeMin: 60 },
+      { now: s.now, settings: s.settings, tasks: s.tasks, events: s.events, capacity: constantCapacity(70) }, 'You asked to move it to tomorrow.')!;
+    return { rec, seen: { updatedAt: moved.updatedAt, scheduledAt: moved.scheduledAt ?? null, estimateMin: moved.estimateMin } };
+  }
+  const undo = () => state().decideRecommendation({ ...state().recommendations[0]!, decision: 'approved' }, 'undone');
+
+  beforeEach(() => {
+    useStore.getState().reset();
+    useStore.setState({
+      clockMode: 'demo', now: at(0, 10), settings: { ...state().settings, timeZone: zone }, events: [], recommendations: [], activeFocus: null,
+      tasks: [task('a', { scheduledAt: at(0, 14), snoozedUntil: at(0, 11) }), task('b')],
+    });
+  });
+
+  it('moves only that task and records the decision', () => {
+    const other = state().tasks[1];
+    const { rec, seen } = preview();
+    expect(state().applyVoiceMove(rec, seen)).toBeNull();
+    expect(state().tasks[0]).toMatchObject({ scheduledAt: at(1, 15), updatedAt: at(0, 10) });
+    expect(state().tasks[0]!.snoozedUntil).toBeUndefined();
+    expect(state().tasks[1]).toBe(other);
+    expect(state().recommendations).toEqual([{ ...rec, decision: 'approved', decidedAt: at(0, 10) }]);
+  });
+
+  const refused = (change: () => void, result: 'changed' | 'taken') => {
+    const { rec, seen } = preview();
+    change();
+    const { tasks, recommendations } = state();
+    expect(state().applyVoiceMove(rec, seen)).toBe(result);
+    expect(state().tasks).toBe(tasks);
+    expect(state().recommendations).toBe(recommendations);
+  };
+  const patch = (p: Partial<Task>) => () => useStore.setState({ tasks: state().tasks.map(t => (t.id === 'a' ? { ...t, ...p } : t)) });
+
+  it('writes nothing when the task was edited', () => refused(patch({ updatedAt: at(0, 9) }), 'changed'));
+  it('writes nothing when the length changed', () => refused(patch({ estimateMin: 60 }), 'changed'));
+  it('writes nothing when the task was finished', () => refused(patch({ status: 'done' }), 'changed'));
+  it('writes nothing when the task was deleted', () => refused(() => useStore.setState({ tasks: state().tasks.slice(1) }), 'changed'));
+  it('writes nothing once midnight has passed', () => refused(() => useStore.setState({ now: at(1, 0, 5) }), 'changed'));
+  it('writes nothing when a focus session opened on the task', () => refused(() => useStore.setState({
+    activeFocus: { taskId: 'a', startedAt: at(0, 10), plannedMin: 30, activeMs: 0, runningSince: at(0, 10), interruptions: 0, capacityAtStart: 70 },
+  }), 'changed'));
+  it('writes nothing when an event now covers the slot', () => refused(
+    () => useStore.setState({ events: [{ id: 'e', title: 'Sync', start: at(1, 15), end: at(1, 16), source: 'device_calendar', kind: 'meeting' }] }), 'taken'));
+  it('writes nothing when another task now holds the slot', () => refused(
+    () => useStore.setState({ tasks: [...state().tasks, task('c', { scheduledAt: at(1, 15) })] }), 'taken'));
+  it('writes nothing when the time has passed', () => {
+    const { rec, seen } = preview(at(0, 11));
+    useStore.setState({ now: at(0, 12) });
+    const { tasks } = state();
+    expect(state().applyVoiceMove(rec, seen)).toBe('taken');
+    expect(state().tasks).toBe(tasks);
+  });
+
+  it('undoes exactly, keeping tasks added meanwhile', () => {
+    const original = state().tasks[0];
+    const { rec, seen } = preview();
+    state().applyVoiceMove(rec, seen);
+    state().addTask(task('new'));
+    expect(undo()).toBeNull();
+    expect(state().tasks.find(t => t.id === 'a')).toEqual(original);
+    expect(state().tasks.map(t => t.id)).toEqual(['new', 'a', 'b']);
+    expect(state().recommendations[0]!.decision).toBe('undone');
+  });
+
+  it('can be redone and undone again from the history', () => {
+    const original = state().tasks[0];
+    const { rec, seen } = preview();
+    state().applyVoiceMove(rec, seen);
+    undo();
+    state().decideRecommendation({ ...rec, decision: 'undone' }, 'approved');
+    expect(state().tasks[0]!.scheduledAt).toBe(at(1, 15));
+    expect(undo()).toBeNull();
+    expect(state().tasks[0]).toEqual(original);
+  });
+
+  it('ignores a second undo', () => {
+    const { rec, seen } = preview();
+    state().applyVoiceMove(rec, seen);
+    undo();
+    const { tasks } = state();
+    undo();
+    expect(state().tasks).toBe(tasks);
+  });
+
+  it('keeps a later edit on undo and says so', () => {
+    const { rec, seen } = preview();
+    state().applyVoiceMove(rec, seen);
+    patch({ title: 'Renamed' })();
+    expect(undo()).toBe('edited');
+    expect(state().tasks[0]).toMatchObject({ title: 'Renamed', scheduledAt: at(0, 14), snoozedUntil: at(0, 11) });
+    expect(state().recommendations[0]!.decision).toBe('undone');
+  });
+
+  it('writes nothing on undo when the task was timed again since, and says so', () => {
+    const { rec, seen } = preview();
+    state().applyVoiceMove(rec, seen);
+    patch({ scheduledAt: at(1, 17) })();
+    const { tasks, recommendations } = state();
+    expect(undo()).toBe('kept');
+    expect(state().tasks).toBe(tasks);
+    expect(state().recommendations).toBe(recommendations);
   });
 });

@@ -5,7 +5,10 @@
 import { create } from 'zustand';
 import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import type { Scenario } from '@parabolic/fixtures';
-import { NEUTRAL_BIAS, applySession, decide, decideDeadlineConflict, type DeadlineConflict, type EstimateBias } from '@parabolic/scheduler';
+import {
+  NEUTRAL_BIAS, applySession, constantCapacity, decide, decideDeadlineConflict, placementConflicts, slotAt,
+  type DeadlineConflict, type EstimateBias,
+} from '@parabolic/scheduler';
 import { focusElapsedMs, liveFocus, type ActiveFocus } from './active-focus';
 import { recordCheckIn, type CheckInInput } from './check-in';
 import { missedTasks } from './day-review';
@@ -15,12 +18,13 @@ import { agentSlice, recordSessionVerification, type AgentActions } from './agen
 import { buildOnboarding, newProjectId } from './onboarding';
 import { stem, timesAfter, withNextOccurrence, type RepeatTimes } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
+import { whyNotMovable, type Fingerprint } from './voice-action';
 import type { ImportData } from './import';
 import type { Kept, Loaded } from './persistence';
 import type { Place } from '../weather/types';
 import type { TimelineView } from './timeline';
 import {
-  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, formatDuration, repeatLabel, minuteOfDay, startOfDay,
+  DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, dayDiff, formatDuration, repeatLabel, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
   type AgentEvent, type Consent, type EstimateDay, type Milestone, type PlanProposal, type SubjectiveReport, type Task,
 } from '@parabolic/shared';
@@ -107,7 +111,16 @@ interface Actions {
   setActiveFocus(a: ActiveFocus | null): void;
   /** Today's check-in; replaces an earlier one from the same day. Undo restores the reports exactly. */
   saveCheckIn(input: CheckInInput): void;
-  decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): void;
+  /**
+   * For an undo of a voice move that was edited since: 'edited' put the time back and kept the edit, 'kept' changed
+   * nothing because the task has been finished, deleted or timed again. Otherwise null.
+   */
+  decideRecommendation(rec: Recommendation, decision: 'approved' | 'dismissed' | 'undone'): UndoNote;
+  /**
+   * Approves a voice preview if nothing it showed has changed; `seen` is the task as previewed. Returns null when
+   * moved. 'changed' (the task, the day or the focus session) and 'taken' (the time) write nothing.
+   */
+  applyVoiceMove(rec: Recommendation, seen: Fingerprint): 'changed' | 'taken' | null;
   setScenario(s: Scenario): void;
   setAdaptToHealth(on: boolean): void;
   /** Workday bounds in minutes after local midnight; the day must stay at least 4 hours long. */
@@ -275,6 +288,15 @@ export const HEALTH_PURPOSE = 'Adjust how much is planned to your recovery, meas
 export const HEALTH_CONSENT_VERSION = '2';
 
 let toastSeq = 0;
+
+export type UndoNote = 'edited' | 'kept' | null;
+
+/**
+ * The task either side of a voice move, so Undo can put it back exactly: a Recommendation holds only the old time.
+ * Keyed by the stored record and held in memory only. After a restart or a reload, Undo works as for any other move:
+ * the old time comes back, the snooze it cleared does not.
+ */
+const voiceMoves = new WeakMap<Recommendation, { before: Task; after: Task }>();
 
 export const useStore = create<AppStore>()((set, get) => ({
   ...empty(),
@@ -454,11 +476,54 @@ export const useStore = create<AppStore>()((set, get) => ({
 
   decideRecommendation(rec, decision) {
     const s = get();
+    const stored = s.recommendations.find(r => r.id === rec.id);
+    const voice = stored && voiceMoves.get(stored);
+    const record = (tasks: Task[], next: Recommendation) => set({ tasks, recommendations: [...s.recommendations.filter(r => r.id !== rec.id), next] });
+    if (voice && decision === 'undone') {
+      if (stored.decision !== 'approved') return null; // already undone
+      const { before, after } = voice;
+      const current = s.tasks.find(t => t.id === rec.taskId);
+      let restored = before;
+      if (current !== after) {
+        if (!current || (current.status !== 'todo' && current.status !== 'in_progress') || current.scheduledAt !== after.scheduledAt) return 'kept';
+        // A longer task may no longer fit where it was, and a fixed event is never overlapped.
+        if (current.estimateMin !== after.estimateMin && before.scheduledAt != null
+          && placementConflicts(before.scheduledAt, current.estimateMin, s.events, s.tasks, current.id).length) return 'kept';
+        restored = { ...current, scheduledAt: before.scheduledAt, snoozedUntil: current.snoozedUntil ?? before.snoozedUntil, updatedAt: s.now };
+      }
+      const next: Recommendation = { ...stored, decision, decidedAt: s.now };
+      voiceMoves.set(next, voice);
+      record(s.tasks.map(t => (t.id === rec.taskId ? restored : t)), next);
+      return current === after ? null : 'edited';
+    }
     const res = decide(rec, decision, s.tasks, s.events, s.now);
-    set({
-      tasks: res.tasks,
-      recommendations: [...s.recommendations.filter(r => r.id !== rec.id), res.recommendation],
-    });
+    // Approving an undone voice move again, from the history, is undone just as exactly.
+    if (voice && decision === 'approved' && stored.decision === 'undone') {
+      const before = s.tasks.find(t => t.id === rec.taskId);
+      const after = res.tasks.find(t => t.id === rec.taskId);
+      if (before && after) voiceMoves.set(res.recommendation, { before, after });
+    }
+    record(res.tasks, res.recommendation);
+    return null;
+  },
+
+  applyVoiceMove(rec, seen) {
+    const s = get();
+    // The demo clock is the store's; the device's may have moved past the last sync.
+    const now = s.clockMode === 'device' ? Math.max(s.now, Date.now()) : s.now;
+    const task = s.tasks.find(t => t.id === rec.taskId);
+    if (!task || (task.status !== 'todo' && task.status !== 'in_progress') || task.updatedAt !== seen.updatedAt
+      || (task.scheduledAt ?? null) !== seen.scheduledAt || task.estimateMin !== seen.estimateMin) return 'changed';
+    // Past midnight, "tomorrow" on the preview means another day.
+    if (dayDiff(rec.createdAt, now, s.settings.timeZone) !== 0 || whyNotMovable(task, s)) return 'changed';
+    // `slotAt` does not read capacity.
+    const input = { now, settings: s.settings, tasks: s.tasks, events: s.events, capacity: constantCapacity(0) };
+    if (rec.proposedStart == null || !slotAt(task.id, rec.proposedStart, input)) return 'taken';
+    const res = decide(rec, 'approved', s.tasks, s.events, now);
+    const after = res.tasks.find(t => t.id === rec.taskId);
+    if (after) voiceMoves.set(res.recommendation, { before: task, after });
+    set({ tasks: res.tasks, recommendations: [...s.recommendations.filter(r => r.id !== rec.id), res.recommendation] });
+    return null;
   },
 
   setScenario(scenario) {
