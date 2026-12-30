@@ -11,13 +11,14 @@ import type { StoreApi } from 'zustand';
 import { DOC_TABLES, MIGRATIONS, applyChanges, clearAll, createRepositories, diffById, isEmpty, migrate, schemaVersion, type Changes, type SqlDriver } from '@parabolic/database';
 import type { FixedEvent } from '@parabolic/shared';
 import type { Place } from '../weather/types';
+import { isVoiceLang } from '../voice/language';
 import { readActiveFocus } from './active-focus';
 import { readPlace } from './import';
 import { readRepeatTimes } from './repeat';
 import type { AppStore, StorageProblem } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus', 'weatherPlace', 'repeatTimes'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus', 'weatherPlace', 'repeatTimes', 'voiceLang'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
@@ -101,6 +102,10 @@ export async function load(db: SqlDriver): Promise<Loaded | null> {
     }
     if (k === 'repeatTimes') {
       out.repeatTimes = readRepeatTimes(meta[k]);
+      continue;
+    }
+    if (k === 'voiceLang') {
+      out.voiceLang = isVoiceLang(meta[k]) ? meta[k] : null;
       continue;
     }
     // Nothing saved means none, also after a failed write: a consent that was never saved must not stay in force.

@@ -1,6 +1,7 @@
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { formatHM, minuteOfDay } from '@parabolic/shared';
 import type { Scenario } from '@parabolic/fixtures';
 import { Button, Hairline, IconButton, Stepper, Toggle } from '@/design/primitives';
@@ -13,6 +14,8 @@ import { useEngineInput } from '@/state/engine';
 import { clockOf, hoursWords } from '@/state/profile';
 import { LABS } from '@/state/labs';
 import { useStore } from '@/state/store';
+import { deviceLocale, voiceLangFor } from '@/voice/language';
+import { usePack, voiceStatus } from '@/voice/use-voice-pack';
 
 const SCENARIOS: { value: Scenario; label: string }[] = [
   { value: 'typical', label: 'Typical' }, { value: 'rested', label: 'Rested' },
@@ -34,6 +37,10 @@ export default function SettingsScreen() {
   const setDemo = useStore(s => s.setDemo);
   const storage = useStore(s => s.storage);
   const toast = useStore(s => s.showToast);
+  const voiceLang = useStore(s => s.voiceLang);
+  const pack = usePack(s => s.view);
+  const refreshPack = usePack(s => s.refresh);
+  useFocusEffect(useCallback(() => { refreshPack(); }, [refreshPack]));
 
   return (
     <Screen title="Settings">
@@ -62,6 +69,7 @@ export default function SettingsScreen() {
       </Group>
 
       <Group>
+        <NavRow icon="mic" title="Voice" href="/voice" status={voiceStatus(voiceLangFor(voiceLang, deviceLocale()), pack)} />
         <NavRow icon="refresh" title="Replay setup" status="Add objectives and a task the guided way. Your data stays."
           onPress={() => router.replace('/onboarding')} />
         <NavRow icon="shield" title="Your data" href="/data" status="Export or delete everything" />

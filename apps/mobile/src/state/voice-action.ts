@@ -8,9 +8,10 @@ import {
   MINUTE, MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall,
   type Id, type Instant, type Recommendation, type Task,
 } from '@parabolic/shared';
+import type { VoiceLang } from '../voice/language';
 import { liveFocus, type ActiveFocus } from './active-focus';
 
-export type VoiceLang = Parameters<typeof parseVoice>[1];
+export type { VoiceLang };
 
 export interface Fingerprint { updatedAt: Instant; scheduledAt: Instant | null; estimateMin: number }
 

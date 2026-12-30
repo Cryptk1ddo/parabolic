@@ -22,6 +22,7 @@ import { whyNotMovable, type Fingerprint } from './voice-action';
 import type { ImportData } from './import';
 import type { Kept, Loaded } from './persistence';
 import type { Place } from '../weather/types';
+import type { VoiceLang } from '../voice/language';
 import type { TimelineView } from './timeline';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, dayDiff, formatDuration, repeatLabel, minuteOfDay, startOfDay,
@@ -176,6 +177,7 @@ interface Actions {
   /** The device calendar loaded into the store at `at`, or (null) its latest read was denied or failed. */
   markCalendarLoaded(at: Instant | null): void;
   setName(name: string): void;
+  setVoiceLang(lang: VoiceLang): void;
   /** Back to a first launch: no data, not onboarded, nothing chosen. Persistence clears the database alongside. */
   wipe(): void;
   /** The device calendars whose events count as protected time. */
@@ -231,6 +233,8 @@ export type AppStore = Data & Actions & AgentActions & {
   calendarIds: Id[] | null;
   /** What the person wants to be called; empty until they say. */
   name: string;
+  /** The language talking is recognised in; null until the person picks one (see `voiceLangFor`). */
+  voiceLang: VoiceLang | null;
   /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
   healthConsent: Consent | null;
   /** Consent to send goal text to the one connected assistant; its address and key are in secure storage, not here. */
@@ -315,6 +319,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   assistantConsent: null,
   assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD,
   name: '',
+  voiceLang: null,
   onboarded: false,
   timelineView: 'day',
   showEnergy: true,
@@ -766,9 +771,12 @@ export const useStore = create<AppStore>()((set, get) => ({
   setName(name) {
     set({ name: name.replace(/\s+/g, ' ').trim().slice(0, 40) });
   },
+  setVoiceLang(voiceLang) {
+    set({ voiceLang });
+  },
   wipe() {
     get().closePlanRequests();
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', voiceLang: null, weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });

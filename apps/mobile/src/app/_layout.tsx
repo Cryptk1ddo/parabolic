@@ -110,6 +110,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="calendars" />
           <Stack.Screen name="data" />
+          <Stack.Screen name="voice" />
           <Stack.Screen name="developer" />
           <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />

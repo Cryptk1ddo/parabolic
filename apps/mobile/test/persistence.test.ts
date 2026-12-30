@@ -7,6 +7,7 @@ import type { SqlDriver } from '@parabolic/database';
 import { MIGRATIONS, createRepositories, migrate } from '@parabolic/database';
 import { nodeDriver } from '../../../packages/database/test/node-driver';
 import { attachPersistence, changesBetween, keepWeatherPlace, load, openStorage, type Persistence } from '../src/state/persistence';
+import { buildExport } from '../src/state/export';
 import { createWeatherStore } from '../src/state/weather';
 import { useStore } from '../src/state/store';
 
@@ -16,7 +17,7 @@ const tempFile = () => { const d = mkdtempSync(join(tmpdir(), 'parabolic-app-'))
 const attach = async (db: SqlDriver) => { const p = await attachPersistence(useStore, db); attached.push(p); return p; };
 
 // The demo world, treated as the person's own data (demo mode is never saved; see the last tests).
-const ownData = () => { useStore.getState().reset(); useStore.setState({ demo: false, onboarded: false, toast: null }); };
+const ownData = () => { useStore.getState().reset(); useStore.setState({ demo: false, onboarded: false, toast: null, voiceLang: null }); };
 beforeEach(ownData);
 afterEach(() => {
   while (attached.length) attached.pop()!.stop();
@@ -82,6 +83,30 @@ describe('persistence', () => {
     expect(byId(unedited)).toEqual(before.find(m => m.id === unedited));
     expect(byId(unedited)?.title).toBe('C');
     expect(byId(undropped)?.status).toBe('open');
+  });
+
+  it('keeps the voice language after a relaunch, and forgets it on delete', async () => {
+    const file = tempFile();
+    const p = await attach(nodeDriver(file));
+    useStore.getState().setVoiceLang('ru');
+    await p.flush();
+
+    relaunch();
+    const again = await attach(nodeDriver(file));
+    expect(useStore.getState().voiceLang).toBe('ru');
+    expect(JSON.stringify(buildExport(useStore.getState(), useStore.getState().now, 'UTC'))).not.toContain('voiceLang');
+    await again.wipe();
+    expect(useStore.getState().voiceLang).toBeNull();
+  });
+
+  it('reads a broken voice language as not chosen', async () => {
+    const file = tempFile();
+    const db = nodeDriver(file);
+    const p = await attach(db);
+    useStore.getState().setVoiceLang('ru');
+    await p.flush();
+    await db.run(`UPDATE meta SET value = '"fr"' WHERE key = 'voiceLang'`);
+    expect((await load(db))?.voiceLang).toBeNull();
   });
 
   it('keeps the person’s own time blocks but reads calendar events fresh', async () => {
