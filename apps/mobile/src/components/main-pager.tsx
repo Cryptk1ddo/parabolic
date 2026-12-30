@@ -24,6 +24,9 @@ import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { requestQuickCreate } from '@/state/create-focus';
 import { LABS } from '@/state/labs';
+import { dictatedTitle } from '@/state/fab-hold';
+import type { Said } from '@/voice/dictation';
+import { asr } from '../../modules/parabolic-asr/src';
 
 // Required under the flag written out, so a build without labs has no Holding co. code in it.
 let HoldingPage: ComponentType | null = null;
@@ -189,8 +192,14 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
     { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('event'); } },
     { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('task'); } },
   ], [top]);
-  const onDictated = useCallback((title: string) => router.push({ pathname: '/capture', params: { title } }), []);
-  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onDictated={onDictated} />;
+  const onDictated = useCallback((said: Said) => router.push({ pathname: '/capture', params: { title: dictatedTitle(said.text) } }), []);
+  // The Voice screen offers the pack; where the module cannot run there is nothing to offer, only typing.
+  const onNoVoice = useCallback(() => {
+    if (asr?.isSupported()) { router.push('/voice'); return; }
+    router.push('/capture');
+    useStore.getState().showToast('Talking isn’t available in this version. Type it instead.');
+  }, []);
+  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onDictated={onDictated} onNoVoice={onNoVoice} />;
 });
 
 /** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */

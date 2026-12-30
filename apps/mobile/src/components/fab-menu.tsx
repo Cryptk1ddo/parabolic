@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent } from 'react-native';
+import { AppState, BackHandler, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing, ReduceMotion, interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue,
   withDelay, withSpring, withTiming, type SharedValue,
@@ -17,7 +17,7 @@ import { Icon } from '@/design/primitives';
 import { MORPH_STAGGER_MS, haptic, hold, landing, spring } from '@/design/motion';
 import { HOLD_FAB, HOLD_NONE, HOLD_PILL, dictatedTitle, holdTarget } from '@/state/fab-hold';
 import { useStore } from '@/state/store';
-import { DICTATION_PROBLEM, useDictation, type DictationProblem } from '@/voice/dictation';
+import { DICTATION_PROBLEM, useDictation, type DictationProblem, type Said } from '@/voice/dictation';
 
 export interface FabAction {
   key: string;
@@ -65,14 +65,16 @@ type Talk = 'idle' | 'starting' | 'abandoned' | 'live';
  * Press and hold (FAB hold lab): a ring charges round the button, and at `hold.commitMs` the menu blooms under the
  * finger. Slide to an action and let go to run it; let go on the button to keep the menu open; let go anywhere else
  * to cancel. Keeping still on the button starts talking (`onDictated`): letting go opens Capture with the words,
- * sliding left cancels. Every action stays reachable by tapping, so the hold is never the only way in.
+ * sliding left cancels. With nothing to recognise speech, `onNoVoice` runs instead. Every action stays reachable by tapping, so the hold is never the only way in.
  */
-export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDictated }: {
+export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDictated, onNoVoice }: {
   actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
   /** Distance from the right and bottom edges; the portrait default is 25 and 50. Landscape sits closer to the corner. */
   inset?: { right: number; bottom: number };
-  /** Receives a spoken task title. Without it, holding still does nothing more. */
-  onDictated?(title: string): void;
+  /** Receives what was said. Without it, holding still does nothing more. */
+  onDictated?(said: Said): void;
+  /** Talking was asked for and no recogniser is ready. Nothing was recorded. */
+  onNoVoice?(): void;
 }) {
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -95,6 +97,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
   const voice = useSharedValue(0);
   const level = useSharedValue(0);
   const talk = useRef<Talk>('idle');
+  const turns = useRef(0); // a newer hold outdates what an older start() answers
   const talkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handsFree = useRef(false);
   const [handsFreeOn, setHandsFree] = useState(false);
@@ -120,7 +123,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
   const show = () => bloom();
   const hide = (after?: () => void) => {
     clearTalkTimer();
-    if (talk.current === 'live') dictation.cancel();
+    if (talk.current === 'live' || talk.current === 'starting') dictation.cancel();
     if (talk.current === 'starting') talk.current = 'abandoned';
     else talk.current = 'idle';
     phase.set(0);
@@ -148,7 +151,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     if (talkable) talkTimer.current = setTimeout(() => { void startTalk(); }, hold.talkAfterMs);
   };
 
-  const commit = () => { bloom(); armTalk(); };
+  const commit = () => { bloom(); if (talkable) dictation.prepare(); armTalk(); };
   const onTarget = (t: number) => {
     haptic.tick();
     if (t === HOLD_FAB) armTalk(); else clearTalkTimer();
@@ -176,8 +179,15 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     setTalking(true);
     haptic.tap();
     voice.set(withSpring(1, spring.morph));
+    const turn = ++turns.current;
     const problem = await dictation.start();
+    if (turn !== turns.current) return; // a newer hold owns the menu and has already cancelled this one
     const abandoned = (talk.current as Talk) === 'abandoned'; // hide() may have run while start() awaited
+    if (problem === 'no_pack') {
+      talk.current = 'idle';
+      if (!abandoned) { hide(); onNoVoice?.(); }
+      return;
+    }
     if (problem) {
       showToast(DICTATION_PROBLEM[problem]);
       if (!abandoned && phase.get() === 2) { haptic.warn(); stopTalking(); } else talk.current = 'idle';
@@ -201,10 +211,9 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     talk.current = 'idle'; // hand the session to finish() so hide() doesn't cancel it
     hide();
     void dictation.finish().then(said => {
-      const title = dictatedTitle(said);
-      if (!title) { showToast('Didn’t catch that. Nothing saved.'); return; }
+      if (!dictatedTitle(said.text)) { showToast('Didn’t catch that. Nothing saved.'); return; }
       haptic.success();
-      onDictated?.(title);
+      onDictated?.(said);
     });
   };
 
@@ -282,8 +291,14 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { hide(); return true; });
     return () => sub.remove();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the app closes the menu and drops what was being said.
+  useEffect(() => {
+    if (!open) return;
+    const sub = AppState.addEventListener('change', state => { if (state === 'background' || state === 'inactive') hide(); });
+    return () => sub.remove();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dictation.problem) onProblem(dictation.problem.kind); }, [dictation.problem]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { clearTalkTimer(); if (talk.current === 'live') dictation.cancel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { clearTalkTimer(); if (talk.current !== 'idle') dictation.cancel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The button and its charge.
   const fabStyle = useAnimatedStyle(() => {
@@ -390,7 +405,10 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
               <Animated.View pointerEvents="none" accessibilityLiveRegion="polite"
                 style={[styles.words, { left: SIDE, width: fabLeft + fab - SIDE, height: fabTop - 24 }, wordsStyle]}>
                 <Text style={[styles.heard, !dictation.heard && styles.listening, armed && styles.struck]}>{dictation.heard || 'Listening…'}</Text>
-                <Text style={styles.talkHint}>{handsFreeOn ? 'Tap the button to add · tap outside to cancel' : armed ? 'Let go to cancel' : 'Let go to add · slide left to cancel'}</Text>
+                <View style={styles.hintRow}>
+                  <Text style={[styles.talkHint, styles.hintText]}>{talkHint(handsFreeOn, armed, dictation.capped)}</Text>
+                  <Text style={[styles.talkHint, styles.lang]}>{dictation.lang === 'ru' ? 'RU' : 'EN'}</Text>
+                </View>
               </Animated.View>
             </>
           )}
@@ -444,6 +462,13 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     </View>
   );
 });
+
+/** What ends the talking, said under the words. */
+function talkHint(handsFree: boolean, armed: boolean, capped: boolean): string {
+  if (handsFree) return capped ? '30 seconds is the most. Tap the button to add.' : 'Tap the button to add · tap outside to cancel';
+  if (armed) return 'Let go to cancel';
+  return capped ? '30 seconds is the most. Let go to add.' : 'Let go to add · slide left to cancel';
+}
 
 /** Light rising from the bottom edge while talking. */
 function EdgeGlow({ id, w, from, to }: { id: string; w: number; from: string; to: string }) {
@@ -532,6 +557,9 @@ const styles = StyleSheet.create({
   listening: { color: paper.color.textTertiary },
   struck: { color: paper.color.textTertiary, textDecorationLine: 'line-through' },
   talkHint: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 },
+  hintRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  hintText: { flexShrink: 1, textAlign: 'right' },
+  lang: { fontWeight: '700' },
   pickHint: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pickHintPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: paper.color.surfaceSolid },
   pickHintText: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16, fontWeight: '600' },

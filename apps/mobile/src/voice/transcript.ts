@@ -5,6 +5,9 @@ export type DictationProblem =
   | 'asked' // the permission dialog just took the touch; hold again
   | 'denied'
   | 'language' // the language pack for on-device speech is missing
+  | 'no_pack' // nothing on this phone can recognise speech yet
+  | 'busy' // a call or another recording has the microphone
+  | 'interrupted' // something took the microphone while listening
   | 'failed';
 
 /** Words already settled, and the phrase still being spoken. */
