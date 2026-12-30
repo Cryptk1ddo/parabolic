@@ -129,7 +129,6 @@ export default function RootLayout() {
           <Stack.Screen name="calendar-event" options={sheetModal} />
           <Stack.Screen name="event" options={sheetModal} />
           <Stack.Screen name="capture" options={sheetModal} />
-          <Stack.Screen name="voice-action" options={sheetModal} />
         </Stack>
         </BottomSheetProvider>
         <ToastHost />

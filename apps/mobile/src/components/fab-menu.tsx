@@ -11,10 +11,9 @@ import { fabSpring, haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { Icon } from '@/design/primitives';
 import { PHASE, WALKIE, dragAt, nextPhase } from '@/state/fab-hold';
-import type { Said } from '@/voice/dictation';
 import { Dial, type FabAction } from './fab/dial';
 import { Dock, LockButtons, dockGeometry } from './fab/dock';
-import { Transcript } from './fab/transcript';
+import { Panel } from './fab/panel';
 import { useWalkie } from './fab/use-walkie';
 
 export type { FabAction } from './fab/dial';
@@ -31,32 +30,30 @@ const clamp01 = (x: number) => { 'worklet'; return Math.min(1, Math.max(0, x)); 
 
 /**
  * The quick-actions button. A tap opens the dial (`fab/dial.tsx`). Press and hold to talk (docs/PLAN_FAB.md): the
- * button becomes the orb of a walkie-talkie dock; let go to add what was said (`onDictated`), slide left to cancel,
- * slide up to talk hands-free. With nothing to recognise speech, `onNoVoice` runs instead. Every action stays
- * reachable by a tap, so the hold is never the only way in.
+ * button becomes the orb of a walkie-talkie dock; let go and the words become a card to approve (`fab/panel.tsx`),
+ * slide left to cancel, slide up to talk hands-free. With nothing to recognise speech, `onNoVoice` runs instead.
+ * Every action stays reachable by a tap, so the hold is never the only way in.
  */
-export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDictated, onNoVoice }: {
+export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onNoVoice }: {
   actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
   /** Distance from the right and bottom edges; the portrait default is 25 and 50. Landscape sits closer to the corner. */
   inset?: { right: number; bottom: number };
-  /** Receives what was said. Without it, holding does nothing. */
-  onDictated?(said: Said): void;
-  /** Talking was asked for and no recogniser is ready. Nothing was recorded. */
+  /** Talking was asked for and no recogniser is ready. Nothing was recorded. Without it, holding does nothing. */
   onNoVoice?(): void;
 }) {
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const walkie = useWalkie(onDictated, onNoVoice);
-  const { mounted, mode, listening } = walkie;
-  const { phase, held, armed, shell, scale, ring, shock, orbX, orbY, red, lockShut } = walkie.values;
+  const walkie = useWalkie(onNoVoice);
+  const { mounted, mode, listening, answering } = walkie;
+  const { phase, held, armed, shell, scale, ring, shock, orbX, orbY, red, lockShut, card, presence } = walkie.values;
   const [dial, setDial] = useState({ mounted: false, open: false });
 
   const fab = home.layout.fab;
   const fabLeft = W - (inset?.right ?? home.layout.fabRight) - fab;
   const fabTop = H - (inset?.bottom ?? home.layout.fabBottom) - fab;
   const g = dockGeometry(W, fabLeft, fabTop, fab);
-  const talkable = onDictated != null && Platform.OS !== 'web';
+  const talkable = onNoVoice != null && Platform.OS !== 'web';
 
   const show = () => { haptic.firm(); setDial({ mounted: true, open: true }); };
   const close = (after?: () => void) => { haptic.tap(); setDial(d => ({ ...d, open: false })); after?.(); };
@@ -84,6 +81,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
       held.set(true);
       phase.set(next);
       armed.set(false);
+      presence.set(withMomentum(1, fabSpring.shell));
       orbX.set(0);
       orbY.set(0);
       red.set(withMomentum(0, fabSpring.drag));
@@ -140,6 +138,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
       orbY.set(withMomentum(0, fabSpring.drag, { velocity: vy }));
       red.set(withMomentum(0, fabSpring.drag));
       collapse();
+      if (after === PHASE.think) card.set(withMomentum(1, fabSpring.card));
       scheduleOnRN(e.canceled ? interrupted : cancelled ? cancel : release);
     },
   });
@@ -165,7 +164,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     const s = shock.get();
     return { opacity: s > 0 ? 1 - clamp01(s) : 0, transform: [{ scale: 1 + 2.4 * s }] };
   });
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: clamp01(shell.get()) }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: clamp01(shell.get() + card.get()) * clamp01(presence.get()) }));
   const plusStyle = useAnimatedStyle(() => ({ opacity: 1 - clamp01(shell.get()) }));
   const micStyle = useAnimatedStyle(() => ({ opacity: clamp01(shell.get()) * (1 - clamp01(lockShut.get())) }));
   const sendStyle = useAnimatedStyle(() => ({ opacity: clamp01(shell.get()) * clamp01(lockShut.get()) }));
@@ -177,15 +176,17 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {mounted && (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          {/* A stray tap must not lose words: the scrim takes it and does nothing. */}
-          <View style={StyleSheet.absoluteFill} pointerEvents={listening ? 'auto' : 'none'}>
+          {/* While talking a stray tap must not lose words, so the scrim only swallows it. Afterwards it closes. */}
+          <View style={StyleSheet.absoluteFill} pointerEvents={listening || answering ? 'auto' : 'none'}>
             <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
-              <Pressable accessible={false} style={[StyleSheet.absoluteFill, styles.scrim]} />
+              <Pressable accessible={answering} accessibilityRole={answering ? 'button' : undefined} accessibilityLabel={answering ? 'Close' : undefined}
+                onPress={answering ? () => walkie.closeCard() : undefined} style={[StyleSheet.absoluteFill, styles.scrim]} />
             </Animated.View>
           </View>
           <Dock g={g} values={walkie.values} listening={listening} locked={mode === 'lock'} turn={walkie.turn} />
-          <Transcript key={walkie.turn} g={g} top={insets.top + 8} shell={shell} heard={walkie.heard} listening={listening}
-            armed={walkie.armed} locked={mode === 'lock'} capped={walkie.capped} lang={walkie.lang} />
+          <Panel key={walkie.turn} g={g} top={insets.top + 8} shell={shell} card={card} presence={presence} heard={walkie.heard}
+            listening={listening} armed={walkie.armed} locked={mode === 'lock'} capped={walkie.capped} lang={walkie.lang}
+            reading={walkie.reading} said={walkie.reply} closing={mode === 'done'} onClose={() => walkie.closeCard(false)} />
         </View>
       )}
 
@@ -201,10 +202,10 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
         </Animated.View>
         {mounted && !reduce && <Animated.View pointerEvents="none" style={[styles.shock, circle, shockStyle]} />}
         <GestureDetector gesture={gesture}>
-          <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel="Open quick actions"
+          <View collapsable={false} accessible accessibilityRole="button" accessibilityLabel={answering ? 'Close' : 'Open quick actions'}
             accessibilityHint={talkable ? 'Hold to add a task by voice' : undefined}
             accessibilityActions={talkable ? [{ name: 'activate' }, { name: 'talk', label: 'Add a task by voice' }] : [{ name: 'activate' }]}
-            onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'activate') show(); else if (e.nativeEvent.actionName === 'talk' && !dial.open) talkHandsFree(); }}
+            onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'activate') { if (answering) walkie.closeCard(); else show(); } else if (e.nativeEvent.actionName === 'talk' && !dial.open) talkHandsFree(); }}
             style={circle}>
             <Animated.View pointerEvents="none" style={[styles.orb, circle, orbStyle]}>
               <Animated.View style={[styles.glyph, plusStyle]}>

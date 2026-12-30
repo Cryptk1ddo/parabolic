@@ -24,10 +24,7 @@ import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { requestQuickCreate } from '@/state/create-focus';
 import { LABS } from '@/state/labs';
-import { DICTATION_PROBLEM, type Said } from '@/voice/dictation';
-import { deviceLocale, voiceLangFor } from '@/voice/language';
-import { holdUtterance } from '@/voice/pending';
-import { routeFor } from '@/voice/route';
+import { DICTATION_PROBLEM } from '@/voice/dictation';
 import { asr } from '../../modules/parabolic-asr/src';
 
 // Required under the flag written out, so a build without labs has no Holding co. code in it.
@@ -194,24 +191,13 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
     { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('event'); } },
     { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('task'); } },
   ], [top]);
-  const onDictated = useCallback((said: Said) => {
-    const s = useStore.getState();
-    // The setting cannot change while the menu is open, so this is the language that was recorded.
-    const lang = voiceLangFor(s.voiceLang, deviceLocale());
-    const r = routeFor(said, lang, { now: s.now, tz: s.settings.timeZone });
-    if (r.to === 'capture') router.push({ pathname: '/capture', params: { title: r.title, ...(r.check ? { check: '1' } : {}) } });
-    else if (r.to === 'voice-action') {
-      holdUtterance({ text: said.text, lang, sure: said.sure }); // never in route params (rule 7)
-      router.push('/voice-action');
-    } else s.showToast('Didn’t catch that. Nothing saved.');
-  }, []);
   // The Voice screen offers the pack; where the module cannot run there is nothing to offer, only typing.
   const onNoVoice = useCallback(() => {
     if (asr?.isSupported()) { useStore.getState().showToast(DICTATION_PROBLEM.no_pack); router.push('/voice'); return; }
     router.push('/capture');
     useStore.getState().showToast('Talking isn’t available in this version. Type it instead.');
   }, []);
-  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onDictated={onDictated} onNoVoice={onNoVoice} />;
+  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onNoVoice={onNoVoice} />;
 });
 
 /** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */

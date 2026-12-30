@@ -9,7 +9,6 @@ import { atMinuteOfDay, type Task } from '@parabolic/shared';
 import { captureDraft } from '../src/state/capture';
 import { navigated } from './perf/stubs';
 import { EPOCH, flushFrames, withMounted, world } from './perf/setup';
-import { holdUtterance, peekUtterance, takeUtterance } from '../src/voice/pending';
 
 const tz = 'Europe/Rome';
 const NOW = Date.parse(EPOCH); // Tuesday 20 Oct 2026, 12:40 in Rome
@@ -350,31 +349,5 @@ describe('a new task on the card', () => {
       await press(tree, 'Open as capture');
       expect(navigated).toEqual([{ pathname: '/capture', params: { title: 'A' } }]);
     });
-  });
-});
-
-describe('the sheet that holds the card', () => {
-  async function sheet(text: string | null, run: (tree: ReactTestRenderer) => Promise<void>) {
-    takeUtterance();
-    if (text != null) holdUtterance({ text, lang: 'en', sure: true });
-    const { default: VoiceAction } = await import('@/app/voice-action');
-    await withMounted(createElement(VoiceAction), async tree => {
-      await flushFrames();
-      await run(tree);
-    });
-  }
-
-  it('shows what was held, once, and goes back on Decline', async () => {
-    const { back } = await phone();
-    await sheet(MOVE, async tree => {
-      expect(peekUtterance()).toBeNull();
-      await press(tree, 'Decline');
-      expect(back).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('closes at once when nothing was said', async () => {
-    const { back } = await phone();
-    await sheet(null, async () => { expect(back).toHaveBeenCalledTimes(1); });
   });
 });

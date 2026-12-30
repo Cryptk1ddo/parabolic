@@ -15,6 +15,15 @@ import { dictatedTitle } from './fab-hold';
 
 export type { VoiceLang };
 
+/** What was said, on its way to the card. Memory only: never a route param, the store or a log (AGENTS.md rule 7). */
+export interface Utterance { text: string; lang: VoiceLang; sure: boolean }
+
+/** Silence, or words that hold no title and no command, such as “add” or “...”: there is nothing to show. */
+export function saidNothing(text: string, lang: VoiceLang, c: { now: Instant; tz: string }): boolean {
+  const intent = parseVoice(text, lang, c);
+  return intent.kind === 'capture' && !dictatedTitle(intent.text);
+}
+
 export interface Fingerprint { updatedAt: Instant; scheduledAt: Instant | null; estimateMin: number }
 
 export type VoicePreview =

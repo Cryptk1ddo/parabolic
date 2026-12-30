@@ -3,7 +3,7 @@ import { demoWorld } from '@parabolic/fixtures';
 import { constantCapacity, overlaps, planDays, type EngineInput } from '@parabolic/scheduler';
 import { DEFAULT_SETTINGS, MINUTE, addDays, atMinuteOfDay, type FixedEvent, type Task } from '@parabolic/shared';
 import { rng } from '../../../packages/scheduler/test/helpers';
-import { draftLine, movedLine, openings, voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
+import { draftLine, movedLine, openings, saidNothing, voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
 import { useStore } from '../src/state/store';
 
 const tz = 'Europe/Rome';
@@ -265,5 +265,38 @@ describe('what the sheet needs', () => {
     const w = world([report()]);
     expect(movedLine(at(1, 15), w)).toBe('Moved to tomorrow 15:00. Fixed events untouched.');
     expect(movedLine(at(3, 9), w)).toBe('Moved to Friday 09:00. Fixed events untouched.');
+  });
+});
+
+describe('what is not worth a card', () => {
+  const c = { now: NOW, tz };
+
+  it.each(['', '   ', '...', 'add'])('is “%s”', said => {
+    expect(saidNothing(said, 'en', c)).toBe(true);
+  });
+
+  it.each(['buy milk.', 'add call Sam tomorrow', 'delete write report', 'move write report', 'mov write report to tomorrow'])('is not “%s”', said => {
+    expect(saidNothing(said, 'en', c)).toBe(false);
+  });
+
+  it('reads Russian too', () => {
+    expect(saidNothing('перенеси отчёт на завтра', 'ru', c)).toBe(false);
+    expect(saidNothing('позвонить маме', 'ru', c)).toBe(false);
+  });
+});
+
+describe('nothing is written without Approve or Add', () => {
+  it.each([
+    'buy milk', 'add call Sam tomorrow', 'move write report to tomorrow at 15:00', 'move write report to tomorrow',
+    'start focus on write report', 'start focus', 'carry write report to tomorrow', 'delete write report', 'move nothing to tomorrow at 15:00',
+    'mov write report to tomorrow', 'move write report to tomorrow and delete it', 'перенеси отчёт на завтра в три часа',
+  ])('previewing “%s” writes nothing', text => {
+    const w = world([report()]);
+    useStore.setState({ tasks: w.input.tasks, events: [], recommendations: [], settings: w.input.settings, now: NOW });
+    const before = useStore.getState();
+    const lang = /[а-я]/i.test(text) ? 'ru' : 'en';
+    voicePreview(text, lang, w);
+    voicePreview(text, lang, w, { taskId: 'r', start: at(0, 16) });
+    expect(useStore.getState()).toBe(before);
   });
 });

@@ -7,7 +7,6 @@ import type { ReactTestInstance, ReactTestRenderer, ReactTestRendererJSON, React
 import { describe, expect, it, vi } from 'vitest';
 import { PARAMS } from './stubs';
 import { flushFrames, withMounted, world } from './setup';
-import { holdUtterance, takeUtterance } from '../../src/voice/pending';
 
 /** The stand-in calendar says access is already given; a new phone has not been asked. */
 async function neverAsked() {
@@ -61,20 +60,14 @@ const screens: [string, () => Promise<{ default: ComponentType }>][] = [
   ['Setup', () => import('@/app/onboarding')],
 ];
 
-describe('the voice preview on an empty phone', () => {
-  it.each([
-    ['with nothing said', null],
-    ['for a command with nothing to act on', 'move report to tomorrow at 15:00'],
-  ])('draws and says nothing broken %s', async (_name, heard) => {
+describe('the voice card on an empty phone', () => {
+  it('draws and says nothing broken for a command with nothing to act on', async () => {
     await emptyPhone();
-    takeUtterance();
-    if (heard) holdUtterance({ text: heard, lang: 'en', sure: true });
-    const { default: Screen } = await import('@/app/voice-action');
-    await withMounted(createElement(Screen), async tree => {
+    const { VoiceCard } = await import('@/components/fab/voice-card');
+    await withMounted(createElement(VoiceCard, { said: { text: 'move report to tomorrow at 15:00', lang: 'en', sure: true }, onClose() {} }), async tree => {
       await flushFrames();
       const text = said(tree);
-      expect(text.trim().length).toBeGreaterThan(0);
-      if (heard) expect(text).toContain('No open tasks are planned for today.');
+      expect(text).toContain('No open tasks are planned for today.');
       expect(text).not.toMatch(/undefined|NaN|\[object/);
     });
   });

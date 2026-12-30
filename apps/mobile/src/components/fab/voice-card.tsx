@@ -3,7 +3,7 @@
  * drops the words. Only the content: whatever hosts the card draws the surface, and it never goes back by itself.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { router } from 'expo-router';
 import { startOfDay, type Id, type Instant, type Task } from '@parabolic/shared';
 import { openFocus } from '@/components/focus/open';
@@ -17,8 +17,7 @@ import { addDraft } from '@/state/capture-add';
 import { useDayPlan, useEngineInput } from '@/state/engine';
 import { dictatedTitle } from '@/state/fab-hold';
 import { useStore } from '@/state/store';
-import { UNDO_NOTE, dayTime, draftLine, movedLine, openings, voicePreview, voiceTargets, type VoicePreview, type VoiceWorld } from '@/state/voice-action';
-import type { Utterance } from '@/voice/pending';
+import { UNDO_NOTE, dayTime, draftLine, movedLine, openings, voicePreview, voiceTargets, type Utterance, type VoicePreview, type VoiceWorld } from '@/state/voice-action';
 
 /** How long after the last keystroke the words are read again. */
 const REPARSE_MS = 300;
@@ -51,7 +50,7 @@ function useVoiceWorld(): VoiceWorld {
   return useMemo(() => ({ input, todayPlan: plan ?? [], activeFocus }), [input, plan, activeFocus]);
 }
 
-export function VoiceCard({ said, onClose, transcriptStyle }: { said: Utterance; onClose(): void; transcriptStyle?: StyleProp<TextStyle> }) {
+export function VoiceCard({ said, onClose }: { said: Utterance; onClose(): void }) {
   const world = useVoiceWorld();
   const [draft, setDraft] = useState(said.text);
   const [text, setText] = useState(said.text);
@@ -159,7 +158,7 @@ export function VoiceCard({ said, onClose, transcriptStyle }: { said: Utterance;
   return (
     <View style={styles.card}>
       <TextInput ref={input} value={draft} onChangeText={setDraft} multiline accessibilityLabel="What you said"
-        style={[styles.words, transcriptStyle]} hitSlop={{ top: 11, bottom: 11 }} returnKeyType="done" submitBehavior="blurAndSubmit" />
+        textBreakStrategy="simple" style={styles.words} hitSlop={{ top: 11, bottom: 11 }} returnKeyType="done" submitBehavior="blurAndSubmit" />
       {check && <T v="caption" c={paper.color.accentYellow}>Check this text</T>}
       {stale && <Text style={styles.changed} accessibilityRole="alert" accessibilityLiveRegion="polite">This changed while you were looking. Check it again.</Text>}
 
@@ -285,8 +284,8 @@ function Choice({ title: name, detail, selected, disabled, onPress }: { title: s
 
 const styles = StyleSheet.create({
   card: { gap: paper.space.md },
-  // No padding: the words must sit exactly where the transcript was before the card formed around them.
-  words: { ...paper.type.bodyLg, color: paper.color.textPrimary, padding: 0, textAlignVertical: 'top' },
+  // The words must sit exactly where the transcript was before the card formed around them (`panel.tsx`).
+  words: { ...paper.type.bodyLg, fontWeight: '700', color: paper.color.textPrimary, padding: 0, textAlignVertical: 'top', includeFontPadding: false },
   changed: { ...paper.type.bodyLg, color: paper.color.accentYellow, fontWeight: '700' },
   eyebrow: { ...paper.type.eyebrow, color: paper.color.accentYellow, textTransform: 'uppercase', marginTop: paper.space.xs },
   quiet: { color: paper.color.textSecondary },
