@@ -5,7 +5,7 @@ import { addDays, atMinuteOfDay, dayDiff, formatHM, startOfDay, type Demand, typ
 import { rankNow } from '@parabolic/scheduler';
 import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
-import { Chip, Icon, Segmented } from '@/design/primitives';
+import { Chip, Icon, Segmented, T } from '@/design/primitives';
 import { projectHue } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
@@ -14,6 +14,7 @@ import { useEngineInput } from '@/state/engine';
 import { DEFAULT_IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey, pickImportance } from '@/state/goals';
 import { useStore } from '@/state/store';
 import { countsToward } from '@/state/task-edit';
+import { UNDO_NOTE } from '@/state/voice-action';
 
 const EXAMPLES = [
   { text: 'Call the dentist, 15 min', note: 'A length is read as the estimate.' },
@@ -36,7 +37,7 @@ export default function Capture() {
   const removeTask = useStore(s => s.removeTask);
   const toast = useStore(s => s.showToast);
   const input = useEngineInput();
-  const { title: titleParam, at, milestoneId } = useLocalSearchParams<{ title?: string; at?: string; milestoneId?: string }>();
+  const { title: titleParam, at, milestoneId, check } = useLocalSearchParams<{ title?: string; at?: string; milestoneId?: string; check?: string }>();
   // Opened from a goal: the task counts toward it while it is open.
   const goal = milestones.find(m => m.id === milestoneId && m.status === 'open');
   const tapped = at != null && Number.isFinite(Number(at)) ? Number(at) : undefined;
@@ -91,9 +92,19 @@ export default function Capture() {
     };
     addTask(task);
     haptic.success();
-    if (slot) { toast(`Added at ${formatHM(slot.start, tz)} to ${formatHM(slot.end, tz)}.`, () => removeTask(task.id)); router.back(); return; }
+    // The store may have given it another id; this is the task as it was stored.
+    const added = useStore.getState().tasks[0];
+    // Undo takes away only the task just added, and only while it is as it was added.
+    const undo = () => {
+      const s = useStore.getState();
+      const current = s.tasks.find(t => t.id === added?.id);
+      if (!current) return;
+      if (current !== added || s.activeFocus?.taskId === current.id) { toast(UNDO_NOTE.kept); return; }
+      removeTask(current.id);
+    };
+    if (slot) { toast(`Added at ${formatHM(slot.start, tz)} to ${formatHM(slot.end, tz)}.`, undo); router.back(); return; }
     const pos = rankNow({ ...input, tasks: [task, ...input.tasks] }).ranked.findIndex(r => r.task.id === task.id);
-    toast(pos >= 0 ? `Added. It ranks #${pos + 1} in your feed right now.` : 'Added to your queue.');
+    toast(pos >= 0 ? `Added. It ranks #${pos + 1} in your feed right now.` : 'Added to your queue.', undo);
     router.back();
   };
 
@@ -105,6 +116,7 @@ export default function Capture() {
     <Sheet tone="cobalt" footer={footer} contentStyle={styles.body}>
         <TextInput value={text} onChangeText={set} autoFocus multiline placeholder="What needs doing?" placeholderTextColor={paper.color.textTertiary}
           style={styles.input} accessibilityLabel="Task" blurOnSubmit returnKeyType="done" submitBehavior="blurAndSubmit" />
+        {check === '1' && text === titleParam && <T v="caption" c={paper.color.accentYellow} style={styles.check}>Check this text</T>}
         {goal && (
           <Text style={styles.sub} accessibilityLiveRegion="polite">{goalOff ? `Not counting toward ${goal.title}: ${goalOff}.` : `Counts toward ${goal.title}`}</Text>
         )}
@@ -195,6 +207,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   body: { gap: 18 },
+  check: { marginTop: -12 },
   input: { color: paper.color.textPrimary, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.9, minHeight: 80, paddingTop: 6, textAlignVertical: 'top' },
   readBack: { color: paper.color.textSecondary, fontSize: 17, lineHeight: 24 },
   strong: { color: paper.color.textPrimary, fontWeight: '700' },

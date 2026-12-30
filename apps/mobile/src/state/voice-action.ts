@@ -67,11 +67,21 @@ function dayName(t: Instant, w: VoiceWorld): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-const dayTime = (t: Instant, w: VoiceWorld) => `${dayName(t, w)} ${formatHM(t, w.input.settings.timeZone)}`;
+export const dayTime = (t: Instant, w: VoiceWorld) => `${dayName(t, w)} ${formatHM(t, w.input.settings.timeZone)}`;
 const beforeLabel = (task: Task, w: VoiceWorld) => (task.scheduledAt == null ? 'No time yet' : dayTime(task.scheduledAt, w));
 
 /** Weekday names and dates keep their capitals inside a sentence; "today" and "tomorrow" do not. */
 const inSentence = (day: string) => (/^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day);
+
+/** What the toast says once a move is approved. */
+export const movedLine = (start: Instant, w: VoiceWorld) =>
+  `Moved to ${inSentence(dayName(start, w))} ${formatHM(start, w.input.settings.timeZone)}. Fixed events untouched.`;
+
+/** What an Undo that could not restore everything says (`UndoNote`); silence means the move was put back exactly. */
+export const UNDO_NOTE = {
+  edited: 'Time put back. Your other changes are kept.',
+  kept: 'Not undone: this task has changed since.',
+} as const;
 
 function waitingNotes(task: Task, tasks: Task[]): string[] {
   return blockersOf(task, tasks).map(b => `It waits on “${b.title}”.`);
@@ -93,7 +103,7 @@ function whyTaken(task: Task, start: Instant, w: VoiceWorld): string {
 }
 
 /** Openings on the day of `near`, closest first, other than where the task already is. */
-function openings(task: Task, near: Instant, w: VoiceWorld): Instant[] {
+export function openings(task: Task, near: Instant, w: VoiceWorld): Instant[] {
   const { now, settings, events, tasks } = w.input;
   return nearestSlots(near, task.estimateMin, events, tasks, settings, now, { count: 4, days: 1, excludeTaskId: task.id })
     .map(s => s.start)

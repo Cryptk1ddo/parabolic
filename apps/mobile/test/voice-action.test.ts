@@ -3,7 +3,7 @@ import { demoWorld } from '@parabolic/fixtures';
 import { constantCapacity, overlaps, planDays, type EngineInput } from '@parabolic/scheduler';
 import { DEFAULT_SETTINGS, MINUTE, addDays, atMinuteOfDay, type FixedEvent, type Task } from '@parabolic/shared';
 import { rng } from '../../../packages/scheduler/test/helpers';
-import { voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
+import { movedLine, openings, voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
 import { useStore } from '../src/state/store';
 
 const tz = 'Europe/Rome';
@@ -238,4 +238,24 @@ describe('applied voice moves', () => {
     }
     expect(applied).toBeGreaterThan(100);
   }, 30_000);
+});
+
+describe('what the sheet needs', () => {
+  it('lists openings on a day other than where the task already is', () => {
+    const w = world([report()], { events: [event('c', 'Client call', at(1, 15), at(1, 16))] });
+    const found = openings(w.input.tasks[0]!, at(1, 15), w);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.length).toBeLessThanOrEqual(3);
+    for (const s of found) {
+      expect(s).toBeGreaterThanOrEqual(at(1, 0));
+      expect(s).toBeLessThan(at(2, 0));
+      expect(overlaps({ start: s, end: s + 30 * MINUTE }, { start: at(1, 15), end: at(1, 16) })).toBe(false);
+    }
+  });
+
+  it('says where an approved task went', () => {
+    const w = world([report()]);
+    expect(movedLine(at(1, 15), w)).toBe('Moved to tomorrow 15:00. Fixed events untouched.');
+    expect(movedLine(at(3, 9), w)).toBe('Moved to Friday 09:00. Fixed events untouched.');
+  });
 });

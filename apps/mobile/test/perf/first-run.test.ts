@@ -7,6 +7,7 @@ import type { ReactTestInstance, ReactTestRenderer, ReactTestRendererJSON, React
 import { describe, expect, it, vi } from 'vitest';
 import { PARAMS } from './stubs';
 import { flushFrames, withMounted, world } from './setup';
+import { holdUtterance, takeUtterance } from '../../src/voice/pending';
 
 /** The stand-in calendar says access is already given; a new phone has not been asked. */
 async function neverAsked() {
@@ -52,12 +53,32 @@ const screens: [string, () => Promise<{ default: ComponentType }>][] = [
   ['Goal', () => import('@/app/goal/[id]')],
   ['Search', () => import('@/app/search')],
   ['Capture', () => import('@/app/capture')],
+  ['Voice', () => import('@/app/voice')],
   ['Settings', () => import('@/app/settings')],
   ['Your data', () => import('@/app/data')],
   ['Day review', () => import('@/app/day-review')],
   ['You', () => import('@/app/you')],
   ['Setup', () => import('@/app/onboarding')],
 ];
+
+describe('the voice preview on an empty phone', () => {
+  it.each([
+    ['with nothing said', null],
+    ['for a command with nothing to act on', 'move report to tomorrow at 15:00'],
+  ])('draws and says nothing broken %s', async (_name, heard) => {
+    await emptyPhone();
+    takeUtterance();
+    if (heard) holdUtterance({ text: heard, lang: 'en', sure: true });
+    const { default: Screen } = await import('@/app/voice-action');
+    await withMounted(createElement(Screen), async tree => {
+      await flushFrames();
+      const text = said(tree);
+      expect(text.trim().length).toBeGreaterThan(0);
+      if (heard) expect(text).toContain('No open tasks are planned for today.');
+      expect(text).not.toMatch(/undefined|NaN|\[object/);
+    });
+  });
+});
 
 describe('every main screen on an empty phone', () => {
   it.each(screens)('%s draws and says nothing broken', async (_name, load) => {

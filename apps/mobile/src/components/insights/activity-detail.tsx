@@ -21,6 +21,7 @@ import {
 } from '@/state/insights';
 import { rowNote } from '@/state/next-actions';
 import { useStore } from '@/state/store';
+import { UNDO_NOTE } from '@/state/voice-action';
 
 const NO_PLAN: PlanBlock[] = [];
 
@@ -139,11 +140,12 @@ function putMoveBack(id: string) {
   const task = state.tasks.find(t => t.id === rec.taskId);
   if (!task) return;
 
-  state.decideRecommendation({ ...rec, decision: 'approved' }, 'undone');
+  const note = state.decideRecommendation({ ...rec, decision: 'approved' }, 'undone');
+  if (note === 'kept') { state.showToast(UNDO_NOTE.kept); return; }
   const after = useStore.getState();
   const restored = after.tasks.find(t => t.id === task.id);
   const undone = after.recommendations.find(r => r.id === id);
-  state.showToast(putBackToast(task.title, move.back, state.settings.timeZone), () => {
+  state.showToast(note === 'edited' ? UNDO_NOTE.edited : putBackToast(task.title, move.back, state.settings.timeZone), () => {
     const current = useStore.getState();
     if (!restored || undone?.decision !== 'undone' ||
       current.tasks.find(t => t.id === task.id) !== restored ||
