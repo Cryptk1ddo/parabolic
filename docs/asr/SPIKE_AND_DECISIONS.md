@@ -4,13 +4,14 @@ Prepared: 30 Dec 2026 (Europe/Rome).
 
 ## 1. Binding Founder Decisions (Daniel, 30 Dec 00:54 CET)
 1. **Trigger stays on the existing plus-button hold** (PAR-069, `apps/mobile/src/components/fab-menu.tsx`). Do NOT change the gestures or move to Atlas.
+   - *Superseded by the FAB spec (`FAB_WALKIE_SPEC.md`, PAR-172):* the trigger is still the plus, but holding it for 260 ms now talks at once, with no menu first. A tap opens the menu.
 2. **v1 includes BOTH task capture AND plan-change voice commands**:
    - Task capture (with date/time/duration parsing).
    - Move a task (e.g. to tomorrow or another day/time).
    - Start Focus on a task.
    - Carry a leftover task to tomorrow.
    - One intent per utterance, parsed locally on device; NO network or LLM.
-   - Commands ALWAYS go through a preview sheet with **Approve / Adjust / Decline**. No write before Approve, never auto-apply, and **Undo** is available after applying.
+   - Commands ALWAYS go through a preview (since PAR-172, the assistant card) with **Approve / Adjust / Decline**. No write before Approve, never auto-apply, and **Undo** is available after applying.
    - Voice deletion is excluded. If a command is ambiguous or no confident target match exists, offer save-as-task or edit instead of guessing a target. Respect pinned tasks.
 3. **English and Russian only** (`en-ru-uk` pack). Italian is deferred.
    - Add Russian dates/times/durations to `packages/capture/src/parse.ts` (e.g. "завтра", "послезавтра", "в пятницу", "на 30 минут", "в 15:00", "утром", "вечером") plus EN and RU voice command grammars, with comprehensive unit tests.

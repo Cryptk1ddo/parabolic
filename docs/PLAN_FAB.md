@@ -126,7 +126,7 @@ Files: `src/components/fab/voice-card.tsx`, `src/app/voice-action.tsx` (temporar
 - NEW: Approve label "Add task"; checks `draftStillFits` against the real clock; toast and Undo as Capture. Adjust opens Capture with the words.
 
 ### Task 4: hold to talk
-Files: `src/components/fab-menu.tsx`, `src/components/fab/use-walkie.ts`, `src/components/fab/dock.tsx`, `src/components/fab/dial.tsx` (moved as is), `src/voice/dictation.ts`, `src/state/fab-hold.ts` and `motion.ts` (drop what PAR-069 leaves unused); test `test/fab-walkie.test.ts` driving the real gesture callbacks.
+Files: `src/components/fab-menu.tsx`, `src/components/fab/use-walkie.ts`, `src/components/fab/dock.tsx`, `src/components/fab/transcript.tsx` (until Task 5), `src/components/fab/dial.tsx` (moved as is), `src/voice/dictation.ts`, `src/state/fab-hold.ts` and `motion.ts` (drop what PAR-069 leaves unused); test `test/fab-walkie.test.ts` driving the real gesture callbacks.
 
 - Everything in State machine, Timeline up to release, Waveform, Reduced motion, TalkBack and Errors. The transcript shows above the dock, word by word, 25 px. Release goes through the old `onDictated` for now.
 - `dictation.ts`: level on `fabSpring.level`; `prepare` goes if nothing calls it.

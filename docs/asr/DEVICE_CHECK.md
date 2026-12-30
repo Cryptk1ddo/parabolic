@@ -38,7 +38,7 @@ Use 30 utterances per language, covering all intents, with some background noise
 - [ ] **30 seconds:** at 30 s recording stops, the words stay, and letting go adds them. Measured ______ s
 - [ ] **Microphone silenced from the start:** hold while a call or a voice recorder already has the microphone. Talking stops with a message, not an empty result. Result: ____________
 - [ ] **Microphone already in use:** another app is recording when the hold starts. The message shows, nothing is written. Result: ____________
-- [ ] **Hands-free (accessibility):** at the 30 s cap it reads "30 seconds is the most. Tap the button to add." Result: ____________
+- [ ] **Hands-free (accessibility):** at the 30 s cap it reads "30 seconds is the most. Tap send to add." Result: ____________
 - [ ] **First microphone request:** asked once, from the hold. Result: ____________
 
 ## Pack
@@ -63,14 +63,31 @@ Use 30 utterances per language, covering all intents, with some background noise
 - [ ] **Capture:** "Check this text" appears when the final pass did not finish and only the live words were kept. Result: ____________
 - [ ] **Capture Undo:** "Added to your queue" can be undone. Result: ____________
 - [ ] **Changed while looking:** a task changes after the preview. Approve says "This changed while you were looking. Check it again." and writes nothing. Result: ____________
-- [ ] **Sheet to Capture:** the switch from the sheet into Capture works. Result: ____________
-- [ ] **Sheet to Focus:** the switch from the sheet into Focus works. Result: ____________
+- [ ] **Card to Capture:** Adjust on a new task, and "Open as capture", open Capture with the words. Result: ____________
+- [ ] **Card to Focus:** "Start focus" closes the card and opens the session. Result: ____________
 
 ## Layout and access
 
-- [ ] **Keyboard:** with the keyboard open, the sheet's buttons are not covered. Result: ____________
-- [ ] **Gestures:** 450 ms opens the menu, 580 ms more starts talking, 80 pt left cancels. Result: ____________
+- [ ] **Keyboard:** editing the words on the card lifts it above the keyboard, and its buttons can be reached. Result: ____________
 - [ ] **TalkBack:** from start to finish, including "Add a task by voice". Result: ____________
+
+## The plus: dial and hold to talk (PAR-172)
+
+JavaScript only: a reload on the installed dev client is enough, no new build.
+
+- [ ] **Tap:** a quick tap opens the dial, growing out of the button. Every action works. Closing it halfway and reopening does not jump. Result: ____________
+- [ ] **Hold:** at about a quarter of a second it buzzes once, the dock stretches left and the orb stays under the thumb. Result: ____________
+- [ ] **First words:** speak the moment it buzzes. The first word is not lost. Result: ____________
+- [ ] **Waveform:** it follows the voice, lies flat in silence and does not stutter. Result: ____________
+- [ ] **Slide left:** two short pulses at 100 pt, once. The dock turns red. Letting go cancels; sliding back does not. Result: ____________
+- [ ] **Slide up:** locks at 70 pt. The finger can lift. Send adds, × cancels. Result: ____________
+- [ ] **Release at once:** hold until the buzz and let go. It says "Didn’t catch that. Nothing saved.", never nothing at all. Result: ____________
+- [ ] **Card:** the words shrink into the card with no jump. It resolves when the result is ready, with no fixed wait. Result: ____________
+- [ ] **New task:** "Call Marco tomorrow at ten" shows NEW with its time. "Add task" adds it, Undo removes it, Adjust opens Capture. Result: ____________
+- [ ] **Hold again over a card:** the card goes, nothing is saved, and it listens. Result: ____________
+- [ ] **Permission:** on a fresh permission, the first hold asks. After allowing it says to hold again; after refusing it says where to allow it. Result: ____________
+- [ ] **Pager:** holding and sliding left never turns the page underneath. Result: ____________
+- [ ] **Remove animations on:** no bounce, and the bars still show that it listens. Result: ____________
 
 ## Platform recogniser
 

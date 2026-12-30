@@ -463,6 +463,8 @@ Free all-day calendar events (birthdays, public holidays, anything not marked bu
 Segmented control segments were 38 pt tall (30 in the small variant) inside a 44 pt pill; they now have hit slop up to 44, with no visual change. Tappable ledger rows (Home's check-in row, Today page rows) have a 44 pt minimum height. Found while checking the new check-in and edit sheets against AGENTS.md.
 
 ## PAR-069: Hold the plus to pick an action or talk
+**The hold described here was replaced by PAR-172.** Holding no longer opens the menu or picks an action. The privacy rules still apply.
+
 Tapping the plus still opens quick actions. Holding it now does more. A ring charges around the button (two light ticks), and at 450 ms the menu opens under the finger with a firm tick. Slide to a row or to "Add a task" and let go to run it. Let go on the button and the menu stays open. Let go anywhere else to cancel. While picking, a hint at the top says "Slide to an action · keep still to talk". Timings live in `hold` in `motion.ts` and were tuned in the FAB hold lab prototype.
 - **Talking:** keep still on the button for 580 ms after the menu opens. The rows fold away, the button becomes a voice meter, light rises from the bottom edge and the words appear above it. Let go to open Capture with the words as the title. Slide 80 pt left and let go to cancel ("Cancelled. Nothing saved."). Silence gives "Didn't catch that. Nothing saved." If Android ends the session after a pause while the finger is still down, it restarts and keeps the words already heard.
 - **Privacy (rules 7 and 8):** recognition is on-device only (`requiresOnDeviceRecognition`). If the phone can't recognise speech offline, talking is unavailable and says so. It never falls back to a server. Audio is not saved and transcripts are not logged. A missing language pack, a refused microphone and other recogniser errors each give their own toast and return to picking.
@@ -1120,6 +1122,19 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Repeating tasks:** one put back in the queue has no time itself, and the repeats after it get the old time of day back (`repeatTimes`, saved in `meta`, not exported).
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
+
+## PAR-172: The plus morphs into a dial, or into a walkie-talkie (2026-12-30)
+Spec: `docs/asr/FAB_WALKIE_SPEC.md`. Plan and state machine: `docs/PLAN_FAB.md`. Replaces PAR-069's hold.
+- **Tap** opens the same actions as before, now growing out of the button. **Hold 260 ms** talks at once. Sliding to an action during a hold is gone; every action is one tap away.
+- **Talking:** the button becomes a 332×64 dock with the orb under the thumb, 30 bars driven by the microphone level, and the words above it. Let go to send, slide 100 pt left to cancel, 70 pt up to lock hands-free. The 30 s limit stays and is enforced natively.
+- **The card** replaces the `/voice-action` sheet. It shows the change with a NEW, MOVE, FOCUS or CARRY badge, its reason, and Approve, Adjust, Decline. A new task can be added from the card with what Capture's default Add would write. Nothing is written before that, and Undo restores exactly.
+- **No fixed waits:** the prototype's 1.5 s and 2 s steps are not in the app. The card fills as soon as the final pass returns; the most the animation can add is 460 ms after release.
+- **Springs** (`fabSpring`, `withMomentum`): `withSpring` drops velocity that points away from a new target, so these run on a small spring of our own through Reanimated's public `defineAnimation`.
+- **Fixed on the way:** letting go while the microphone was still opening used to close without a word.
+- **Rules:** `state/fab-hold.ts`, `state/waveform.ts`, `state/dial.ts`, `state/capture-add.ts`; all pure except adding.
+- **Known limits:** the grammar takes one change at a time, so the card always says "1 change ready". On Android, TalkBack can still reach the page behind the card.
+- No native change, dependency or permission: a JavaScript reload is enough.
+- Not yet checked on the physical Android device; the list is in `docs/asr/DEVICE_CHECK.md`.
 
 ## PAR-171: Hold to talk with on-device TinyASR (2026-12-30)
 Hold the plus button, say a task or a command in English or Russian, and get an editable task or a plan change to approve. Speech is recognised on the phone by TinyASR, through a local Expo module (ADR 0012).
