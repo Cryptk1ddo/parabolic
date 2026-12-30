@@ -9,3 +9,11 @@ web-build/
 .env*
 !.env.example
 coverage/
+
+# Local tooling and OS files, never committed
+.DS_Store
+.agents/
+.claude/
+.codex/
+.mcp.json
+.superpowers/
