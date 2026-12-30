@@ -4,7 +4,8 @@
  */
 import { ReduceMotion, type WithSpringConfig } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
+import { BAR_DAMPING_RATIO, BAR_STIFFNESS } from '../state/waveform';
 
 export const spring = {
   /** Cards settling into place, sheet snaps. */
@@ -21,6 +22,26 @@ export const spring = {
   zoom: { damping: 21, stiffness: 240, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Progress values: rings and bars. */
   gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+} as const;
+
+/** Stiffness and damping ratio, as the FAB spec sheet gives them; mass 1. */
+const fab = (k: number, zeta: number) =>
+  ({ mass: 1, stiffness: k, damping: 2 * zeta * Math.sqrt(k), reduceMotion: ReduceMotion.System }) satisfies WithSpringConfig;
+
+/** The morph dial and hold-to-talk (docs/asr/FAB_WALKIE_SPEC.md). Move these with `withMomentum`. */
+export const fabSpring = {
+  press: fab(900, 0.7),
+  ring: fab(260, 1),
+  shell: fab(430, 0.62),
+  orb: fab(700, 0.45),
+  level: fab(300, 0.55),
+  /** The numbers live with the waveform, which integrates them itself. */
+  bar: fab(BAR_STIFFNESS, BAR_DAMPING_RATIO),
+  drag: fab(520, 0.78),
+  lock: fab(600, 0.5),
+  back: fab(520, 0.8),
+  card: fab(360, 0.78),
+  row: fab(480, 0.62),
 } as const;
 
 /**
@@ -72,6 +93,11 @@ const safe = (f: () => Promise<void>) => {
   f().catch(() => undefined);
 };
 
+/** `Vibration` is synchronous and can throw where there is no motor. */
+const vibrate = (pattern: number | number[]) => {
+  try { Vibration.vibrate(pattern); } catch { /* A missing buzz is not worth an error. */ }
+};
+
 export const haptic = {
   tick: () => safe(() => Haptics.selectionAsync()),
   tap: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
@@ -84,4 +110,8 @@ export const haptic = {
     : Haptics.selectionAsync()),
   /** Breaking free of that hold: one crisp click. */
   snap: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)),
+  /** The hold taking: one 18 ms buzz. */
+  commit: () => (Platform.OS === 'android' ? vibrate(18) : safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))),
+  /** Cancel armed: two short pulses, so it feels unlike the commit. */
+  arm: () => (Platform.OS === 'android' ? vibrate([0, 12, 40, 20]) : safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid))),
 };

@@ -97,6 +97,10 @@ vi.mock('number-flow-react-native', async () => {
 vi.mock('@swmansion/react-native-bottom-sheet', async () => (await import('./stubs')).auto());
 vi.mock('react-native-reanimated', async () => (await import('./stubs')).reanimated());
 vi.mock('react-native-gesture-handler', async () => (await import('./stubs')).gestureHandler());
+// Lands at once and reports it, like the `withSpring` stand-in.
+vi.mock('@/design/momentum', () => ({
+  withMomentum: (to: number, _s: unknown, o?: { done?(finished: boolean): void }) => { o?.done?.(true); return to; },
+}));
 vi.mock('react-native-worklets', async () => (await import('./stubs')).worklets());
 vi.mock('react-native-safe-area-context', async () => (await import('./stubs')).safeArea());
 vi.mock('expo-router', async () => (await import('./stubs')).expoRouter());
