@@ -14,5 +14,6 @@ internal object PackFiles {
   fun vad(context: Context) = File(dir(context), VAD)
   fun marker(context: Context) = File(dir(context), MARKER)
 
-  fun isInstalled(context: Context) = marker(context).isFile && asr(context).isFile && vad(context).isFile
+  /** False for a file of the wrong size too: TinyASR could end the app on a damaged model. */
+  fun isInstalled(context: Context) = packInfo(dir(context), marker(context)).state == "installed"
 }
