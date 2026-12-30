@@ -20,6 +20,10 @@ if (!hasTinyasr) {
   logger.warn(message)
 }
 
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}
+
 android {
   namespace "studio.dfrnt.parabolic.asr"
   defaultConfig {

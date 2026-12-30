@@ -45,6 +45,13 @@ describe('speech module', () => {
     expect(js.filter(f => /console\./.test(read(f)))).toEqual([]);
   });
 
+  it('never records to a file', () => {
+    // The pack installer writes the downloaded model; nothing else may open a file for writing or record into one.
+    const sources = files(moduleDir, /\.(kt|java|c|ts)$/).filter(f => !f.endsWith('/PackInstaller.kt'));
+    expect(sources.some(f => f.endsWith('/MicCapture.kt'))).toBe(true);
+    expect(sources.filter(f => /FileOutputStream|MediaRecorder|setOutputFile/.test(read(f)))).toEqual([]);
+  });
+
   it('imports as absent where there is no native module', async () => {
     const { asr } = await import('../modules/parabolic-asr/src');
     expect(asr).toBeNull();

@@ -17,6 +17,13 @@ class ParabolicAsrModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  // Set on the main thread, read by the engine under its lock: a `start` that runs after the app was left is refused.
+  @Volatile private var inBackground = false
+
+  private val engine = lazy {
+    SpeechEngine(context.applicationContext, { name, body -> sendEvent(name, body) }) { inBackground }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("ParabolicAsr")
 
@@ -30,15 +37,28 @@ class ParabolicAsrModule : Module() {
 
   private fun ModuleDefinitionBuilder.speech() {
     Function("prepare") {
-      // Nothing to load yet.
+      engine.value.prepare()
     }
 
-    AsyncFunction("start") { _: Int, _: String, promise: Promise -> promise.reject(notBuilt()) }
+    AsyncFunction("start") { id: Int, lang: String, promise: Promise -> engine.value.start(id, lang, promise) }
 
-    AsyncFunction("finish") { _: Int, promise: Promise -> promise.reject(notBuilt()) }
+    AsyncFunction("finish") { id: Int, promise: Promise -> engine.value.finish(id, promise) }
 
-    Function("cancel") { _: Int ->
-      // Nothing is ever running yet.
+    Function("cancel") { id: Int ->
+      engine.value.cancel(id)
+    }
+
+    OnActivityEntersBackground {
+      inBackground = true
+      if (engine.isInitialized()) engine.value.background()
+    }
+
+    OnActivityEntersForeground {
+      inBackground = false
+    }
+
+    OnDestroy {
+      if (engine.isInitialized()) engine.value.destroy()
     }
   }
 
