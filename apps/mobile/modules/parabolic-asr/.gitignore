@@ -1,0 +1,4 @@
+# The TinyASR library is built by scripts/build-tinyasr-android.sh and never committed.
+android/src/main/jniLibs/
+android/.cxx/
+android/build/

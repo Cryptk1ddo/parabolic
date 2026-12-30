@@ -1,0 +1,52 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'studio.dfrnt.parabolic'
+version = '0.1.0'
+
+// The TinyASR static library is not in git (scripts/build-tinyasr-android.sh makes it). Without it the Kotlin
+// still builds, there is no .so, and isSupported() is false. A voice build sets TINYASR_REQUIRED=1.
+def tinyasrPath = System.getenv("TINYASR_ARM64_LIB")
+def tinyasrLib = tinyasrPath ? file(tinyasrPath) : file("src/main/jniLibs/arm64-v8a/libtinyasr.a")
+def hasTinyasr = tinyasrLib.isFile()
+
+if (!hasTinyasr) {
+  def message = "parabolic-asr: no libtinyasr.a at ${tinyasrLib}; building without speech recognition."
+  if (System.getenv("TINYASR_REQUIRED") == "1") {
+    throw new GradleException("parabolic-asr: TINYASR_REQUIRED=1 but there is no libtinyasr.a at ${tinyasrLib}.")
+  }
+  logger.warn(message)
+}
+
+android {
+  namespace "studio.dfrnt.parabolic.asr"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    if (hasTinyasr) {
+      externalNativeBuild {
+        cmake {
+          abiFilters "arm64-v8a"
+          arguments "-DTINYASR_LIB=${tinyasrLib.absolutePath}"
+        }
+      }
+    }
+  }
+
+  if (hasTinyasr) {
+    externalNativeBuild {
+      cmake {
+        path "CMakeLists.txt"
+      }
+    }
+  }
+
+  // The static library is linked into our .so; it must not also ship as a file.
+  packagingOptions {
+    jniLibs {
+      excludes += "**/libtinyasr.a"
+    }
+  }
+}
