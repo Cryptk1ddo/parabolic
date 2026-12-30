@@ -7,10 +7,10 @@ import { LiquidFab, type FabChange } from './liquid-fab';
 
 const SCRIPT = 'Remind me to call Marco tomorrow at ten, and move deep work to the afternoon.'.split(' ');
 const CHANGES: FabChange[] = [
-  { key: 'a', title: 'Call Marco', subtitle: 'Task · Tomorrow, 10:00', tag: 'New', icon: <Text style={{ color: '#d5cdff' }}>✓</Text> },
-  { key: 'b', title: 'Deep work → afternoon', subtitle: '14:00–16:00 · no conflicts', tag: 'Move', icon: <Text style={{ color: '#d5cdff' }}>⇄</Text> },
+  { key: 'a', title: 'Call Marco', subtitle: 'Task · Tomorrow, 10:00', tag: 'New', icon: <Text style={{ color: '#CEDBEE' }}>✓</Text> },
+  { key: 'b', title: 'Deep work → afternoon', subtitle: '14:00–16:00 · no conflicts', tag: 'Move', icon: <Text style={{ color: '#CEDBEE' }}>⇄</Text> },
 ];
-const icon = (t: string) => <Text style={{ color: '#fff', fontSize: 17 }}>{t}</Text>;
+const icon = (t: string) => <Text style={{ color: '#F7FAFF', fontSize: 17 }}>{t}</Text>;
 const ITEMS = [
   { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: icon('▦') },
   { key: 'focus', title: 'Start focus', subtitle: 'Nothing ranked right now', icon: icon('▶') },
@@ -57,8 +57,8 @@ export default function LiquidFabDemo() {
   );
 }
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0b0720', padding: 20, paddingTop: 60 },
-  h: { color: '#fff', fontSize: 22, fontWeight: '700' },
-  g: { color: '#fff', fontSize: 24, lineHeight: 32, marginTop: 28 },
-  log: { color: '#8f8d9f', marginTop: 24 },
+  screen: { flex: 1, backgroundColor: '#020408', padding: 20, paddingTop: 60 },
+  h: { color: '#F7FAFF', fontSize: 22, fontWeight: '700' },
+  g: { color: '#F7FAFF', fontSize: 24, lineHeight: 32, marginTop: 28 },
+  log: { color: '#8799B4', marginTop: 24 },
 });

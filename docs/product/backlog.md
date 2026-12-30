@@ -1131,7 +1131,7 @@ Daniel's `LiquidFab` replaces the plus, its dial and the walkie-talkie dock of P
 - **Unclear words:** at most three choices and no Apply. Choosing one still needs Apply. Adjust shows the rest.
 - **Unchanged:** speech, the parser, the store actions, exact Undo, the 30 s limit (also hands-free), `lastError`, and no audio on disk or words in logs.
 - **Different from PAR-172:** holding over an open card drops it and does not start a new recording. The card takes at least about 0.6 s to resolve. Rotating the phone drops a card. Android's special vibration patterns are gone; the ordinary haptics remain.
-- **Colour:** the component's violet is kept as delivered. It departs from the cobalt and amber direction (PAR-081) and awaits a decision.
+- **Colour:** Daniel decided on 2026-12-30 to drop the component's violet and keep it simple. The orb, glow, bars and glass are cool neutrals from `paper.color`; cobalt marks only the charging ring, the hands-free lock and a pressed action; `danger` marks cancel.
 - **Known limits:** one change per utterance. On web, Skia is not loaded, so a plain plus with the same actions stands in.
 - **Size and render cost:** Android bundle 4,072 → 4,541 KB minified, 6,217 → 6,909 KB bytecode, 2,155 → 2,425 modules (`perf:bundle`, without Skia's native library). A page change re-renders 13 more components, all of them in the button; commits and the pages' own renders are unchanged (`perf:render`).
 - **Tested:** `liquid-engine`, `liquid-fab`, `voice-reply`, `use-proposal` and `voice-fab` tests, with Skia stubbed.

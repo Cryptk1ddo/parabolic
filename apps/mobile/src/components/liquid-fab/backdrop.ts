@@ -12,7 +12,8 @@ const bake = (img: SkImage, w: number, h: number): SkImage | null => {
   const c = surface.getCanvas(), p = Skia.Paint();
   p.setImageFilter(Skia.ImageFilter.MakeBlur(16 * SCALE, 16 * SCALE, TileMode.Clamp, null));
   c.drawImageRectOptions(img, Skia.XYWHRect(0, 0, img.width(), img.height()), Skia.XYWHRect(0, 0, W, H), FilterMode.Linear, MipmapMode.None, p);
-  c.drawColor(Skia.Color('rgba(6,4,16,0.42)'));
+  // `paper.color.bg` at 42%
+  c.drawColor(Skia.Color('rgba(2,4,8,0.42)'));
   surface.flush();
   const out = surface.makeImageSnapshot().makeNonTextureImage();
   surface.dispose();

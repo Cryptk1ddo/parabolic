@@ -8,6 +8,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { paper } from '../../design/paper-tokens';
 import { useBakedBackdrop } from './backdrop';
 import {
   act, CARD_PAD, createSim, initialValues, itemAt, K, LINE_BIG, LIVE_FONT, MAX_ITEMS, MAX_ROWS, rowAt, step, WAVE,
@@ -324,22 +325,22 @@ export function LiquidFab(props: LiquidFabProps) {
         <Capsule x={x} g={g} />
         <Rect rect={dirty}><Shader source={liquidEffect} uniforms={uniforms} /></Rect>
         <Glyph x={x} at={(v) => { 'worklet'; return [v[K.px], v[K.pO] < 0.01 || v[K.px] === g.fx ? v[K.oy] : g.fy, v[K.P] * (0.6 + 0.4 * v[K.pO]), v[K.pR], v[K.pO]]; }}>
-          <Path path={GLYPH.plus} color="#111" {...line} />
+          <Path path={GLYPH.plus} color={paper.color.bg} {...line} />
         </Glyph>
         <Glyph x={x} at={(v) => { 'worklet'; return [v[K.ox], v[K.oy], v[K.P] * (0.5 + 0.5 * v[K.xO]), v[K.xR], v[K.xO]]; }}>
-          <Path path={GLYPH.close} color="#fff" {...line} />
+          <Path path={GLYPH.close} color={paper.color.textPrimary} {...line} />
         </Glyph>
         <Glyph x={x} at={(v) => { 'worklet'; return [v[K.ox], v[K.oy], v[K.P] * (0.5 + 0.5 * v[K.mO] + 0.08 * v[K.lv]), 0, v[K.mO]]; }}>
-          <Path path={GLYPH.micBody} color="#fff" /><Path path={GLYPH.micBody} color="#fff" {...line} /><Path path={GLYPH.micStand} color="#fff" {...line} />
+          <Path path={GLYPH.micBody} color={paper.color.textPrimary} /><Path path={GLYPH.micBody} color={paper.color.textPrimary} {...line} /><Path path={GLYPH.micStand} color={paper.color.textPrimary} {...line} />
         </Glyph>
         <Glyph x={x} at={(v) => { 'worklet'; return [v[K.ox], v[K.oy] + (1 - v[K.nO]) * 9, 0.6 + 0.4 * v[K.nO], 0, v[K.nO]]; }}>
-          <Path path={GLYPH.send} color="#fff" {...line} strokeWidth={2.4} />
+          <Path path={GLYPH.send} color={paper.color.textPrimary} {...line} strokeWidth={2.4} />
         </Glyph>
         <Glyph x={x} at={(v) => { 'worklet'; return [39 - (1 - v[K.dxO]) * 16, g.fy, (0.6 + 0.4 * v[K.dxO]) * 0.8, (1 - v[K.dxO]) * -90, v[K.dxO]]; }}>
-          <Path path={GLYPH.close} color="#fff" {...line} />
+          <Path path={GLYPH.close} color={paper.color.textPrimary} {...line} />
         </Glyph>
         <Glyph x={x} at={(v) => { 'worklet'; return [38, g.fy, (0.7 + 0.3 * v[K.cp] + 0.25 * v[K.ca]) * 0.78, -14 * v[K.ca], clamp(v[K.cp] * 1.6) * v[K.wo] * clamp(1 - v[K.fall] * 1.8)]; }}>
-          <Path path={GLYPH.trash} color="#ffd0d6" {...line} />
+          <Path path={GLYPH.trash} color={paper.color.danger} {...line} />
         </Glyph>
       </Canvas></View>
 
@@ -437,11 +438,11 @@ function Capsule({ x, g }: { x: X; g: Geometry }) {
   const lift = useDerivedValue(() => [{ translateY: -5 * (1 - x.get()[K.lcK]) }]);
   return (
     <Group transform={transform} opacity={opacity} clip={CAP}>
-      <Fill color="rgba(255,255,255,0.08)" />
-      <Rect rect={fill} color="rgba(155,140,255,0.6)" />
+      <Fill color={paper.color.surfaceChip} />
+      <Rect rect={fill} color={paper.color.stripPlanned} />
       <Group transform={[{ translateX: -10 }, { translateY: 14 }, { scale: 20 / 24 }]}>
-        <Group transform={lift}><Path path={GLYPH.shackle} color="#fff" {...line} /></Group>
-        <Path path={GLYPH.body} color="#fff" />
+        <Group transform={lift}><Path path={GLYPH.shackle} color={paper.color.textPrimary} {...line} /></Group>
+        <Path path={GLYPH.body} color={paper.color.textPrimary} />
       </Group>
     </Group>
   );
@@ -569,45 +570,46 @@ function haptic(kind: string) {
 const styles = StyleSheet.create({
   hit: { flex: 1, borderRadius: 30 },
   hidden: { opacity: 0 },
-  root: { flex: 1, backgroundColor: '#020205', overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
   fill: { flex: 1 },
-  scrim: { backgroundColor: 'rgba(5,4,13,0.9)' },
-  addLabel: { position: 'absolute', left: 0, fontSize: 15, lineHeight: 20, fontWeight: '600', color: '#111' },
-  hint: { position: 'absolute', left: 26, fontSize: 13, lineHeight: 18, fontWeight: '500', color: '#d6d2e6' },
-  undo: { position: 'absolute', left: 54, fontSize: 13, lineHeight: 16, fontWeight: '600', color: '#ffd0d6' },
+  // `bg` at 90%
+  scrim: { backgroundColor: 'rgba(2,4,8,0.9)' },
+  addLabel: { position: 'absolute', left: 0, fontSize: 15, lineHeight: 20, fontWeight: '600', color: paper.color.bg },
+  hint: { position: 'absolute', left: 26, fontSize: 13, lineHeight: 18, fontWeight: '500', color: paper.color.textSecondary },
+  undo: { position: 'absolute', left: 54, fontSize: 13, lineHeight: 16, fontWeight: '600', color: paper.color.danger },
   header: { position: 'absolute', left: 0, top: 0, height: 16 },
-  status: { position: 'absolute', left: 0, top: 0, fontSize: 13, lineHeight: 16, fontWeight: '500', color: '#c6bcff' },
+  status: { position: 'absolute', left: 0, top: 0, fontSize: 13, lineHeight: 16, fontWeight: '500', color: paper.color.textSecondary },
   card: { position: 'absolute', left: 0, top: 0 },
   said: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 38, height: 19 },
-  note: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 0, fontSize: 13, lineHeight: 17, color: '#bbb8ca' },
-  row: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 0, height: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.063)', overflow: 'hidden' },
+  note: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 0, fontSize: 13, lineHeight: 17, color: paper.color.textSecondary },
+  row: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 0, height: 56, borderRadius: 16, backgroundColor: paper.color.stripTrack, overflow: 'hidden' },
   rowBody: { flex: 1 },
   rowIn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
-  rowIcon: { width: 32, height: 32, borderRadius: 12, backgroundColor: 'rgba(155,140,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 32, height: 32, borderRadius: 12, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1 },
-  rowTitle: { fontSize: 15, lineHeight: 18, fontWeight: '600', color: '#fff' },
-  rowSub: { fontSize: 13, lineHeight: 16, color: '#bbb8ca' },
-  tag: { fontSize: 11, fontWeight: '600', color: '#cfc6ff' },
-  sweep: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 130, backgroundColor: 'rgba(255,255,255,0.05)' },
-  sweepA: { position: 'absolute', left: 22, right: 22, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.05)' },
-  sweepB: { position: 'absolute', left: 46, right: 46, top: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.05)' },
+  rowTitle: { fontSize: 15, lineHeight: 18, fontWeight: '600', color: paper.color.textPrimary },
+  rowSub: { fontSize: 13, lineHeight: 16, color: paper.color.textSecondary },
+  tag: { fontSize: 11, fontWeight: '600', color: paper.color.textSecondary },
+  sweep: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 130, backgroundColor: paper.color.bufferStripe },
+  sweepA: { position: 'absolute', left: 22, right: 22, top: 0, bottom: 0, backgroundColor: paper.color.bufferStripe },
+  sweepB: { position: 'absolute', left: 46, right: 46, top: 0, bottom: 0, backgroundColor: paper.color.bufferStripe },
   actions: { position: 'absolute', left: CARD_PAD, right: CARD_PAD, top: 0, height: 44, flexDirection: 'row', gap: 8 },
   btn: { height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  ghost: { backgroundColor: 'rgba(255,255,255,0.1)' },
-  primary: { flex: 1, backgroundColor: '#fff', paddingHorizontal: 8 },
+  ghost: { backgroundColor: paper.color.surfaceChip },
+  primary: { flex: 1, backgroundColor: paper.color.textPrimary, paddingHorizontal: 8 },
   grow: { flex: 1 },
   pressed: { opacity: 0.7 },
-  ghostText: { fontSize: 15, fontWeight: '600', color: '#fff' },
-  primaryText: { fontSize: 15, fontWeight: '600', color: '#111' },
+  ghostText: { fontSize: 15, fontWeight: '600', color: paper.color.textPrimary },
+  primaryText: { fontSize: 15, fontWeight: '600', color: paper.color.bg },
   item: { position: 'absolute', height: 42 },
   itemIn: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 42 },
   itemText: { alignItems: 'flex-end' },
-  itemIcon: { width: 42, height: 42, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.11)', alignItems: 'center', justifyContent: 'center' },
-  itemPressed: { backgroundColor: '#9b8cff' },
-  title: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: '#fff' },
-  sub: { fontSize: 11, lineHeight: 14, color: '#bbb8ca' },
+  itemIcon: { width: 42, height: 42, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
+  itemPressed: { backgroundColor: paper.color.stripPlanned },
+  title: { fontSize: 15, lineHeight: 19, fontWeight: '600', color: paper.color.textPrimary },
+  sub: { fontSize: 11, lineHeight: 14, color: paper.color.textSecondary },
   measure: { position: 'absolute', left: 0, top: 0, flexDirection: 'row', flexWrap: 'wrap', opacity: 0 },
-  big: { fontSize: LIVE_FONT, lineHeight: LINE_BIG, fontWeight: '500', letterSpacing: -0.4, color: '#fff', marginRight: 6 },
+  big: { fontSize: LIVE_FONT, lineHeight: LINE_BIG, fontWeight: '500', letterSpacing: -0.4, color: paper.color.textPrimary, marginRight: 6 },
   small: { fontSize: 15, lineHeight: 19, fontWeight: '500', letterSpacing: -0.24, marginRight: 3.6 },
   word: { position: 'absolute', left: 0, top: 0, marginRight: 0, transformOrigin: 'top left' },
 });

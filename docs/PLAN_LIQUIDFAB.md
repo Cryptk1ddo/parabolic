@@ -73,7 +73,7 @@ The trash glyph is only the slide-to-cancel hint. No code path from LiquidFab de
 
 ## Changes to Daniel's files
 
-Kept minimal, listed again in the final report. Colours, shader and choreography are untouched.
+Kept minimal, listed again in the final report. Shader geometry and choreography are untouched. Colours were later moved from violet to the `paper.color` neutrals (Daniel, 2026-12-30).
 
 `LiquidFab.tsx`: Gesture Handler 3 `useManualGesture` (repo rule); new optional props `hidden`, `rightInset`, `canApply`, `applyLabel`, `note`, `talkStatus`, `onAdjust`, `onChangePress`, `onSettled`; `onApply` may return `false`; `onTalkEnd` second argument; `onSelect` second argument; `ref.stop()`; TalkBack labels; `inactive`; one Canvas instead of two; stop on unmount; the card has a real height so Android can touch and read its buttons; type and corner scale.
 Its frame loop sits in a hook of its own, so React Compiler compiles the component.
