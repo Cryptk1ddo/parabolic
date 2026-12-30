@@ -66,20 +66,6 @@ export const SWIPE_COMMIT = 110;
 export const SWIPE_VELOCITY = 700;
 
 /**
- * Press-and-hold on the quick-actions button, tuned in the FAB hold lab prototype.
- * A release before `commitMs` is a tap. After commit, keeping still on the button for `talkAfterMs` starts talking.
- */
-export const hold = {
-  chargeFromMs: 200,
-  commitMs: 450,
-  talkAfterMs: 580,
-  /** Slide this far left while talking to cancel. */
-  cancelSlidePt: 80,
-  /** Peak opacity of the charge halo and the talking glow. */
-  glow: 0.9,
-} as const;
-
-/**
  * Home's review pull starts against a detent: the first `breakPt` of finger travel moves Home only `givePt`-ish
  * (rubber band, about 11 pt at the break) with soft friction ticks, then it snaps free and catches up to the finger.
  */

@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { withTiming, type SharedValue } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { requireOptionalNativeModule } from 'expo';
 import type * as Speech from 'expo-speech-recognition';
+import { withMomentum } from '@/design/momentum';
+import { fabSpring } from '@/design/motion';
 import { useStore } from '@/state/store';
 import { asr, type PackState } from '../../modules/parabolic-asr/src';
 import { recordVoiceError } from './diagnostics';
@@ -107,8 +109,8 @@ export function useDictation(level: SharedValue<number>) {
   const options = useRef<Speech.ExpoSpeechRecognitionOptions>(OPTIONS);
   const waiting = useRef<((said: Said) => void) | null>(null);
 
-  const quiet = () => level.set(withTiming(0, { duration: 120 }));
-  const meter = (v: number) => level.set(withTiming(Math.min(1, Math.max(0, v)), { duration: 90 }));
+  const quiet = () => level.set(withMomentum(0, fabSpring.level));
+  const meter = (v: number) => level.set(withMomentum(Math.min(1, Math.max(0, v)), fabSpring.level));
   const report = (kind: DictationProblem) => {
     seq.current += 1;
     setProblem({ kind, seq: seq.current });
@@ -169,15 +171,6 @@ export function useDictation(level: SharedValue<number>) {
     }
   };
 
-  /** Loads the model ahead of the first words. */
-  const prepare = () => {
-    try {
-      if (engineNow() === 'tinyasr') asr?.prepare();
-    } catch {
-      // `start` reports what is wrong.
-    }
-  };
-
   /** Starts listening. Returns why it could not, or null once the microphone is open. */
   const start = async (): Promise<DictationProblem | null> => {
     if (Platform.OS === 'web') return 'unsupported';
@@ -234,5 +227,5 @@ export function useDictation(level: SharedValue<number>) {
     quiet();
   };
 
-  return { heard, problem, capped, lang, prepare, start, finish, cancel };
+  return { heard, problem, capped, lang, start, finish, cancel };
 }
