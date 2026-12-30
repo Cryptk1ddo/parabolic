@@ -16,8 +16,6 @@ export const spring = {
   surface: { damping: 30, stiffness: 210, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Shape morphs (FAB → sub-modal): quick, a touch of overshoot, no wobble. */
   morph: { damping: 24, stiffness: 300, mass: 0.85, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
-  /** The FAB stretching into its primary action (Paper: "Round 6 / FAB hand-off · motion"): about 4 pt of overshoot, then still. */
-  handoff: { damping: 22, stiffness: 260, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** A screen growing out of the control that opened it (Insights from the readiness ring): lands in ~300 ms, ~3% past, then still. */
   zoom: { damping: 21, stiffness: 240, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Progress values: rings and bars. */

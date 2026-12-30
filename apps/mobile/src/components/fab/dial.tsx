@@ -2,11 +2,15 @@
  * The tap menu (Paper: "Round 6 / FAB open · hand-off" and "· motion"). The white circle stretches left into the
  * primary action, carrying its plus; a dark close disk is left where the circle sat, so the menu closes from the spot
  * that opened it. The other actions rise above on the blurred backdrop, right-aligned over one icon column, nearest
- * the thumb first. Closing folds the pill back into the circle.
+ * the thumb first.
+ *
+ * Every action grows out of the button: the pill stretches from the circle, and each row's disk leaves the button's
+ * centre for its place, its label following. Closing folds it all back from wherever it is. Open and close only
+ * retarget the same values with `withMomentum`, so turning round half way cannot jump.
  */
-import { useEffect, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { AppState, BackHandler, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type HostInstance, type LayoutChangeEvent } from 'react-native';
-import Animated, { Easing, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { BlurView } from 'expo-blur';
@@ -14,7 +18,9 @@ import { tapPoint, type Point } from '@/components/focus/open';
 import { Press } from '@/components/press';
 import { paper } from '@/design/paper-tokens';
 import { Icon } from '@/design/primitives';
-import { MORPH_STAGGER_MS, landing, spring } from '@/design/motion';
+import { withMomentum } from '@/design/momentum';
+import { MORPH_STAGGER_MS, fabSpring } from '@/design/motion';
+import { LIST_GAP, ROW_GAP, ROW_H, diskDrop, listHeight, openDelay } from '@/state/dial';
 
 export interface FabAction {
   key: string;
@@ -28,9 +34,6 @@ export interface FabAction {
   onPress(at?: Point): void;
 }
 
-const ROW_H = 60;
-const ROW_GAP = 4;
-const LIST_GAP = 20; // between the lowest row and the pill
 const PILL_GAP = 10; // between the pill and the close disk
 const DISK = 44; // a row's icon disk, centred in a FAB-wide slot
 const GLYPH = 22;
@@ -38,11 +41,29 @@ const GLYPH_LEFT = 15; // keeps the plus exactly where it sat in the circle
 const LABEL_LEFT = GLYPH_LEFT + GLYPH + 10;
 const LABEL_RIGHT = 22;
 const LABEL_FALLBACK = 88; // "Add a task" at 17/800, until it is measured
-const ROWS_FROM_MS = 70;
-const CLOSE_MS = 140;
+const FADE_MS = 200;
+const DISK_FROM = 0.35; // a row's disk, as it leaves the button
+const LABEL_FROM = 0.7; // how far along its way a disk is when its label starts to show
+const LABEL_SLIDE = 12;
 const SIDE = 24; // the list never runs closer than this to the left edge
 
-const fade = (ms: number, ease: (t: number) => number) => withTiming(0, { duration: ms, easing: ease, reduceMotion: ReduceMotion.System });
+const clamp01 = (x: number) => { 'worklet'; return Math.min(1, Math.max(0, x)); };
+const BACKDROP = '#backdrop';
+
+/** Says that a part has set off (`at` false) or has landed closed. */
+type Landed = (key: string, at: boolean) => void;
+
+/** One part's way out of the button (1) and back into it (0). */
+function useMorph(open: boolean, delayMs: number, key: string, landed: Landed) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    landed(key, false);
+    v.set(open
+      ? withMomentum(1, fabSpring.shell, { delayMs })
+      : withMomentum(0, fabSpring.back, { done: finished => { 'worklet'; if (finished) scheduleOnRN(landed, key, true); } }));
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
+}
 
 export function Dial({ actions, blurTarget, open, fab, fabLeft, fabTop, onClose, onGone }: {
   actions: FabAction[]; blurTarget?: RefObject<HostInstance | null>;
@@ -51,23 +72,31 @@ export function Dial({ actions, blurTarget, open, fab, fabLeft, fabTop, onClose,
   onClose(after?: () => void): void; onGone(): void;
 }) {
   const backdrop = useSharedValue(0);
-  const pill = useSharedValue(0); // 0 is the circle, 1 is the pill
-  const disk = useSharedValue(0);
   const labelW = useSharedValue(LABEL_FALLBACK);
   const primary = actions.find(a => a.primary) ?? actions[actions.length - 1];
   const rest = actions.filter(a => a !== primary);
-  const listH = rest.length * ROW_H + Math.max(0, rest.length - 1) * ROW_GAP;
+  const listH = listHeight(rest.length);
 
+  // The dial is gone once everything has landed, not just the first thing: springs of different lengths, staggered
+  // out, do not finish together, and unmounting would cut off whatever is still on screen.
+  const down = useRef(new Set<string>());
+  const latest = useRef({ open, keys: [] as string[], onGone });
+  useLayoutEffect(() => { latest.current = { open, keys: [BACKDROP, ...actions.map(a => a.key)], onGone }; });
+  const landed = useCallback<Landed>((key, at) => {
+    const parts = down.current;
+    if (!at) { parts.delete(key); return; }
+    if (parts.has(key)) return;
+    parts.add(key);
+    const now = latest.current;
+    if (!now.open && now.keys.every(k => parts.has(k))) now.onGone();
+  }, []);
+
+  const pill = useMorph(open, 0, primary?.key ?? '', landed); // 0 is the circle, 1 is the pill
   useEffect(() => {
-    if (open) {
-      backdrop.set(withTiming(1, { duration: 200, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }));
-      pill.set(withSpring(1, spring.handoff));
-      disk.set(withDelay(40, withSpring(1, spring.snappy), ReduceMotion.System));
-      return;
-    }
-    backdrop.set(fade(200, Easing.in(Easing.quad)));
-    disk.set(fade(200, Easing.in(Easing.quad)));
-    pill.set(withSpring(0, landing(spring.handoff), done => { 'worklet'; if (done) scheduleOnRN(onGone); }));
+    landed(BACKDROP, false);
+    // A plain fade of the layer: the blur inside it never changes, so Android does not re-blur as it goes.
+    backdrop.set(withTiming(open ? 1 : 0, { duration: FADE_MS, easing: open ? Easing.out(Easing.quad) : Easing.in(Easing.quad), reduceMotion: ReduceMotion.System },
+      finished => { 'worklet'; if (finished && !open) scheduleOnRN(landed, BACKDROP, true); }));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open || Platform.OS === 'web') return;
@@ -79,17 +108,19 @@ export function Dial({ actions, blurTarget, open, fab, fabLeft, fabTop, onClose,
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() }));
   const pillStyle = useAnimatedStyle(() => {
-    const g = pill.get();
+    // Never short of the circle: the spring home passes 0, and a narrower pill would show a gap and move the plus.
+    const g = Math.max(0, pill.get());
     const width = interpolate(g, [0, 1], [fab, LABEL_LEFT + labelW.get() + LABEL_RIGHT]);
     const right = interpolate(g, [0, 1], [fabLeft + fab, fabLeft - PILL_GAP]);
     return { left: right - width, width };
   });
   const labelStyle = useAnimatedStyle(() => ({ opacity: interpolate(pill.get(), [0.5, 0.9], [0, 1], 'clamp') }));
+  // The close disk is uncovered as the pill leaves, so it follows the pill.
   const diskStyle = useAnimatedStyle(() => {
-    const d = disk.get();
-    return { opacity: Math.min(1, Math.max(0, d)), transform: [{ scale: interpolate(d, [0, 1], [0.6, 1]) }] };
+    const g = clamp01(pill.get());
+    return { opacity: clamp01(g * 3), transform: [{ scale: interpolate(g, [0, 1], [0.6, 1]) }] };
   });
-  const crossStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(disk.get(), [0, 1], [-45, 0], 'clamp')}deg` }] }));
+  const crossStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(pill.get(), [0, 1], [-45, 0], 'clamp')}deg` }] }));
 
   const onLabel = (e: LayoutChangeEvent) => labelW.set(Math.ceil(e.nativeEvent.layout.width));
 
@@ -107,7 +138,8 @@ export function Dial({ actions, blurTarget, open, fab, fabLeft, fabTop, onClose,
       {/* Placed from the top, like the FAB: the overlay can be taller than the window on edge-to-edge Android, so `bottom` would drift. */}
       <View pointerEvents="box-none" style={[styles.list, { left: SIDE, width: fabLeft + fab - SIDE, top: fabTop - LIST_GAP - listH }]}>
         {rest.map((a, i) => (
-          <ActionRow key={a.key} action={a} open={open} order={rest.length - 1 - i} slot={fab} onPress={e => onClose(() => a.onPress(tapPoint(e)))} />
+          <ActionRow key={a.key} action={a} open={open} order={rest.length - 1 - i} slot={fab} landed={landed}
+            onPress={e => onClose(() => a.onPress(tapPoint(e)))} />
         ))}
       </View>
 
@@ -138,34 +170,32 @@ export function Dial({ actions, blurTarget, open, fab, fabLeft, fabTop, onClose,
   );
 }
 
-function ActionRow({ action, open, order, slot, onPress }: {
-  action: FabAction; open: boolean; order: number; slot: number; onPress(e: GestureResponderEvent): void;
+function ActionRow({ action, open, order, slot, landed, onPress }: {
+  action: FabAction; open: boolean; order: number; slot: number; landed: Landed; onPress(e: GestureResponderEvent): void;
 }) {
-  // Nearest the thumb first, 45 ms apart, each rising 16 pt as it fades in; on close they all sink and fade together.
-  const v = useSharedValue(0);
-  useEffect(() => {
-    v.set(open
-      ? withDelay(ROWS_FROM_MS + order * MORPH_STAGGER_MS, withSpring(1, spring.settle), ReduceMotion.System)
-      : fade(CLOSE_MS, Easing.in(Easing.quad)));
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const style = useAnimatedStyle(() => {
+  const v = useMorph(open, openDelay(order, MORPH_STAGGER_MS), action.key, landed);
+  const drop = diskDrop(order, slot);
+  const diskStyle = useAnimatedStyle(() => {
     const t = v.get();
-    return { opacity: Math.min(1, Math.max(0, t)), transform: [{ translateY: 16 * (1 - t) }] };
+    return { opacity: clamp01(t * 4), transform: [{ translateY: drop * (1 - t) }, { scale: DISK_FROM + (1 - DISK_FROM) * t }] };
+  });
+  // Shown only near the end of the way, so on close the words go before the disk has really moved.
+  const textStyle = useAnimatedStyle(() => {
+    const t = clamp01((v.get() - LABEL_FROM) / (1 - LABEL_FROM));
+    return { opacity: t, transform: [{ translateX: LABEL_SLIDE * (1 - t) }] };
   });
   return (
-    <Animated.View style={style}>
-      <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress} style={styles.row}>
-        <View style={styles.rowText}>
-          <Text style={styles.title} numberOfLines={1}>{action.title}</Text>
-          <Text style={styles.sub} numberOfLines={1}>{action.subtitle}</Text>
+    <Press to={0.97} accessibilityRole="button" accessibilityLabel={`${action.title}. ${action.subtitle}`} onPress={onPress} style={styles.row}>
+      <Animated.View style={[styles.rowText, textStyle]}>
+        <Text style={styles.title} numberOfLines={1}>{action.title}</Text>
+        <Text style={styles.sub} numberOfLines={1}>{action.subtitle}</Text>
+      </Animated.View>
+      <Animated.View style={[styles.slot, { width: slot, height: slot }, diskStyle]}>
+        <View style={styles.iconDisk}>
+          <Icon n={action.icon} s={20} c={paper.color.icon} />
         </View>
-        <View style={[styles.slot, { width: slot, height: slot }]}>
-          <View style={styles.iconDisk}>
-            <Icon n={action.icon} s={20} c={paper.color.icon} />
-          </View>
-        </View>
-      </Press>
-    </Animated.View>
+      </Animated.View>
+    </Press>
   );
 }
 
