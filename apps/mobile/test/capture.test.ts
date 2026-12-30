@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromWall, type EngineSettings, type FixedEvent, type Task } from '@parabolic/shared';
-import { captureOptions, parseCapture, readBack } from '../src/state/capture';
+import { captureOptions, dictatedTitle, parseCapture, readBack } from '../src/state/capture';
 
 const TZ = 'Europe/Rome';
 const T = (h: number, m = 0, d = 20) => fromWall(2026, 10, d, h, m, TZ); // Tue 20 Oct 2026
@@ -10,6 +10,16 @@ const text = (p: ReturnType<typeof readBack>) => p.map(x => x.text).join('');
 const settings: EngineSettings = { timeZone: TZ, workdayStart: 8 * 60, workdayEnd: 18 * 60, adaptToHealth: true, minWindowMin: 10 };
 const ev = (id: string, a: [number, number], b: [number, number], d = 20): FixedEvent => ({ id, title: id, start: T(a[0], a[1], d), end: T(b[0], b[1], d), source: 'device_calendar', kind: 'meeting' });
 const opts = (over: Partial<Parameters<typeof captureOptions>[0]> & { minutes: number }) => captureOptions({ deadline: null, events: [], tasks: [] as Task[], settings, now: NOW, ...over });
+
+describe('dictatedTitle', () => {
+  it('turns spoken words into a tidy task title', () => {
+    expect(dictatedTitle('  call the dentist   about Thursday. ')).toBe('Call the dentist about Thursday');
+  });
+
+  it('returns nothing when nothing was heard', () => {
+    expect(dictatedTitle('   ')).toBe('');
+  });
+});
 
 describe('parseCapture', () => {
   it('reads a length and leaves the title clean', () => {

@@ -2,7 +2,7 @@
  * What a card says about a preview, as plain data. Pure: every look of the voice card words it the same way.
  */
 import type { Id, Instant } from '@parabolic/shared';
-import { dictatedTitle } from './fab-hold';
+import { dictatedTitle } from './capture';
 import { dayTime, draftLine, type VoicePreview, type VoiceWorld } from './voice-action';
 
 /** How many candidates are offered before the rest. */

@@ -10,8 +10,7 @@ import {
 } from '@parabolic/shared';
 import type { VoiceLang } from '../voice/language';
 import { liveFocus, type ActiveFocus } from './active-focus';
-import { captureDraft, type CaptureDraft } from './capture';
-import { dictatedTitle } from './fab-hold';
+import { captureDraft, dictatedTitle, type CaptureDraft } from './capture';
 
 export type { VoiceLang };
 

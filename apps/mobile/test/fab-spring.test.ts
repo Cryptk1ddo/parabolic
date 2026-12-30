@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fabSpring } from '../src/design/motion';
 import { withMomentum } from '../src/design/momentum';
-import { BAR_DAMPING_RATIO, BAR_STIFFNESS } from '../src/state/waveform';
+import { stepSpring } from '../src/state/spring-step';
 
-vi.mock('react-native', () => ({ Platform: { OS: 'android' }, Vibration: { vibrate() {} } }));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('expo-haptics', () => ({}));
 // Without the UI thread: the factory's object is the animation, and the test plays Reanimated's part.
 vi.mock('react-native-reanimated', () => ({
@@ -18,7 +18,9 @@ interface Anim {
   onFrame(a: Anim, now: number): boolean;
 }
 type Options = Parameters<typeof withMomentum>[2];
-const SPRING = fabSpring.shell;
+/** Mass 1, from stiffness and damping ratio. */
+const config = (stiffness: number, zeta: number) => ({ mass: 1, stiffness, damping: 2 * zeta * Math.sqrt(stiffness) });
+const SPRING = config(430, 0.62);
 const FRAME = 16;
 const make = (to: number, o?: Options, s = SPRING) => withMomentum(to, s, o) as unknown as Anim;
 
@@ -124,8 +126,8 @@ describe('withMomentum', () => {
       x.set(make(1));
       x.frames(2);
     }
-    slow.set(make(1, undefined, fabSpring.ring));
-    fast.set(make(1, undefined, fabSpring.press));
+    slow.set(make(1, undefined, config(260, 1)));
+    fast.set(make(1, undefined, config(900, 0.7)));
     slow.frames(3);
     fast.frames(3);
     expect(fast.value).toBeGreaterThan(slow.value);
@@ -141,15 +143,14 @@ describe('withMomentum', () => {
   });
 });
 
-describe('fabSpring', () => {
-  it('matches the spec sheet', () => {
-    const sheet = { press: 42.0, ring: 32.2, shell: 25.7, orb: 23.8, level: 19.1, bar: 22.5, drag: 35.6, lock: 24.5, back: 36.5, card: 29.6, row: 27.2 };
-    expect(Object.keys(fabSpring)).toEqual(Object.keys(sheet));
-    for (const [name, damping] of Object.entries(sheet)) {
-      const s = fabSpring[name as keyof typeof sheet];
-      expect(Math.abs(s.damping - damping), name).toBeLessThan(0.1);
-      expect(s.mass).toBe(1);
-    }
-    expect([fabSpring.bar.stiffness, fabSpring.bar.damping]).toEqual([BAR_STIFFNESS, 2 * BAR_DAMPING_RATIO * Math.sqrt(BAR_STIFFNESS)]);
+describe('stepSpring', () => {
+  it('counts a long frame gap as 64 ms', () => {
+    expect(stepSpring(0, 0, 1, 420, 22, 5000)).toEqual(stepSpring(0, 0, 1, 420, 22, 64));
+  });
+});
+
+describe('the level spring', () => {
+  it('keeps its stiffness and damping ratio', () => {
+    expect(fabSpring.level).toMatchObject(config(300, 0.55));
   });
 });

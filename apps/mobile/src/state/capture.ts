@@ -17,6 +17,12 @@ const INBOX = 'inbox';
 
 export { parseCapture, type Parsed };
 
+/** Spoken words as a task title: single spaces, a capital first letter, no closing full stop. */
+export function dictatedTitle(said: string): string {
+  const t = said.replace(/\s+/g, ' ').trim().replace(/[.。]+$/, '');
+  return t ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : '';
+}
+
 /** Whether the words left after reading a sentence are enough of a title to add. */
 export const hasTitle = (title: string) => title.length >= 3;
 

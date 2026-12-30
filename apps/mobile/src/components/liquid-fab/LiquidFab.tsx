@@ -86,6 +86,49 @@ const GLYPH = {
 const line = { style: 'stroke', strokeWidth: 2, strokeCap: 'round', strokeJoin: 'round' } as const;
 const PILL_W = 144;
 
+/** The only entry point into the engine. Runs on the UI thread. A hook of its own: React Compiler skips a component that holds a recursive function. */
+const useDispatch = ({ x, wave, sim, level, g, count, rm, onEvent }: {
+  x: X; wave: X; sim: SharedValue<Sim | null>; level: SharedValue<number>; g: Geometry; count: number; rm: boolean; onEvent: (e: OutEvent, a: string) => void;
+}) => useMemo(() => {
+  function publish(s: Sim) {
+    'worklet';
+    x.set(s.x.slice());
+    if (s.waveDirty) { s.waveDirty = false; wave.set(s.wave); }
+    if (s.out.length) {
+      const out = s.out;
+      s.out = [];
+      out.forEach(([e, a]) => scheduleOnRN(onEvent, e, a));
+    }
+  }
+  function loop(now: number) {
+    'worklet';
+    const s = sim.get();
+    if (!s) return;
+    const alive = step(s, now, level.get());
+    publish(s);
+    if (alive) requestAnimationFrame(loop);
+    else { s.running = false; s.last = 0; }
+  }
+  return (a: Action, ax = 0, ay = 0) => {
+    'worklet';
+    let s = sim.get();
+    if (!s) { s = createSim(g, count, rm); sim.set(s); }
+    if (a === 'geometry') {
+      s.items = count; s.rm = rm;
+      if (s.g.W === g.W && s.g.H === g.H && s.g.fx === g.fx && s.g.fy === g.fy) return;
+      const wave0 = s.wave, running = s.running, was = s.phase;
+      s = createSim(g, count, rm); s.wave = wave0.map(() => 0); s.running = running; sim.set(s);
+      if (was !== 'idle') { s.out.push(['phase', 'idle']); s.out.push(['settled', '']); }
+      if (was === 'live' || was === 'lock') s.out.push(['talkEnd', 'interrupted']);
+      if (was === 'think' || was === 'reply') s.out.push(['dropped', '']);
+      publish(s);
+      return;
+    }
+    act(s, a, ax, ay);
+    if (!s.running) { s.running = true; s.last = 0; requestAnimationFrame(loop); }
+  };
+}, [g, count, rm, level, onEvent, sim, wave, x]);
+
 export function LiquidFab(props: LiquidFabProps) {
   const { children, items, addLabel = 'Add a task', level, transcript, changes, message, bottomInset = 0, rightInset = 0, hidden = false, note, talkStatus, onAdjust, onChangePress, applyLabel, ref } = props;
   const { width: W, height: H } = useWindowDimensions();
@@ -114,46 +157,7 @@ export function LiquidFab(props: LiquidFabProps) {
     else haptic(a);
   }, [capture]);
 
-  /** The only entry point into the engine. Runs on the UI thread. */
-  const dispatch = useMemo(() => {
-    function publish(s: Sim) {
-      'worklet';
-      x.set(s.x.slice());
-      if (s.waveDirty) { s.waveDirty = false; wave.set(s.wave); }
-      if (s.out.length) {
-        const out = s.out;
-        s.out = [];
-        out.forEach(([e, a]) => scheduleOnRN(onEvent, e, a));
-      }
-    }
-    function loop(now: number) {
-      'worklet';
-      const s = sim.get();
-      if (!s) return;
-      const alive = step(s, now, level.get());
-      publish(s);
-      if (alive) requestAnimationFrame(loop);
-      else { s.running = false; s.last = 0; }
-    }
-    return (a: Action, ax = 0, ay = 0) => {
-      'worklet';
-      let s = sim.get();
-      if (!s) { s = createSim(g, count, rm); sim.set(s); }
-      if (a === 'geometry') {
-        s.items = count; s.rm = rm;
-        if (s.g.W === g.W && s.g.H === g.H && s.g.fx === g.fx && s.g.fy === g.fy) return;
-        const wave0 = s.wave, running = s.running, was = s.phase;
-        s = createSim(g, count, rm); s.wave = wave0.map(() => 0); s.running = running; sim.set(s);
-        if (was !== 'idle') { s.out.push(['phase', 'idle']); s.out.push(['settled', '']); }
-        if (was === 'live' || was === 'lock') s.out.push(['talkEnd', 'interrupted']);
-        if (was === 'think' || was === 'reply') s.out.push(['dropped', '']);
-        publish(s);
-        return;
-      }
-      act(s, a, ax, ay);
-      if (!s.running) { s.running = true; s.last = 0; requestAnimationFrame(loop); }
-    };
-  }, [g, count, rm, level, onEvent, sim, wave, x]);
+  const dispatch = useDispatch({ x, wave, sim, level, g, count, rm, onEvent });
   const run = useCallback((a: Action, n = 0) => scheduleOnUI(dispatch, a, n, 0), [dispatch]);
 
   useEffect(() => { run('geometry'); }, [run]);

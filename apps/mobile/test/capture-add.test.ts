@@ -9,7 +9,7 @@ import { atMinuteOfDay, fromWall, type FixedEvent, type Task } from '@parabolic/
 import { PARAMS } from './perf/stubs';
 import { EPOCH, withMounted, world } from './perf/setup';
 import { captureDraft, draftStillFits, type CaptureDraft } from '../src/state/capture';
-import { dictatedTitle } from '../src/state/fab-hold';
+import { dictatedTitle } from '../src/state/capture';
 import { voicePreview } from '../src/state/voice-action';
 
 const tz = 'Europe/Rome';

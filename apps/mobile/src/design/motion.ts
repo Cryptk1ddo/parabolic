@@ -4,8 +4,7 @@
  */
 import { ReduceMotion, type WithSpringConfig } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Platform, Vibration } from 'react-native';
-import { BAR_DAMPING_RATIO, BAR_STIFFNESS } from '../state/waveform';
+import { Platform } from 'react-native';
 
 export const spring = {
   /** Cards settling into place, sheet snaps. */
@@ -14,7 +13,7 @@ export const spring = {
   snappy: { damping: 34, stiffness: 600, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Large surfaces: the card-to-focus transition. */
   surface: { damping: 30, stiffness: 210, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
-  /** Shape morphs (FAB → sub-modal): quick, a touch of overshoot, no wobble. */
+  /** Shape changes (Home's review pull): quick, a touch of overshoot, no wobble. */
   morph: { damping: 24, stiffness: 300, mass: 0.85, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** A screen growing out of the control that opened it (Insights from the readiness ring): lands in ~300 ms, ~3% past, then still. */
   zoom: { damping: 21, stiffness: 240, mass: 0.9, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
@@ -22,24 +21,13 @@ export const spring = {
   gauge: { damping: 20, stiffness: 120, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
 } as const;
 
-/** Stiffness and damping ratio, as the FAB spec sheet gives them; mass 1. */
+/** Stiffness and damping ratio; mass 1. */
 const fab = (k: number, zeta: number) =>
   ({ mass: 1, stiffness: k, damping: 2 * zeta * Math.sqrt(k), reduceMotion: ReduceMotion.System }) satisfies WithSpringConfig;
 
-/** The morph dial and hold-to-talk (docs/asr/FAB_WALKIE_SPEC.md). Move these with `withMomentum`. */
+/** The microphone level (`voice/dictation.ts`). Move it with `withMomentum`. */
 export const fabSpring = {
-  press: fab(900, 0.7),
-  ring: fab(260, 1),
-  shell: fab(430, 0.62),
-  orb: fab(700, 0.45),
   level: fab(300, 0.55),
-  /** The numbers live with the waveform, which integrates them itself. */
-  bar: fab(BAR_STIFFNESS, BAR_DAMPING_RATIO),
-  drag: fab(520, 0.78),
-  lock: fab(600, 0.5),
-  back: fab(520, 0.8),
-  card: fab(360, 0.78),
-  row: fab(480, 0.62),
 } as const;
 
 /**
@@ -69,17 +57,9 @@ export const SWIPE_VELOCITY = 700;
  */
 export const detent = { breakPt: 36, givePt: 24 } as const;
 
-/** Delay between sub-modals as they leave or return to the FAB. */
-export const MORPH_STAGGER_MS = 45;
-
 const safe = (f: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   f().catch(() => undefined);
-};
-
-/** `Vibration` is synchronous and can throw where there is no motor. */
-const vibrate = (pattern: number | number[]) => {
-  try { Vibration.vibrate(pattern); } catch { /* A missing buzz is not worth an error. */ }
 };
 
 export const haptic = {
@@ -94,8 +74,4 @@ export const haptic = {
     : Haptics.selectionAsync()),
   /** Breaking free of that hold: one crisp click. */
   snap: () => safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)),
-  /** The hold taking: one 18 ms buzz. */
-  commit: () => (Platform.OS === 'android' ? vibrate(18) : safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))),
-  /** Cancel armed: two short pulses, so it feels unlike the commit. */
-  arm: () => (Platform.OS === 'android' ? vibrate([0, 12, 40, 20]) : safe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid))),
 };

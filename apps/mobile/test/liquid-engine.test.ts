@@ -89,6 +89,15 @@ describe('hold', () => {
     expect(e.events('talkEnd')).toEqual(['send']);
   });
 
+  it('a finger trembling on the cancel line buzzes once', () => {
+    const e = from('live');
+    for (const dx of [-101, -95, -102, -89, -101]) e.send('drag', dx, 0);
+    expect(e.s.armed).toBe(true);
+    expect(e.events('haptic').filter((h) => h === 'warning')).toHaveLength(1);
+    e.send('drag', -88, 0);
+    expect(e.s.armed).toBe(false);
+  });
+
   it('cancels when released armed', () => {
     const e = from('live');
     e.send('drag', -120, 0);
@@ -106,6 +115,16 @@ describe('hold', () => {
     expect(e.events('talkEnd')).toEqual([]);
     e.send('send');
     expect(e.events('talkEnd')).toEqual(['send']);
+  });
+
+  it('follows one axis: a drag mostly left does not lock, and one right or down does nothing', () => {
+    const e = from('live');
+    e.send('drag', -80, -75);
+    expect(e.s.phase).toBe('live');
+    const f = from('live');
+    f.send('drag', 120, 0);
+    f.send('drag', 0, 120);
+    expect([f.s.phase, f.s.armed]).toEqual(['live', false]);
   });
 
   it('a finger that wanders over 14 while arming disarms, and nothing is recorded', () => {

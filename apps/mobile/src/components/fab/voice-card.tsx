@@ -12,7 +12,7 @@ import { Press } from '@/components/press';
 import { Button, Icon, T } from '@/design/primitives';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { dictatedTitle } from '@/state/fab-hold';
+import { dictatedTitle } from '@/state/capture';
 import { dayTime, draftLine, openings, voiceTargets, type Utterance } from '@/state/voice-action';
 import { CHANGED, CHECK, FIRST_PICKS, NOTHING, badge, header, reason, title } from '@/state/voice-reply';
 import { useProposal, type Chosen } from './use-proposal';
@@ -152,7 +152,6 @@ function Choice({ title: name, detail, selected, disabled, onPress }: { title: s
 
 const styles = StyleSheet.create({
   card: { gap: paper.space.md },
-  // The words must sit exactly where the transcript was before the card formed around them (`panel.tsx`).
   words: { ...paper.type.bodyLg, fontWeight: '700', color: paper.color.textPrimary, padding: 0, textAlignVertical: 'top', includeFontPadding: false },
   changed: { ...paper.type.bodyLg, color: paper.color.accentYellow, fontWeight: '700' },
   eyebrow: { ...paper.type.eyebrow, color: paper.color.accentYellow, textTransform: 'uppercase', marginTop: paper.space.xs },

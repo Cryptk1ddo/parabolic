@@ -39,7 +39,6 @@ export const paper = {
     sheet: '#0A101C',
     menu: '#0F1724',
     scrim: '#000000A6',
-    scrimSoft: '#00000052', // behind the FAB menu
     shadow: '#000000',
     intelFill: '#38A8FF26', // "Why this, why now?" fill
     intelLine: '#38A8FF4D', // "Why this, why now?" border

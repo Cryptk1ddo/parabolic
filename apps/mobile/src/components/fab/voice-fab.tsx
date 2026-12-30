@@ -9,7 +9,7 @@ import { openFocus } from '@/components/focus/open';
 import { LiquidFab, type FabChange, type LiquidFabHandle } from '@/components/liquid-fab';
 import { Icon } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
-import { dictatedTitle } from '@/state/fab-hold';
+import { dictatedTitle } from '@/state/capture';
 import type { Utterance } from '@/state/voice-action';
 import { replyView, type ReplyView } from '@/state/voice-reply';
 import { fabPlace, useFabActions, type FabInset } from './actions';

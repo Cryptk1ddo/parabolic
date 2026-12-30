@@ -52,6 +52,7 @@ export const LIVE_FONT = 25;
 const TICK = 46;
 const HOLD_MS = 260;
 const CANCEL_AT = 100;
+const DISARM_AT = 88; // short of CANCEL_AT, so a trembling finger cannot buzz twice
 const LOCK_AT = 70;
 
 type C = readonly [stiffness: number, zeta: number];
@@ -253,8 +254,9 @@ const drag = (s: Sim, dx: number, dy: number) => {
   const c = Math.min(1, -cx / CANCEL_AT), l = Math.min(1, -cy / LOCK_AT);
   T(s, K.ox, fx + cx, Z.drag); T(s, K.oy, fy + cy, Z.drag);
   T(s, K.cp, c, Z.drag); T(s, K.wl, 20 + c * 120, Z.drag); T(s, K.k, 12 + 16 * l, Z.drag); T(s, K.lcP, l, Z.drag); T(s, K.lcK, l * 0.55, Z.drag);
-  if (c >= 1 !== s.armed) {
-    s.armed = c >= 1;
+  const armed = s.armed ? -cx > DISARM_AT : c >= 1;
+  if (armed !== s.armed) {
+    s.armed = armed;
     emit(s, 'haptic', s.armed ? 'warning' : 'light');
     T(s, K.ca, s.armed ? 1 : 0, Z.lock); T(s, K.red, s.armed ? 1 : 0, [300, 1]);
   }

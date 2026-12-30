@@ -1,8 +1,8 @@
-/** One spring step (mass 1), shared by the waveform and `withMomentum`. No react-native imports: tests run it in Node. */
+/** One spring step (mass 1), used by `withMomentum`. No react-native imports: tests run it in Node. */
 
 /**
  * Advances position `x` and velocity `v` (per second) towards `to` by `dtMs`. Semi-implicit steps of at most 4 ms
- * stay stable for every FAB spring; a long frame gap counts as 64 ms, so a stall cannot throw the value away.
+ * stay stable for stiff springs; a long frame gap counts as 64 ms, so a stall cannot throw the value away.
  */
 export function stepSpring(x: number, v: number, to: number, k: number, c: number, dtMs: number): [number, number] {
   'worklet';
