@@ -1121,6 +1121,14 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-171: Hold to talk with on-device TinyASR (2026-12-30)
+Hold the plus button, say a task or a command in English or Russian, and get an editable task or a plan change to approve. Speech is recognised on the phone by TinyASR, through a local Expo module (ADR 0012).
+- **Rules (`packages/capture`, `apps/mobile/src/state`):** English or Russian only, one intent per utterance. No voice deletion. Nothing is written before Approve or Add. Undo restores the task exactly. Fixed events and the task in an open focus session never move. An ambiguous utterance always asks.
+- **Screens:** Settings → Voice (language, pack download, delete); the hold menu; the preview sheet (Approve, Adjust, Decline); Capture's "Check this text" and Undo on "Added to your queue".
+- **Known limits:** no half-hour Russian forms ("полтретьего") and no ordinal dates ("двенадцатого ноября"). An interrupted download starts again. Hold-to-talk is off on dev clients built before the module. The platform recogniser is gated off. Android arm64 only.
+- **Tested:** unit tests for the Russian dates, the command grammar, the preview rules, the store action and the voice settings. Kotlin `PcmQueue` and `PackInstaller` tests run on a plain JVM.
+- **Not yet built or checked:** the Kotlin and C have never been built by Gradle or the NDK, and nothing has been checked on the physical Android device. ADR 0012, `docs/security/` and the module's native config (its Gradle files, manifest and `ACCESS_NETWORK_STATE`) await human review. To check: `docs/asr/DEVICE_CHECK.md`.
+
 ## PAR-170: Importance default and goal label
 A new task starts at "A lot" (65) instead of 60, which the picker showed as "A lot" and wrote back as 65. Tapping the option already shown now keeps the stored number. The goal line under a task follows the goal's current name. Implemented 2026-12-29.
 - **Picker (`apps/mobile/src/state/goals.ts`):** `DEFAULT_IMPORTANCE` (65) and `pickImportance(current, key)`. Capture and the task editor both write through it. Capture no longer gives 70 to the demo projects, and works out the kind from effort alone.

@@ -15,7 +15,7 @@ Source of truth for names: `packages/shared/src/types.ts`. All instants are epoc
 | `Recommendation` | kind, taskId, proposedStart/End, previousStart, reason, factors, confidence, inputs, decision, decidedAt | SQLCipher | yes |
 | `HealthSample` | metric, value, unit, source, start, end, quality, stages (sleep only). Metrics: sleep_duration, sleep_consistency, hrv_rmssd, resting_hr, steps, respiratory_rate, skin_temp_delta, sleep_hr_min, sleep_hr_nadir_at | SQLCipher; idempotent on (source, metric, start, end) | **never** |
 | `SubjectiveReport` | energy, fatigue, focus, mood, notes | SQLCipher | **never** |
-| Settings | `EngineSettings`, estimate bias, onboarding done, view choices; key-value `meta` table | SQLCipher | no |
+| Settings | `EngineSettings`, estimate bias, onboarding done, view choices, `voiceLang` (`'en' \| 'ru' \| null`; null follows the phone's language; not in the export); key-value `meta` table | SQLCipher | no |
 | `Consent` | permission, purpose, version, grantedAt, revokedAt. One for Health Connect (`healthConsent`) and one for the connected assistant (`assistantConsent`, for one address; ADR 0007) | SQLCipher (`meta`) | no |
 | Connected assistant | name, address, model name, key | `expo-secure-store` only, as one item; never in SQLCipher, the export or a log. Deleted by Disconnect and by delete everything | **never** |
 
