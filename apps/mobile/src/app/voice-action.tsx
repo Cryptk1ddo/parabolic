@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { router } from 'expo-router';
 import { startOfDay, type Id, type Instant, type Task } from '@parabolic/shared';
 import { openFocus } from '@/components/focus/open';
@@ -123,6 +123,8 @@ function Preview({ said }: { said: Utterance }) {
 
   const otherTasks = 'task' in shown ? voiceTargets(world).filter(t => t.id !== shown.task.id) : [];
   const otherTimes = shown.kind === 'move' && shown.rec.proposedStart != null ? openings(shown.task, shown.rec.proposedStart, world) : [];
+  // With nothing else to choose, Adjust goes to the words themselves.
+  const input = useRef<TextInputInstance>(null);
   const adjustable = otherTasks.length > 0 || otherTimes.length > 0;
 
   const timeRows = (task: Task, options: Instant[], selected?: Instant) => options.map(start => (
@@ -137,7 +139,7 @@ function Preview({ said }: { said: Utterance }) {
   return (
     <Sheet tone="amber" contentStyle={styles.body}>
       <View style={{ gap: 4 }}>
-        <TextInput value={draft} onChangeText={setDraft} multiline accessibilityLabel="What you said" style={styles.input}
+        <TextInput ref={input} value={draft} onChangeText={setDraft} multiline accessibilityLabel="What you said" style={styles.input}
           blurOnSubmit returnKeyType="done" submitBehavior="blurAndSubmit" />
         {check && <T v="caption" c={paper.color.accentYellow}>Check this text</T>}
       </View>
@@ -167,8 +169,9 @@ function Preview({ said }: { said: Utterance }) {
         {shown.kind === 'times' && <ApproveButton disabled onApprove={() => false} onDone={close} />}
         {shown.kind === 'focus' && <ApproveButton label="Start focus" disabled={pending} onApprove={() => startFocus(shown.task)} onDone={close} />}
         {(shown.kind === 'problem' || shown.kind === 'capture') && <Button label="Open as capture" disabled={pending || !captureTitle} onPress={openCapture} />}
-        {adjustable && (shown.kind === 'move' || shown.kind === 'focus' || shown.kind === 'times') && (
-          <Button kind="secondary" label={adjusting ? 'Hide choices' : 'Adjust'} onPress={() => setAdjusting(a => !a)} />
+        {(shown.kind === 'move' || shown.kind === 'focus' || shown.kind === 'times') && (
+          <Button kind="secondary" label={adjusting && adjustable ? 'Hide choices' : 'Adjust'}
+            onPress={() => { if (adjustable) setAdjusting(a => !a); else input.current?.focus(); }} />
         )}
         <Button kind="secondary" label="Decline" onPress={close} />
       </View>

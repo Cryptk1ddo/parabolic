@@ -149,6 +149,8 @@ internal class MicCapture(private val queue: PcmQueue) {
     }
     record.registerAudioRecordingCallback({ handler.post(it) }, callback)
     silence = callback
+    // The callback reports changes only, and the microphone may have been another app's from the start.
+    if (record.activeRecordingConfiguration?.isClientSilenced == true) handler.post { onSilenced() }
   }
 
   private fun release(record: AudioRecord) {

@@ -143,6 +143,16 @@ describe('the voice preview sheet', () => {
     });
   });
 
+  it('always offers Adjust, even with no other time or task to choose', async () => {
+    await phone();
+    await sheet('start focus on write report', async tree => {
+      expect(text(tree)).toContain('Adjust');
+      await press(tree, 'Adjust');
+      expect(text(tree)).not.toContain('Hide choices');
+      expect(navigated).toEqual([]);
+    });
+  });
+
   it('asks which task, and waits for Approve after the choice', async () => {
     const other = { ...report, id: 'o', title: 'Write report summary' };
     const { useStore } = await phone([report, other]);

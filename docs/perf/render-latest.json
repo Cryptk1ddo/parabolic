@@ -18,9 +18,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 10.8,
-      "longestMs": 10.8,
-      "firstRunMs": 24.5
+      "ms": 11.2,
+      "longestMs": 11.2,
+      "firstRunMs": 25.3
     },
     {
       "scenario": "After the first frame: the pages beside Home",
@@ -38,9 +38,9 @@
       "holdingWho": "",
       "pager": 5,
       "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
-      "ms": 12.3,
-      "longestMs": 11.6,
-      "firstRunMs": 17.6
+      "ms": 12.5,
+      "longestMs": 11.8,
+      "firstRunMs": 19.5
     },
     {
       "scenario": "Timeline: next day (arrow; same work as a swipe landing)",
@@ -58,9 +58,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.7,
-      "longestMs": 3.7,
-      "firstRunMs": 14.7
+      "ms": 3.9,
+      "longestMs": 3.9,
+      "firstRunMs": 6.8
     },
     {
       "scenario": "Timeline: a swipe is released (the day it heads for is announced)",
@@ -78,9 +78,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 0.3,
-      "longestMs": 0.3,
-      "firstRunMs": 0.3
+      "ms": 0.4,
+      "longestMs": 0.4,
+      "firstRunMs": 0.4
     },
     {
       "scenario": "Timeline: the third day forward in a row",
@@ -100,7 +100,7 @@
       "pagerWho": "",
       "ms": 2.7,
       "longestMs": 2.7,
-      "firstRunMs": 3.3
+      "firstRunMs": 3.2
     },
     {
       "scenario": "Home: pick tomorrow on the week card",
@@ -118,9 +118,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.1,
-      "longestMs": 3.1,
-      "firstRunMs": 3.1
+      "ms": 3.3,
+      "longestMs": 3.3,
+      "firstRunMs": 4.1
     },
     {
       "scenario": "Timeline: first arrival",
@@ -138,7 +138,7 @@
       "holdingWho": "",
       "pager": 5,
       "pagerWho": "MainPager×1, GestureDetector×1, PagerIndicator×1, Icon×1, RotationVeil×1",
-      "ms": 3.9,
+      "ms": 4,
       "longestMs": 3.8,
       "firstRunMs": 3.9
     },
@@ -178,9 +178,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 3.4,
-      "longestMs": 3.4,
-      "firstRunMs": 5
+      "ms": 3.3,
+      "longestMs": 3.3,
+      "firstRunMs": 5.1
     },
     {
       "scenario": "A toast appears",
@@ -200,7 +200,7 @@
       "pagerWho": "ToastHost×1",
       "ms": 0,
       "longestMs": 0,
-      "firstRunMs": 0
+      "firstRunMs": 0.1
     },
     {
       "scenario": "Complete the top task",
@@ -218,9 +218,9 @@
       "holdingWho": "",
       "pager": 4,
       "pagerWho": "PagerFab2×1, FabMenu2×1, GestureDetector×1, ToastHost×1",
-      "ms": 2.3,
-      "longestMs": 2.3,
-      "firstRunMs": 2.8
+      "ms": 2.5,
+      "longestMs": 2.5,
+      "firstRunMs": 3
     },
     {
       "scenario": "Five minutes pass (clock tick)",
@@ -238,9 +238,9 @@
       "holdingWho": "",
       "pager": 0,
       "pagerWho": "",
-      "ms": 1.2,
-      "longestMs": 1.2,
-      "firstRunMs": 1.3
+      "ms": 1.3,
+      "longestMs": 1.3,
+      "firstRunMs": 1.4
     },
     {
       "scenario": "Energy curve off",

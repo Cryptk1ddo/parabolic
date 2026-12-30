@@ -45,6 +45,18 @@ describe('speech module', () => {
     expect(js.filter(f => /console\./.test(read(f)))).toEqual([]);
   });
 
+  it('keeps words out of crash reports', () => {
+    // Rust hands a panic's message to android_set_abort_message, which it finds with dlsym; some messages quote text.
+    const cmake = read(join(moduleDir, 'android/CMakeLists.txt'));
+    const bridge = read(join(moduleDir, 'android/src/main/cpp/parabolic_asr.c'));
+    expect(cmake).toContain('-Wl,--wrap=dlsym');
+    expect(bridge).toMatch(/__wrap_dlsym\([^)]*\) \{\s+if \([^\n]*"android_set_abort_message"\) == 0\) return NULL;/);
+  });
+
+  it('links for 16 KB pages', () => {
+    expect(read(join(moduleDir, 'android/CMakeLists.txt'))).toContain('-Wl,-z,max-page-size=16384');
+  });
+
   it('never records to a file', () => {
     // The pack installer writes the downloaded model; nothing else may open a file for writing or record into one.
     const sources = files(moduleDir, /\.(kt|java|c|ts)$/).filter(f => !f.endsWith('/PackInstaller.kt'));

@@ -18,6 +18,15 @@ static void wipe(void *data, size_t len) {
   while (len--) *p++ = 0;
 }
 
+// Rust looks up android_set_abort_message with dlsym and gives it the message of a panic, which can quote the text being
+// worked on; Android then puts it in logcat and the crash report. Not finding the function, Rust aborts without one.
+// The linker's --wrap=dlsym sends every dlsym call in this library here, and nothing outside it.
+void *__real_dlsym(void *handle, const char *name);
+void *__wrap_dlsym(void *handle, const char *name) {
+  if (name != NULL && strcmp(name, "android_set_abort_message") == 0) return NULL;
+  return __real_dlsym(handle, name);
+}
+
 // As in tinyasr.h: returns the number of big cores (0: unknown, nothing pinned).
 static int pin_to_big_cores(void) {
   int cap[CPU_SETSIZE], n = 0, max = 0, big = 0;

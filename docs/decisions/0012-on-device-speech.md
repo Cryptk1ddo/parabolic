@@ -1,6 +1,6 @@
 # 0012: Speech is recognised on the phone by TinyASR, through a hand-written C bridge
 
-- Status: Proposed. The founder decisions behind it were made on 2026-12-30 (`docs/asr/SPIKE_AND_DECISIONS.md`). This record, the module's native config and its `ACCESS_NETWORK_STATE` permission need Daniel's read before merge. Only the module skeleton and the build script exist.
+- Status: Proposed. The founder decisions behind it were made on 2026-12-30 (`docs/asr/SPIKE_AND_DECISIONS.md`). This record, the module's native config and its `ACCESS_NETWORK_STATE` permission need Daniel's read before merge. The module is written; it has not been built by Gradle or the NDK, or run on a phone.
 - Date: 2026-12-30
 - Amends: ADR 0010, for speech only.
 
@@ -13,11 +13,11 @@ Holding the plus button must turn English or Russian speech into a task or a pla
 3. **The library is pinned and not committed.** `scripts/build-tinyasr-android.sh` builds `libtinyasr.a` from commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84` with NDK 27.1.12297006. A build without the library has no speech and prints a warning; with `TINYASR_REQUIRED=1` it fails. The app uses the library only if it reports API version 10.
 4. **The voice pack is downloaded, not bundled**, from two pinned URLs, after the person presses Download (Wi-Fi unless they allow mobile data). Size and SHA-256 are checked before and after unpacking. It is stored outside backup and device transfer.
 5. **The platform recogniser stays off** behind `PLATFORM_SPEECH_VERIFIED_OFFLINE = false` until it is verified in airplane mode on the Pixel. When it is used, it must require on-device recognition.
-6. **Audio stays in memory** and is zeroed after use. No audio or transcript goes into a log, an error message, analytics or the database. Errors carry a code.
+6. **Audio stays in memory**, and every buffer of ours is zeroed after use. TinyASR keeps its own copy while a recording is recognised (at most 30 s) and frees it without zeroing it; upstream has no option for that. No audio or transcript goes into a log, an error message, analytics or the database. Errors carry a code.
 
 ## What differs from ADR 0010
 - **Binding.** A C bridge instead of UniFFI (point 1 there).
-- **Panics.** Upstream sets `panic = "abort"`, so a panic inside TinyASR closes the app and cannot be caught or reported as an error, unlike point 6 there. TinyASR's header says a damaged model file makes loading fail without a crash; files are also SHA-256 checked before they are trusted.
+- **Panics.** Upstream sets `panic = "abort"`, so a panic inside TinyASR closes the app and cannot be caught or reported as an error, unlike point 6 there. TinyASR's header says a damaged model file makes loading fail without a crash; files are also SHA-256 checked before they are trusted. Rust would pass the panic's message, which can quote text, to Android's crash report; the bridge hides `android_set_abort_message` from it, so the report has no message.
 - **Purpose and gates.** This is a new capability, not a speed port of TypeScript. There is no TypeScript reference, golden vectors or engine flag (point 7 there), and it does not wait for gate G1 (point 9 there).
 - **Strings.** Results are JSON text passed to JavaScript unread, as ADR 0010 point 3 allows.
 

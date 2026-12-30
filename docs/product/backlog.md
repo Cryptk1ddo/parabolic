@@ -1127,6 +1127,7 @@ Hold the plus button, say a task or a command in English or Russian, and get an 
 - **Screens:** Settings → Voice (language, pack download, delete); the hold menu; the preview sheet (Approve, Adjust, Decline); Capture's "Check this text" and Undo on "Added to your queue".
 - **Known limits:** no half-hour Russian forms ("полтретьего") and no ordinal dates ("двенадцатого ноября"). An interrupted download starts again. Hold-to-talk is off on dev clients built before the module. The platform recogniser is gated off. Android arm64 only.
 - **Tested:** unit tests for the Russian dates, the command grammar, the preview rules, the store action and the voice settings. Kotlin `PcmQueue` and `PackInstaller` tests run on a plain JVM.
+- **Size and render cost:** Android bundle 4,006 → 4,072 KB minified, 6,088 → 6,217 KB bytecode, 2,140 → 2,155 modules (`perf:bundle`, without the native library or the pack). Mounts, renders and commits are unchanged in every `perf:render` scenario.
 - **Not yet built or checked:** the Kotlin and C have never been built by Gradle or the NDK, and nothing has been checked on the physical Android device. ADR 0012, `docs/security/` and the module's native config (its Gradle files, manifest and `ACCESS_NETWORK_STATE`) await human review. To check: `docs/asr/DEVICE_CHECK.md`.
 
 ## PAR-170: Importance default and goal label

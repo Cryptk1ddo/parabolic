@@ -36,6 +36,7 @@ Use 30 utterances per language, covering all intents, with some background noise
 - [ ] **Home button:** pressing Home during a hold discards the words. Result: ____________
 - [ ] **Slide left:** sliding left during a hold discards the words. Result: ____________
 - [ ] **30 seconds:** at 30 s recording stops, the words stay, and letting go adds them. Measured ______ s
+- [ ] **Microphone silenced from the start:** hold while a call or a voice recorder already has the microphone. Talking stops with a message, not an empty result. Result: ____________
 - [ ] **Microphone already in use:** another app is recording when the hold starts. The message shows, nothing is written. Result: ____________
 - [ ] **Hands-free (accessibility):** at the 30 s cap it reads "30 seconds is the most. Tap the button to add." Result: ____________
 - [ ] **First microphone request:** asked once, from the hold. Result: ____________
