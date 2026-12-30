@@ -23,8 +23,8 @@
 ## Global constraints (bind every task)
 
 - `AGENTS.md` and `apps/mobile/AGENTS.md`. Nothing changes the plan before Approve or Add; Undo restores exactly; every change shows its reason; no transcript in a log, error, route or store; no audio saved.
-- Springs only from `fabSpring`, mass 1, `damping = 2 * ζ * Math.sqrt(k)`: press 900/0.7, ring 260/1, shell 430/0.62, orb 700/0.45, level 300/0.55, bar 420/0.55, drag 520/0.78, lock 600/0.5, back 520/0.8, card 360/0.78, row 480/0.62. All use `ReduceMotion.System`.
-- Retarget with `withSpring` on the same shared value, so velocity carries over. Never reset a value to its start to replay it, except the one-shot shock ring.
+- Springs only from `fabSpring`, mass 1, `damping = 2 * ζ * Math.sqrt(k)`: press 900/0.7, ring 260/1, shell 430/0.62, orb 700/0.45, level 300/0.55, bar 420/0.55, drag 520/0.78, lock 600/0.5, back 520/0.8, card 360/0.78, row 480/0.62. All follow the system Reduce Motion setting.
+- Move FAB values with `withMomentum(to, fabSpring.x, { velocity?, delayMs?, done? })`, retargeting the same shared value. Reanimated's `withSpring` sets velocity to 0 when it points away from the new target (`spring.ts`, `onStart`), so a release just after the commit would stop the shell dead. Never reset a value to its start to replay it, except the one-shot shock ring.
 - Bars, glow, drag and ring run on the UI thread. No React state per frame or per level reading. State changes on discrete events only: phase, a word, a second of the timer.
 - One haptic per state change, fired where the state changes. None in `onUpdate` unless a threshold was crossed.
 - Never animate blur.
@@ -70,7 +70,7 @@ think, reply ─hold─▶ live   (a new hold replaces the card; nothing was sav
 
 **Waveform.** `stepWave` is a pure worklet over `{ targets, bars, velocity, sinceTick }`. Each tick shifts `targets` left and puts the current level at the right, next to the thumb; every frame integrates each bar's own 420/0.55 spring in ≤ 8 ms steps. One frame callback, active only in `live` and `lock`; 30 views read one shared value and change `scaleY` only.
 
-**Reduced motion.** Springs land at once (`ReduceMotion.System`). No shock ring, no orb pop, no stagger, no word-by-word typing. Bars take the level directly, so there is still a sign that the phone is listening.
+**Reduced motion.** Springs land at once. No shock ring, no orb pop, no stagger, no word-by-word typing. Bars take the level directly, so there is still a sign that the phone is listening.
 
 **TalkBack.** The FAB keeps "Open quick actions" and the "Add a task by voice" action, which goes straight to `lock` with labelled Send and Cancel buttons. The card is announced politely and its header is a heading.
 
@@ -83,6 +83,8 @@ think, reply ─hold─▶ live   (a new hold replaces the card; nothing was sav
 | `src/design/motion.ts` | `fabSpring`, new `hold` numbers, `haptic.commit`, `haptic.arm` |
 | `src/state/fab-hold.ts` | phases, `nextPhase`, `dragAt`, `resolveWaitMs`, `firstWords`, `dictatedTitle` |
 | `src/state/waveform.ts` | `stepWave` |
+| `src/state/spring-step.ts` | one spring step, used by the waveform and `withMomentum` |
+| `src/design/momentum.ts` | `withMomentum`: a spring that keeps its velocity on reversal, on Reanimated's public `defineAnimation` |
 | `src/state/capture-add.ts` | a captured sentence as a task, adding it, undoing it; used by Capture and the card |
 | `src/components/fab-menu.tsx` | `FabMenu`: gesture, orb, ring, and which layer is up |
 | `src/components/fab/use-walkie.ts` | the JS side of a hold: session, turns, phases, toasts |
@@ -94,9 +96,11 @@ think, reply ─hold─▶ live   (a new hold replaces the card; nothing was sav
 ## Tasks
 
 ### Task 1: springs, haptics and the pure rules
-Files: `src/design/motion.ts`, `src/state/fab-hold.ts`, `src/state/waveform.ts`; tests `test/fab-hold.test.ts`, `test/waveform.test.ts`, `test/fab-spring.test.ts`. Add only: the old menu still uses `hold`, `holdTarget` until Task 4.
+Files: `src/design/motion.ts`, `src/design/momentum.ts`, `src/state/fab-hold.ts`, `src/state/spring-step.ts`, `src/state/waveform.ts`; tests `test/fab-hold.test.ts`, `test/waveform.test.ts`, `test/fab-spring.test.ts`; `test/perf/setup.ts` (stand-in for `withMomentum`). Add only: the old menu still uses `hold`, `holdTarget` until Task 4.
 
 - `motion.ts`: `export const fabSpring = { press, ring, shell, orb, level, bar, drag, lock, back, card, row }`, each from one helper taking (k, ζ). `haptic.commit` (Android: `Vibration.vibrate(18)`, else a medium impact) and `haptic.arm` (Android: `Vibration.vibrate([0, 12, 40, 20])`, two short pulses; else rigid impact). No-ops on web, never throw.
+- `spring-step.ts`: `stepSpring(x, v, to, k, c, dtMs): [x, v]`, a pure worklet, mass 1, at most 64 ms per call, integrated in ≤ 4 ms semi-implicit steps.
+- `momentum.ts`: `withMomentum(to: number, s: { stiffness: number; damping: number }, o?: { velocity?: number; delayMs?: number; done?(finished?: boolean): void }): number`, a worklet built on `defineAnimation`. Starts from the current value with the previous animation's velocity **in either direction**, plus `velocity`. While `delayMs` runs, the previous animation keeps running and its velocity at the end of the delay is what carries over (so never wrap it in `withDelay`, which hides the velocity). Reduced motion lands at once. Ends exactly on `to` when both distance and velocity are negligible for the size of the move. A new start with the same target uses the new spring's numbers.
 - `fab-hold.ts`, all worklets:
   - `PHASE = { idle: 0, arm: 1, live: 2, lock: 3, think: 4, reply: 5 } as const`, `type Phase`, `type FabEvent = 'down' | 'move' | 'hold' | 'up' | 'lock' | 'send' | 'ready' | 'close' | 'abort'`.
   - `nextPhase(phase: Phase, event: FabEvent, armed = false): Phase`. An event that means nothing in a phase returns the phase unchanged.
@@ -105,7 +109,7 @@ Files: `src/design/motion.ts`, `src/state/fab-hold.ts`, `src/state/waveform.ts`;
   - `resolveWaitMs(elapsedMs): number`: `260 − elapsed` up to 260, then `max(0, 460 − elapsed)`.
   - `firstWords(text, n): string` (whitespace collapsed; everything when n ≥ the count) and `wordCount(text)`.
 - `waveform.ts`: `BARS = 30`, `TICK_MS = 55`, `type Wave`, `restingWave(): Wave`, `stepWave(w, level, dtMs, still): Wave`. `still` (reduced motion) puts bars on their targets. Clamp level to 0..1 and drawn bars to 0..1.
-- Tests: every row of the state table and every meaningless pair; damping equals the spec sheet to 0.1 for all eleven; hysteresis; lock refused while armed or when more left than up; resolve waits at 0, 100, 260, 261, 459, 460, 5000; a loud reading appears at the right-hand bar and moves left one bar per 55 ms; bars overshoot, then settle; 200 ms and 5 s frame gaps stay finite; silence is flat.
+- Tests: `withMomentum` keeps opposing velocity on reversal (the value first goes further, then turns), honours the delay with the old motion continuing, and lands exactly; every row of the state table and every meaningless pair; damping equals the spec sheet to 0.1 for all eleven; hysteresis; lock refused while armed or when more left than up; resolve waits at 0, 100, 260, 261, 459, 460, 5000; a loud reading appears at the right-hand bar and moves left one bar per 55 ms; bars overshoot, then settle; 200 ms and 5 s frame gaps stay finite; silence is flat.
 
 ### Task 2: a spoken task on the preview
 Files: `src/state/capture-add.ts`, `src/state/capture.ts`, `src/state/voice-action.ts`, `src/app/capture.tsx`; tests `test/capture-add.test.ts`, `test/voice-action.test.ts`.
