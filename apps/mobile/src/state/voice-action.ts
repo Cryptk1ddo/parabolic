@@ -5,7 +5,7 @@
 import { dayLabel, matchTitle, parseVoice, titleScore, type SpokenWhen, type VoiceIntent, type VoiceProblem } from '@parabolic/capture';
 import { blockersOf, nearestSlots, placementConflicts, proposeMove, slotAt, workdayBounds, type EngineInput, type PlanBlock } from '@parabolic/scheduler';
 import {
-  MINUTE, MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall,
+  MINUTE, MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatDuration, formatHM, minuteOfDay, repeatLabel, startOfDay, toWall,
   type Id, type Instant, type Recommendation, type Task,
 } from '@parabolic/shared';
 import type { VoiceLang } from '../voice/language';
@@ -78,6 +78,17 @@ const inSentence = (day: string) => (/^(Today|Tomorrow|Yesterday)$/.test(day) ? 
 /** What the toast says once a move is approved. */
 export const movedLine = (start: Instant, w: VoiceWorld) =>
   `Moved to ${inSentence(dayName(start, w))} ${formatHM(start, w.input.settings.timeZone)}. Fixed events untouched.`;
+
+/** The line under a new task's title: when it would go, and what else was read from the words. */
+export function draftLine({ slot, repeat, deadline }: CaptureDraft, w: VoiceWorld): string {
+  const tz = w.input.settings.timeZone;
+  return [
+    'Task',
+    slot ? `${dayTime(slot.start, w)}–${formatHM(slot.end, tz)}` : 'No time yet',
+    ...(repeat ? [repeatLabel(repeat)] : []),
+    ...(deadline != null ? [`due ${inSentence(dayName(deadline, w))} ${formatHM(deadline, tz)}`] : []),
+  ].join(' · ');
+}
 
 /** What an Undo that could not restore everything says (`UndoNote`); silence means the move was put back exactly. */
 export const UNDO_NOTE = {

@@ -3,7 +3,7 @@ import { demoWorld } from '@parabolic/fixtures';
 import { constantCapacity, overlaps, planDays, type EngineInput } from '@parabolic/scheduler';
 import { DEFAULT_SETTINGS, MINUTE, addDays, atMinuteOfDay, type FixedEvent, type Task } from '@parabolic/shared';
 import { rng } from '../../../packages/scheduler/test/helpers';
-import { movedLine, openings, voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
+import { draftLine, movedLine, openings, voicePreview, voiceTargets, whyNotMovable, type VoicePreview, type VoiceWorld } from '../src/state/voice-action';
 import { useStore } from '../src/state/store';
 
 const tz = 'Europe/Rome';
@@ -251,6 +251,14 @@ describe('what the sheet needs', () => {
       expect(s).toBeLessThan(at(2, 0));
       expect(overlaps({ start: s, end: s + 30 * MINUTE }, { start: at(1, 15), end: at(1, 16) })).toBe(false);
     }
+  });
+
+  it('says when a new task would go, with what else was read', () => {
+    const w = world([]);
+    const draft = { title: 'Gym', minutes: 30, deadline: null, repeat: null, slot: { start: at(1, 10), end: at(1, 10, 30), reason: '' } };
+    expect(draftLine(draft, w)).toBe('Task · Tomorrow 10:00–10:30');
+    expect(draftLine({ ...draft, slot: null }, w)).toBe('Task · No time yet');
+    expect(draftLine({ ...draft, repeat: { every: 'day' }, deadline: at(1, 17) }, w)).toBe('Task · Tomorrow 10:00–10:30 · every day · due tomorrow 17:00');
   });
 
   it('says where an approved task went', () => {
