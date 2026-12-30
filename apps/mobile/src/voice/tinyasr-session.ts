@@ -4,6 +4,7 @@
  */
 
 import type { AsrModule, VoiceLang } from '../../modules/parabolic-asr/src';
+import { recordVoiceError } from './diagnostics';
 import { applyEvents, type Words } from './events';
 import type { DictationProblem } from './transcript';
 
@@ -89,6 +90,7 @@ export function createTinySession(module: AsrModule, on: {
       if (e.id !== run.id) return;
       // At the cap the recording waits for `finish`; after anything else it is gone.
       if (e.reason === 'cap') { if (current === run) on.cap(); return; }
+      recordVoiceError(`stopped:${e.reason}`);
       run.lost = e.reason === 'engine' ? 'failed' : 'interrupted';
       const shown = current === run;
       drop(run);
@@ -103,12 +105,15 @@ export function createTinySession(module: AsrModule, on: {
     current = run;
     const open = async () => {
       try {
+        recordVoiceError(null);
         run.subs = listen(run);
         await module.start(run.id, lang);
         return run.lost;
       } catch (e) {
         drop(run);
         if (run.cancelled) return null;
+        const code = (e as { code?: unknown } | null)?.code;
+        recordVoiceError(`start:${typeof code === 'string' ? code : 'unknown'}`);
         run.lost = problemOf(e);
         return run.lost;
       }
@@ -134,6 +139,7 @@ export function createTinySession(module: AsrModule, on: {
       run.words = applyEvents(run.words, last);
       complete = true;
     } catch {
+      recordVoiceError('finish:timeout_or_error');
       // Frees the engine for the next recording; it may still be working on this one.
       module.cancel(run.id);
     } finally {

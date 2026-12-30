@@ -5,6 +5,7 @@ import { requireOptionalNativeModule } from 'expo';
 import type * as Speech from 'expo-speech-recognition';
 import { useStore } from '@/state/store';
 import { asr, type PackState } from '../../modules/parabolic-asr/src';
+import { recordVoiceError } from './diagnostics';
 import { PLATFORM_SPEECH_VERIFIED_OFFLINE, chooseEngine } from './engine';
 import { deviceLocale, voiceLangFor, type VoiceLang } from './language';
 import { createTinySession, type Said } from './tinyasr-session';
@@ -187,12 +188,12 @@ export function useDictation(level: SharedValue<number>) {
     setHeard('');
     setCapped(false);
     const engine = engineNow();
-    if (engine === 'none') return 'no_pack';
+    if (engine === 'none') { recordVoiceError('no_pack'); return 'no_pack'; }
     via.current = engine;
     if (engine === 'platform') return startPlatform(spoken, mine);
-    if (!asr) return 'no_pack';
+    if (!asr) { recordVoiceError('no_module'); return 'no_pack'; }
     const refused = await askMicrophone();
-    if (refused) return refused;
+    if (refused) { recordVoiceError(`mic:${refused}`); return refused; }
     if (mine !== turn.current) return null;
     tiny.current ??= createTinySession(asr, {
       heard: setHeard,

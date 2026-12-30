@@ -27,6 +27,7 @@ export interface AsrModule {
   start(id: number, lang: VoiceLang): Promise<void>; // resolves when the microphone is open
   finish(id: number): Promise<string>; // the last events as JSON
   cancel(id: number): void;
+  lastError?(): string | null;
   addListener<K extends keyof AsrEvents>(name: K, fn: AsrEvents[K]): { remove(): void };
 }
 

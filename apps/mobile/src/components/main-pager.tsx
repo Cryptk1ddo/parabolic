@@ -24,7 +24,7 @@ import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 import { requestQuickCreate } from '@/state/create-focus';
 import { LABS } from '@/state/labs';
-import type { Said } from '@/voice/dictation';
+import { DICTATION_PROBLEM, type Said } from '@/voice/dictation';
 import { deviceLocale, voiceLangFor } from '@/voice/language';
 import { holdUtterance } from '@/voice/pending';
 import { routeFor } from '@/voice/route';
@@ -207,7 +207,7 @@ const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typ
   }, []);
   // The Voice screen offers the pack; where the module cannot run there is nothing to offer, only typing.
   const onNoVoice = useCallback(() => {
-    if (asr?.isSupported()) { router.push('/voice'); return; }
+    if (asr?.isSupported()) { useStore.getState().showToast(DICTATION_PROBLEM.no_pack); router.push('/voice'); return; }
     router.push('/capture');
     useStore.getState().showToast('Talking isn’t available in this version. Type it instead.');
   }, []);

@@ -141,7 +141,8 @@ internal class MicCapture(private val queue: PcmQueue) {
     val callback = object : AudioManager.AudioRecordingCallback() {
       override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
         try {
-          if (configs.any { it.isClientSilenced }) onSilenced()
+          val sessionId = record.audioSessionId
+          if (configs.any { it.clientAudioSessionId == sessionId && it.isClientSilenced }) onSilenced()
         } catch (_: Throwable) {
           // Never crash the main thread.
         }

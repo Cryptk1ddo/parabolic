@@ -64,6 +64,8 @@ internal class SpeechEngine(
   private val cancelledIds = ArrayDeque<Int>() // `cancel` can arrive before `start` has run
   private var destroyed = false
   private var models = 0L // engine thread only
+  @Volatile var lastError: String? = null
+    private set
 
   private val main = Handler(Looper.getMainLooper())
   private val thread = HandlerThread("asr-engine").apply { start() }
@@ -95,8 +97,10 @@ internal class SpeechEngine(
     synchronized(lock) {
       var session: Session? = null
       try {
+        lastError = null
         val refusal = refusal(id, lang)
         if (refusal != null) {
+          lastError = if (refusal == "E_CANCELLED" && inBackground()) "refused:in_background" else "refused:$refusal"
           promise.fail(refusal)
           return
         }
@@ -105,12 +109,14 @@ internal class SpeechEngine(
 
         val next = Session(id, lang, Interruptions(context, main))
         session = next
-        if (!next.interruptions.acquire { stopped(next, "interrupted") }) {
+        if (!next.interruptions.acquire { stopped(next, "interrupted", "stopped:focus_lost") }) {
+          lastError = "audio_focus_refused"
           promise.fail("E_MIC_BUSY")
           return
         }
-        if (!next.capture.open(main) { stopped(next, "interrupted") }) {
+        if (!next.capture.open(main) { stopped(next, "interrupted", "stopped:silenced") }) {
           next.interruptions.release()
+          lastError = "mic_open_failed"
           promise.fail("E_ENGINE")
           return
         }
@@ -119,6 +125,7 @@ internal class SpeechEngine(
         engine.post(pumpTask)
         promise.resolve()
       } catch (_: Throwable) {
+        lastError = "start_exception"
         session?.let { discard(it) }
         promise.fail("E_ENGINE")
       }
@@ -137,7 +144,7 @@ internal class SpeechEngine(
           engine.post(pumpTask)
           // On the main thread, because the engine thread may be the one that is stuck.
           main.postDelayed({
-            guard { synchronized(lock) { if (session.finish === promise) fail(session) } }
+            guard { synchronized(lock) { if (session.finish === promise) fail(session, "finish_timeout") } }
           }, FINISH_LIMIT_MS)
         }
       }
@@ -243,7 +250,7 @@ internal class SpeechEngine(
       synchronized(lock) {
         session.captureDone = true
         // After a `finish`, keep what was heard rather than failing.
-        if (failed && session.finish == null) fail(session)
+        if (failed && session.finish == null) fail(session, "mic_read_failed")
       }
       engine.post(pumpTask)
     }
@@ -276,19 +283,21 @@ internal class SpeechEngine(
   }
 
   /** An interruption or leaving the app: say so, then discard. Ignored once `finish` has been asked for. */
-  private fun stopped(session: Session, reason: String) {
+  private fun stopped(session: Session, reason: String, detail: String = "stopped:$reason") {
     synchronized(lock) {
       // Not in `order`: its `start` was refused, so there is nothing to report.
       if (session !in order || session.cancelled || session.finish != null) return
+      lastError = detail
       emit("onStopped", mapOf("id" to session.id, "reason" to reason))
       remember(session.id)
       discard(session)
     }
   }
 
-  private fun fail(session: Session) {
+  private fun fail(session: Session, detail: String = "engine_failed") {
     synchronized(lock) {
       if (session.cancelled) return
+      lastError = detail
       val promise = session.finish
       session.finish = null
       if (promise != null) promise.fail("E_ENGINE")
@@ -329,15 +338,18 @@ internal class SpeechEngine(
       return
     }
     engine.removeCallbacks(idleTask)
+    var stage = "model_load_failed"
     try {
       ensureModel()
       if (session.handle == 0L) {
+        stage = "session_new_failed"
         session.handle = TinyAsr.sessionNew(models, session.lang)
         check(session.handle != 0L)
       }
       // `captured` was read before this poll, so null here means all the audio has been pushed.
       val chunk = session.queue.poll()
       if (chunk != null) {
+        stage = "push_failed"
         val bytes = try {
           TinyAsr.push(session.handle, chunk, chunk.size)
         } finally {
@@ -346,10 +358,11 @@ internal class SpeechEngine(
         speech(session, checkNotNull(bytes))
         engine.post(pumpTask)
       } else if (captured) {
+        stage = "finish_failed"
         complete(session, checkNotNull(TinyAsr.finish(session.handle)))
       }
     } catch (_: Throwable) {
-      fail(session)
+      fail(session, stage)
     }
   }
 

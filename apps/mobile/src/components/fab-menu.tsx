@@ -17,6 +17,7 @@ import { Icon } from '@/design/primitives';
 import { MORPH_STAGGER_MS, haptic, hold, landing, spring } from '@/design/motion';
 import { HOLD_FAB, HOLD_NONE, HOLD_PILL, dictatedTitle, holdTarget } from '@/state/fab-hold';
 import { useStore } from '@/state/store';
+import { recordVoiceError } from '@/voice/diagnostics';
 import { DICTATION_PROBLEM, useDictation, type DictationProblem, type Said } from '@/voice/dictation';
 
 export interface FabAction {
@@ -240,7 +241,7 @@ export const FabMenu = memo(function FabMenu({ actions, blurTarget, inset, onDic
       else hide();
       return;
     }
-    if (talk.current === 'starting') { hide(); return; }
+    if (talk.current === 'starting') { recordVoiceError('released_while_starting'); hide(); return; }
     if (cancelArmed.get() === 1) { hide(); haptic.warn(); showToast('Cancelled. Nothing saved.'); return; }
     finishTalk();
   };

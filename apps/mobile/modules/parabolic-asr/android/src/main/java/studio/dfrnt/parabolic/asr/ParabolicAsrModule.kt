@@ -80,6 +80,10 @@ class ParabolicAsrModule : Module() {
       engine.value.cancel(id)
     }
 
+    Function("lastError") {
+      if (engine.isInitialized()) engine.value.lastError else null
+    }
+
     OnActivityEntersBackground {
       inBackground = true
       if (engine.isInitialized()) engine.value.background()
