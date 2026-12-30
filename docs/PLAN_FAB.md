@@ -1,5 +1,7 @@
 # FAB morph dial and hold-to-talk: implementation plan
 
+> **Superseded by `docs/PLAN_LIQUIDFAB.md` (PAR-173).** Kept for the record: the button, dial and dock described here are no longer in the app.
+
 **Goal:** tap the plus for the morph dial; press and hold it for 260 ms to talk at once, and get an assistant card to approve, adjust or decline.
 
 **Spec:** `docs/asr/FAB_WALKIE_SPEC.md`. It wins over this plan. **Supersedes** PAR-069's hold (menu at 450 ms, talk 580 ms later, slide to pick an action). Every action stays reachable by a tap.

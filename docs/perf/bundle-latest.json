@@ -1,14 +1,14 @@
 {
   "bundle": {
-    "minifiedKb": 4072,
-    "hermesBytecodeKb": 6217,
-    "modules": 2155,
-    "appModules": 262
+    "minifiedKb": 4541,
+    "hermesBytecodeKb": 6909,
+    "modules": 2425,
+    "appModules": 273
   },
   "largestOverall": [
     {
       "name": "apps/mobile",
-      "kb": 1218
+      "kb": 1303
     },
     {
       "name": "react-native",
@@ -23,8 +23,16 @@
       "kb": 471
     },
     {
+      "name": "@shopify/react-native-skia",
+      "kb": 263
+    },
+    {
       "name": "react-native-gesture-handler",
       "kb": 192
+    },
+    {
+      "name": "(other)",
+      "kb": 150
     },
     {
       "name": "react-native-svg",
@@ -45,14 +53,6 @@
     {
       "name": "packages/scheduler",
       "kb": 58
-    },
-    {
-      "name": "@react-native/virtualized-lists",
-      "kb": 51
-    },
-    {
-      "name": "expo",
-      "kb": 33
     }
   ]
 }

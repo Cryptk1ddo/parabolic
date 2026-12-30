@@ -1123,7 +1123,24 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-173: LiquidFab, one liquid button for adding and talking (2026-12-30)
+Daniel's `LiquidFab` replaces the plus, its dial and the walkie-talkie dock of PAR-172. Plan, wiring and changes to the component: `docs/PLAN_LIQUIDFAB.md`.
+- **Tap** opens the same actions, with "Add a task" on the pill. At most five, so nothing overflows. **Hold** talks: let go to send, slide left to cancel, slide up for hands-free.
+- **The card** tags the change NEW, MOVE, FOCUS or CARRY and gives its reason. **Discard, Adjust, Apply.** The Apply button names what it does ("Add task", "Approve move", "Start focus"). Tapping a change is the same as Adjust. The trash glyph only means discard: nothing here deletes a task.
+- **Adjust:** a new task opens Capture with the words. Anything else opens the full voice card on the same words, with other times and tasks.
+- **Unclear words:** at most three choices and no Apply. Choosing one still needs Apply. Adjust shows the rest.
+- **Unchanged:** speech, the parser, the store actions, exact Undo, the 30 s limit (also hands-free), `lastError`, and no audio on disk or words in logs.
+- **Different from PAR-172:** holding over an open card drops it and does not start a new recording. The card takes at least about 0.6 s to resolve. Rotating the phone drops a card. Android's special vibration patterns are gone; the ordinary haptics remain.
+- **Colour:** the component's violet is kept as delivered. It departs from the cobalt and amber direction (PAR-081) and awaits a decision.
+- **Known limits:** one change per utterance. On web, Skia is not loaded, so a plain plus with the same actions stands in.
+- **Size and render cost:** Android bundle 4,072 → 4,541 KB minified, 6,217 → 6,909 KB bytecode, 2,155 → 2,425 modules (`perf:bundle`, without Skia's native library). A page change re-renders 13 more components, all of them in the button; commits and the pages' own renders are unchanged (`perf:render`).
+- **Tested:** `liquid-engine`, `liquid-fab`, `voice-reply`, `use-proposal` and `voice-fab` tests, with Skia stubbed.
+- **New dependency, awaits human review:** `@shopify/react-native-skia` 2.14.0. It is native, so a **new development build** is needed.
+- Not yet built or checked on the physical Android device; the list is in `docs/asr/DEVICE_CHECK.md`.
+
 ## PAR-172: The plus morphs into a dial, or into a walkie-talkie (2026-12-30)
+**The button, dial, dock and card described here were replaced by PAR-173.** The voice rules still apply.
+
 Spec: `docs/asr/FAB_WALKIE_SPEC.md`. Plan and state machine: `docs/PLAN_FAB.md`. Replaces PAR-069's hold.
 - **Tap** opens the same actions as before, now growing out of the button. **Hold 260 ms** talks at once. Sliding to an action during a hold is gone; every action is one tap away.
 - **Talking:** the button becomes a 332×64 dock with the orb under the thumb, 30 bars driven by the microphone level, and the words above it. Let go to send, slide 100 pt left to cancel, 70 pt up to lock hands-free. The 30 s limit stays and is enforced natively.

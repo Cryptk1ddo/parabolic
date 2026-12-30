@@ -71,23 +71,30 @@ Use 30 utterances per language, covering all intents, with some background noise
 - [ ] **Keyboard:** editing the words on the card lifts it above the keyboard, and its buttons can be reached. Result: ____________
 - [ ] **TalkBack:** from start to finish, including "Add a task by voice". Result: ____________
 
-## The plus: dial and hold to talk (PAR-172)
+## The plus: LiquidFab (PAR-173)
 
-JavaScript only: a reload on the installed dev client is enough, no new build.
+Needs a **new development build**. Vitest runs with Skia stubbed, so nothing below has been seen on a phone.
 
-- [ ] **Tap:** a quick tap opens the dial, growing out of the button. Every action works. Closing it halfway and reopening does not jump. Result: ____________
-- [ ] **Hold:** at about a quarter of a second it buzzes once, the dock stretches left and the orb stays under the thumb. Result: ____________
+- [ ] **Build:** a **new** dev client is installed. LiquidFab draws with Skia, which is native, so a JavaScript reload on the old client is not enough. APK size: ____________
+- [ ] **Tap:** the button opens into its actions. Every action works. Closing it halfway and reopening does not jump. Result: ____________
+- [ ] **Hold:** it buzzes, grows into the dock and listens. The page behind blurs and is the current page, never an old one. Result: ____________
 - [ ] **First words:** speak the moment it buzzes. The first word is not lost. Result: ____________
-- [ ] **Waveform:** it follows the voice, lies flat in silence and does not stutter. Result: ____________
-- [ ] **Slide left:** two short pulses at 100 pt, once. The dock turns red. Letting go cancels; sliding back does not. Result: ____________
-- [ ] **Slide up:** locks at 70 pt. The finger can lift. Send adds, × cancels. Result: ____________
-- [ ] **Release at once:** hold until the buzz and let go. It says "Didn’t catch that. Nothing saved.", never nothing at all. Result: ____________
-- [ ] **Card:** the words shrink into the card with no jump. It resolves when the result is ready, with no fixed wait. Result: ____________
-- [ ] **New task:** "Call Marco tomorrow at ten" shows NEW with its time. "Add task" adds it, Undo removes it, Adjust opens Capture. Result: ____________
-- [ ] **Hold again over a card:** the card goes, nothing is saved, and it listens. Result: ____________
+- [ ] **Smoothness:** the wave follows the voice, lies flat in silence and does not stutter, also while words arrive. Frames over 16 ms (perf monitor): ____________ Result: ____________
+- [ ] **Slide left:** it buzzes once at the cancel line, even with a trembling finger. Letting go cancels; sliding back does not. Result: ____________
+- [ ] **Slide up:** locks hands-free. The finger can lift. Send and cancel both work. Result: ____________
+- [ ] **30 seconds:** held and hands-free: it stops listening, says so, and sends nothing by itself. Result: ____________
+- [ ] **Release at once:** hold until the buzz and let go. It says that nothing was caught, never nothing at all. Result: ____________
+- [ ] **New task:** "Call Marco tomorrow at ten" shows NEW with its time and reason. "Add task" adds it, Undo removes it, Adjust opens Capture with the words. Result: ____________
+- [ ] **Move, focus, carry:** each shows its tag and reason. Nothing changes before Apply. Undo restores the task exactly. Result: ____________
+- [ ] **Adjust on a move:** the full card opens on the same words, with other times and tasks. Tapping the change does the same. Result: ____________
+- [ ] **Unclear words:** at most three choices and no Apply. Choosing one still asks for Apply. Result: ____________
+- [ ] **Discard:** the card goes and nothing is saved or deleted. Result: ____________
 - [ ] **Permission:** on a fresh permission, the first hold asks. After allowing it says to hold again; after refusing it says where to allow it. Result: ____________
-- [ ] **Pager:** holding and sliding left never turns the page underneath. Result: ____________
-- [ ] **Remove animations on:** no bounce, and the bars still show that it listens. Result: ____________
+- [ ] **Interruptions:** Back, Home and an incoming call each stop a recording, held and hands-free. The microphone indicator goes off. Result: ____________
+- [ ] **Pager:** holding and sliding left never turns the page underneath. Swiping between pages is as smooth as before. Result: ____________
+- [ ] **Landscape:** the button sits in its corner. Rotating while listening cancels; rotating over a card drops it. Result: ____________
+- [ ] **TalkBack:** the button offers "Add a task by voice". Send, cancel, Discard, Adjust and Apply can all be reached, and the result is read out. The page behind cannot be reached. Result: ____________
+- [ ] **Remove animations on:** no bounce or drift, and the wave still shows that it listens. Result: ____________
 
 ## Platform recogniser
 

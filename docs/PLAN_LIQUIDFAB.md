@@ -9,6 +9,7 @@
 ```
 MainPager
 └─ VoiceFab  (components/fab/voice-fab.tsx)      dial items, insets, no-voice route
+   ├─ useFabActions   (fab/actions.tsx)           the actions and the button's place; shared with web
    ├─ useVoiceSession (fab/use-voice-session.ts)  one hold: dictation, turns, toasts, errors
    ├─ useProposal (fab/use-proposal.ts)           words → preview → approve; shared with VoiceCard
    ├─ replyView (state/voice-reply.ts)            preview → rows, note, labels. Pure
@@ -75,7 +76,8 @@ The trash glyph is only the slide-to-cancel hint. No code path from LiquidFab de
 Kept minimal, listed again in the final report. Colours, shader and choreography are untouched.
 
 `LiquidFab.tsx`: Gesture Handler 3 `useManualGesture` (repo rule); new optional props `hidden`, `rightInset`, `canApply`, `applyLabel`, `note`, `talkStatus`, `onAdjust`, `onChangePress`, `onSettled`; `onApply` may return `false`; `onTalkEnd` second argument; `onSelect` second argument; `ref.stop()`; TalkBack labels; `inactive`; one Canvas instead of two; stop on unmount; the card has a real height so Android can touch and read its buttons; type and corner scale.
-`engine.ts`: `resolve` again in `reply` refits the card; `foot` (height of the note); `stop` and `interrupt`; frozen clock under Reduce Motion; press released when the phase changed under the finger.
+Its frame loop sits in a hook of its own, so React Compiler compiles the component.
+`engine.ts`: `resolve` again in `reply` refits the card; `foot` (height of the note); `stop` and `interrupt`; frozen clock under Reduce Motion; press released when the phase changed under the finger; cancel arms at 100 and disarms at 88.
 `backdrop.ts`: drop the last snapshot when a new press starts, so an old page never flashes.
 
 ## Tests and Skia in Vitest

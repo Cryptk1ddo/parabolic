@@ -5,6 +5,7 @@ Prepared: 30 Dec 2026 (Europe/Rome).
 ## 1. Binding Founder Decisions (Daniel, 30 Dec 00:54 CET)
 1. **Trigger stays on the existing plus-button hold** (PAR-069, `apps/mobile/src/components/fab-menu.tsx`). Do NOT change the gestures or move to Atlas.
    - *Superseded by the FAB spec (`FAB_WALKIE_SPEC.md`, PAR-172):* the trigger is still the plus, but holding it for 260 ms now talks at once, with no menu first. A tap opens the menu.
+   - *Since PAR-173* the plus is `LiquidFab` (`docs/PLAN_LIQUIDFAB.md`), and the preview's buttons read Discard, Adjust and Apply ("Add task", "Approve move", "Start focus"). The rules below still hold.
 2. **v1 includes BOTH task capture AND plan-change voice commands**:
    - Task capture (with date/time/duration parsing).
    - Move a task (e.g. to tomorrow or another day/time).
