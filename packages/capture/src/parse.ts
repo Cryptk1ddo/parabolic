@@ -4,6 +4,8 @@
  * still lands at 18:00 local. Nothing is placed here; the app offers times and the person chooses.
  */
 import { MONTH_NAMES, addDays, atMinuteOfDay, dayDiff, formatHM, fromWall, startOfDay, toWall, type Instant, type Repeat } from '@parabolic/shared';
+// ru.ts imports this file back; each uses the other only inside functions, so load order does not matter.
+import { parseCaptureRu } from './ru';
 
 export interface ParseContext { now: Instant; tz: string }
 
@@ -127,7 +129,7 @@ function withLabel(d: Day, label: string, c: ParseContext): Day {
 }
 
 /** A calendar date this year, or next year when it has passed. Impossible dates (31 Feb) are not a day. */
-function dateDay(day: number, month: number, c: ParseContext, year?: number): Day | null {
+export function dateDay(day: number, month: number, c: ParseContext, year?: number): Day | null {
   if (month < 1 || day < 1 || day > 31) return null;
   const now = toWall(c.now, c.tz);
   let y = year ?? now.year;
@@ -142,7 +144,7 @@ function dateDay(day: number, month: number, c: ParseContext, year?: number): Da
   return { day: t, label: dayLabel(dayDiff(c.now, t, c.tz), t, c) };
 }
 
-function dayLabel(ahead: number, day: Instant, c: ParseContext): string {
+export function dayLabel(ahead: number, day: Instant, c: ParseContext): string {
   if (ahead === 0) return 'today';
   if (ahead === 1) return 'tomorrow';
   const w = toWall(day, c.tz);
@@ -172,7 +174,18 @@ export function resolveTime(spec: string): number | null {
 
 /* ---------- The sentence ---------- */
 
+const readsAny = (p: Parsed) => p.minutes != null || p.deadline != null || p.when != null || p.repeat != null;
+
+/** Any Cyrillic letter selects the Russian reader, unless only the English one finds a date ("Call Аня tomorrow"). */
 export function parseCapture(text: string, c: ParseContext): Parsed {
+  if (!/[\u0400-\u04FF]/.test(text)) return parseCaptureEn(text, c);
+  const ru = parseCaptureRu(text, c);
+  if (readsAny(ru)) return ru;
+  const en = parseCaptureEn(text, c);
+  return readsAny(en) ? en : ru;
+}
+
+function parseCaptureEn(text: string, c: ParseContext): Parsed {
   let rest = ` ${text} `;
   const cut = (m: RegExpMatchArray) => { rest = `${rest.slice(0, m.index)} ${rest.slice((m.index ?? 0) + m[0].length)}`; };
 
