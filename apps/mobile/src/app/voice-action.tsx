@@ -46,6 +46,7 @@ function signature(p: VoicePreview): string {
     case 'focus': return JSON.stringify([p.task.id, p.task.title, p.before, p.after, p.notes]);
     case 'times': return JSON.stringify([p.task.id, p.task.title, p.why, p.options]);
     case 'pick': return JSON.stringify([p.why, p.tasks.map(t => [t.id, t.title])]);
+    case 'capture': return p.text; // the draft moves with the clock and is not shown here
     default: return JSON.stringify(p);
   }
 }

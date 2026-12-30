@@ -10,6 +10,8 @@ import {
 } from '@parabolic/shared';
 import type { VoiceLang } from '../voice/language';
 import { liveFocus, type ActiveFocus } from './active-focus';
+import { captureDraft, type CaptureDraft } from './capture';
+import { dictatedTitle } from './fab-hold';
 
 export type { VoiceLang };
 
@@ -21,7 +23,7 @@ export type VoicePreview =
   | { kind: 'focus'; task: Task; before: string; after: string; notes: string[] }
   | { kind: 'pick'; intent: 'move' | 'focus' | 'carry'; why: string; tasks: Task[] }
   | { kind: 'problem'; title: string; detail: string; meant?: string }
-  | { kind: 'capture'; text: string };
+  | { kind: 'capture'; text: string; draft: CaptureDraft | null };
 
 export interface VoiceWorld { input: EngineInput; todayPlan: PlanBlock[]; activeFocus: ActiveFocus | null }
 
@@ -213,7 +215,8 @@ function target(intent: Command, w: VoiceWorld, taskId: Id | undefined): { task:
 export function voicePreview(text: string, lang: VoiceLang, w: VoiceWorld, chosen: { taskId?: Id; start?: Instant } = {}): VoicePreview {
   const { now, settings: { timeZone: tz } } = w.input;
   const intent = parseVoice(text, lang, { now, tz });
-  if (intent.kind === 'capture') return { kind: 'capture', text: intent.text };
+  // The draft reads the words as Capture would be opened with them.
+  if (intent.kind === 'capture') return { kind: 'capture', text: intent.text, draft: captureDraft(dictatedTitle(intent.text), w.input) };
   if (intent.kind === 'problem') {
     const [title, detail] = PROBLEMS[intent.problem];
     return { kind: 'problem', title, detail, ...(intent.meant != null ? { meant: intent.meant } : {}) };

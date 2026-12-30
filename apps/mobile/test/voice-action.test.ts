@@ -196,7 +196,7 @@ describe('voice preview', () => {
 
   it('passes capture and problems through without a task', () => {
     const w = world([report()]);
-    expect(say('buy milk', w)).toEqual({ kind: 'capture', text: 'buy milk' });
+    expect(say('buy milk', w)).toMatchObject({ kind: 'capture', text: 'buy milk', draft: { title: 'Buy milk', minutes: 30, deadline: null } });
     expect(expectKind(say('delete write report', w), 'problem').title).toBeTruthy();
     expect(expectKind(say('mode write report to tomorrow', w), 'problem').meant).toBe('move write report to tomorrow');
   });

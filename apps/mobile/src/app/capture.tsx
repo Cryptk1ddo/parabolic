@@ -1,20 +1,18 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { addDays, atMinuteOfDay, dayDiff, formatHM, startOfDay, type Demand, type Task, type WorkKind } from '@parabolic/shared';
-import { rankNow } from '@parabolic/scheduler';
+import { addDays, atMinuteOfDay, dayDiff, formatHM, startOfDay, type Demand } from '@parabolic/shared';
 import { Press } from '@/components/press';
 import { Sheet } from '@/components/sheet';
 import { Chip, Icon, Segmented, T } from '@/design/primitives';
 import { projectHue } from '@/design/tokens';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
-import { DEFAULT_ESTIMATE_MIN, captureOptions, parseCapture, readBack } from '@/state/capture';
+import { DEFAULT_ESTIMATE_MIN, captureNear, captureOptions, captureTask, defaultProject, hasTitle, parseCapture, readBack } from '@/state/capture';
+import { addCaptured, newCaptureId } from '@/state/capture-add';
 import { useEngineInput } from '@/state/engine';
 import { DEFAULT_IMPORTANCE, IMPORTANCE_OPTIONS, importanceKey, pickImportance } from '@/state/goals';
 import { useStore } from '@/state/store';
-import { countsToward } from '@/state/task-edit';
-import { UNDO_NOTE } from '@/state/voice-action';
 
 const EXAMPLES = [
   { text: 'Call the dentist, 15 min', note: 'A length is read as the estimate.' },
@@ -22,8 +20,6 @@ const EXAMPLES = [
   { text: 'Buy milk', note: 'No details is fine. Parabolic suggests a time.' },
 ];
 const LENGTHS = [10, 15, 25, 30, 45, 60, 90, 120, 180];
-/** Where a task goes before any objective exists. Not a stored objective; screens show "No objective". */
-const INBOX = 'inbox';
 type DeadlineKey = 'none' | 'today' | 'tomorrow' | 'week';
 
 /**
@@ -33,9 +29,6 @@ type DeadlineKey = 'none' | 'today' | 'tomorrow' | 'week';
 export default function Capture() {
   const projects = useStore(s => s.projects);
   const milestones = useStore(s => s.milestones);
-  const addTask = useStore(s => s.addTask);
-  const removeTask = useStore(s => s.removeTask);
-  const toast = useStore(s => s.showToast);
   const input = useEngineInput();
   const { title: titleParam, at, milestoneId, check } = useLocalSearchParams<{ title?: string; at?: string; milestoneId?: string; check?: string }>();
   // Opened from a goal: the task counts toward it while it is open.
@@ -50,8 +43,7 @@ export default function Capture() {
   const [over, setOver] = useState<{ minutes?: number; demand?: Demand; projectId?: string; deadline?: DeadlineKey; importance?: number }>({});
 
   const parsed = useMemo(() => parseCapture(text, { now: input.now, tz }), [text, input.now, tz]);
-  // A time tapped on the Timeline wins; else the day or time written in the sentence; else now.
-  const near = tapped ?? (parsed.when == null ? undefined : parsed.whenHasTime ? parsed.when : atMinuteOfDay(parsed.when, input.settings.workdayStart, tz));
+  const near = captureNear(parsed, input.settings, tapped);
   const minutes = over.minutes ?? parsed.minutes ?? DEFAULT_ESTIMATE_MIN;
   const deadline = useMemo(() => {
     if (over.deadline == null) return { at: parsed.deadline, label: parsed.deadlineLabel };
@@ -59,52 +51,29 @@ export default function Capture() {
     const days = over.deadline === 'today' ? 0 : over.deadline === 'tomorrow' ? 1 : 6;
     return { at: atMinuteOfDay(addDays(startOfDay(input.now, tz), days, tz), 18 * 60, tz), label: over.deadline === 'week' ? 'this week' : over.deadline };
   }, [over.deadline, parsed.deadline, parsed.deadlineLabel, input.now, tz]);
-  const typed = parsed.title.length >= 3;
+  const typed = hasTitle(parsed.title);
   const placed = useMemo(
     () => (typed ? captureOptions({ minutes, deadline: deadline.at, deadlineLabel: deadline.label, near, events: input.events, tasks: input.tasks, settings: input.settings, now: input.now }) : null),
     [typed, minutes, deadline.at, deadline.label, near, input.events, input.tasks, input.settings, input.now],
   );
   const selected = placed ? Math.min(choice, placed.options.length) : 0;
-  // The project last worked on, else the first one; with no projects yet the task goes to the inbox.
-  const defaultProject = projects.find(p => p.id === input.lastProjectId)?.id ?? projects[0]?.id ?? INBOX;
-  // What a task gets when the person says nothing about how much it matters.
-  const chosenProject = over.projectId ?? goal?.projectId ?? defaultProject;
+  const chosenProject = over.projectId ?? goal?.projectId ?? defaultProject(projects, input.lastProjectId);
   // Another objective, or a repeat that never finishes, leaves the goal off.
   const goalOff = !goal ? null : parsed.repeat ? 'a repeating task never finishes'
     : chosenProject !== goal.projectId ? `it belongs to ${projects.find(p => p.id === goal.projectId)?.name ?? 'another objective'}` : null;
+  // What a task gets when the person says nothing about how much it matters.
   const importance = over.importance ?? DEFAULT_IMPORTANCE;
   const set = (t: string) => { setText(t); setError(''); setChoice(0); };
 
   const add = () => {
     if (!typed || !placed) { setError('Give it a short title, for example “Draft the pricing page”.'); haptic.warn(); return; }
     const slot = placed.options[selected];
-    const now = input.now;
-    const projectId = chosenProject;
-    const demand: Demand = over.demand ?? 'medium';
-    const kind: WorkKind = demand === 'low' ? 'admin' : 'deep';
-    const task: Task = {
-      // `now` moves only every five minutes, so it does not tell two tasks apart.
-      id: `c${now}-${Math.random().toString(36).slice(2, 10)}`, title: parsed.title, projectId, importance,
-      urgency: deadline.at ? 60 : 40, estimateMin: minutes, baseEstimateMin: minutes, demand, kind, deadline: deadline.at ?? undefined, dependsOn: [], status: 'todo',
-      firstStep: 'Spend the first five minutes defining what “done” looks like.', contribution: 'Not linked to a goal.', steps: [], skipCount: 0,
-      createdAt: now, updatedAt: now, scheduledAt: slot?.start, ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
-      ...(goal && !goalOff ? { milestoneId: goal.id, contribution: countsToward(goal.title) } : {}),
-    };
-    addTask(task);
+    const task = captureTask({
+      id: newCaptureId(input.now), now: input.now, title: parsed.title, projectId: chosenProject, importance, demand: over.demand,
+      minutes, deadline: deadline.at, repeat: parsed.repeat, scheduledAt: slot?.start, goal: goalOff ? undefined : goal,
+    });
+    addCaptured(task, slot, input);
     haptic.success();
-    // The store may have given it another id; this is the task as it was stored.
-    const added = useStore.getState().tasks[0];
-    // Undo takes away only the task just added, and only while it is as it was added.
-    const undo = () => {
-      const s = useStore.getState();
-      const current = s.tasks.find(t => t.id === added?.id);
-      if (!current) return;
-      if (current !== added || s.activeFocus?.taskId === current.id) { toast(UNDO_NOTE.kept); return; }
-      removeTask(current.id);
-    };
-    if (slot) { toast(`Added at ${formatHM(slot.start, tz)} to ${formatHM(slot.end, tz)}.`, undo); router.back(); return; }
-    const pos = rankNow({ ...input, tasks: [task, ...input.tasks] }).ranked.findIndex(r => r.task.id === task.id);
-    toast(pos >= 0 ? `Added. It ranks #${pos + 1} in your feed right now.` : 'Added to your queue.', undo);
     router.back();
   };
 
