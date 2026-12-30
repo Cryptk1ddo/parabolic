@@ -15,8 +15,9 @@ it('mounts Home and its deferred Timeline in Node, with nothing made up beside t
     expect(hasControl('Next')).toBe(true);
     // Labs is off here, as in a default build: no Holding co. page, and no Delegate in the plus menu.
     expect(hasControl('Who works for you: the org chart')).toBe(false);
-    const menu = tree.root.findAll(n => Array.isArray(n.props.actions) && 'onNoVoice' in n.props)[0]!;
-    expect((menu.props.actions as { key: string }[]).map(a => a.key)).toEqual(['next', 'focus', 'event', 'task']);
+    const fab = tree.root.findAll(n => Array.isArray(n.props.items) && 'onAdd' in n.props)[0]!;
+    expect((fab.props.items as { key: string }[]).map(a => a.key)).toEqual(['event', 'focus', 'next']);
+    expect(fab.props.addLabel).toBe('Add a task');
   });
 });
 

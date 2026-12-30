@@ -21,8 +21,9 @@ export { changesReady } from '@/state/voice-reply';
 
 export function VoiceCard({ said, initial, onClose }: { said: Utterance; initial?: Chosen; onClose(): void }) {
   const { world, shown, draft, text, setDraft, pending, choose, stale, check, approved, approve } = useProposal(said, initial);
-  const [adjusting, setAdjusting] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  // Opened from Adjust, so the choices are already out.
+  const [adjusting, setAdjusting] = useState(initial != null);
+  const [showAll, setShowAll] = useState(initial != null);
   // Words read again offer their first candidates again.
   const [read, setRead] = useState(text);
   if (read !== text) {

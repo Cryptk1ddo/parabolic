@@ -1,4 +1,4 @@
-import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
@@ -7,8 +7,7 @@ import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
-import { FabMenu, type FabAction } from './fab-menu';
-import { openFocus } from './focus/open';
+import { VoiceFab } from './fab/voice-fab';
 import { HomePage } from './home/home-page';
 import { EDGE_ONLY_PAGES, EDGE_WIDTH, FIRST_PAGE, LAST_PAGE, PAGE, homeEdge } from './pages';
 import { HEADER_HEIGHT } from './day/timeline-header';
@@ -19,13 +18,8 @@ import { haptic, landing, spring } from '@/design/motion';
 import { pageStyle } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
 import { mainBlurTarget } from '@/design/blur-target';
-import { useTopTask } from '@/state/engine';
 import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
-import { requestQuickCreate } from '@/state/create-focus';
-import { LABS } from '@/state/labs';
-import { DICTATION_PROBLEM } from '@/voice/dictation';
-import { asr } from '../../modules/parabolic-asr/src';
 
 // Required under the flag written out, so a build without labs has no Holding co. code in it.
 let HoldingPage: ComponentType | null = null;
@@ -151,54 +145,30 @@ export function MainPager() {
 
   return (
     <View style={styles.root}>
-      <BlurTargetView ref={blurTarget} style={styles.root}>
-        <GestureDetector gesture={pan}>
-          <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
-            <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
-            <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-            <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
-          </Animated.View>
-        </GestureDetector>
-      </BlurTargetView>
-      {!landscape && edgeOnly && (
-        // Starts under the header so the chips and arrows there stay tappable.
-        <GestureDetector gesture={edgePan}>
-          <View style={[styles.edge, { top: insets.top + HEADER_HEIGHT, [homeEdge(page)]: 0 }]} />
-        </GestureDetector>
-      )}
-      {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
-      {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
-      {!quickCreating && <PagerFab blurTarget={blurTarget} inset={fabInset} />}
+      {/* The button wraps the pages, so all of it recedes behind the dial and the voice card. */}
+      <VoiceFab hidden={quickCreating} inset={fabInset}>
+        <BlurTargetView ref={blurTarget} style={styles.root}>
+          <GestureDetector gesture={pan}>
+            <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
+              <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
+              <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
+              <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
+            </Animated.View>
+          </GestureDetector>
+        </BlurTargetView>
+        {!landscape && edgeOnly && (
+          // Starts under the header so the chips and arrows there stay tappable.
+          <GestureDetector gesture={edgePan}>
+            <View style={[styles.edge, { top: insets.top + HEADER_HEIGHT, [homeEdge(page)]: 0 }]} />
+          </GestureDetector>
+        )}
+        {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
+        {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
+      </VoiceFab>
       <RotationVeil veil={veil} />
     </View>
   );
 }
-
-/**
- * The quick-actions button with what it offers. It reads only the top task's id and title, so a clock tick or
- * unrelated plan change renders neither this button nor the pager around the three pages.
- */
-const PagerFab = memo(function PagerFab({ blurTarget, inset }: { blurTarget: typeof mainBlurTarget; inset?: { right: number; bottom: number } }) {
-  const top = useTopTask();
-  // Top to bottom; the most-used action sits nearest the thumb.
-  const actions = useMemo<FabAction[]>(() => [
-    ...(LABS ? [{ key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', onPress: () => router.push('/delegate') } satisfies FabAction] : []),
-    { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', onPress: () => router.push('/feed') },
-    {
-      key: 'focus', title: 'Start focus', subtitle: top ? top.title : 'Nothing ranked right now', icon: 'play',
-      onPress: at => (top ? openFocus(top.id, at) : router.push('/feed')),
-    },
-    { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: 'calendar', onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('event'); } },
-    { key: 'task', title: 'Add a task', subtitle: 'Type it, find the time', icon: 'plus', primary: true, onPress: () => { useStore.getState().requestPage(PAGE.timeline); requestQuickCreate('task'); } },
-  ], [top]);
-  // The Voice screen offers the pack; where the module cannot run there is nothing to offer, only typing.
-  const onNoVoice = useCallback(() => {
-    if (asr?.isSupported()) { useStore.getState().showToast(DICTATION_PROBLEM.no_pack); router.push('/voice'); return; }
-    router.push('/capture');
-    useStore.getState().showToast('Talking isn’t available in this version. Type it instead.');
-  }, []);
-  return <FabMenu actions={actions} blurTarget={blurTarget} inset={inset} onNoVoice={onNoVoice} />;
-});
 
 /** The veil lifts like a quick cross-fade: no overshoot, and instant with Reduce Motion (spring.snappy honours it). */
 const VEIL_LIFT = landing(spring.snappy);
